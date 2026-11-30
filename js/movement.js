@@ -24,7 +24,7 @@ function staminaBar(){   // slim meter at the bottom of the screen, only there w
  rect(a-2,y-2,w+4,h+4,'rgba(0,0,0,.7)');rect(a,y,w,h,'rgba(255,255,255,.18)');
  rect(a,y,w*stamina/100,h,col);rect(a,y,w*stamina/100,3,'rgba(255,255,255,.45)');
  x.restore()}
-function resetWalk(){if(save.area==='lane'||save.area==='dharavi'&&save.world!==2){save.area='dharavi';save.pos=null}   // saves from older versions of the outside
+function resetWalk(){if(save.area==='lane'||save.area==='dharavi'&&save.world!==3){save.area='dharavi';save.pos=null}   // saves from older versions of the outside
  area=save.area==='dharavi'&&save.glock19?'dharavi':'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
  Object.assign(P,ok?q:area==='dharavi'?OUTSIDE:START);if(area==='dharavi')follow(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
 function walk(){

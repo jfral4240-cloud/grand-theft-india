@@ -1,5 +1,5 @@
 // What the things you buy in the bazaar actually do: the buff, and the hidden catch that comes with it.
-// Effects run on game time (they stop while the game is paused) and show as small labels under the goal.
+// Effects run on game time (they stop while the game is paused) and are never shown in the UI.
 // ---------- health, timed effects, footwear ----------
 let hp=Number.isFinite(save.hp)?save.hp:100;
 const FX=[];                       // {name, left (s), regen, drain, speed, dmg, noSprint, hpPerSec, bad, hidden, onEnd}
@@ -66,13 +66,10 @@ function heldMelee(id){              // drawn in the player's hand, facing right
 for(const [id,w] of Object.entries(MELEE))WEAPONS[id]={name:w.name,icon:(a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);x.rotate(-.6);
  if(w.bent)line([[-w.len/2,0],[w.len*.05,0],[w.len/2,9]],w.col,w.w+1);else line([[-w.len/2,0],[w.len/2,0]],w.col,w.w+1);
  if(id==='knife')rect(-w.len/2-14,-4,14,8,'#5a3a22');x.restore()}};
-// ---------- the little status readout under the goal ----------
+// ---------- the health bar under the goal (the only thing shown) ----------
 function fxHud(){
  if(call.phase==='talk'||inChapter())return;
  let y=GAP+104;
  if(hp<100||performance.now()-hpShownAt<4000){const w=200;rect(GAP,y-14,w+GAP*2+60,28,'rgba(0,0,0,.6)');label('HEALTH',GAP+10,y+5,12,'#e8dcc0','left');
   rect(GAP+70,y-5,w,10,'rgba(255,255,255,.15)');rect(GAP+70,y-5,w*hp/100,10,hp<35?'#ff5a3c':'#7ff0ad');y+=34}
- const chips=FX.filter(f=>!f.hidden).map(f=>[f.name+' '+Math.ceil(f.left)+'s',f.bad?'#ff8a6a':'#a8d8b0']);
- if(feet)chips.push([feet.name,'#f1d58a']);
- x.font='bold 13px system-ui,sans-serif';
- for(const [txt,col] of chips){const w=x.measureText(txt).width+20;rect(GAP,y-13,w,24,'rgba(0,0,0,.6)');label(txt,GAP+10,y+4,13,col,'left');y+=28}}
+}   // effects and footwear are never listed on screen: you only feel them

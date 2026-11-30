@@ -437,7 +437,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130h';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130i';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -490,7 +490,8 @@ function doorCheck(){             // called after each step
    auto={path:[{x:595,y:210},{x:300,y:125}],then:()=>{openTrunk();if(save.glock19){save.equipped='glock19';writeSave();think('Now I am ready.',2200)}}};
    return}
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
- if(P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8){goThrough('house');return}
+ const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
+ if(atDoor){goThrough('house');return}
  const edge=P.y<BOUNDS.t+R+3?'That is the Mithi River. Not swimming today.':
   P.y>BOUNDS.b-R-3?'The edge of Dharavi. Worli Dock is south-west. (The trip comes in the next update.)':
   P.x<BOUNDS.l+R+3?'Railway tracks. Better not.':

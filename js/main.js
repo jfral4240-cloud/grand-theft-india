@@ -86,9 +86,9 @@ c.addEventListener('pointerdown',e=>{
   else if(call.phase==='talk')advance();
   else if(inChapter())skipChapter();
   else if(call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
-  else if(save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-HOUSE.x-P.x,py-HOUSE.y-P.y)<40)openWheel();
+  else if(save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
   else if(canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
-  else target=spot(e);
+  else if(!auto)target=spot(e);
   return}
  if(leaving)return;
  const labelY=elapsed()<5?H-75:H-GAP;

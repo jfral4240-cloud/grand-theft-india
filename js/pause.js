@@ -2,11 +2,11 @@
 // ---------- pause menu ----------
 let paused=0,page='main',pick=0;   // paused holds the time the game was paused at
 function pauseGame(){if(screen!=='game'||paused)return;paused=performance.now();page='main';pick=0;held.clear();target=null;savePos()}
-function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at+=gap;gotAt+=gap;lastRing=0;paused=0;lastStep=performance.now();held.clear();target=null}
+function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at+=gap;gotAt+=gap;if(thought)thought.at+=gap;if(doorFade)doorFade.at+=gap;lastRing=0;paused=0;lastStep=performance.now();held.clear();target=null}
 // debug mode: type //dev on the start screen, then open DEBUG in the pause menu
 let debug=false,typed='';
 function resetGame(){   // wipe the save and start over from the opening animation
- delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;gotAt=-1e9;saveAt=-1e9;
+ delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;gotAt=-1e9;saveAt=-1e9;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
 function pauseItems(){

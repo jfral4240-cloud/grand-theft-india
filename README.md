@@ -26,6 +26,7 @@ Then open http://localhost:8000.
 | Walk | WASD / arrow keys, or hold the mouse or a finger where you want to go |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
+| Leave or enter the house | Walk through the front door (bottom wall of the house) |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
 | Skip a call or cutscene | X |
@@ -51,6 +52,7 @@ js/chapter.js     Chapter 1 banner cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
+js/lane.js        the lane outside, the front door, auto-walk to fetch the Glock
 js/main.js        main loop, music, input (must load last)
 ```
 

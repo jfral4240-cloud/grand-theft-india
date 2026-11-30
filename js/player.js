@@ -2,7 +2,7 @@
 // ---------- the player, seen from above (drawn facing right, then turned to face where he walks) ----------
 let dir=Math.PI/2,stride=0;
 const SIZE=1.15,EAR={x:13,y:19};      // where the phone handset sits against his head
-const earSpot=()=>({x:HOUSE.x+P.x+SIZE*(Math.cos(dir)*EAR.x-Math.sin(dir)*EAR.y),y:HOUSE.y+P.y+SIZE*(Math.sin(dir)*EAR.x+Math.cos(dir)*EAR.y)});
+const earSpot=()=>({x:room().x+P.x+SIZE*(Math.cos(dir)*EAR.x-Math.sin(dir)*EAR.y),y:room().y+P.y+SIZE*(Math.sin(dir)*EAR.x+Math.cos(dir)*EAR.y)});
 function oval(a,b,rx,ry,col,edge){x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fillStyle=col;x.fill();if(edge){x.strokeStyle=edge;x.lineWidth=2;x.stroke()}}
 function heldGlock(a,b){       // Glock seen from above, pointing forward, held in both hands
  x.save();x.translate(a,b);
@@ -16,7 +16,7 @@ function heldGlock(a,b){       // Glock seen from above, pointing forward, held 
  disc(22.4,0,1.3,'#050505');                                            // muzzle
  x.restore()}
 function drawPlayer(){
- const a=HOUSE.x+P.x,b=HOUSE.y+P.y,talk=call&&call.phase==='talk';
+ const a=room().x+P.x,b=room().y+P.y,talk=call&&call.phase==='talk';
  const swing=paused||talk?0:cl(1-(performance.now()-movedAt-60)/120),step=Math.sin(stride)*swing;
  const skin='#a96f48',hair='#17110d',edge='#1d1410',armed=!talk&&equipped()==='glock19';
  x.save();oval(a+5,b+7,24,25,'rgba(0,0,0,.32)');x.translate(a,b);x.rotate(dir);x.scale(SIZE,SIZE);
@@ -39,7 +39,7 @@ function drawPlayer(){
 addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key.toLowerCase())});
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{held.clear();target=null});
-const spot=e=>{const d=devicePixelRatio||1;return{x:(e.clientX*d-ox)/S-HOUSE.x,y:(e.clientY*d-oy)/S-HOUSE.y}};
+const spot=e=>{const d=devicePixelRatio||1;return{x:(e.clientX*d-ox)/S-room().x,y:(e.clientY*d-oy)/S-room().y}};
 c.addEventListener('pointermove',e=>{if(target)target=spot(e)});
 for(const k of ['pointerup','pointercancel','pointerleave'])c.addEventListener(k,()=>target=null);
 c.style.touchAction='none';

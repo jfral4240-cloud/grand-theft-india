@@ -7,7 +7,8 @@ const SOLID=[[660,0,14,215],[660,300,14,44],[660,330,150,14],[900,330,150,14],[8
  [35,35,190,105],[245,30,100,55],[40,505,130,65],[85,400,62,68],[355,265,110,78],             // furniture
  [700,15,335,80],[961,106,68,68],[686,116,68,68],[950,262,85,62],[675,500,125,82],[950,485,62,90]];
 const R=21;
-const blocked=(a,b)=>a<R||b<R||a>HOUSE.w-R||b>HOUSE.h-R||SOLID.some(([l,u,w,h])=>Math.hypot(a-Math.max(l,Math.min(a,l+w)),b-Math.max(u,Math.min(b,u+h)))<R);
+const blocked=(a,b)=>area==='lane'?laneBlocked(a,b):
+ a<R||b<R||a>HOUSE.w-R||(b>HOUSE.h-R&&!(a>DOOR.l+R&&a<DOOR.r-R))||b>HOUSE.h+28||SOLID.some(([l,u,w,h])=>Math.hypot(a-Math.max(l,Math.min(a,l+w)),b-Math.max(u,Math.min(b,u+h)))<R);
 const nearPhone=()=>Math.hypot(P.x-PHONE.x,P.y-PHONE.y)<105&&P.x>674&&P.y<330;
 let movedAt=0;
 // ---------- sprinting and stamina ----------
@@ -23,24 +24,27 @@ function staminaBar(){   // slim meter at the bottom of the screen, only there w
  rect(a-2,y-2,w+4,h+4,'rgba(0,0,0,.7)');rect(a,y,w,h,'rgba(255,255,255,.18)');
  rect(a,y,w*stamina/100,h,col);rect(a,y,w*stamina/100,3,'rgba(255,255,255,.45)');
  x.restore()}
-function resetWalk(){const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
+function resetWalk(){area=save.area==='lane'&&save.glock19?'lane':'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
  Object.assign(P,ok?q:START);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
  if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*dt);if(stamina>=RECOVER)winded=false}
- if(paused||call.phase==='talk'||inChapter()){target=null;return}
+ if(paused||call.phase==='talk'||inChapter()||doorFade){target=null;return}
  const on=(...k)=>k.some(v=>held.has(v))?1:0;
- let dx=on('d','arrowright')-on('a','arrowleft'),dy=on('s','arrowdown')-on('w','arrowup');
- if(!dx&&!dy&&target){dx=target.x-P.x;dy=target.y-P.y;if(Math.hypot(dx,dy)<6)return}
+ let dx,dy;
+ if(auto){const q=auto.path[0];dx=q.x-P.x;dy=q.y-P.y;   // the game is walking for you
+  if(Math.hypot(dx,dy)<6){auto.path.shift();if(!auto.path.length){const then=auto.then;auto=null;then()}return}}
+ else{dx=on('d','arrowright')-on('a','arrowleft');dy=on('s','arrowdown')-on('w','arrowup');
+  if(!dx&&!dy&&target){dx=target.x-P.x;dy=target.y-P.y;if(Math.hypot(dx,dy)<6)return}}
  const len=Math.hypot(dx,dy);if(!len)return;
  const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
  dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);
- const sprint=on('shift')&&!winded;
+ const sprint=!auto&&on('shift')&&!winded;
  for(let i=0;i<4;i++){const step=230*(sprint?SPRINT:1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
   if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}
  const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){movedAt=now;stride+=moved/17;if(on('shift'))tryAt=now;
-  if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*dt);if(!stamina)winded=true}}}
+  if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*dt);if(!stamina)winded=true}};doorCheck()}
 function landline(t){
  const a=HOUSE.x+PHONE.x,b=HOUSE.y+PHONE.y,ring=call.phase==='ring',lifted=call.phase==='talk';
  rect(a-38,b-28,85,62,'#5a3a22');rect(a-32,b-22,73,50,'#6b4a34');             // little wooden stand

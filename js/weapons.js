@@ -3,7 +3,7 @@
 const TRUNK={x:245,y:30,w:100,h:55};
 let gotAt=-1e9;
 const nearTrunk=()=>Math.hypot(P.x-Math.max(TRUNK.x,Math.min(P.x,TRUNK.x+TRUNK.w)),P.y-Math.max(TRUNK.y,Math.min(P.y,TRUNK.y+TRUNK.h)))<R+30;
-const canOpenTrunk=()=>!save.glock19&&call.phase!=='talk'&&!inChapter()&&nearTrunk();
+const canOpenTrunk=()=>area==='house'&&!save.glock19&&call.phase!=='talk'&&!inChapter()&&nearTrunk();
 function openTrunk(){if(!canOpenTrunk())return;
  dir=Math.atan2(TRUNK.y+TRUNK.h/2-P.y,TRUNK.x+TRUNK.w/2-P.x);held.clear();target=null;
  gotAt=performance.now();save.glock19=true;save.pos=herePos();saveGame()}

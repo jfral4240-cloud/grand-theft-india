@@ -8,7 +8,7 @@ function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));sav
 function saveGame(){saveAt=performance.now();writeSave()}   // if blocked, progress lasts until the page closes
 function finishCall(){call.phase='done';call.at=performance.now();save.chapter1CallDone=true;save.pos=herePos();saveGame()}
 const START={x:250,y:225};   // where a new player wakes up
-const herePos=()=>({x:Math.round(P.x),y:Math.round(P.y)});
+const herePos=()=>(save.area=area,{x:Math.round(P.x),y:Math.round(P.y)});   // also notes which area you are in
 function savePos(min=2){     // saves only if you have moved further than min since the last save
  if(screen!=='game')return;
  const was=save.pos||START;if(Math.hypot(P.x-was.x,P.y-was.y)<=min)return;
@@ -16,9 +16,12 @@ function savePos(min=2){     // saves only if you have moved further than min si
 addEventListener('pagehide',()=>savePos());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
 function statusBox(){
- const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:'YOUR HOUSE · DHARAVI';
+ const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:area==='lane'?'DHARAVI LANE':'YOUR HOUSE · DHARAVI';
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');
- label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left')}
+ label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
+ if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name
+ const goal='GOAL: GET TO WORLI DOCK';x.font='bold 15px system-ui,sans-serif';
+ rect(GAP,GAP+42,x.measureText(goal).width+GAP*2,30,'rgba(0,0,0,.55)');label(goal,GAP*2,GAP+63,15,'#fff4d6','left')}
 function saveIcon(){          // a small, faint floppy disk in the corner (red if the browser blocked the save)
  const t=(performance.now()-saveAt)/1000;if(t>1.4)return;
  x.save();x.globalAlpha=.45*cl(t/.3)*cl((1.4-t)/.5);

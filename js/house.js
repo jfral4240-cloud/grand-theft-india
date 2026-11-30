@@ -10,6 +10,7 @@ const HOUSE={x:115,y:75,w:1050,h:600};
 function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*.9+a*.01)%1;
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
+ if(area==='lane'){lane(t);return}
  walk();base('#17120d');
  for(let i=0;i<700;i++)rect(rnd(i+5)*W,rnd(i+11)*H,3+rnd(i)*5,3,i%2?'#2a2118':'#0f0b08');
  const {x:X,y:Y,w,h}=HOUSE;
@@ -58,6 +59,6 @@ function house(t){
  x.save();x.translate(X+410,Y+305);x.rotate(t*2.4);x.globalAlpha=.45;for(let i=0;i<3;i++){x.rotate(2.0944);rect(12,-12,105,24,'#4a4034')}x.globalAlpha=1;disc(0,0,15,'#2f2920');x.restore();
  const flick=Math.sin(t*23)>.96?.5:1,lamp=x.createRadialGradient(X+420,Y+260,40,X+420,Y+260,720);
  lamp.addColorStop(0,`rgba(255,200,110,${.12*flick})`);lamp.addColorStop(.55,'rgba(30,18,5,.12)');lamp.addColorStop(1,'rgba(10,6,2,.55)');x.fillStyle=lamp;x.fillRect(0,0,W,H);
- statusBox();staminaBar();pickupCard();
+ thoughtBubble();statusBox();staminaBar();pickupCard();
  story(t);
- shade(1-t/1.6);pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
+ doorShade();shade(1-t/1.6);pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

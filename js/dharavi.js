@@ -14,7 +14,7 @@ const BOUNDS={l:0,r:WORLD.w,t:0,b:WORLD.h};
 // The old rectangle sits inside it; everything inside the outline is slum, everything outside is the rest of the city.
 const MAPX=mx=>7500+(mx-1077)*65,MAPY=my=>2900+(my-745)*65;    // city-map pixel -> world
 const EDGE=[[975,765],[1210,710],[1325,745],[1335,940],[1210,970],[1000,975],[970,890]].map(([a,b])=>[MAPX(a),MAPY(b)]);
-const EDGE_SAYS=['That is the Mithi River. Not swimming today.','That is the Mithi River. Not swimming today.',
+const EDGE_SAYS=['The edge of Dharavi. (More of Mumbai opens in later updates.)','The edge of Dharavi. (More of Mumbai opens in later updates.)',
  null,'The edge of Dharavi. Worli Dock is south-west. (The trip comes in the next update.)',
  'The edge of Dharavi. Worli Dock is south-west. (The trip comes in the next update.)','Western Railway tracks. Better not.','Western Railway tracks. Better not.'];
 function inDharavi(px,py){let c=false;for(let i=0,j=EDGE.length-1;i<EDGE.length;j=i++){const [a,b]=EDGE[i],[d,e]=EDGE[j];if((b>py)!==(e>py)&&px<(d-a)*(py-b)/(e-b)+a)c=!c}return c}
@@ -334,14 +334,8 @@ function drawOutside(){   // the rest of Mumbai beyond Dharavi's compound wall: 
  gr(0,0,WORLD.w,WORLD.h,'#5d5a52');
  for(let b=-200;b<WORLD.h;b+=1500)for(let a=-200;a<WORLD.w;a+=1000){const s2=a*7+b;gr(a+40,b+40,800,1300,'rgba(0,0,0,.3)');gr(a,b,800,1300,['#c9c3b4','#b5ae9e','#a8a090'][Math.abs(s2)%3]);gr(a,b,800,30,'#a49d8c');
   for(let n=0;n<8;n++)gr(a+60+(n%2)*380,b+90+Math.floor(n/2)*290,300,150,'#8fa3a8')}
- G.save();riverPath();G.fillStyle='#3d5a5c';G.fill();G.clip();for(let i=0;i<900;i++)ge(rnd(i+500)*WORLD.w,rnd(i+600)*5200,30+rnd(i)*90,6,0,'rgba(200,220,210,.18)');   // the Mithi River, all along the north
- G.strokeStyle='#6e6456';G.lineWidth=40;riverPath();G.stroke();G.restore();   // its far bank
- for(const [lx,ly] of [[6000,1500],[19500,700],[30500,3500]])gt('MITHI RIVER',lx,ly,110,'rgba(220,235,230,.35)');
  G.fillStyle='rgba(20,15,30,.4)';G.fillRect(0,0,WORLD.w,WORLD.h);G.restore();
  G.beginPath();[3,4,5,6,0,1,2].forEach((k,i)=>G[i?'lineTo':'moveTo'](EDGE[k][0],EDGE[k][1]));G.strokeStyle='#8c8172';G.lineWidth=60;G.stroke();G.strokeStyle='rgba(0,0,0,.25)';G.lineWidth=6;G.stroke()}   // compound wall, open on the Govandi side
-const RIVER_W=3000;   // the Mithi River: a 100 ft band along the north edge, the rest of the city on the far bank
-function riverPath(){const [v0,v1,v2]=EDGE,[,g1,g2]=GOV.edge,bank=[[-100,v0[1]+400],v0,v1,v2,g1,g2,[WORLD.w+100,g2[1]]];
- G.beginPath();bank.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));bank.slice().reverse().forEach(p=>G.lineTo(p[0],p[1]-RIVER_W));G.closePath()}
 function drawNala(){gr(NALA.x,NALA.y-40,NALA.w,NALA.h+80,'#8d8478');gr(NALA.x,NALA.y,NALA.w,NALA.h,'#2f3a33');
  for(let i=0;i<1400;i++)ge(NALA.x+rnd(i+900)*NALA.w,NALA.y+30+rnd(i+950)*(NALA.h-60),20+rnd(i)*70,10+rnd(i+3)*16,0,i%3?'rgba(90,120,60,.5)':'rgba(170,160,120,.45)');
  for(let i=0;i<500;i++)gd(NALA.x+rnd(i+1900)*NALA.w,NALA.y+20+rnd(i+1950)*(NALA.h-40),6+rnd(i)*10,['#c0392b','#e8e2d8','#2f6f8f','#d4b106'][i%4]);
@@ -456,7 +450,7 @@ const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 wor
  g.putImageData(img,0,0);G=g;G.scale(1/MS,1/MS);
  G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
  G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
- riverPath();G.fillStyle='#3d6a74';G.fill();G.save();govPath();G.clip();gr(GOV.nala.x,GOV.nala.y,GOV.nala.w,GOV.nala.h,'#3d6a74');G.restore();
+ G.save();govPath();G.clip();gr(GOV.nala.x,GOV.nala.y,GOV.nala.w,GOV.nala.h,'#3d6a74');G.restore();
  for(const r of YARDS)gr(r.x,r.y,r.w,r.h,'#b8a27a');
  G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
  for(const r of [STATION,TEMPLE,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');gr(HOME.x,HOME.y,HOME.w,HOME.h,'#ffe14d');G=null}
@@ -471,7 +465,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130p';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130q';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

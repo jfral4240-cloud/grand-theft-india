@@ -20,7 +20,7 @@ function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5,xs=[];
 function govandiBuild(){
  const r=prng(4513);
  const edge=[[1325,745],[1385,780],[1505,777],[1510,960],[1475,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
- const says=['That is the Mithi River. Not swimming today.','That is the Mithi River. Not swimming today.',
+ const says=['The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. The creek is past this wall.','The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',null];   // no wall between Dharavi and Govandi: the last edge is open
  const main={x:28600,y:4000,w:1200,h:WORLD.h-4000,name:'GOVANDI STATION ROAD',v:1,kerb:150,median:60};

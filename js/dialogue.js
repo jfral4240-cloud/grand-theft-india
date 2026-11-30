@@ -7,6 +7,7 @@ function pickupCard(){
  panel(a,b,cw,h);label('YOU GOT',640,b+GAP+13,17,'#7ff0ad');pistol(640,b+76,1.25);label('GLOCK 19',640,b+h-GAP+4,24,'#fff4d6');
  x.restore()}
 function advance(){
+ if(nearShop()){openShop(nearShop());return}   // E at a market stall opens the shop
  if(canOpenTrunk()){openTrunk();return}
  if(call.phase==='ring'){if(nearPhone()){dir=Math.atan2(PHONE.y-P.y,PHONE.x-P.x);call.phase='talk';call.at=performance.now();held.clear();target=null}}
  else if(call.phase==='talk'){const full=script()[call.line][1].length;

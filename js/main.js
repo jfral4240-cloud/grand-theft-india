@@ -81,10 +81,12 @@ c.addEventListener('pointerdown',e=>{
  const wasSilent=silent();wake();
  if(screen==='game'){
   if(paused&&page==='map')mapTap(px,py);
+  else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
   else if(onMinimap(px,py))openMap(true);
+  else if(shopTapAt(px,py))openShop(shopTapAt(px,py));
   else if(call.phase==='talk')advance();
   else if(inChapter())skipChapter();
   else if(call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
@@ -98,7 +100,7 @@ c.addEventListener('pointerdown',e=>{
  // the very first tap during the intro only turns the music on, from the beginning
  if(wasSilent&&elapsed()<=5.6){start=performance.now();return}
  press()});
-c.addEventListener('pointermove',e=>{if(screen==='game'&&paused){const d=devicePixelRatio||1,i=(page==='wheel'?wheelAt:itemAt)((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);if(i>=0)pick=i}});
+c.addEventListener('pointermove',e=>{if(screen==='game'&&paused&&page==='shop'){const d=devicePixelRatio||1;shopHover((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);return}if(screen==='game'&&paused){const d=devicePixelRatio||1,i=(page==='wheel'?wheelAt:itemAt)((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);if(i>=0)pick=i}});
 addEventListener('keydown',e=>{
  if(e.key==='Tab'&&screen==='game')e.preventDefault();
  if(e.repeat)return;
@@ -107,6 +109,7 @@ addEventListener('keydown',e=>{
  if(k==='m'){if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
   if(paused&&page==='map')mapKey(k);
+  else if(paused&&page==='shop')shopKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;
    if(k==='escape'||k==='p'){if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}

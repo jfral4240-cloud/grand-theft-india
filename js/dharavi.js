@@ -122,7 +122,7 @@ for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
 const KILNS=[];for(let i=0;i<6;i++){const k={x:POTTERY.x+280+(i%3)*520,y:POTTERY.y+260+Math.floor(i/3)*480,r:130};KILNS.push(k);fillCircle(k.x,k.y,k.r,2)}
 const HEAPS=[];for(let i=0;i<6;i++){const h={x:RECYCLE.x+80+(i%3)*500+rand()*40,y:RECYCLE.y+90+Math.floor(i/3)*460+rand()*40,w:300+rand()*80,h:220+rand()*60,seed:i};HEAPS.push(h);fillRect(grow(h,-30),2)}
 const STALLS=[];   // carts and stalls crammed along both sides of the market gully
-const STALL_WORDS=['चाय','किराना','मोबाइल','सब्ज़ी','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','पान','PLASTIC','JUICE','ZARI','CHAPPAL','STEEL','फल','मछली','BANGLES'];
+const STALL_WORDS=['चाय','किराना','HARDWARE','सब्ज़ी','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','पान','PLASTIC','JUICE','ZARI','CHAPPAL','STEEL','फल','मछली','BANGLES'];
 for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
  for(const side of [-1,1])for(let t=60+rand()*80;t<len-60;t+=170+rand()*110){if(rand()<.12)continue;   // the odd gap leads off into a gully
   const off=side*(MARKET_W/2-48),cx=a+ux*t+nx*off,cy=b+uy*t+ny*off,s={x:cx,y:cy,ang:Math.atan2(uy,ux),side,seed:Math.floor(rand()*1e6)};
@@ -437,7 +437,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130e';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130f';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

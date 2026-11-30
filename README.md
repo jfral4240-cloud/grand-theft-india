@@ -27,7 +27,7 @@ Then open http://localhost:8000.
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
-| Shop at a market stall (chai, vada pav, chemist, juice, chappals, mobile) | E, Enter, or tap the stall (prices in ₹; there is no money yet) |
+| Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; there is no money yet) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
@@ -55,7 +55,7 @@ js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
 js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses, bazaar, metro, people, maps, front door
-js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and catch (it is all junk)
+js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/main.js        main loop, music, input (must load last)
 ```
 

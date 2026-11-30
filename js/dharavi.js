@@ -209,7 +209,8 @@ for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.m
  for(const [off,dir] of lanes)for(let s=rand()*800;s<len;s+=1300+rand()*1800){const K=KINDS[Math.floor(rand()*KINDS.length)];
   CARS.push({r,off,dir,s,...K,v:K.v*(.85+rand()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(rand()*5)]})}}
 const CROSS=[];for(const a of ROADS)for(const b of ROADS)if(!a.v&&b.v&&hit(a,b)){const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);CROSS.push({x:x0,y:y0,w:Math.min(a.x+a.w,b.x+b.w)-x0,h:Math.min(a.y+a.h,b.y+b.h)-y0})}
-function carPos(c){const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
+function carPos(c){if(c.route)return along(c.route,c.s);   // Govandi's cars follow routes between gates
+const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
 function moveCars(dt){
  for(const c of CARS){const r=c.r,len=r.v?r.h:r.w,p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
@@ -401,7 +402,6 @@ function person(px,py,ang,p,t,moving){const step=moving?Math.sin(t*p.v/12+p.ph):
 function drawPeople(t,v){
  for(const p of nearCam(PEOPLE_GRID)){const len=Math.hypot(p.b.x-p.a.x,p.b.y-p.a.y);if(len<1)continue;const d=(t*p.v+p.ph)%(2*len),q=d<len?d/len:2-d/len;
   const px=p.a.x+(p.b.x-p.a.x)*q,py=p.a.y+(p.b.y-p.a.y)*q;if(px<v.l-60||px>v.r+60||py<v.t-60||py>v.b+60)continue;
-  if(Math.hypot(px-P.x,py-P.y)<R*2.2)continue;      // step out of the way rather than walk through the player
   person(px,py,Math.atan2(p.b.y-p.a.y,p.b.x-p.a.x)+(d<len?0:Math.PI),p,t,true)}
  const m=MAIDAN,cx=m.x+m.w/2,cy=m.y+m.h/2,run=(t*.35)%1;   // a cricket match on the maidan
  if(cx>v.l-1500&&cx<v.r+1500&&cy>v.t-1200&&cy<v.b+1200){const k={v:60,ph:0,shirt:'#2f6f8f',hair:'#17110d',kid:1};
@@ -465,7 +465,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130q';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130r';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -540,7 +540,7 @@ function follow(snap){
 let worldAt=0;
 function dharavi(t){
  walk();const now=performance.now(),dt=paused?0:Math.min(.05,(now-(worldAt||now))/1000);worldAt=now;
- follow(false);moveCars(dt);
+ follow(false);moveCars(dt);govandiTraffic(dt);
  base('#5f5444');
  for(let i=Math.floor(camX/TILE);i<=Math.floor((camX+W)/TILE);i++)for(let j=Math.floor(camY/TILE);j<=Math.floor((camY+H)/TILE);j++)
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);

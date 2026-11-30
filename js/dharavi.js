@@ -13,24 +13,22 @@ const BOUNDS={l:900,r:17000,t:600,b:13400};           // railway to the west, Mi
 // ---------- the layout, following area 12 on the city map ----------
 const HOME={x:12000,y:5000,w:1090,h:640},HOME_DOOR={l:12560,r:12670},OUTSIDE={x:12615,y:5760};   // the START star; 35 x 20 ft
 const COURT={x:12440,y:5640,w:350,h:280};             // the bit of open ground outside our door
-const ROADS=[
- {x:900,y:600,w:16100,h:1300,name:'DHARAVI MAIN ROAD',kerb:120,median:0},
- {x:900,y:12100,w:16100,h:1300,name:'SION–MAHIM LINK ROAD',kerb:120,median:0},
- {x:900,y:600,w:1500,h:12800,name:'MAHIM ROAD',v:1,kerb:120,median:150},
- {x:2400,y:6400,w:14600,h:2700,name:'90 FEET ROAD',kerb:560,median:60},   // really 90 ft wide, hawkers on both sides
- {x:9600,y:1900,w:1800,h:10200,name:'60 FEET ROAD',v:1,kerb:240,median:60}];
-const NALA={x:2400,y:3900,w:14600,h:450},FOOTBRIDGES=[3500,5200,6900,8600,12500,14200,15900],BRIDGE_W=150;
+const ROADS=[];                                       // no roads: this is a slum, not a town
+// the one strip market: a 10 ft bazaar gully winding east to west, stalls jammed along both sides
+const MARKET=[];{const r=prng(77);for(let x0=900;x0<=17000;x0+=1100)MARKET.push([x0,7000+(r()-.5)*700])}
+const MARKET_W=300;
+const NALA={x:900,y:3900,w:16100,h:450},FOOTBRIDGES=[1900,3500,5200,6900,8600,10300,12500,14200,15900],BRIDGE_W=150;
 const RED_X=1650,VIADUCT=660,BLUE=[[3300,-800],[3300,5200],[17600,14000]];   // Western Line over Mahim Road, Central Line across
-const STATION={x:2500,y:4500,w:1800,h:1000},STATION_PLAZA={x:4300,y:4500,w:500,h:1000},STATION_DOOR={x:4400,y:5000};
-const TEMPLE={x:8300,y:2400,w:600,h:600},MOSQUE={x:6400,y:10000,w:1200,h:1000};
-const MAIDAN={x:4600,y:2100,w:3000,h:1600},POTTERY={x:14200,y:9400,w:2600,h:1600},RECYCLE={x:3000,y:9500,w:2600,h:1700};
-const TOILET={x:15000,y:2600,w:900,h:450},TANK={x:16100,y:2560,w:400,h:400};
+const STATION={x:2400,y:4700,w:1200,h:700},STATION_PLAZA={x:3600,y:4880,w:220,h:340},STATION_DOOR={x:3690,y:5050};
+const TEMPLE={x:8300,y:2400,w:300,h:300},MOSQUE={x:6400,y:10000,w:700,h:600};
+const MAIDAN={x:5200,y:2300,w:1600,h:950},POTTERY={x:14200,y:9400,w:1600,h:1000},RECYCLE={x:3000,y:9500,w:1600,h:1000};   // all squeezed in
+const TOILET={x:15000,y:2600,w:600,h:300},TANK={x:15700,y:2600,w:300,h:300};
 const grow=(r,m)=>({x:r.x-m,y:r.y-m,w:r.w+m*2,h:r.h+m*2});
-const PLAZAS=[grow(TEMPLE,300),grow(MOSQUE,300),grow(TOILET,200),grow(TANK,160),STATION_PLAZA,COURT];
+const PLAZAS=[grow(TEMPLE,90),grow(MOSQUE,90),grow(TOILET,80),grow(TANK,60),STATION_PLAZA,COURT];
 const YARDS=[MAIDAN,POTTERY,RECYCLE];
 const BUILDINGS=[STATION,TEMPLE,MOSQUE,TOILET,TANK,HOME];
 const PLACES=[[POTTERY,'KUMBHARWADA'],[RECYCLE,'13TH COMPOUND'],[MAIDAN,'DHARAVI MAIDAN'],[{x:STATION.x,y:STATION.y,w:STATION.w+500,h:STATION.h},'DHARAVI METRO'],
- [PLAZAS[0],'GANESH MANDIR'],[PLAZAS[1],'MASJID'],[{x:NALA.x,y:NALA.y-60,w:NALA.w,h:NALA.h+120},'NALA'],...ROADS.map(r=>[r,r.name])];
+ [PLAZAS[0],'GANESH MANDIR'],[PLAZAS[1],'MASJID'],[{x:NALA.x,y:NALA.y-60,w:NALA.w,h:NALA.h+120},'NALA']];
 // ---------- helpers ----------
 function prng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const rand=prng(2024);
@@ -41,9 +39,10 @@ const blueDist=(px,py)=>Math.min(...BLUE.slice(1).map((q,i)=>segDist(px,py,BLUE[
 function along(path,d){for(let i=1;i<path.length;i++){const [a,b]=path[i-1],[c,e]=path[i],len=Math.hypot(c-a,e-b);
  if(d<=len||i===path.length-1){const q=d/len;return{x:a+(c-a)*q,y:b+(e-b)*q,ang:Math.atan2(e-b,c-a)}}d-=len}}
 const BLUE_LEN=BLUE.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-BLUE[i][0],q[1]-BLUE[i][1]),0);
-const isOpen=(px,py)=>ROADS.some(r=>inside(px,py,r))||YARDS.some(r=>inside(px,py,r))||PLAZAS.some(r=>inside(px,py,r))||blueDist(px,py)<300;
+const marketDist=(px,py)=>Math.min(...MARKET.slice(1).map((q,i)=>segDist(px,py,MARKET[i][0],MARKET[i][1],q[0],q[1])));
+const isOpen=(px,py)=>YARDS.some(r=>inside(px,py,r))||PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_W/2;
 const inBuilding=(px,py,m=60)=>BUILDINGS.some(r=>inside(px,py,r,m));
-// ---------- the walkable grid (1 = solid), 10 px cells ----------
+// ---------- the walkable grid (0 = open, 1 = house, 2 = anything else solid), 10 px cells ----------
 const GRID=new Uint8Array(GW*GH);
 function fillRect(r,v){const x0=Math.max(0,Math.floor(r.x/CELL)),x1=Math.min(GW-1,Math.floor((r.x+r.w)/CELL)),y0=Math.max(0,Math.floor(r.y/CELL)),y1=Math.min(GH-1,Math.floor((r.y+r.h)/CELL));
  for(let j=y0;j<=y1;j++)GRID.fill(v,j*GW+x0,j*GW+x1+1)}
@@ -53,15 +52,15 @@ function fillCircle(px,py,r,v){fillCapsule(px,py,px,py,r*2,v)}
 function worldBlocked(a,b,r=R){
  if(a<BOUNDS.l+r||a>BOUNDS.r-r||b<BOUNDS.t+r||b>BOUNDS.b-r)return true;
  const i0=Math.floor((a-r)/CELL),i1=Math.floor((a+r)/CELL),j0=Math.floor((b-r)/CELL),j1=Math.floor((b+r)/CELL);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]===1&&Math.hypot(i*CELL+5-a,j*CELL+5-b)<r)return true;
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]&&Math.hypot(i*CELL+5-a,j*CELL+5-b)<r)return true;
  return false}
 // ---------- everything that gets painted ----------
 const OBJECTS=[],HOUSES=[],GULLIES=[];
 function add(o){OBJECTS.push(o);return o}
 // ---------- 1. the maze of gullies ----------
 const XS=[],YS=[];
-for(let v=2400;v<BOUNDS.r;v+=300+rand()*130)XS.push(v);
-for(let v=1900;v<12100;v+=300+rand()*130)YS.push(v);
+for(let v=BOUNDS.l+60;v<BOUNDS.r;v+=300+rand()*130)XS.push(v);
+for(let v=BOUNDS.t+60;v<BOUNDS.b;v+=300+rand()*130)YS.push(v);
 const NX=XS.length,NY=YS.length,NODES=[];
 for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const px=XS[i]+(rand()-.5)*110,py=YS[j]+(rand()-.5)*110;
  NODES.push({i,j,x:px,y:py,dead:inBuilding(px,py),open:isOpen(px,py)})}
@@ -86,14 +85,17 @@ function connect(px,py){const n=NODES.filter(m=>!m.dead&&!m.open).reduce((m,n)=>
 connect(OUTSIDE.x,OUTSIDE.y+60);connect(STATION_DOOR.x+200,STATION_DOOR.y);
 // ---------- 2. houses: every block between gullies is filled, back to back ----------
 const SHOP_WORDS=['चाय','किराना','मोबाइल','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','SCRAP','पान','PLASTIC','BAKERY','JUICE','ZARI WORK','KIRANA','SALOON','STEEL','CHAPPAL'];
-function fit(h){              // trim a house so it stops at roads, yards, plazas and the nala; false if nothing useful is left
- const blocks=[...ROADS.map(q=>[q,0]),...YARDS.map(q=>[q,30]),...PLAZAS.map(q=>[q,0]),...BUILDINGS.map(q=>[q,40]),[{x:0,y:NALA.y,w:WORLD.w,h:NALA.h},90]];
+const PILLARS=[];
+for(let y=900;y<WORLD.h;y+=1800)PILLARS.push({x:RED_X,y});
+for(let d=900;d<BLUE_LEN;d+=1800){const p=along(BLUE,d);if(p.y>BOUNDS.t&&p.x<BOUNDS.r-100&&!inside(p.x,p.y,STATION,100)&&!inside(p.x,p.y,NALA,100))PILLARS.push(p)}
+const OUT=[{x:-1e5,y:-1e5,w:1e5+BOUNDS.l,h:3e5},{x:BOUNDS.r,y:-1e5,w:1e5,h:3e5},{x:-1e5,y:-1e5,w:3e5,h:1e5+BOUNDS.t},{x:-1e5,y:BOUNDS.b,w:3e5,h:1e5}];
+function fit(h){              // trim a house so it stops at yards, plazas, pillars, the nala and the walls; false if nothing useful is left
+ const blocks=[...OUT.map(q=>[q,0]),...YARDS.map(q=>[q,30]),...PLAZAS.map(q=>[q,0]),...BUILDINGS.map(q=>[q,40]),...PILLARS.map(p=>[{x:p.x-75,y:p.y-75,w:150,h:150},20]),[{x:0,y:NALA.y,w:WORLD.w,h:NALA.h},90]];
  for(let n=0;n<6;n++){const b=blocks.find(([q,m])=>hit(h,q,m));if(!b)break;const [q,m]=b;
   const cutL=q.x-m-h.x,cutR=h.x+h.w-(q.x+q.w+m),cutT=q.y-m-h.y,cutB=h.y+h.h-(q.y+q.h+m);   // the size left after each kind of cut
-  const best=Math.max(cutL,cutR,cutT,cutB);if(best<110)return false;
+  const best=Math.max(cutL,cutR,cutT,cutB);if(best<100)return false;
   if(best===cutL)h.w=cutL;else if(best===cutR){h.x=q.x+q.w+m;h.w=cutR}else if(best===cutT)h.h=cutT;else{h.y=q.y+q.h+m;h.h=cutB}}
- if(h.w<110||h.h<110)return false;
- for(const [px,py] of [[h.x+h.w/2,h.y+h.h/2],[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]])if(blueDist(px,py)<300)return false;
+ if(h.w<100||h.h<100)return false;
  return true}
 function split(r,depth){       // cut a block into 1-4 houses of uneven sizes
  if(depth>1||r.w*r.h<230*230||rand()<(depth?.55:.2))return[r];
@@ -112,36 +114,52 @@ for(const h of HOUSES)for(const r of ROADS){
  if(h.shop&&!h.word)h.word=SHOP_WORDS[h.seed%SHOP_WORDS.length]}
 // ---------- 3. carve the gullies, then put back the nala and everything solid ----------
 for(const g of GULLIES)fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
-{let a=NALA.x;const gaps=[...FOOTBRIDGES.map(x0=>[x0,x0+BRIDGE_W]),...ROADS.filter(r=>r.v).map(r=>[r.x,r.x+r.w])].sort((p,q)=>p[0]-q[0]);
- for(const [l,r] of gaps){if(l>a)fillRect({x:a,y:NALA.y,w:l-a,h:NALA.h},1);a=Math.max(a,r)}fillRect({x:a,y:NALA.y,w:NALA.x+NALA.w-a,h:NALA.h},1)}
-for(const b of BUILDINGS)fillRect(b,1);
-const PILLARS=[];
-for(let y=900;y<WORLD.h;y+=1800)PILLARS.push({x:RED_X,y});
-for(let d=900;d<BLUE_LEN;d+=1800){const p=along(BLUE,d);if(p.y>BOUNDS.t&&p.x<BOUNDS.r-100&&!inside(p.x,p.y,STATION,100)&&!inside(p.x,p.y,NALA,100))PILLARS.push(p)}
-for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},1);
-const KILNS=[];for(let i=0;i<6;i++){const k={x:POTTERY.x+450+(i%3)*850,y:POTTERY.y+420+Math.floor(i/3)*780,r:150};KILNS.push(k);fillCircle(k.x,k.y,k.r,1)}
-const HEAPS=[];for(let i=0;i<6;i++){const h={x:RECYCLE.x+150+(i%3)*820+rand()*80,y:RECYCLE.y+180+Math.floor(i/3)*800+rand()*80,w:420+rand()*120,h:300+rand()*100,seed:i};HEAPS.push(h);fillRect(grow(h,-30),1)}
-const STALLS=[];   // hawker carts on the 90 Feet Road footpaths
-for(const r of ROADS.filter(r=>r.kerb>=500))for(const y0 of [r.y+200,r.y+r.h-300])for(let a=r.x+200+rand()*300;a<r.x+r.w-300;a+=260+rand()*520){
- if(ROADS.some(q=>q!==r&&q.v&&a+180>q.x-60&&a<q.x+q.w+60))continue;const s={x:a,y:y0,w:180,h:100,seed:Math.floor(rand()*1e6)};STALLS.push(s);fillRect(s,1)}
+for(let i=1;i<MARKET.length;i++)fillCapsule(MARKET[i-1][0],MARKET[i-1][1],MARKET[i][0],MARKET[i][1],MARKET_W,0);
+{let a=NALA.x;const gaps=FOOTBRIDGES.map(x0=>[x0,x0+BRIDGE_W]);
+ for(const [l,r] of gaps){if(l>a)fillRect({x:a,y:NALA.y,w:l-a,h:NALA.h},2);a=Math.max(a,r)}fillRect({x:a,y:NALA.y,w:NALA.x+NALA.w-a,h:NALA.h},2)}
+for(const b of BUILDINGS)fillRect(b,2);
+for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
+const KILNS=[];for(let i=0;i<6;i++){const k={x:POTTERY.x+280+(i%3)*520,y:POTTERY.y+260+Math.floor(i/3)*480,r:130};KILNS.push(k);fillCircle(k.x,k.y,k.r,2)}
+const HEAPS=[];for(let i=0;i<6;i++){const h={x:RECYCLE.x+80+(i%3)*500+rand()*40,y:RECYCLE.y+90+Math.floor(i/3)*460+rand()*40,w:300+rand()*80,h:220+rand()*60,seed:i};HEAPS.push(h);fillRect(grow(h,-30),2)}
+const STALLS=[];   // carts and stalls crammed along both sides of the market gully
+const STALL_WORDS=['चाय','किराना','मोबाइल','सब्ज़ी','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','पान','PLASTIC','JUICE','ZARI','CHAPPAL','STEEL','फल','मछली','BANGLES'];
+for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
+ for(const side of [-1,1])for(let t=60+rand()*80;t<len-60;t+=170+rand()*110){if(rand()<.12)continue;   // the odd gap leads off into a gully
+  const off=side*(MARKET_W/2-48),cx=a+ux*t+nx*off,cy=b+uy*t+ny*off,s={x:cx,y:cy,ang:Math.atan2(uy,ux),side,seed:Math.floor(rand()*1e6)};
+  if(inside(cx,cy,NALA,60))continue;STALLS.push(s);fillCapsule(cx-ux*62,cy-uy*62,cx+ux*62,cy+uy*62,84,2)}}
 const COWS=[];
-for(let n=0;COWS.length<40&&n<20000;n++){const cx=BOUNDS.l+rand()*(BOUNDS.r-BOUNDS.l),cy=BOUNDS.t+rand()*(BOUNDS.b-BOUNDS.t);
- if(worldBlocked(cx,cy,230)||isOpen(cx,cy)&&ROADS.some(r=>{const d=r.v?Math.abs(cx-r.x-r.w/2):Math.abs(cy-r.y-r.h/2);return inside(cx,cy,r)&&d<(r.v?r.w:r.h)/2-r.kerb}))continue;
- const c={x:cx,y:cy,seed:n,turn:rand()*6.28};COWS.push(c);fillCircle(cx,cy,85,1)}
+for(let n=0;COWS.length<12&&n<20000;n++){const cx=BOUNDS.l+rand()*(BOUNDS.r-BOUNDS.l),cy=BOUNDS.t+rand()*(BOUNDS.b-BOUNDS.t);
+ if(worldBlocked(cx,cy,230)||!YARDS.some(r=>inside(cx,cy,r)))continue;   // only where there is room: the yards
+ const c={x:cx,y:cy,seed:n,turn:rand()*6.28};COWS.push(c);fillCircle(cx,cy,85,2)}
+{ // make sure nothing is walled off: dig a crooked gully from any cut-off pocket back to the rest, through houses only
+ const C=20,CW=WORLD.w/C,CH=WORLD.h/C,ok=new Uint8Array(CW*CH),hard=new Uint8Array(CW*CH),comp=new Int32Array(CW*CH).fill(-1);
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const px=i*C+10,py=j*C+10;ok[j*CW+i]=worldBlocked(px,py,R+8)?0:1;   // a little wider than the player, so pinch points do not count
+  hard[j*CW+i]=px<BOUNDS.l+60||px>BOUNDS.r-60||py<BOUNDS.t+60||py>BOUNDS.b-60||GRID[Math.floor(py/CELL)*GW+Math.floor(px/CELL)]===2||(()=>{for(const d of [-60,0,60])for(const e of [-60,0,60]){const g=GRID[Math.floor((py+e)/CELL)*GW+Math.floor((px+d)/CELL)];if(g===2)return 1}return 0})()}
+ const groups=[];
+ for(let k=0;k<CW*CH;k++)if(ok[k]&&comp[k]<0){const id=groups.length,cells=[k];comp[k]=id;for(let n=0;n<cells.length;n++){const c=cells[n];for(const kk of [c+1,c-1,c+CW,c-CW])if(ok[kk]&&comp[kk]<0){comp[kk]=id;cells.push(kk)}}groups.push(cells)}
+ const main=comp[Math.floor(OUTSIDE.y/C)*CW+Math.floor(OUTSIDE.x/C)];
+ for(const [id,cells] of groups.entries()){if(id===main||cells.length<4)continue;
+  const from=new Int32Array(CW*CH).fill(-1);let q=[...cells],end=-1;for(const c of cells)from[c]=c;
+  while(q.length&&end<0){const nq=[];for(const c of q){for(const kk of [c+1,c-1,c+CW,c-CW]){if(from[kk]>=0||hard[kk])continue;from[kk]=c;if(comp[kk]===main){end=kk;break}nq.push(kk)}if(end>=0)break}q=nq}
+  if(end<0)continue;
+  const path=[];for(let c=end;from[c]!==c;c=from[c])path.push(c);path.push(cells.find(c=>from[c]===c&&true)||path[path.length-1]);
+  const pts=path.filter((c,i)=>i===0||i===path.length-1||i%6===0).map(c=>({x:(c%CW)*C+10,y:Math.floor(c/CW)*C+10}));
+  for(let i=1;i<pts.length;i++){const g={a:pts[i-1],b:pts[i],w:84,seed:Math.floor(rand()*1e6)};GULLIES.push(g);fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0)}
+  for(const c of path)comp[c]=main;for(const c of cells)comp[c]=main}}
 // ---------- 4. people, decorations, traffic ----------
 const SHIRTS=['#c0392b','#e8d6a8','#2f6f8f','#d98c2b','#6a4c93','#3a7d44','#f2f2e6','#8a2f5a','#d4b106','#4a6fa5','#e86a8a','#2a2a2a'];
 const look=()=>({shirt:SHIRTS[Math.floor(rand()*SHIRTS.length)],saree:rand()>.6,hair:rand()>.85?'#9a9a9a':'#17110d',kid:rand()>.85,v:50+rand()*45,ph:rand()*1e4});
 const clear=(a,b,c,d,r)=>{for(let q=0;q<=1;q+=40/Math.max(40,Math.hypot(c-a,d-b)))if(worldBlocked(a+(c-a)*q,b+(d-b)*q,r))return false;return true};
 const PEOPLE=[];
 for(const g of GULLIES)if(rand()<.35&&clear(g.a.x,g.a.y,g.b.x,g.b.y,20))PEOPLE.push({a:g.a,b:g.b,...look()});
-for(const r of ROADS)for(let n=0;n<(r.v?r.h:r.w)/700;n++){const len=r.v?r.h:r.w,s0=rand()*(len-1200),side=rand()>.5,off=side?60:(r.v?r.w:r.h)-60;
- const a=r.v?{x:r.x+off,y:r.y+s0}:{x:r.x+s0,y:r.y+off},b=r.v?{x:a.x,y:a.y+600+rand()*600}:{x:a.x+600+rand()*600,y:a.y};
- if(clear(a.x,a.y,b.x,b.y,20))PEOPLE.push({a,b,...look()})}
+for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i];for(let n=0;n<5;n++){const o=(rand()-.5)*60,len=Math.hypot(c-a,d-b),nx=-(d-b)/len*o,ny=(c-a)/len*o;
+ PEOPLE.push({a:{x:a+nx,y:b+ny},b:{x:c+nx,y:d+ny},...look()})}}
 const BITS=[];   // things left in the gullies by the people who live there
 for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y),n=Math.floor(len/120);
  for(let k=0;k<n;k++)if(rand()<.55){const q=(k+.5)/n,side=rand()>.5?1:-1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,off=side*(g.w/2-14);
   BITS.push({x:g.a.x+(g.b.x-g.a.x)*q+nx*off,y:g.a.y+(g.b.y-g.a.y)*q+ny*off,kind:Math.floor(rand()*8),ang:Math.atan2(g.b.y-g.a.y,g.b.x-g.a.x),seed:Math.floor(rand()*1e6)})}}
-const OVERHEAD=[];   // wires and washing lines strung across the gullies
+const OVERHEAD=[];   // wires and washing lines strung across the gullies, tarps over the market
+for(let i=1;i<MARKET.length;i++){const g={a:{x:MARKET[i-1][0],y:MARKET[i-1][1]},b:{x:MARKET[i][0],y:MARKET[i][1]},w:MARKET_W};for(let q=.05;q<1;q+=.09+rand()*.08)OVERHEAD.push({g,q,kind:rand()<.7?'tarp':'wire',seed:Math.floor(rand()*1e6),sag:rand()})}
 for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);for(let k=0;k<len/160;k++)if(rand()<.6)OVERHEAD.push({g,q:rand(),kind:rand()<.35?'wash':'wire',seed:Math.floor(rand()*1e6),sag:rand()})}
 const CARS=[];
 const KINDS=[{k:'auto',l:255,w:130,v:430},{k:'auto',l:255,w:130,v:430},{k:'auto',l:255,w:130,v:430},{k:'taxi',l:360,w:150,v:520},{k:'bike',l:195,w:70,v:600},{k:'bus',l:1080,w:240,v:360},{k:'truck',l:750,w:240,v:330},{k:'car',l:390,w:165,v:560}];
@@ -169,15 +187,13 @@ for(const h of HOUSES)add({x:h.x-90,y:h.y-90,w:h.w+180,h:h.h+180,layer:2,draw:()
 for(const g of GULLIES){const b={x:Math.min(g.a.x,g.b.x)-g.w,y:Math.min(g.a.y,g.b.y)-g.w,w:Math.abs(g.b.x-g.a.x)+g.w*2,h:Math.abs(g.b.y-g.a.y)+g.w*2};
  add({...b,layer:3,draw:()=>gl([[g.a.x,g.a.y],[g.b.x,g.b.y]],'#211b15',g.w+22,'round')});
  add({...b,layer:4,draw:()=>drawGully(g)})}
-for(const r of ROADS)add({...r,layer:5,draw:()=>drawRoad(r)});
+for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i];add({x:Math.min(a,c)-MARKET_W,y:Math.min(b,d)-MARKET_W,w:Math.abs(c-a)+MARKET_W*2,h:Math.abs(d-b)+MARKET_W*2,layer:4.5,draw:()=>drawMarket(a,b,c,d)})}
 for(const y of YARDS)add({...y,layer:5,draw:y===MAIDAN?drawMaidan:y===POTTERY?drawPottery:drawRecycle});
 for(const p of PLAZAS.slice(0,5))add({...p,layer:5,draw:()=>drawPlaza(p)});
 add({...grow(COURT,40),layer:5,draw:()=>drawPlaza(COURT)});
-add({x:2900,y:1900,w:800,h:2600,layer:5,draw:drawCorridor});
-add({x:3000,y:5000,w:14600,h:9000,layer:5,draw:drawCorridor});
 add({...NALA,y:NALA.y-60,h:NALA.h+120,layer:6,draw:drawNala});
 for(const b of BITS)add({x:b.x-120,y:b.y-120,w:240,h:240,layer:7,draw:()=>drawBit(b)});
-for(const s of STALLS)add({...grow(s,140),layer:7,draw:()=>drawStall(s)});
+for(const s of STALLS)add({x:s.x-120,y:s.y-120,w:240,h:240,layer:7,draw:()=>drawStall(s)});
 for(const c of COWS)add({x:c.x-160,y:c.y-160,w:320,h:320,layer:7,draw:()=>drawCow(c)});
 for(const p of PILLARS)add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)});
 add({...grow(STATION,140),layer:8,draw:drawStation});add({...grow(TEMPLE,120),layer:8,draw:drawTemple});add({...grow(MOSQUE,100),layer:8,draw:drawMosque});
@@ -291,14 +307,16 @@ function drawNala(){gr(NALA.x,NALA.y-40,NALA.w,NALA.h+80,'#8d8478');gr(NALA.x,NA
  for(let i=0;i<500;i++)gd(NALA.x+rnd(i+1900)*NALA.w,NALA.y+20+rnd(i+1950)*(NALA.h-40),6+rnd(i)*10,['#c0392b','#e8e2d8','#2f6f8f','#d4b106'][i%4]);
  for(const l of FOOTBRIDGES){gr(l,NALA.y-50,BRIDGE_W,NALA.h+100,'#9a917f');for(let b=NALA.y-50;b<NALA.y+NALA.h+50;b+=40)gr(l,b,BRIDGE_W,4,'rgba(0,0,0,.15)');gr(l-8,NALA.y-40,10,NALA.h+80,'#4a4036');gr(l+BRIDGE_W-2,NALA.y-40,10,NALA.h+80,'#4a4036')}
  for(const r of ROADS.filter(r=>r.v&&r.x>NALA.x))gr(r.x,NALA.y-40,r.w,NALA.h+80,'#55524c')}
-function drawPlaza(p){gr(p.x,p.y,p.w,p.h,'#8d8270');G.strokeStyle='rgba(0,0,0,.12)';G.lineWidth=3;for(let a=p.x;a<p.x+p.w;a+=90)for(let b=p.y;b<p.y+p.h;b+=90)G.strokeRect(a,b,90,90)}
-function drawCorridor(){gl(BLUE,'#6a5f4e',600)}   // the strip of open ground under the Central Line
-function drawMaidan(){const m=MAIDAN;gr(m.x,m.y,m.w,m.h,'#9c8a68');speck(m,1500,['#8a7a5a','#b09c78'],40,[6,8]);
- for(let i=0;i<70;i++)ge(m.x+rnd(i+11)*m.w,m.y+rnd(i+13)*m.h,40+rnd(i)*80,24,0,'rgba(90,120,60,.35)');
- const px=m.x+m.w/2,py=m.y+m.h/2;gr(px-990,py-150,1980,300,'#c4b08a');for(const e of [-990,990]){gr(px+e-6,py-120,12,240,'#f2ede0');for(const s of [-24,0,24])gd(px+e+(e<0?-20:20),py+s,8,'#e8d6a8')}
- gt('DHARAVI MAIDAN',px,m.y+130,80,'rgba(255,245,220,.35)')}
+function drawPlaza(p){gr(p.x,p.y,p.w,p.h,'#564b3c');speck(p,p.w*p.h/900,['#3f372d','#6b5f4c','#c0392b','#2f6f8f','#e8e2d8','#4a4a3a'],p.x+p.y,[6,10]);   // trodden dirt and rubbish
+ for(let i=0;i<p.w*p.h/90000;i++)ge(p.x+rnd(p.x+i)*p.w,p.y+rnd(p.y+i)*p.h,30+rnd(i)*50,18+rnd(i+1)*20,0,'rgba(30,40,35,.45)')}   // puddles of drain water
+function drawMarket(a,b,c,d){gl([[a,b],[c,d]],'#211b15',MARKET_W+22,'round');gl([[a,b],[c,d]],'#4d4436',MARKET_W,'round');
+ const len=Math.hypot(c-a,d-b)||1;for(let i=0;i<len/6;i++){const q=rnd(a+i),o=(rnd(b+i)-.5)*MARKET_W*.8;gr(a+(c-a)*q-(d-b)/len*o,b+(d-b)*q+(c-a)/len*o,5+rnd(i+a)*10,4,['#3f372d','#6b5f4c','#c0392b','#2f6f8f','#e8e2d8','#7aa83c','#d98c2b'][i%7])}}   // peel, plastic, paper
+function drawMaidan(){const m=MAIDAN;gr(m.x,m.y,m.w,m.h,'#7d6d52');speck(m,1800,['#6a5c44','#8f7e5f','#c0392b','#2f6f8f','#e8e2d8'],40,[6,8]);
+ for(let i=0;i<14;i++)ge(m.x+rnd(i+11)*m.w,m.y+rnd(i+13)*m.h,80+rnd(i)*120,50,0,'rgba(60,55,50,.5)');   // rubbish heaps at the edges
+ const px=m.x+m.w/2,py=m.y+m.h/2,hw=m.w/2-150;gr(px-hw,py-120,hw*2,240,'#9c8a68');for(const e of [-hw,hw]){gr(px+e-6,py-120,12,240,'#f2ede0');for(const s of [-24,0,24])gd(px+e+(e<0?-20:20),py+s,8,'#e8d6a8')}
+ gt('MAIDAN',px,m.y+110,64,'rgba(255,245,220,.25)')}
 function drawPottery(){const p=POTTERY;gr(p.x,p.y,p.w,p.h,'#8a5a3c');speck(p,1500,['#7a4a2c','#a06a44'],60,[6,8]);
- for(let row=0;row<15;row++)for(let n=0;n<25;n++){const a=p.x+60+n*100,b=p.y+80+row*100;if(KILNS.some(k=>Math.hypot(a-k.x,b-k.y)<260))continue;gd(a,b,34,'#b5653a');gd(a,b,17,'#5a2e18')}   // rows of drying pots
+ for(let row=0;row<10;row++)for(let n=0;n<16;n++){const a=p.x+50+n*100,b=p.y+50+row*100;if(KILNS.some(k=>Math.hypot(a-k.x,b-k.y)<210))continue;gd(a,b,34,'#b5653a');gd(a,b,17,'#5a2e18')}   // rows of drying pots
  for(const k of KILNS){gd(k.x+20,k.y+20,k.r,'rgba(0,0,0,.3)');gd(k.x,k.y,k.r,'#8a4a2a');gd(k.x,k.y,k.r-30,'#6a3a22');gd(k.x,k.y,k.r-70,'#2a1a12');for(let a=0;a<16;a++){const g=a/16*6.28;gr(k.x+Math.cos(g)*(k.r-15)-10,k.y+Math.sin(g)*(k.r-15)-10,20,20,'#a85a3c')}}
  gt('KUMBHARWADA',p.x+p.w/2,p.y-30,80,'#f1d58a')}
 function drawRecycle(){const r=RECYCLE;gr(r.x,r.y,r.w,r.h,'#5a5650');speck(r,1500,['#c0392b','#2f6f8f','#e8e2d8','#d4b106'],30,[8,8]);
@@ -306,37 +324,38 @@ function drawRecycle(){const r=RECYCLE;gr(r.x,r.y,r.w,r.h,'#5a5650');speck(r,150
   for(let i=0;i<120;i++){const g=rnd(h.seed*50+i)*6.28,d=rnd(h.seed*50+i+.5)*.85;gr(h.x+h.w/2+Math.cos(g)*h.w/2*d,h.y+h.h/2+Math.sin(g)*h.h/2*d,20,12,['#c0392b','#2f6f8f','#e8e2d8','#d4b106','#3a7d44'][i%5])}
   for(let i=0;i<4;i++)ge(h.x+h.w-40-i*80,h.y+h.h+30,36,26,0,'#cdbf98')}
  gt('13TH COMPOUND · RECYCLING',r.x+r.w/2,r.y-30,70,'#f1d58a')}
-function drawStall(s){const {x:a,y:b,w,h,seed:k}=s;gr(a+12,b+12,w,h,'rgba(0,0,0,.3)');gr(a,b,w,h,'#7d5a34');
+function drawStall(s){const k=s.seed;G.save();G.translate(s.x,s.y);G.rotate(s.ang);const a=-80,b=-45,w=160,h=90;gr(a+12,b+12,w,h,'rgba(0,0,0,.3)');gr(a,b,w,h,'#7d5a34');
  const goods=[['#d9a62c','#7aa83c'],['#c0392b','#e8e2d8'],['#d98c2b','#8a2f22'],['#3f6f9c','#e8e2d8'],['#6a8a3a','#d9a62c']][k%5];
  for(let i=0;i<14;i++)gd(a+18+(i%7)*24,b+28+Math.floor(i/7)*44,12,goods[i%2]);
- if(k%3===0){gd(a+w/2,b+h/2,110,['rgba(200,60,40,.85)','rgba(40,90,160,.85)','rgba(220,160,40,.85)'][k%3]);for(let i=0;i<8;i++)gl([[a+w/2,b+h/2],[a+w/2+Math.cos(i*.785)*110,b+h/2+Math.sin(i*.785)*110]],'rgba(0,0,0,.2)',3)}}   // big umbrella
-function drawStation(){const s=STATION;gr(s.x+40,s.y+40,s.w,s.h,'rgba(0,0,0,.35)');gr(s.x,s.y,s.w,s.h,'#b9b5a8');gr(s.x,s.y,s.w,30,'#d8d2c0');
+ if(k%3===0){gd(a+w/2,b+h/2,110,['rgba(200,60,40,.85)','rgba(40,90,160,.85)','rgba(220,160,40,.85)'][k%3]);for(let i=0;i<8;i++)gl([[a+w/2,b+h/2],[a+w/2+Math.cos(i*.785)*110,b+h/2+Math.sin(i*.785)*110]],'rgba(0,0,0,.2)',3)}   // big umbrella
+ else{const awn=['#c0392b','#2f6f8f','#d98c2b','#3a7d44'][k%4],y0=s.side>0?h/2-10:-h/2-14;gr(a,y0,w,24,awn);for(let i=0;i<w;i+=32)gr(a+i,y0,16,24,'rgba(255,255,255,.3)')}
+ const word=STALL_WORDS[k%STALL_WORDS.length];G.font='bold 26px system-ui,"Noto Sans Devanagari",sans-serif';const tw=Math.min(150,G.measureText(word).width+16),sy=s.side>0?-h/2-20:h/2-10;
+ gr(-tw/2,sy,tw,30,'#e8d6a0');gt(word,0,sy+23,26,'#4a1c14','center',140);G.restore()}
+function drawStation(){const s=STATION;gr(s.x+40,s.y+40,s.w,s.h,'rgba(0,0,0,.35)');gr(s.x,s.y,s.w,s.h,'#9a968a');gr(s.x,s.y,s.w,30,'#b0aa9c');speck(s,400,['rgba(60,50,40,.35)','rgba(110,52,20,.3)'],7,[10,20]);
  for(let a=s.x+60;a<s.x+s.w;a+=120)gr(a,s.y+60,8,s.h-120,'rgba(0,0,0,.08)');
  gr(s.x,s.y+s.h/2-60,s.w,50,'#e8452c');gr(s.x,s.y+s.h/2+10,s.w,50,'#2f7bff');
- gr(s.x+s.w,s.y+s.h/2-160,120,320,'#8d8478');for(let a=0;a<6;a++)gr(s.x+s.w+a*20,s.y+s.h/2-160,8,320,'#6d6458');   // steps up
- gd(s.x+s.w-200,s.y+170,90,'#fff4d6');gt('M',s.x+s.w-200,s.y+205,100,'#e8452c');
- gr(s.x+100,s.y+s.h-220,1000,140,'#17161f');gt('DHARAVI METRO',s.x+600,s.y+s.h-125,84,'#fff4d6');
- gt('WESTERN ↕  CENTRAL ↘',s.x+600,s.y+s.h-270,48,'#3a3a36')}
+ gr(s.x+s.w,s.y+s.h/2-120,90,240,'#7d766a');for(let a=0;a<5;a++)gr(s.x+s.w+a*18,s.y+s.h/2-120,7,240,'#5d5446');   // steps up
+ gd(s.x+s.w-130,s.y+120,70,'#e8e0c8');gt('M',s.x+s.w-130,s.y+148,80,'#c0392b');
+ gr(s.x+60,s.y+s.h-180,760,110,'#17161f');gt('DHARAVI METRO',s.x+440,s.y+s.h-105,64,'#e8e0c8')}
 function drawPillar(a,b){gr(a-50,b-50,150,150,'rgba(0,0,0,.3)');gr(a-75,b-75,150,150,'#a39f94');gr(a-75,b-75,150,16,'#c2bdb0')}
 function drawMetroShadows(){G.save();G.globalAlpha=.16;G.fillStyle='#000';G.fillRect(RED_X-VIADUCT/2+80,0,VIADUCT,WORLD.h);
  G.lineWidth=VIADUCT;G.strokeStyle='#000';G.beginPath();BLUE.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0]+80,p[1]+80));G.stroke();G.restore()}
 function drawTemple(){const t=TEMPLE,cx=t.x+t.w/2,cy=t.y+t.h/2;
- gr(t.x+30,t.y+30,t.w,t.h,'rgba(0,0,0,.3)');for(const [d,c] of [[0,'#e8861c'],[70,'#f2a33a'],[140,'#e8861c'],[200,'#f6c15a']])gr(t.x+d,t.y+d,t.w-d*2,t.h-d*2,c);
- gd(cx,cy,34,'#ffe7a8');gl([[cx,cy],[cx,cy-260]],'#5a3a22',10);gp([[cx,cy-260],[cx+120,cy-225],[cx,cy-190]],'#ff7a1a');
- for(let i=0;i<20;i++)gd(t.x-90+i*(t.w+180)/19,t.y+t.h+130,22,i%2?'#e8861c':'#f2b01e');gt('GANESH MANDIR',cx,t.y-110,64,'#4a1c14')}
-function drawMosque(){const m=MOSQUE;gr(m.x+30,m.y+30,m.w,m.h,'rgba(0,0,0,.3)');gr(m.x,m.y,m.w,m.h,'#ece6d4');
- gd(m.x+m.w/2,m.y+m.h/2,300,'#3a8a5a');gd(m.x+m.w/2,m.y+m.h/2,230,'#4aa06a');gd(m.x+m.w/2-60,m.y+m.h/2-60,60,'rgba(255,255,255,.3)');
- for(const [a,b] of [[m.x+70,m.y+70],[m.x+m.w-70,m.y+70]]){gd(a,b,60,'#e0d8c2');gd(a,b,36,'#3a8a5a')}gt('MASJID',m.x+m.w/2,m.y+m.h+150,64,'#2a4a3a')}
-function drawToilet(){const t=TOILET;gr(t.x+30,t.y+30,t.w,t.h,'rgba(0,0,0,.3)');gr(t.x,t.y,t.w,t.h,'#5b8fb0');gr(t.x,t.y,t.w,24,'#7fb0cc');
- for(let a=t.x+50;a<t.x+t.w-40;a+=120)gr(a,t.y+t.h-24,70,24,'#2a3a4a');gt('शौचालय',t.x+t.w/2,t.y+t.h/2+24,72,'#fff4d6')}
+ gr(t.x+20,t.y+20,t.w,t.h,'rgba(0,0,0,.3)');for(const [d,c] of [[0,'#c8701c'],[40,'#d98a32'],[80,'#c8701c'],[110,'#e0a648']])gr(t.x+d,t.y+d,t.w-d*2,t.h-d*2,c);
+ gd(cx,cy,24,'#ffe7a8');gl([[cx,cy],[cx,cy-170]],'#5a3a22',8);gp([[cx,cy-170],[cx+80,cy-148],[cx,cy-126]],'#ff7a1a');
+ for(let i=0;i<10;i++)gd(t.x-40+i*(t.w+80)/9,t.y+t.h+50,14,i%2?'#e8861c':'#f2b01e')}
+function drawMosque(){const m=MOSQUE;gr(m.x+30,m.y+30,m.w,m.h,'rgba(0,0,0,.3)');gr(m.x,m.y,m.w,m.h,'#cfc7b0');speck(m,200,['rgba(60,50,40,.3)'],3,[10,20]);
+ gd(m.x+m.w/2,m.y+m.h/2,200,'#3a7a52');gd(m.x+m.w/2,m.y+m.h/2,150,'#468a5e');gd(m.x+m.w/2-40,m.y+m.h/2-40,40,'rgba(255,255,255,.2)');
+ for(const [a,b] of [[m.x+60,m.y+60],[m.x+m.w-60,m.y+60]]){gd(a,b,45,'#c8c0a8');gd(a,b,28,'#3a7a52')}}
+function drawToilet(){const t=TOILET;gr(t.x+30,t.y+30,t.w,t.h,'rgba(0,0,0,.3)');gr(t.x,t.y,t.w,t.h,'#4f7a92');gr(t.x,t.y,t.w,20,'#668ea4');speck(t,200,['rgba(60,50,40,.35)'],9,[10,20]);
+ for(let a=t.x+40;a<t.x+t.w-40;a+=100)gr(a,t.y+t.h-20,60,20,'#2a3a4a');gt('शौचालय',t.x+t.w/2,t.y+t.h/2+18,54,'#e8e0c8')}
 function drawTank(){const t=TANK,cx=t.x+t.w/2,cy=t.y+t.h/2;gd(cx+25,cy+25,t.w/2,'rgba(0,0,0,.3)');gd(cx,cy,t.w/2,'#2a2a30');gd(cx,cy,t.w/2-40,'#3a3a42');gd(cx,cy,50,'#17161f');
  for(let i=0;i<7;i++)gd(t.x-60,t.y+30+i*70,28,['#3f5f7d','#c0392b','#d4b106'][i%3])}   // a queue of water pots
 function drawHome(){const h=HOME;gr(h.x+30,h.y+30,h.w,h.h,'rgba(0,0,0,.35)');gr(h.x,h.y,h.w,h.h,'#3f5f7d');for(let i=0;i<8;i++)gl([[h.x+40+i*130,h.y],[h.x+90+i*120,h.y+h.h]],'rgba(20,30,50,.3)',10);
  for(const [a,b] of [[180,150],[620,230],[400,430],[900,120],[860,480]]){gd(h.x+a,h.y+b,34,'#171513');gd(h.x+a,h.y+b,14,'#5a5148')}
  gr(h.x,h.y+h.h-30,h.w,30,'#8a6a5e');gr(HOME_DOOR.l,h.y+h.h-30,HOME_DOOR.r-HOME_DOOR.l,30,'#17120d');gp([[HOME_DOOR.l,h.y+h.h-4],[HOME_DOOR.l+14,h.y+h.h+50],[HOME_DOOR.l+80,h.y+h.h+40],[HOME_DOOR.l+66,h.y+h.h-10]],'#3f6258')}
-function drawSigns(){
- const sign=(a,b,txt,w)=>{gr(a+w/2-9,b+80,18,90,'#2b1c10');gr(a,b,w,84,'#33423f');G.strokeStyle='#b8903f';G.lineWidth=6;G.strokeRect(a,b,w,84);gt(txt,a+w/2,b+56,40,'#f1d58a')};
- sign(2500,11900,'WORLI DOCK ↙',340);sign(11500,11900,'WORLI DOCK ↙',340);sign(4500,4700,'METRO ◄',260);sign(9300,6200,'90 FEET RD ►',320)}
+function drawSigns(){   // painted straight onto walls, the way it is done here
+ gt('METRO ◄',STATION_DOOR.x+160,STATION_DOOR.y-200,34,'rgba(240,230,200,.6)');gt('WORLI DOCK ↙',1500,13250,34,'rgba(240,230,200,.6)')}
 // ---------- moving things, drawn every frame ----------
 function person(px,py,ang,p,t,moving){const step=moving?Math.sin(t*p.v/12+p.ph):0,skin='#a96f48';
  G.save();G.translate(px,py);G.rotate(ang);G.scale(SIZE*(p.kid?.7:1),SIZE*(p.kid?.7:1));
@@ -388,7 +407,9 @@ function drawOverhead(t){
  for(const o of nearCam(OVER_GRID)){const g=o.g,len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)||1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,
   cx=g.a.x+(g.b.x-g.a.x)*o.q,cy=g.a.y+(g.b.y-g.a.y)*o.q,e=g.w/2+60,a=[cx-nx*e,cy-ny*e],b=[cx+nx*e+(o.sag-.5)*60,cy+ny*e];
   if(cx<camX-200||cx>camX+W+200||cy<camY-200||cy>camY+H+200)continue;
-  if(o.kind==='wire'){G.strokeStyle='rgba(15,10,8,.8)';G.lineWidth=3;G.beginPath();G.moveTo(...a);G.quadraticCurveTo(cx+(g.b.x-g.a.x)/len*30*o.sag,cy+(g.b.y-g.a.y)/len*30*o.sag,...b);G.stroke()}
+  if(o.kind==='tarp'){const ang=Math.atan2(g.b.y-g.a.y,g.b.x-g.a.x);G.save();G.translate(cx,cy);G.rotate(ang);G.globalAlpha=Math.hypot(P.x-cx,P.y-cy)<260?.35:.85;
+   gr(-90,-g.w/2-20,180,g.w+40,['#2f5f8f','#a8402f','#d9a62c','#3a6a4a','#7a6a8a'][o.seed%5]);for(let i=-80;i<90;i+=40)gr(i,-g.w/2-20,6,g.w+40,'rgba(0,0,0,.15)');G.restore()}
+  else if(o.kind==='wire'){G.strokeStyle='rgba(15,10,8,.8)';G.lineWidth=3;G.beginPath();G.moveTo(...a);G.quadraticCurveTo(cx+(g.b.x-g.a.x)/len*30*o.sag,cy+(g.b.y-g.a.y)/len*30*o.sag,...b);G.stroke()}
   else{gl([a,b],'rgba(40,30,20,.8)',3);const sway=Math.sin(t*2+o.seed)*6;
    for(let i=1;i<5;i++){const q=i/5,px=a[0]+(b[0]-a[0])*q,py=a[1]+(b[1]-a[1])*q;G.save();G.translate(px,py);G.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
     gp([[-26,0],[26,0],[26+sway,46],[-26+sway,46]],walls[(o.seed+i*3)%7]);gr(-26,0,52,6,'rgba(0,0,0,.25)');G.restore()}}}}
@@ -398,9 +419,9 @@ function drawSmoke(t,v){
 // ---------- minimap and maps ----------
 const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 world pixels
 {const mw=WORLD.w/MS,mh=WORLD.h/MS;mini.width=mw;mini.height=mh;const g=mini.getContext('2d'),img=g.createImageData(mw,mh);
- for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=GRID[(j*2)*GW+i*2]===1,o=(j*mw+i)*4;img.data[o]=s?58:150;img.data[o+1]=s?48:136;img.data[o+2]=s?40:110;img.data[o+3]=255}
+ for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=GRID[(j*2)*GW+i*2]>0,o=(j*mw+i)*4;img.data[o]=s?58:150;img.data[o+1]=s?48:136;img.data[o+2]=s?40:110;img.data[o+3]=255}
  g.putImageData(img,0,0);G=g;G.scale(1/MS,1/MS);
- for(const r of ROADS)gr(r.x,r.y,r.w,r.h,'#d8d0b8');gr(0,0,WORLD.w,BOUNDS.t,'#3d6a74');gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');
+ gl(MARKET,'#cdb98f',MARKET_W);gr(0,0,WORLD.w,BOUNDS.t,'#3d6a74');gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');
  gr(BOUNDS.r,0,WORLD.w,WORLD.h,'#2f3439');gr(0,0,BOUNDS.l,WORLD.h,'#2f3439');gr(0,BOUNDS.b,WORLD.w,WORLD.h,'#2f3439');
  for(const r of YARDS)gr(r.x,r.y,r.w,r.h,'#b8a27a');
  G.globalAlpha=.75;gl([[RED_X,0],[RED_X,WORLD.h]],'#e8452c',300);gl(BLUE,'#2f7bff',300);G.globalAlpha=1;
@@ -471,7 +492,7 @@ function doorCheck(){             // called after each step
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
  if(P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8){goThrough('house');return}
  const edge=P.y<BOUNDS.t+R+3?'That is the Mithi River. Not swimming today.':
-  P.y>BOUNDS.b-R-3?'Worli Dock is south-west of here. (The trip comes in the next update.)':
+  P.y>BOUNDS.b-R-3?'The edge of Dharavi. Worli Dock is south-west. (The trip comes in the next update.)':
   P.x<BOUNDS.l+R+3?'Railway tracks. Better not.':
   P.x>BOUNDS.r-R-3?'Govandi is past this wall. (Opens in a later update.)':
   Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90?'The metro is not running for us yet. (Coming in a later update.)':null;
@@ -479,6 +500,7 @@ function doorCheck(){             // called after each step
 function placeName(){
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  for(const [r,name] of PLACES)if(inside(P.x,P.y,r,10))return 'DHARAVI · '+name;
+ if(marketDist(P.x,P.y)<MARKET_W/2+20)return 'DHARAVI · BAZAAR GULLY';
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?'DHARAVI · OUTSIDE HOME':'DHARAVI · THE GULLIES'}
 // ---------- the Dharavi scene ----------
 function follow(snap){

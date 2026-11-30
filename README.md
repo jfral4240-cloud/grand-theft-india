@@ -27,7 +27,7 @@ Then open http://localhost:8000.
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
-| City map | N, the pause menu, or tap the minimap |
+| Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
 | Skip a call or cutscene | X |
@@ -53,7 +53,7 @@ js/chapter.js     Chapter 1 banner cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
-js/dharavi.js     the Dharavi slum: layout, houses, metro, traffic, people, minimap, city map, front door
+js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses, roads, metro, traffic, people, maps, front door
 js/main.js        main loop, music, input (must load last)
 ```
 

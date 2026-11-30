@@ -55,7 +55,7 @@ js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
 js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses, bazaar, metro, people, maps, front door
-js/shops.js       the stalls you can shop at: stock, prices and the buff each item will give
+js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and catch (it is all junk)
 js/main.js        main loop, music, input (must load last)
 ```
 

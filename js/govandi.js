@@ -7,6 +7,7 @@
 // ground-floor shopping centre on the main road, where NEW SAI MOBILE sells the phone.
 // This file loads before dharavi.js; dharavi.js calls govandiBuild() and govandiPeople() while it builds the world.
 let GOV=null;
+const TRANS=2100;   // width of the belt where the slum turns into the town (70 ft)
 function inPoly(poly,px,py){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[d,e]=poly[j];if((b>py)!==(e>py)&&px<(d-a)*(py-b)/(e-b)+a)c=!c}return c}
 const inGovandi=(px,py)=>!!GOV&&inPoly(GOV.edge,px,py);
 const SOCIETIES=['SAI KRUPA CHS','SHANTI NIKETAN CHS','OM SHREE GANESH CHS','JAI HIND CHS','NEELKANTH APTS','SUNDER NAGAR CHS','GURU KRUPA CHS','SHIV SHAKTI CHS',
@@ -19,30 +20,41 @@ function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5,xs=[];
 function govandiBuild(){
  const r=prng(4513);
  const edge=[[1325,745],[1385,780],[1505,777],[1510,960],[1475,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
- const says=['The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',
+ const says=['That is the Mithi River. Not swimming today.','That is the Mithi River. Not swimming today.',
   'The edge of Govandi. The creek is past this wall.','The edge of Govandi. (More of Mumbai opens in later updates.)',
-  'The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)','Dharavi is over this wall. Find a gap in it.'];
+  'The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',null];   // no wall between Dharavi and Govandi: the last edge is open
  const main={x:28600,y:4000,w:1200,h:WORLD.h-4000,name:'GOVANDI STATION ROAD',v:1,kerb:150,median:60};
  const cross=[{x:24700,y:9000,w:WORLD.w-24700,h:900,name:'TATA NAGAR ROAD',kerb:120,median:0},{x:24900,y:14000,w:WORLD.w-24900,h:900,name:'DEONAR ROAD',kerb:120,median:0}];
  const green=[[MAPX(1392),MAPY(600)],[MAPX(1392),MAPY(837)],[MAPX(1460),MAPY(904)],[MAPX(1375),MAPY(1020)],[MAPX(1360),MAPY(1060)]];
  const station={x:MAPX(1460)-600,y:MAPY(904)-600,w:1200,h:650},stationDoor={x:MAPX(1460),y:MAPY(904)+120};
- const park={x:30600,y:6000,w:2400,h:2300},mandir={x:25600,y:10150,w:500,h:500},centre={x:27700,y:10050,w:900,h:1500};
+ const park={x:30600,y:7150,w:2400,h:1750},mandir={x:25600,y:10150,w:500,h:500},centre={x:27700,y:10050,w:900,h:1500};
  const shared=[edge[6],edge[0]];                                  // the wall Govandi shares with Dharavi
- const keepClear=[grow(station,200),{x:station.x-200,y:station.y+station.h,w:station.w+400,h:900},grow(park,120),grow(mandir,200),grow(centre,160)];
- GOV={edge,says,roads:[main,...cross],green,station,stationDoor,park,mandir,centre,plots:[],chawls:[],infill:[],trees:[],shops:[],watchmen:[],gaps:[]};
+ const nala={x:23000,y:NALA.y,w:WORLD.w-23000,h:NALA.h},nalaBridges=[[main.x,main.x+main.w],[26150,26300],[31800,31950],[34200,34350]];
+ const keepClear=[{x:nala.x,y:nala.y-200,w:nala.w,h:nala.h+400},grow(station,200),{x:station.x-200,y:station.y+station.h,w:station.w+400,h:900},grow(park,120),grow(mandir,200),grow(centre,160)];
+ const nearGreen=(rc,m)=>{const L=lenOf(green);for(let d=0;d<L;d+=100){const p=along(green,d);if(inside(p.x,p.y,rc,m))return true}return false};
+ GOV={nala,nalaBridges,edge,says,roads:[main,...cross],green,station,stationDoor,park,mandir,centre,plots:[],chawls:[],infill:[],trees:[],shops:[],watchmen:[],gaps:[]};
  // 1. open up the town, then put back the wall it shares with Dharavi
- fillPoly(edge,0);fillCapsule(shared[0][0],shared[0][1],shared[1][0],shared[1][1],90,2);
+ fillPoly(edge,0);   // no dividing wall: the slum runs straight into the town through a transition belt (step 2)
+ {let a=nala.x;for(const [l,r2] of [...nalaBridges].sort((p,q)=>p[0]-q[0])){if(l>a)fillRect({x:a,y:nala.y,w:l-a,h:nala.h},2);a=r2}fillRect({x:a,y:nala.y,w:nala.x+nala.w-a,h:nala.h},2)}   // the nala carries on east
  for(const q of [main,...cross])ROADS.push(q);
  LINES.push({path:green,col:'#2ea84a',trains:[[1,2000],[-1,11000]],len:lenOf(green)});
- // 2. gaps in the wall: find them from inside Dharavi's maze
- const [ax,ay]=shared[1],[bx,by]=shared[0],len=Math.hypot(bx-ax,by-ay),nx=(by-ay)/len,ny=-(bx-ax)/len;   // normal pointing into Govandi
- for(const t of [.3,.56,.82]){const ex=ax+(bx-ax)*t,ey=ay+(by-ay)*t,inX=ex-nx*240,inY=ey-ny*240;
-  fillCapsule(inX,inY,ex+nx*520,ey+ny*520,240,0);connect(inX,inY);const g=GULLIES[GULLIES.length-1];fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
-  GOV.gaps.push({x:ex,y:ey,ang:Math.atan2(ny,nx)})}
  const sharedDist=(px,py)=>segDist(px,py,shared[0][0],shared[0][1],shared[1][0],shared[1][1]);
- const nearGreen=(rc,m)=>{const L=lenOf(green);for(let d=0;d<L;d+=100){const p=along(green,d);if(inside(p.x,p.y,rc,m))return true}return false};
+ // 2. the transition belt (Baiganwadi): shanties next to Dharavi turn into pucca houses, then chawls, lanes widening as you go east
+ const edgeX=y=>shared[1][0]+(shared[0][0]-shared[1][0])*(y-shared[1][1])/(shared[0][1]-shared[1][1]);
+ GOV.trans=[];GOV.transLanes=[];
+ for(let y=shared[1][1]+60;y<shared[0][1];){const rowH=380+r()*260;   // from the top of the old border to the bottom
+  let x=Math.max(edgeX(y),edgeX(y+rowH))+120+r()*60;const laneY=y+rowH;
+  while(x-edgeX(y+rowH/2)<TRANS){const d=x-edgeX(y+rowH/2),f=d/TRANS,bw=360+f*600+r()*(260+f*300),lane=110+f*110,
+    rc={x,y,w:bw,h:rowH-(110+f*60)};
+   const pts=[[rc.x,rc.y],[rc.x+rc.w,rc.y],[rc.x,rc.y+rc.h],[rc.x+rc.w,rc.y+rc.h]];
+   if(pts.every(([px,py])=>inPoly(edge,px,py))&&!GOV.roads.some(q=>hit(rc,q,40))&&!keepClear.some(q=>hit(rc,q,0))&&!nearGreen(rc,150)){
+    const q=r(),kind=q<1-f*1.4?'shanty':q<1.6-f*1.2?'house':'chawl';
+    GOV.trans.push({...rc,kind,face:r()<.5?'up':'down',seed:Math.floor(r()*1e6),two:r()>.6});fillRect(rc,2)}
+   x+=bw+lane}
+  GOV.transLanes.push(laneY-60);y+=rowH}
+
  const fits=(rc,gm=300)=>{const pts=[[rc.x,rc.y],[rc.x+rc.w,rc.y],[rc.x,rc.y+rc.h],[rc.x+rc.w,rc.y+rc.h],[rc.x+rc.w/2,rc.y+rc.h/2]];
-  return pts.every(([px,py])=>inPoly(edge,px,py)&&sharedDist(px,py)>650)&&!GOV.roads.some(q=>hit(rc,q,0))&&!keepClear.some(q=>hit(rc,q,0))&&!nearGreen(rc,gm)};
+  return pts.every(([px,py])=>inPoly(edge,px,py)&&sharedDist(px,py)>TRANS+150)&&!GOV.roads.some(q=>hit(rc,q,0))&&!keepClear.some(q=>hit(rc,q,0))&&!nearGreen(rc,gm)};
  // 3. societies: rows two deep between lanes, each row facing a road or a lane
  const bands=[[9000,3000,-1],[9900,14000,1],[14900,WORLD.h,1]];   // start at a road, build away from it
  const halves=[[main.x,23000,-1],[main.x+main.w,36000,1]];
@@ -91,13 +103,14 @@ p.wings=iw>2500&&rr()<.6?[{x:p.x+ring,y:p.y+ring,w:(iw-ring)/2,h:ih,l:'A'},{x:p.
  for(const q of GOV.roads)for(let s=600;s<(q.v?q.h:q.w);s+=900+r()*300){   // trees along the footpaths
   for(const side of [0,1]){const tx=q.v?q.x+(side?q.w-q.kerb/2:q.kerb/2):q.x+s,ty=q.v?q.y+s:q.y+(side?q.h-q.kerb/2:q.kerb/2);
    if(!inPoly(edge,tx,ty)||GOV.roads.some(o=>o!==q&&inside(tx,ty,o,40))||r()<.4)continue;GOV.trees.push({x:tx,y:ty,r:130+r()*80,seed:Math.floor(r()*1e6)});fillCircle(tx,ty,20,2)}}
- for(let d=900;d<lenOf(green);d+=1800){const p=along(green,d);if(inPoly(edge,p.x,p.y)&&!inside(p.x,p.y,station,150)&&!GOV.roads.some(q=>inside(p.x,p.y,q,60))){PILLARS.push(p);fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)})}}
+ for(let d=900;d<lenOf(green);d+=1800){const p=along(green,d);if(inPoly(edge,p.x,p.y)&&!inside(p.x,p.y,station,150)&&!inside(p.x,p.y,nala,150)&&!GOV.roads.some(q=>inside(p.x,p.y,q,60))){PILLARS.push(p);fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)})}}
  // 6. what gets painted
  // Govandi paints over anything of Dharavi's that spills past the dividing wall (houses, the nala, the bazaar), so its layers sit above Dharavi's ground layers
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:7.5,draw:drawGovGround});
  for(const q of GOV.roads)add({...q,layer:7.6,draw:()=>drawRoad(q)});
  for(const p of GOV.plots)add({x:p.x-200,y:p.y-200,w:p.w+400,h:p.h+400,layer:7.7,draw:()=>drawSociety(p)});
  for(const c of GOV.chawls)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>drawChawl(c)});
+ for(const c of GOV.trans)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='shanty'?drawHouse(c):c.kind==='house'?drawSmallHouse(c):drawChawl(c)});
  for(const c of GOV.infill)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='garage'?drawGarage(c):drawSmallHouse(c)});
  add({...grow(station,300),layer:8,draw:drawGovStation});add({...grow(park,50),layer:7.7,draw:drawPark});add({...grow(mandir,200),layer:8,draw:drawMandir});
  add({...grow(centre,300),layer:8,draw:drawCentre});
@@ -107,6 +120,7 @@ function govandiPeople(){   // people on the footpaths and in the lanes, and kid
  for(const q of GOV.roads){const len=q.v?q.h:q.w;for(let s=300;s<len-1300;s+=900+r()*700)for(const side of [0,1]){if(r()<.35)continue;
   const off=side?(q.v?q.w:q.h)-60:60,a=q.v?{x:q.x+off,y:q.y+s}:{x:q.x+s,y:q.y+off},b=q.v?{x:a.x,y:a.y+500+r()*700}:{x:a.x+500+r()*700,y:a.y};
   if(inGovandi(a.x,a.y)&&inGovandi(b.x,b.y)&&clear(a.x,a.y,b.x,b.y,18))PEOPLE.push({a,b,...look()})}}
+ for(const ly of GOV.transLanes){const x0=edgeXAt(ly)+40;if(r()<.6&&clear(x0,ly,x0+1400,ly,18))PEOPLE.push({a:{x:x0,y:ly},b:{x:x0+1400,y:ly},...look()})}
  for(const p of GOV.plots){const ly=p.face==='up'?p.y-300:p.y+p.h+300;if(r()<.35&&clear(p.x,ly,p.x+p.w,ly,18))PEOPLE.push({a:{x:p.x,y:ly},b:{x:p.x+p.w,y:ly},...look()})}}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
@@ -114,7 +128,16 @@ function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD
  for(let i=0;i<9000;i++){const s=i*7.3;gr(23000+rnd(s)*13500,2000+rnd(s+.4)*18800,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
  for(let i=0;i<160;i++)ge(23000+rnd(i+90)*13500,2000+rnd(i+91)*18800,40+rnd(i)*60,24+rnd(i+2)*20,0,'rgba(30,28,24,.35)');
  if(GOV.green){G.lineCap='round';gl(GOV.green,'#7a766c',700)}   // the strip under the Harbour Line
+ const [s0,s1]=[GOV.edge[6],GOV.edge[0]],mx=(s0[0]+s1[0])/2,my=(s0[1]+s1[1])/2,l=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),nx=(s1[1]-s0[1])/l*-1,ny=(s1[0]-s0[0])/l;
+ const fade=G.createLinearGradient(mx,my,mx+nx*TRANS*1.2,my+ny*TRANS*1.2);fade.addColorStop(0,'#5f5444');fade.addColorStop(.35,'rgba(95,84,68,.75)');fade.addColorStop(1,'rgba(95,84,68,0)');
+ G.fillStyle=fade;G.fillRect(23000,2000,WORLD.w,WORLD.h);   // Dharavi's dirt fading into Govandi's paving
+ for(let i=0;i<2500;i++){const s=i*3.1,px=edgeXAt(2000+rnd(s)*16000)+rnd(s+.5)*TRANS,py=2000+rnd(s)*16000;gr(px,py,6+rnd(s+.2)*10,4,['#3f372d','#c0392b','#2f6f8f','#e8e2d8'][i%4])}   // litter thinning out
+ const n=GOV.nala;gr(n.x,n.y-40,n.w,n.h+80,'#8d8478');gr(n.x,n.y,n.w,n.h,'#2f3a33');
+ for(let i=0;i<500;i++)ge(n.x+rnd(i+4900)*n.w,n.y+30+rnd(i+4950)*(n.h-60),20+rnd(i)*70,10+rnd(i+3)*16,0,i%3?'rgba(90,120,60,.5)':'rgba(170,160,120,.45)');
+ for(const [l,r2] of GOV.nalaBridges)if(r2-l<400){gr(l,n.y-50,r2-l,n.h+100,'#9a917f');gr(l-8,n.y-40,10,n.h+80,'#4a4036');gr(r2-2,n.y-40,10,n.h+80,'#4a4036')}
+ gr(n.x,n.y-46,n.w,8,'#5d5a52');gr(n.x,n.y+n.h+38,n.w,8,'#5d5a52');   // railings along the walled nala
  G.restore()}
+const edgeXAt=y=>{const [s0,s1]=[GOV.edge[6],GOV.edge[0]];return s0[0]+(s1[0]-s0[0])*(y-s0[1])/(s1[1]-s0[1])};
 function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
  gr(a,b,w,h,'#8f8a7e');G.strokeStyle='rgba(0,0,0,.08)';G.lineWidth=3;for(let x0=a;x0<a+w;x0+=60)for(let y0=b;y0<b+h;y0+=40)G.strokeRect(x0,y0,60,40);   // paver blocks
  for(let i=0;i<14;i++)ge(a+rnd(s+i)*w,b+rnd(s+i+.5)*h,20+rnd(s+i+.2)*40,10+rnd(s+i+.3)*16,0,'rgba(60,50,40,.18)');   // oil and water stains
@@ -176,9 +199,7 @@ function drawCentre(){const c=GOV.centre;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3
  for(const sh of GOV.shops){const y0=sh.y-((c.h-120)/SHOPFRONTS.length)/2+10,hh=(c.h-120)/SHOPFRONTS.length-20;
   gr(c.x+c.w,y0,90,hh,['#c0392b','#2f6f8f','#d98c2b','#3a7d44','#6a4c93','#b5322a'][sh.seed]);for(let k=0;k<hh;k+=48)gr(c.x+c.w,y0+k,90,24,'rgba(255,255,255,.3)');
   G.save();G.translate(c.x+c.w-50,sh.y);G.rotate(-Math.PI/2);gr(-hh/2+10,-30,hh-20,60,sh.sellable?'#ffe14d':'#e8d6a0');gt(sh.name,0,14,30,'#4a1c14','center',hh-40);G.restore()}}
-function drawGovWall(){G.save();G.strokeStyle='#8c8172';G.lineWidth=60;G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke();G.restore();
- for(const g of GOV.gaps){G.save();G.translate(g.x,g.y);G.rotate(g.ang);gr(-70,-120,140,240,'#5a5040');gr(-70,-140,140,20,'#6e6456');gr(-70,120,140,20,'#6e6456');
-  for(let i=0;i<8;i++)gr(-60+rnd(g.x+i)*120,-110+rnd(g.y+i)*220,12,8,['#c0392b','#2f6f8f','#e8e2d8'][i%3]);G.restore()}}   // broken bits of wall, rubbish in the gap
+function drawGovWall(){G.save();G.strokeStyle='#8c8172';G.lineWidth=60;G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke();G.restore()}   // outer wall only: nothing between Dharavi and Govandi
 // ---------- every frame ----------
 function govandiDraw(t,v){if(!GOV)return;
  for(const w of GOV.watchmen)if(w.x>v.l-100&&w.x<v.r+100&&w.y>v.t-100&&w.y<v.b+100)person(w.x,w.y,w.ang,{shirt:'#7a6a4a',hair:'#17110d',v:0,ph:0},t,false)}
@@ -192,4 +213,4 @@ function govPlace(){
  if(inside(P.x,P.y,grow(GOV.centre,400)))return 'SAI SHOPPING CENTRE';
  if(inside(P.x,P.y,grow(GOV.station,500)))return 'GOVANDI STATION';
  for(const q of GOV.roads)if(inside(P.x,P.y,q))return q.name;
- return 'THE LANES'}
+ return segDist(P.x,P.y,GOV.edge[6][0],GOV.edge[6][1],GOV.edge[0][0],GOV.edge[0][1])<TRANS?'BAIGANWADI':inside(P.x,P.y,GOV.nala,80)?'NALA':'THE LANES'}

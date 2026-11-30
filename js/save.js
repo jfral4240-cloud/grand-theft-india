@@ -20,7 +20,7 @@ function statusBox(){
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');
  label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
  if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name
- const goal='GOAL: GET A PHONE';x.font='bold 15px system-ui,sans-serif';
+ const goal=save.phone?'GOAL: GET TO WORLI DOCK':'GOAL: GET A PHONE IN GOVANDI';x.font='bold 15px system-ui,sans-serif';
  rect(GAP,GAP+42,x.measureText(goal).width+GAP*2,30,'rgba(0,0,0,.55)');label(goal,GAP*2,GAP+63,15,'#fff4d6','left')}
 function saveIcon(){          // a small, faint floppy disk in the corner (red if the browser blocked the save)
  const t=(performance.now()-saveAt)/1000;if(t>1.4)return;

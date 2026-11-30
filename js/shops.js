@@ -26,17 +26,22 @@ const STOCK={
   ['Rubber chappals',150,'Walk a little faster','The strap snaps after a short walk'],
   ['Kolhapuri chappals',600,'Walk faster','Fake leather: falls apart within a day'],
   ['Adidaas sports shoes',900,'Sprint faster and for longer','Knock-off brand: the sole peels off fast']]],
+ // Govandi's mobile shop is a proper shop, not the bazaar: no catches.
+ 'MOBILE':['NEW SAI MOBILE',[
+  ['Basic keypad phone',1299,'Calls and texts: the crew can reach you anywhere',''],
+  ['Second-hand smartphone',6500,'Calls, texts and a map that shows the way',''],
+  ['Prepaid recharge',239,'A month of calls and data','']]],
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
   ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]]};
 const NO_MONEY=["You've got no money on you.","No money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
-const stallWord=s=>STALL_WORDS[s.seed%STALL_WORDS.length];
+const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
 let shop=null,refusals=0,freeShop=false;   // freeShop: debug switch to test items before money exists              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
- for(const s of STALLS){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
+ for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable)]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}

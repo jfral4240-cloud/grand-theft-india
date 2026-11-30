@@ -1,0 +1,45 @@
+// Drawing the player from above, plus keyboard/pointer movement input.
+// ---------- the player, seen from above (drawn facing right, then turned to face where he walks) ----------
+let dir=Math.PI/2,stride=0;
+const SIZE=1.15,EAR={x:13,y:19};      // where the phone handset sits against his head
+const earSpot=()=>({x:HOUSE.x+P.x+SIZE*(Math.cos(dir)*EAR.x-Math.sin(dir)*EAR.y),y:HOUSE.y+P.y+SIZE*(Math.sin(dir)*EAR.x+Math.cos(dir)*EAR.y)});
+function oval(a,b,rx,ry,col,edge){x.beginPath();x.ellipse(a,b,rx,ry,0,0,7);x.fillStyle=col;x.fill();if(edge){x.strokeStyle=edge;x.lineWidth=2;x.stroke()}}
+function heldGlock(a,b){       // Glock seen from above, pointing forward, held in both hands
+ x.save();x.translate(a,b);
+ rect(2,-2,22,9,'rgba(0,0,0,.28)');                                   // shadow
+ x.beginPath();x.roundRect(0,-4,22,8,2);x.fillStyle='#202124';x.fill(); // slide
+ rect(1,-3.5,20,2,'#4a4e55');rect(1,2,20,1.5,'#111214');                // light on top, shade underneath
+ rect(12,-1.2,6,2.4,'#2c2e32');rect(12.5,-.8,5,1,'#5d6168');            // ejection port
+ for(const q of [2,4])rect(q,-4,1,8,'#0e0f10');                         // rear serrations
+ rect(0,-2.5,2,5,'#111214');rect(.5,-.6,1.2,1.2,'#e8e2c8');             // rear sight with its white dot
+ rect(20,-1,2.5,2,'#111214');disc(21,0,.8,'#e8e2c8');                   // front sight
+ disc(22.4,0,1.3,'#050505');                                            // muzzle
+ x.restore()}
+function drawPlayer(){
+ const a=HOUSE.x+P.x,b=HOUSE.y+P.y,talk=call&&call.phase==='talk';
+ const swing=paused||talk?0:cl(1-(performance.now()-movedAt-60)/120),step=Math.sin(stride)*swing;
+ const skin='#a96f48',hair='#17110d',edge='#1d1410',armed=!talk&&equipped()==='glock19';
+ x.save();oval(a+5,b+7,24,25,'rgba(0,0,0,.32)');x.translate(a,b);x.rotate(dir);x.scale(SIZE,SIZE);
+ for(const k of [-1,1]){const f=2+k*step*21;                          // feet in rubber chappals
+  oval(f,k*12,12,6.5,'#3f5f7d',edge);oval(f+7,k*12,4,4.5,skin);line([[f+5,k*12-5],[f+1,k*12],[f+5,k*12+5]],'#1f3346',2)}
+ if(armed)heldGlock(19,2);
+ for(const k of [-1,1]){const up=talk&&k===1,h=up?{x:8,y:23}:armed?{x:k===1?23:21,y:k===1?5:1}:{x:3-k*step*15,y:27};   // arms swing opposite the legs
+  line([[0,k*20],[h.x,h.y*k]],edge,11);line([[0,k*20],[h.x,h.y*k]],skin,8);disc(h.x,h.y*k,5,skin)}
+ oval(-2,0,14,25,'#4f7f78',edge);                                     // faded green shirt
+ for(const k of [-17,-9,9,17])line([[-12,k],[8,k]],'rgba(225,230,200,.25)',2);
+ oval(0,-21,8,7,'#5b8c84');oval(0,21,8,7,'#5b8c84');
+ x.save();x.scale(.87,.87);
+ oval(1,-14,3.5,4,skin,edge);oval(1,14,3.5,4,skin,edge);              // ears
+ oval(2,0,15,14,skin,edge);
+ oval(14.5,0,3,7,hair);disc(17,0,3.6,'#b87c53');                      // moustache and nose
+ oval(-1,0,13.5,14.5,hair);                                           // thick black hair with a side parting
+ line([[-10,-6],[8,-7]],'#4a3528',1.5);line([[-9,3],[7,5]],'#32241b',1.5);x.restore();
+ if(talk){const m=EAR;line([[m.x-23,m.y],[m.x,m.y]],'#a8281f',8);disc(m.x-24,m.y,6.5,'#a8281f');disc(m.x+1,m.y,6.5,'#a8281f')}
+ x.restore()}
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key.toLowerCase())});
+addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
+addEventListener('blur',()=>{held.clear();target=null});
+const spot=e=>{const d=devicePixelRatio||1;return{x:(e.clientX*d-ox)/S-HOUSE.x,y:(e.clientY*d-oy)/S-HOUSE.y}};
+c.addEventListener('pointermove',e=>{if(target)target=spot(e)});
+for(const k of ['pointerup','pointercancel','pointerleave'])c.addEventListener(k,()=>target=null);
+c.style.touchAction='none';

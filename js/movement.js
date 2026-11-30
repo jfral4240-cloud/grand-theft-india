@@ -1,0 +1,55 @@
+// Walking, collision, sprinting/stamina and the kitchen landline.
+// ---------- walking and the kitchen landline ----------
+// positions are measured from the house's top-left corner
+const PHONE={x:988,y:290},P={x:250,y:225},held=new Set();
+let target=null,lastStep=0;
+const SOLID=[[660,0,14,215],[660,300,14,44],[660,330,150,14],[900,330,150,14],[810,450,14,150],   // walls
+ [35,35,190,105],[245,30,100,55],[40,505,130,65],[85,400,62,68],[355,265,110,78],             // furniture
+ [700,15,335,80],[961,106,68,68],[686,116,68,68],[950,262,85,62],[675,500,125,82],[950,485,62,90]];
+const R=21;
+const blocked=(a,b)=>a<R||b<R||a>HOUSE.w-R||b>HOUSE.h-R||SOLID.some(([l,u,w,h])=>Math.hypot(a-Math.max(l,Math.min(a,l+w)),b-Math.max(u,Math.min(b,u+h)))<R);
+const nearPhone=()=>Math.hypot(P.x-PHONE.x,P.y-PHONE.y)<105&&P.x>674&&P.y<330;
+let movedAt=0;
+// ---------- sprinting and stamina ----------
+const SPRINT=1.35,DRAIN=28,REFILL=22,REST=800,RECOVER=25;   // speed boost, loss and gain per second, pause before refilling (ms)
+let stamina=100,winded=false,sprintAt=-1e9;
+let tryAt=-1e9;      // last time you were moving with Shift held
+function staminaBar(){   // slim meter at the bottom of the screen, only there while you sprint
+ const show=cl(1-(performance.now()-tryAt-100)/350);
+ if(!show||call.phase==='talk'||inChapter())return;
+ const w=320,h=10,a=640-w/2,y=H-GAP-h,col=winded?'#ff5a3c':'#ffe14d';
+ x.save();x.globalAlpha=show;
+ for(const q of [0,10])line([[a-30+q,y-1],[a-24+q,y+5],[a-30+q,y+11]],col,4);      // running arrows
+ rect(a-2,y-2,w+4,h+4,'rgba(0,0,0,.7)');rect(a,y,w,h,'rgba(255,255,255,.18)');
+ rect(a,y,w*stamina/100,h,col);rect(a,y,w*stamina/100,3,'rgba(255,255,255,.45)');
+ x.restore()}
+function resetWalk(){const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
+ Object.assign(P,ok?q:START);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
+function walk(){
+ const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
+ if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
+ if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*dt);if(stamina>=RECOVER)winded=false}
+ if(paused||call.phase==='talk'||inChapter()){target=null;return}
+ const on=(...k)=>k.some(v=>held.has(v))?1:0;
+ let dx=on('d','arrowright')-on('a','arrowleft'),dy=on('s','arrowdown')-on('w','arrowup');
+ if(!dx&&!dy&&target){dx=target.x-P.x;dy=target.y-P.y;if(Math.hypot(dx,dy)<6)return}
+ const len=Math.hypot(dx,dy);if(!len)return;
+ const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
+ dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);
+ const sprint=on('shift')&&!winded;
+ for(let i=0;i<4;i++){const step=230*(sprint?SPRINT:1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
+  if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}
+ const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){movedAt=now;stride+=moved/17;if(on('shift'))tryAt=now;
+  if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*dt);if(!stamina)winded=true}}}
+function landline(t){
+ const a=HOUSE.x+PHONE.x,b=HOUSE.y+PHONE.y,ring=call.phase==='ring',lifted=call.phase==='talk';
+ rect(a-38,b-28,85,62,'#5a3a22');rect(a-32,b-22,73,50,'#6b4a34');             // little wooden stand
+ x.save();x.translate(a+(ring?Math.sin(t*60)*2.5:0),b);
+ poly([[-27,20],[-20,-12],[20,-12],[27,20]],'#8a1f1a');rect(-22,-16,44,7,'#5e1410');
+ disc(0,5,14,'#d9cfb4');for(let i=0;i<9;i++){const g=i*.62+1.9;disc(Math.cos(g)*9.5,5+Math.sin(g)*9.5,2.2,'#2a1c14')}disc(0,5,3.5,'#8a1f1a');
+ if(!lifted){const lift=ring?Math.abs(Math.sin(t*30))*3:0;line([[-24,-18-lift],[24,-18-lift]],'#a8281f',9);disc(-27,-17-lift,9,'#a8281f');disc(27,-17-lift,9,'#a8281f')}
+ x.restore();
+ if(lifted){const{x:hx,y:hy}=earSpot();x.beginPath();
+  for(let i=0;i<=60;i++){const q=i/60,cx=a-22+(hx-a+22)*q,cy=b-8+(hy-b+8)*q+Math.sin(q*3.14)*22;x[i?'lineTo':'moveTo'](cx+Math.cos(i*1.7)*4,cy+Math.sin(i*1.7)*4)}
+  x.strokeStyle='#241512';x.lineWidth=2;x.stroke()}
+ if(ring)for(let i=0;i<3;i++){const q=(t*1.4+i/3)%1;x.beginPath();x.arc(a,b,34+q*70,0,7);x.strokeStyle=`rgba(255,225,120,${1-q})`;x.lineWidth=3;x.stroke()}}

@@ -1,0 +1,31 @@
+// Pause menu, controls page and debug menu.
+// ---------- pause menu ----------
+let paused=0,page='main',pick=0;   // paused holds the time the game was paused at
+function pauseGame(){if(screen!=='game'||paused)return;paused=performance.now();page='main';pick=0;held.clear();target=null;savePos()}
+function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at+=gap;gotAt+=gap;lastRing=0;paused=0;lastStep=performance.now();held.clear();target=null}
+// debug mode: type //dev on the start screen, then open DEBUG in the pause menu
+let debug=false,typed='';
+function resetGame(){   // wipe the save and start over from the opening animation
+ delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;gotAt=-1e9;saveAt=-1e9;
+ try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+ paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
+function pauseItems(){
+ if(page==='debug')return[['RESET GAME',resetGame],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
+ if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
+ const list=[['RESUME',resumeGame],['CONTROLS',()=>{page='controls';pick=0}],[muted?'SOUND: OFF':'SOUND: ON',toggleMute]];
+ if(call.phase==='talk')list.push(['SKIP CALL',()=>{resumeGame();skipCall()}]);
+ if(inChapter()&&lineAge()>1.2&&lineAge()<5.8)list.push(['SKIP CUTSCENE',()=>{resumeGame();skipChapter()}]);
+ if(debug)list.push(['DEBUG',()=>{page='debug';pick=0}]);
+ list.push(['MAIN MENU',()=>{paused=0;toMenu()}]);return list}
+function menuBox(){const h=page==='controls'?488:72+76*pauseItems().length;return{y:(H-h)/2,h}}
+const itemY=i=>{const m=menuBox();return page==='controls'?m.y+m.h-GAP-28:m.y+100+76*i};
+function pauseButton(){const a=W-GAP-36;rect(a,GAP,36,36,'rgba(0,0,0,.65)');rect(a+9,GAP+8,6,20,'#e8dcc0');rect(a+21,GAP+8,6,20,'#e8dcc0')}
+function pauseScreen(){
+ if(page==='wheel'){weaponWheel();return}
+ rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:380;panel(640-pw/2,m.y,pw,m.h);
+ label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
+ if(page==='controls')[['Walk','WASD or arrow keys'],['Walk (touch / mouse)','Hold where you want to go'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],
+   ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['Mute sound','M'],['Pause','Esc, P or the pause button']]
+  .forEach(([a,b],i)=>{const y=m.y+86+i*34;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<9)rect(360,y+10,560,1,'#4a3a22')});
+ pauseItems().forEach(([name],i)=>{const y=itemY(i),on=i===pick;rect(470,y-28,340,56,on?'#b8903f':'#3a2c18');label(name,640,y+8,23,on?'#17120d':'#fff4d6')})}
+const itemAt=(px,py)=>pauseItems().findIndex((_,i)=>Math.abs(px-640)<170&&Math.abs(py-itemY(i))<=28);

@@ -1,0 +1,62 @@
+// Storage trunk, the Glock 19 pickup and the weapon wheel.
+// ---------- storage trunk, the pistol and the inventory slot ----------
+const TRUNK={x:245,y:30,w:100,h:55};
+let gotAt=-1e9;
+const nearTrunk=()=>Math.hypot(P.x-Math.max(TRUNK.x,Math.min(P.x,TRUNK.x+TRUNK.w)),P.y-Math.max(TRUNK.y,Math.min(P.y,TRUNK.y+TRUNK.h)))<R+30;
+const canOpenTrunk=()=>!save.glock19&&call.phase!=='talk'&&!inChapter()&&nearTrunk();
+function openTrunk(){if(!canOpenTrunk())return;
+ dir=Math.atan2(TRUNK.y+TRUNK.h/2-P.y,TRUNK.x+TRUNK.w/2-P.x);held.clear();target=null;
+ gotAt=performance.now();save.glock19=true;save.pos=herePos();saveGame()}
+function pistol(a,b,k){      // side view, about 60 x 42 at size 1
+ x.save();x.translate(a,b);x.scale(k,k);
+ poly([[-30,-19],[28,-19],[30,-16],[30,-7],[-30,-7]],'#34363a');          // slide
+ rect(-30,-19,58,2,'#6a6e74');for(const q of [-25,-21,-17])rect(q,-16,2,8,'#17181a');rect(23,-22,4,3,'#34363a');rect(-28,-22,5,3,'#34363a');
+ poly([[-29,-7],[28,-7],[28,-1],[8,-1],[6,2],[-9,2],[-14,22],[-31,21],[-24,1]],'#222326');   // frame and grip
+ line([[6,0],[5,9],[-2,11],[-11,10]],'#222326',3);line([[-3,0],[-5,6]],'#6a6e74',2);          // guard and trigger
+ for(const q of [6,11,16])line([[-25-q*.3,q],[-15-q*.3,q+1]],'#43454a',2);
+ x.restore()}
+function trunk(t){
+ const X=HOUSE.x+TRUNK.x,Y=HOUSE.y+TRUNK.y;
+ if(save.glock19){                                   // lid swung back, only old cloth left inside
+  rect(X,Y-20,100,20,'#3a4d40');rect(X+6,Y-15,88,10,'#2c3d32');
+  rect(X,Y,100,55,'#47604f');rect(X+7,Y+7,86,41,'#141a15');poly([[X+12,Y+42],[X+30,Y+18],[X+62,Y+24],[X+86,Y+40],[X+60,Y+45]],'#6e5a46');return}
+ const near=canOpenTrunk(),g=near?.65+.35*Math.sin(t*6):Math.max(0,Math.sin(t*2.2))**6;   // glint, steady when close
+ if(g>.02){x.save();x.globalAlpha=g;const a=X+82,b=Y+14,r=near?13:9;
+  poly([[a,b-r],[a+3,b-3],[a+r,b],[a+3,b+3],[a,b+r],[a-3,b+3],[a-r,b],[a-3,b-3]],'#fff2b0');
+  if(near){x.strokeStyle='#ffe14d';x.lineWidth=3;x.strokeRect(X-3,Y-3,106,61)}x.restore()}}
+// ---------- weapons and the weapon wheel ----------
+const WEAPONS={fists:{name:'UNARMED',icon:fist},glock19:{name:'GLOCK 19',icon:pistol}};
+const SLOTS=6,WIN=84,WOUT=240;       // wheel segments, inner and outer radius
+const wheelSlots=()=>{const have=['fists'];if(save.glock19)have.push('glock19');while(have.length<SLOTS)have.push(null);return have};
+const equipped=()=>save.glock19&&save.equipped==='glock19'?'glock19':'fists';
+function openWheel(){if(screen!=='game'||paused||call.phase==='talk'||inChapter())return;
+ paused=performance.now();page='wheel';pick=wheelSlots().indexOf(equipped());held.clear();target=null}
+function closeWheel(i){          // pass a slot to equip it, or nothing to leave things as they were
+ const w=wheelSlots()[i];
+ if(w){save.equipped=w;writeSave()}
+ resumeGame();page='main';pick=0}
+function wheelAt(px,py){         // which segment is under the pointer, or -1
+ const d=Math.hypot(px-640,py-360);if(d<WIN||d>WOUT+30)return-1;
+ return Math.floor(((Math.atan2(py-360,px-640)+Math.PI/2+Math.PI/SLOTS+Math.PI*4)%(Math.PI*2))/(Math.PI*2/SLOTS))}
+function wheelKey(k){
+ if(k==='escape'||k==='p')closeWheel();
+ else if(k==='q'||k==='tab'||k==='enter'||k===' '||k==='e')closeWheel(pick);
+ else if(['arrowright','arrowdown','d','s'].includes(k))pick=(pick+1)%SLOTS;
+ else if(['arrowleft','arrowup','a','w'].includes(k))pick=(pick+SLOTS-1)%SLOTS}
+function fist(a,b,k){
+ x.save();x.translate(a,b);x.scale(k,k);
+ rect(-15,8,26,14,'#4f7f78');poly([[-20,-10],[-14,-16],[18,-16],[22,-10],[22,6],[14,12],[-14,12],[-20,4]],'#a96f48');
+ for(const q of [-10,0,10])line([[q,-15],[q,-2]],'#6e4228',2.5);
+ poly([[-20,-2],[4,-2],[9,3],[4,8],[-20,6]],'#b87c53');line([[-18,-2],[4,-2],[9,3]],'#6e4228',2);
+ x.restore()}
+function weaponWheel(){
+ shade(.6);const slots=wheelSlots(),step=Math.PI*2/SLOTS;
+ slots.forEach((w,i)=>{const mid=-Math.PI/2+i*step,on=i===pick,out=on?WOUT+12:WOUT;
+  x.beginPath();x.arc(640,360,out,mid-step/2+.02,mid+step/2-.02);x.arc(640,360,WIN,mid+step/2-.05,mid-step/2+.05,true);x.closePath();
+  x.fillStyle=on?'#b98f3f':w?'rgba(45,30,18,.94)':'rgba(20,13,8,.8)';x.fill();x.strokeStyle=on?'#ffe7a8':'#6a5228';x.lineWidth=on?4:2;x.stroke();
+  const a=640+Math.cos(mid)*163,b=360+Math.sin(mid)*163;
+  if(w){WEAPONS[w].icon(a,b-6,1.35);label(WEAPONS[w].name,a,b+40,15,on?'#17100a':'#f1d58a');
+   if(w===equipped())disc(640+Math.cos(mid)*(WIN+16),360+Math.sin(mid)*(WIN+16),6,'#7ff0ad')}
+  else rect(a-14,b-2,28,4,on?'#6a4f20':'#4a3a22')});
+ disc(640,360,WIN-GAP/2,'rgba(10,6,3,.92)');
+ const w=slots[pick];label(w?WEAPONS[w].name:'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a')}

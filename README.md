@@ -1,0 +1,59 @@
+# Grand Theft India
+
+A crime game set in Mumbai that runs in the browser. It is plain HTML, CSS and JavaScript drawn on a canvas, with no build step and no dependencies.
+
+## Play it on GitHub Pages
+
+1. Push this folder to a GitHub repository.
+2. In the repository, open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to *Deploy from a branch*, then pick `main` and `/ (root)`. Save.
+4. After a minute the game is live at `https://<your-username>.github.io/<repo-name>/`.
+
+## Run it on your computer
+
+Double-clicking `index.html` works. For the most reliable music playback, serve the folder instead:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Walk | WASD / arrow keys, or hold the mouse or a finger where you want to go |
+| Sprint | Hold Shift |
+| Interact (phone, trunk) | E, Enter, or tap it |
+| Weapon wheel | Q, Tab, or tap your character |
+| Next line of dialogue | Enter, Space, or tap |
+| Skip a call or cutscene | X |
+| Mute | M |
+| Pause | Esc, P, or the pause button |
+
+Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save.
+
+## Project layout
+
+```
+index.html        page shell; loads the scripts in order
+css/style.css     full-screen canvas
+assets/           music.mp3 and favicon.svg
+js/engine.js      canvas, scaling, shared drawing helpers
+js/title.js       title screen artwork
+js/house.js       the player's house in Dharavi
+js/phone-call.js  Chapter 1 phone call script
+js/save.js        save/load (browser localStorage)
+js/weapons.js     trunk, Glock 19, weapon wheel
+js/dialogue.js    dialogue box, portraits, story triggers
+js/chapter.js     Chapter 1 banner cutscene
+js/movement.js    walking, collisions, stamina, landline
+js/player.js      player drawing and movement input
+js/pause.js       pause, controls and debug menus
+js/main.js        main loop, music, input (must load last)
+```
+
+All scripts share one global scope, so a function in one file can call a function in another. Keep the `<script>` order in `index.html` and keep `main.js` last.
+
+Progress is saved in the browser under the key `grandTheftIndia.save`.

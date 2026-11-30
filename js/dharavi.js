@@ -90,7 +90,24 @@ const linked=new Set(),key=(a,b)=>a.j*NX+a.i<b.j*NX+b.i?(a.j*NX+a.i)+':'+(b.j*NX
   if(!next.length){stack.pop();continue}
   const m=next[Math.floor(rand()*next.length)];seen.add(m);linked.add(key(n,m));stack.push(m)}
  for(const n of NODES)for(const [a,b] of [[1,0],[0,1]]){const m=node(n.i+a,n.j+b);   // a few extra links make loops
-  if(m&&!n.dead&&!m.dead&&!linked.has(key(n,m))&&rand()<.13&&!crossesBuilding(n,m))linked.add(key(n,m))}}
+  if(m&&!n.dead&&!m.dead&&!linked.has(key(n,m))&&rand()<.13&&!crossesBuilding(n,m))linked.add(key(n,m))}
+ // no swastika-like shapes: a crossroads whose four arms all bend the same way (either direction) gets one bend cut,
+ // and anything that comes loose is joined back on by a different gully. Repeat until there are none left anywhere.
+ const D=[[0,-1],[1,0],[0,1],[-1,0]],has=(a,b)=>a&&b&&linked.has(key(a,b));
+ const pinwheel=c=>{if(c.dead)return null;for(const turn of [1,3]){const arms=[];
+  for(let k=0;k<4;k++){const n=node(c.i+D[k][0],c.j+D[k][1]);if(!has(c,n))break;const t=node(n.i+D[(k+turn)%4][0],n.j+D[(k+turn)%4][1]);if(!has(n,t))break;arms.push([n,t])}
+  if(arms.length===4)return arms}return null};
+ const nbrs=u=>D.map(([a,b])=>node(u.i+a,u.j+b)).filter(v=>v&&!v.dead);
+ const spread=(from,stop)=>{const seen=new Set([from]),q=[from];while(q.length){const u=q.pop();for(const v of nbrs(u))if(!seen.has(v)&&has(u,v)&&!(stop&&stop(u,v))){seen.add(v);q.push(v)}}return seen};
+ for(let pass=0;pass<50;pass++){let fixed=0;
+  for(const c of NODES){const arms=pinwheel(c);if(!arms)continue;fixed++;
+   const [n,t]=arms[0];linked.delete(key(n,t));
+   const main=spread(near);if(main.has(t))continue;
+   const loose=spread(t);let joined=false;
+   for(const u of loose){for(const v of nbrs(u))if(main.has(v)&&!(u===t&&v===n)&&!crossesBuilding(u,v)){linked.add(key(u,v));joined=true;break}if(joined)break}
+   if(!joined)linked.add(key(n,t))}   // nothing else to join to: put it back rather than strand anyone
+  if(!fixed)break}
+ window.PINWHEELS_LEFT=NODES.filter(c=>pinwheel(c)).length}
 for(const k of linked){const [p,q]=k.split(':').map(Number),a=NODES[p],b=NODES[q];
  if(a.open&&b.open)continue;                                       // both ends already on open ground
  GULLIES.push({a,b,w:72+rand()*44,seed:Math.floor(rand()*1e6)})}
@@ -443,7 +460,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130l';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261130m';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

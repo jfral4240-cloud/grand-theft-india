@@ -80,9 +80,11 @@ c.addEventListener('pointerdown',e=>{
  const d=devicePixelRatio||1,px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
-  if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
+  if(paused&&page==='map')closeMap();
+  else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
+  else if(onMinimap(px,py))openMap(true);
   else if(call.phase==='talk')advance();
   else if(inChapter())skipChapter();
   else if(call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
@@ -104,7 +106,8 @@ addEventListener('keydown',e=>{
  if(screen==='intro'){if(k==='/')e.preventDefault();typed=(typed+k).slice(-5);if(typed==='//dev')debug=true}
  if(k==='m'){if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
-  if(paused&&page==='wheel')wheelKey(k);
+  if(paused&&page==='map'){if(['escape','p','enter',' ','e','n'].includes(k))closeMap()}
+  else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;
    if(k==='escape'||k==='p'){if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}
    else if(k==='arrowup'||k==='w')pick=(pick+n-1)%n;
@@ -112,6 +115,7 @@ addEventListener('keydown',e=>{
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
+  else if(k==='n')openMap(true);
   else if(inChapter()){if(k==='x'||k===' '||k==='enter')skipChapter()}
   else if(k==='x')skipCall();
   else if(k==='e'||k===' '||k==='enter')advance();

@@ -27,6 +27,7 @@ Then open http://localhost:8000.
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
+| City map | N, the pause menu, or tap the minimap |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
 | Skip a call or cutscene | X |
@@ -40,7 +41,7 @@ Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause m
 ```
 index.html        page shell; loads the scripts in order
 css/style.css     full-screen canvas
-assets/           music.mp3 and favicon.svg
+assets/           music.mp3, favicon.svg and mumbai-map.webp (the city map)
 js/engine.js      canvas, scaling, shared drawing helpers
 js/title.js       title screen artwork
 js/house.js       the player's house in Dharavi
@@ -52,7 +53,7 @@ js/chapter.js     Chapter 1 banner cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
-js/lane.js        the lane outside, the front door, auto-walk to fetch the Glock
+js/dharavi.js     the Dharavi slum: layout, houses, metro, traffic, people, minimap, city map, front door
 js/main.js        main loop, music, input (must load last)
 ```
 

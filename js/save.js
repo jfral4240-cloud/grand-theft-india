@@ -16,7 +16,7 @@ function savePos(min=2){     // saves only if you have moved further than min si
 addEventListener('pagehide',()=>savePos());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
 function statusBox(){
- const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:area==='lane'?'DHARAVI LANE':'YOUR HOUSE · DHARAVI';
+ const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:placeName();
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');
  label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
  if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name

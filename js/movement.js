@@ -7,7 +7,7 @@ const SOLID=[[660,0,14,215],[660,300,14,44],[660,330,150,14],[900,330,150,14],[8
  [35,35,190,105],[245,30,100,55],[40,505,130,65],[85,400,62,68],[355,265,110,78],             // furniture
  [700,15,335,80],[961,106,68,68],[686,116,68,68],[950,262,85,62],[675,500,125,82],[950,485,62,90]];
 const R=21;
-const blocked=(a,b)=>area==='lane'?laneBlocked(a,b):
+const blocked=(a,b)=>area==='dharavi'?worldBlocked(a,b):
  a<R||b<R||a>HOUSE.w-R||(b>HOUSE.h-R&&!(a>DOOR.l+R&&a<DOOR.r-R))||b>HOUSE.h+28||SOLID.some(([l,u,w,h])=>Math.hypot(a-Math.max(l,Math.min(a,l+w)),b-Math.max(u,Math.min(b,u+h)))<R);
 const nearPhone=()=>Math.hypot(P.x-PHONE.x,P.y-PHONE.y)<105&&P.x>674&&P.y<330;
 let movedAt=0;
@@ -24,8 +24,9 @@ function staminaBar(){   // slim meter at the bottom of the screen, only there w
  rect(a-2,y-2,w+4,h+4,'rgba(0,0,0,.7)');rect(a,y,w,h,'rgba(255,255,255,.18)');
  rect(a,y,w*stamina/100,h,col);rect(a,y,w*stamina/100,3,'rgba(255,255,255,.45)');
  x.restore()}
-function resetWalk(){area=save.area==='lane'&&save.glock19?'lane':'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
- Object.assign(P,ok?q:START);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
+function resetWalk(){if(save.area==='lane'){save.area='dharavi';save.pos=null}   // saves from before Dharavi was built
+ area=save.area==='dharavi'&&save.glock19?'dharavi':'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
+ Object.assign(P,ok?q:area==='dharavi'?OUTSIDE:START);if(area==='dharavi')follow(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one

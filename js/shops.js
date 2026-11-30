@@ -32,7 +32,7 @@ const STOCK={
   ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]]};
 const NO_MONEY=["You've got no money on you.","No money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
 const stallWord=s=>STALL_WORDS[s.seed%STALL_WORDS.length];
-let shop=null,refusals=0;              // {stall, pick, said, saidAt} while a shop is open
+let shop=null,refusals=0,freeShop=false;   // freeShop: debug switch to test items before money exists              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
@@ -40,8 +40,9 @@ function nearShop(){                   // the closest stall you can shop at, if 
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
-function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];   // later: charge price, then apply the buff and its catch   // no money system yet: always refused
- shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.saidAt=performance.now();shop.tried=`${item} · ₹${price}`}
+function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];   // no money system yet: refused. Later: charge the price, then USE[item]()
+ if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.saidAt=performance.now();shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
+ shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.saidAt=performance.now();shop.tried=`${item} · ₹${price}`}
 // ---------- the shop screen ----------
 function shopBox(){const n=STOCK[stallWord(shop.s)][1].length,w=640,h=176+n*72+70;return{a:640-w/2,b:(H-h)/2,w,h}}
 const shopRowY=i=>shopBox().b+156+i*72;
@@ -64,7 +65,7 @@ function shopScreen(){
   label(item,m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
   label('₹'+price,m.a+m.w-GAP*2,y+8,24,on?'#17120d':'#7ff0ad','right')});
  const age=(performance.now()-shop.saidAt)/1000,foot=m.b+m.h-30;
- if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
+ if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
  else label('ENTER OR TAP: BUY   ·   ESC: LEAVE',640,foot,15,'#e8dcc0')}
 function shopPrompt(){                 // "E: SHOP" over the stall you are standing at
  const s=nearShop();if(!s||paused)return;const [name]=STOCK[stallWord(s)],txt='E: SHOP · '+name,px=s.x-camX,py=s.y-camY-80;

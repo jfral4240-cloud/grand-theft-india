@@ -27,8 +27,8 @@ function trunk(t){
 // ---------- weapons and the weapon wheel ----------
 const WEAPONS={fists:{name:'UNARMED',icon:fist},glock19:{name:'GLOCK 19',icon:pistol}};
 const SLOTS=6,WIN=84,WOUT=240;       // wheel segments, inner and outer radius
-const wheelSlots=()=>{const have=['fists'];if(save.glock19)have.push('glock19');while(have.length<SLOTS)have.push(null);return have};
-const equipped=()=>save.glock19&&save.equipped==='glock19'?'glock19':'fists';
+const wheelSlots=()=>{const have=['fists'];if(save.glock19)have.push('glock19');for(const m of save.melee||[])have.push(m.id);while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
+const equipped=()=>save.equipped==='glock19'&&save.glock19||(save.melee||[]).some(m=>m.id===save.equipped)?save.equipped:'fists';
 function openWheel(){if(screen!=='game'||paused||call.phase==='talk'||inChapter())return;
  paused=performance.now();page='wheel';pick=wheelSlots().indexOf(equipped());held.clear();target=null}
 function closeWheel(i){          // pass a slot to equip it, or nothing to leave things as they were

@@ -118,6 +118,7 @@ addEventListener('keydown',e=>{
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
+  else if(k==='f')swing();
   else if(k==='n')openMap(true);
   else if(inChapter()){if(k==='x'||k===' '||k==='enter')skipChapter()}
   else if(k==='x')skipCall();

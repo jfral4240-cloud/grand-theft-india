@@ -13,8 +13,8 @@ function savePos(min=2){     // saves only if you have moved further than min si
  if(screen!=='game')return;
  const was=save.pos||START;if(Math.hypot(P.x-was.x,P.y-was.y)<=min)return;
  save.pos=herePos();saveGame()}
-addEventListener('pagehide',()=>savePos());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
+addEventListener('pagehide',()=>{savePos();writeSave()});   // writeSave also keeps health and gear
+document.addEventListener('visibilitychange',()=>{if(document.hidden){savePos();writeSave()}});
 function statusBox(){
  const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:placeName();
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');

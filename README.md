@@ -32,10 +32,11 @@ Then open http://localhost:8000.
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
 | Skip a call or cutscene | X |
+| Swing a melee weapon | F |
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save.
+Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save or turn on **FREE SHOPPING** (lets you test shop items before there is money).
 
 ## Project layout
 
@@ -56,6 +57,7 @@ js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
 js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses, bazaar, metro, people, maps, front door
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
+js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
 js/main.js        main loop, music, input (must load last)
 ```
 

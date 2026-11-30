@@ -18,11 +18,11 @@ function heldGlock(a,b){       // Glock seen from above, pointing forward, held 
 function drawPlayer(){
  const a=room().x+P.x,b=room().y+P.y,talk=call&&call.phase==='talk';
  const swing=paused||talk?0:cl(1-(performance.now()-movedAt-60)/120),step=Math.sin(stride)*swing;
- const skin='#a96f48',hair='#17110d',edge='#1d1410',armed=!talk&&equipped()==='glock19';
+ const skin='#a96f48',hair='#17110d',edge='#1d1410',armed=!talk&&equipped()!=='fists';
  x.save();oval(a+5,b+7,24,25,'rgba(0,0,0,.32)');x.translate(a,b);x.rotate(dir);x.scale(SIZE,SIZE);
  for(const k of [-1,1]){const f=2+k*step*21;                          // feet in rubber chappals
   oval(f,k*12,12,6.5,'#3f5f7d',edge);oval(f+7,k*12,4,4.5,skin);line([[f+5,k*12-5],[f+1,k*12],[f+5,k*12+5]],'#1f3346',2)}
- if(armed)heldGlock(19,2);
+ if(armed&&equipped()==='glock19')heldGlock(19,2);else if(armed)heldMelee(equipped());
  for(const k of [-1,1]){const up=talk&&k===1,h=up?{x:8,y:23}:armed?{x:k===1?23:21,y:k===1?5:1}:{x:3-k*step*15,y:27};   // arms swing opposite the legs
   line([[0,k*20],[h.x,h.y*k]],edge,11);line([[0,k*20],[h.x,h.y*k]],skin,8);disc(h.x,h.y*k,5,skin)}
  oval(-2,0,14,25,'#4f7f78',edge);                                     // faded green shirt

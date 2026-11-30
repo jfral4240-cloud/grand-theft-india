@@ -30,7 +30,8 @@ function resetWalk(){if(save.area==='lane'||save.area==='dharavi'&&save.world!==
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
- if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*dt);if(stamina>=RECOVER)winded=false}
+ if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*fxRegen()*dt);if(stamina>=RECOVER)winded=false}
+ if(!paused)fxTick(dt);   // chai, food poisoning and the rest of what you bought
  if(paused||call.phase==='talk'||inChapter()||doorFade){target=null;return}
  const on=(...k)=>k.some(v=>held.has(v))?1:0;
  let dx,dy;
@@ -41,11 +42,11 @@ function walk(){
  const len=Math.hypot(dx,dy);if(!len)return;
  const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
  dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);
- const sprint=!auto&&on('shift')&&!winded;
- for(let i=0;i<4;i++){const step=230*(sprint?SPRINT:1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
+ const sprint=!auto&&on('shift')&&!winded&&fxCanSprint();
+ for(let i=0;i<4;i++){const step=230*fxSpeed()*(sprint?SPRINT*fxSprint():1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
   if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}
- const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){movedAt=now;stride+=moved/17;if(on('shift'))tryAt=now;
-  if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*dt);if(!stamina)winded=true}};doorCheck()}
+ const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){walked(moved);movedAt=now;stride+=moved/17;if(on('shift'))tryAt=now;
+  if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*fxDrain()*dt);if(!stamina)winded=true}};doorCheck()}
 function landline(t){
  const a=HOUSE.x+PHONE.x,b=HOUSE.y+PHONE.y,ring=call.phase==='ring',lifted=call.phase==='talk';
  rect(a-38,b-28,85,62,'#5a3a22');rect(a-32,b-22,73,50,'#6b4a34');             // little wooden stand

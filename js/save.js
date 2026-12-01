@@ -21,7 +21,8 @@ function statusBox(){
  label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
  if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name
  const goal=save.phone?'GOAL: GET TO WORLI DOCK':'GOAL: GET A PHONE IN GOVANDI';x.font='bold 15px system-ui,sans-serif';
- rect(GAP,GAP+42,x.measureText(goal).width+GAP*2,30,'rgba(0,0,0,.55)');label(goal,GAP*2,GAP+63,15,'#fff4d6','left')}
+ const gw=x.measureText(goal).width+GAP*2;rect(GAP,GAP+42,gw,30,'rgba(0,0,0,.55)');label(goal,GAP*2,GAP+63,15,'#fff4d6','left');
+ const cash='₹'+(save.money??0);rect(GAP+gw+8,GAP+42,x.measureText(cash).width+GAP*2,30,'rgba(0,0,0,.55)');label(cash,GAP*2+gw+8,GAP+63,15,'#7ff0ad','left')}   // your money, next to the goal
 function saveIcon(){          // a small, faint floppy disk in the corner (red if the browser blocked the save)
  const t=(performance.now()-saveAt)/1000;if(t>1.4)return;
  x.save();x.globalAlpha=.45*cl(t/.3)*cl((1.4-t)/.5);

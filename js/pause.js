@@ -6,11 +6,11 @@ function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at
 // debug mode: type //dev on the start screen, then open DEBUG in the pause menu
 let debug=false,typed='';
 function resetGame(){   // wipe the save and start over from the opening animation
- delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.phone;delete save.recharged;delete save.station;hp=100;feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
+ delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.phone;delete save.recharged;delete save.station;save.money=500;hp=100;feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
 function pauseItems(){
- if(page==='debug')return[['RESET GAME',resetGame],['FREE SHOPPING: '+(freeShop?'ON':'OFF'),()=>{freeShop=!freeShop}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
+ if(page==='debug')return[['RESET GAME',resetGame],['FREE SHOPPING: '+(freeShop?'ON':'OFF'),()=>{freeShop=!freeShop}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  const list=[['RESUME',resumeGame],['CONTROLS',()=>{page='controls';pick=0}],['MAP',()=>openMap(false)],[muted?'SOUND: OFF':'SOUND: ON',toggleMute]];
  if(call.phase==='talk')list.push(['SKIP CALL',()=>{resumeGame();skipCall()}]);
@@ -25,6 +25,7 @@ function pauseScreen(){
  if(page==='map'){cityMap();return}
  if(page==='shop'){shopScreen();return}
  if(page==='lineChoice'){lineChoiceScreen();return}
+ if(page==='fare'){fareScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:380;panel(640-pw/2,m.y,pw,m.h);
  label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='controls')[['Walk','WASD or arrow keys'],['Walk (touch / mouse)','Hold where you want to go'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],

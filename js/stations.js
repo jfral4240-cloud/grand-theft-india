@@ -52,7 +52,7 @@ function followStation(snap){const s=stationOf();
 function stationOutside(key){   // where you come out on the street
  const d=key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+220,y:STATION_DOOR.y,dir:0};   // metroW and metroC share Dharavi Metro's entrance
  for(let r=0;r<600;r+=20)for(let g=0;g<6.28;g+=.4){const px=d.x+Math.cos(g)*r,py=d.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:d.dir}}return d}
-function stationDoorCheck(){const s=stationOf();
+function stationDoorCheck(){const s=stationOf();if(gateCheck(s))return;
  if(P.y>s.h-ST_WALL-R+6&&P.x>s.exit.l&&P.x<s.exit.r){goThrough('dharavi');return}
  const z=s.zones.find(([q])=>inside(P.x,P.y,q));if(z&&!thought)think(z[1],3200)}
 function stationPlace(){const s=stationOf(),a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
@@ -110,9 +110,9 @@ function drawSuburban(s){const c=s.cfg,col=DIRS[c.line].col;
  stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
 function stationWalls(s){gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478')}
 // all three are built once the drawing helpers above exist
-suburban(STATIONS.govandi,{line:'HARBOUR',sign:'गोवंडी GOVANDI',shirts:['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']});
-suburban(STATIONS.metroW,{line:'WESTERN',sign:'धारावी DHARAVI',shirts:['#2f6f8f','#c0392b','#7a8a5a','#6a4c93']});
-suburban(STATIONS.metroC,{line:'CENTRAL',sign:'धारावी DHARAVI',shirts:['#c0392b','#d98c2b','#3a4a6a','#e8d6a8']});
+suburban(STATIONS.govandi,{line:'HARBOUR',evade:{zone:.09,speed:1.9},sign:'गोवंडी GOVANDI',shirts:['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']});
+suburban(STATIONS.metroW,{line:'WESTERN',evade:{zone:.24,speed:1},sign:'धारावी DHARAVI',shirts:['#2f6f8f','#c0392b','#7a8a5a','#6a4c93']});
+suburban(STATIONS.metroC,{line:'CENTRAL',evade:{zone:.24,speed:1},sign:'धारावी DHARAVI',shirts:['#c0392b','#d98c2b','#3a4a6a','#e8d6a8']});
 function board(cx,cy,w,lines){gr(cx-w/2,cy-60,w,120,'#111');G.strokeStyle='#444';G.lineWidth=6;G.strokeRect(cx-w/2,cy-60,w,120);   // dot-matrix display
  lines.forEach(([txt,col],i)=>gt(txt,cx,cy-14+i*44,34,col,'center',w-30))}
 function drawHanging(s){for(const [cx,cy,w,lines] of s.hanging){const under=Math.abs(P.x-cx)<w/2+30&&Math.abs(P.y-cy)<90;   // hung from the ceiling: see-through underneath
@@ -142,3 +142,39 @@ function lineChoiceScreen(){rect(0,0,W,H,'rgba(8,5,2,.75)');panel(640-600,150,12
  for(const [cx,key] of lineButtons()){const w=key==='metroW',col=w?DIRS.WESTERN.col:DIRS.CENTRAL.col;rect(cx-260,280,520,200,col);rect(cx-250,290,500,180,'rgba(0,0,0,.18)');
   label(w?'◄  WESTERN LINE':'CENTRAL LINE  ►',cx,360,34,'#fff');label(w?'Virar · Churchgate':'Kalyan · CSMT',cx,402,22,'#f2ecd8');label(w?'LEFT / A':'RIGHT / D',cx,448,18,'rgba(255,255,255,.8)')}
  label('ESC: STAY OUTSIDE',640,555,16,'#e8dcc0')}
+
+// ---------- the fare gates: ₹100 to go through towards the platforms, or jump them (a timing skill check) ----------
+// Coming out is free. Jumping is easy in Dharavi (nobody's watching) and hard in Govandi (the RPF is).
+const FARE=100,FINE=250;
+if(!Number.isFinite(save.money))save.money=500;   // everyone starts with a little cash
+let gatePrevY=null,fare=null;                    // fare: {s, x, y, t0, zone (centre), caught}
+function gateCheck(s){const g=s.gateLine,py=gatePrevY;gatePrevY=P.y;if(py===null||!g)return false;
+ const below=g.y+60+R;   // the player's centre is this far down when touching the gates from the hall side
+ if(!(py>=below&&P.y<below))return false;                 // only when moving up into the gates from the hall
+ if(!g.gaps.some(([l,r])=>P.x>l&&P.x<r))return false;
+ P.y=below+2;gatePrevY=P.y;openFare(s);return true}
+function openFare(s){if(paused)return;pauseGame();page='fare';fare={s,x:P.x,stage:'choose'}}
+function throughGates(){const g=fare.s.gateLine;P.y=g.y-R-4;gatePrevY=P.y}
+function endFare(msg,ms){page='main';resumeGame();fare=null;if(msg)think(msg,ms||3000)}
+function payFare(){if(save.money<FARE){fare.said="I don't have ₹100.";fare.saidAt=performance.now();return}
+ save.money-=FARE;writeSave();throughGates();endFare(`Paid ₹${FARE}. The gate beeps open.`)}
+function startEvade(){if(fare.s.banUntil>performance.now()){fare.said='The guard is watching me now.';fare.saidAt=performance.now();return}
+ fare.stage='evade';fare.t0=performance.now();const z=fare.s.cfg.evade.zone;fare.zone=z/2+Math.random()*(1-z)}
+const evadePos=()=>{const q=((performance.now()-fare.t0)/1000*fare.s.cfg.evade.speed)%2;return q<1?q:2-q};   // the marker sweeps back and forth
+function jump(){const z=fare.s.cfg.evade.zone,hit=Math.abs(evadePos()-fare.zone)<=z/2;
+ if(hit){throughGates();endFare('Over the gate. Nobody saw.');return}
+ const fine=Math.min(FINE,save.money);save.money-=fine;fare.s.banUntil=performance.now()+20000;writeSave();P.y+=60;gatePrevY=P.y;
+ endFare(fine?`Caught! "Ticket nahi? Fine, ₹${FINE}." Lost ₹${fine}.`:'Caught! "Ticket nahi?" They threw me back.',3600)}
+function fareKey(k){
+ if(fare.stage==='evade'){if([' ','enter','e','f'].includes(k))jump();return}
+ if(['arrowleft','a','e','enter'].includes(k))payFare();else if(['arrowright','d','f'].includes(k))startEvade();else if(['escape','p','q'].includes(k)){P.y+=40;gatePrevY=P.y;endFare()}}
+function fareTap(px,py){if(fare.stage==='evade'){jump();return}
+ if(Math.abs(py-380)<110&&Math.abs(px-(640-250))<220)payFare();else if(Math.abs(py-380)<110&&Math.abs(px-(640+250))<220)startEvade();else{P.y+=40;gatePrevY=P.y;endFare()}}
+function fareScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,170,1120,400);
+ if(fare.stage==='evade'){const z=fare.s.cfg.evade.zone,bx=240,bw=800,by=360;
+  label('JUMP THE GATE',640,235,40,'#d8c98f');label('Press SPACE (or tap) when the marker is in the green',640,272,20,'#e8dcc0');
+  rect(bx,by-30,bw,60,'#3a2c18');rect(bx+(fare.zone-z/2)*bw,by-30,z*bw,60,'#3fae5a');
+  const mx=bx+evadePos()*bw;rect(mx-5,by-46,10,92,'#fff4d6');return}
+ label('FARE GATES',640,235,40,'#d8c98f');label(`You have ₹${save.money}`,640,272,20,'#e8dcc0');
+ for(const [cx,t1,t2,col] of [[640-250,`◄  PAY ₹${FARE}`,'LEFT / E','#2f6f8f'],[640+250,'JUMP THE GATE  ►','RIGHT / F','#c0392b']]){rect(cx-220,300,440,160,col);rect(cx-210,310,420,140,'rgba(0,0,0,.18)');label(t1,cx,380,30,'#fff');label(t2,cx,425,18,'rgba(255,255,255,.8)')}
+ if(fare.said&&performance.now()-fare.saidAt<2500)label(fare.said,640,500,20,'#ff9a7a');else label('ESC: GO BACK',640,535,16,'#e8dcc0')}

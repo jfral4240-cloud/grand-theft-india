@@ -471,7 +471,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201j';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201k';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -527,7 +527,7 @@ function doorCheck(){             // called after each step
    auto={path:[{x:595,y:210},{x:300,y:125}],then:()=>{openTrunk();if(save.glock19){save.equipped='glock19';writeSave();think('Now I am ready.',2200)}}};
    return}
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
- if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){save.station='metro';goThrough('station');return}          // into Dharavi Metro
+ if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){openLineChoice();return}          // into Dharavi Metro: pick a line first
  if(Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<110){save.station='govandi';goThrough('station');return}  // into Govandi station
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}

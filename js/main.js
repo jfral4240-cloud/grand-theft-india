@@ -82,6 +82,7 @@ c.addEventListener('pointerdown',e=>{
  if(screen==='game'){
   if(paused&&page==='map')mapTap(px,py);
   else if(paused&&page==='shop')shopTap(px,py);
+  else if(paused&&page==='lineChoice')lineTap(px,py);
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
@@ -110,6 +111,7 @@ addEventListener('keydown',e=>{
  if(screen==='game'){
   if(paused&&page==='map')mapKey(k);
   else if(paused&&page==='shop')shopKey(k);
+  else if(paused&&page==='lineChoice')lineKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;
    if(k==='escape'||k==='p'){if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}

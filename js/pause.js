@@ -24,6 +24,7 @@ function pauseScreen(){
  if(page==='wheel'){weaponWheel();return}
  if(page==='map'){cityMap();return}
  if(page==='shop'){shopScreen();return}
+ if(page==='lineChoice'){lineChoiceScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:380;panel(640-pw/2,m.y,pw,m.h);
  label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='controls')[['Walk','WASD or arrow keys'],['Walk (touch / mouse)','Hold where you want to go'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],

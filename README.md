@@ -27,7 +27,7 @@ Then open http://localhost:8000.
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
-| Enter a station | Walk into Dharavi Metro's steps or Govandi station's entrance; leave by the EXIT |
+| Enter a station | Walk into Govandi station's entrance, or Dharavi Metro's steps and pick a line: LEFT / A for the Western Line (red), RIGHT / D for the Central Line (blue). Leave by the EXIT |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; there is no money yet) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
@@ -60,7 +60,7 @@ js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses
 js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, roads, Harbour Line, the mobile shop
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
-js/stations.js    inside Dharavi Metro and Govandi station (no trains running)
+js/stations.js    inside the stations (no trains running): Dharavi Metro's Western Line (Paris Métro style) and Central Line (London tube style) as separate areas, and Govandi with its subway
 js/main.js        main loop, music, input (must load last)
 ```
 

@@ -39,8 +39,9 @@ function govandiBuild(){
  const centre={x:27100,y:10000,w:1400,h:1200};                                       // Sai Shopping Centre, shops facing the main road
  const station={x:31600,y:12500,w:1600,h:650},forecourt={x:31600,y:13150,w:1600,h:850},stationDoor={x:32400,y:13300};
  const garageCell={x:27100,y:15000,w:1400,h:1200};
+ const depot={x:27100,y:7350,w:1400,h:1550};   // BEST bus depot, under the Harbour Line
  const shared=[edge[6],edge[0]];
- const reserved=[grow(park,100),grow(mandir,100),grow(centre,100),grow(station,250),forecourt,grow(garageCell,100)];
+ const reserved=[grow(depot,100),grow(park,100),grow(mandir,100),grow(centre,100),grow(station,250),forecourt,grow(garageCell,100)];
  const nearGreen=(rc,m)=>{const L=lenOf(green);for(let d=0;d<L;d+=100){const p=along(green,d);if(inside(p.x,p.y,rc,m))return true}return false};
  GOV={nala,nalaBridges,edge,says,roads,green,station,stationDoor,park,mandir,centre,plots:[],chawls:[],infill:[],trees:[],shops:[],watchmen:[],gaps:[],gates:[],routes:[],cars:[],lanes:[]};
  fillPoly(edge,0);   // no dividing wall: the slum runs into the town through the Baiganwadi belt (step 2)
@@ -94,7 +95,11 @@ function govandiBuild(){
   return roadAbove?'up':roadBelow?'down':y0<=2000?'down':y1>=WORLD.h?'up':r()<.5?'up':'down'};
  const obstacles=[...reserved];{const L=lenOf(green);for(let d=0;d<L;d+=150){const p=along(green,d);obstacles.push({x:p.x-260,y:p.y-260,w:520,h:520})}}
  for(const [y0,y1] of rows)for(const [x0,x1] of cols){
-  for(const part of splitAround({x:x0,y:y0,w:x1-x0,h:y1-y0})){const cell=trim(part);if(!cell)continue;fillCell(cell,faceOf(y0,y1))}}
+  for(const part of splitAround({x:x0,y:y0,w:x1-x0,h:y1-y0})){const cell=trim({...part});
+   if(cell&&(cell.w*cell.h>part.w*part.h*.6||cell.w>=1500&&cell.h>=1000)){fillCell(cell,faceOf(y0,y1));continue}
+   // a block cut by a slanted wall: fill it in strips that step down along the wall instead of leaving it empty
+   for(let sx=part.x;sx<part.x+part.w-300;sx+=700){const strip=trim({x:sx,y:part.y,w:Math.min(700,part.x+part.w-sx),h:part.h});
+    if(strip)addHouses(strip,faceOf(y0,y1))}}}
  // a block that meets a landmark or the Harbour Line gives up only the part it covers, keeping the biggest clean rectangles
  function splitAround(c,depth=0){
   const o=obstacles.find(o=>hit(c,o,0));if(!o)return[c];if(depth>40)return[];
@@ -110,8 +115,12 @@ function govandiBuild(){
   else if(c.w>=900&&c.h>=800){let y=c.y,k=0;while(c.y+c.h-y>=700){const d=Math.min(800+r()*200,c.y+c.h-y);   // old chawls: long, thin, stacked with a courtyard between
    GOV.chawls.push({x:c.x,y,w:c.w,h:d,face:k++%2?'up':'down',seed:Math.floor(r()*1e6)});y+=d+240}}
   else{let x=c.x;while(x<c.x+c.w-300){let w=Math.min(450+r()*350,c.x+c.w-x);if(c.x+c.w-x-w<400)w=c.x+c.w-x;   // a row of small houses
-   GOV.infill.push({x,y:c.y,w,h:c.h,kind:'house',face,seed:Math.floor(r()*1e6)});x+=w+120}}}
+   addHouses({x,y:c.y,w,h:c.h},face);x+=w+120}}}
+ function addHouses(c,face){   // deep plots get two houses back to back, each facing its own lane
+  if(c.h>1200){const h2=(c.h-80)/2;GOV.infill.push({x:c.x,y:c.y,w:c.w,h:h2,kind:'house',face:'up',seed:Math.floor(r()*1e6)});GOV.infill.push({x:c.x,y:c.y+h2+80,w:c.w,h:h2,kind:'house',face:'down',seed:Math.floor(r()*1e6)})}
+  else GOV.infill.push({...c,kind:'house',face,seed:Math.floor(r()*1e6)})}
  GOV.infill.push({...garageCell,kind:'garage',face:'down',seed:7});
+ GOV.depot=depot;GOV.buses=[0,1,2].map(i=>({x:depot.x+180+i*380,y:depot.y+200,w:240,h:1080}));for(const b of GOV.buses)fillRect(b,2);
  // under the Harbour Line: an auto stand and rows of parked scooters, the way the space under a viaduct gets used
  GOV.parked=[];{const L=lenOf(green);for(let d=0;d<L;d+=420){const p=along(green,d),nx=-Math.sin(p.ang),ny=Math.cos(p.ang);
   for(const side of [-1,1]){const cx=p.x+nx*side*190,cy=p.y+ny*side*190,kind=r()<.55?'auto':'scooter',l=kind==='auto'?255:170,w=kind==='auto'?130:60;
@@ -120,8 +129,17 @@ function govandiBuild(){
    GOV.parked.push({x:cx,y:cy,ang:p.ang+Math.PI/2,kind,col:['#2f4f6f','#c0392b','#e8e2d8','#1d1d22'][Math.floor(r()*4)]});
    fillCapsule(cx-Math.cos(p.ang+Math.PI/2)*l/2,cy-Math.sin(p.ang+Math.PI/2)*l/2,cx+Math.cos(p.ang+Math.PI/2)*l/2,cy+Math.sin(p.ang+Math.PI/2)*l/2,w,2)}}}
  // the lanes, for people to walk along
- for(const [a,b] of [[bankN,bankS],...hlanes])GOV.lanes.push({x:baigan.x+baigan.w,y:a,w:36500-baigan.x,h:b-a});
+ for(const [a,b] of [[bankN,nala.y],[nala.y+nala.h,bankS],...hlanes])GOV.lanes.push({x:baigan.x+baigan.w,y:a,w:36500-baigan.x,h:b-a});   // the two nala walkways are separate lanes
  GOV.lanes.push({x:vlane.x,y:2000,w:vlane.w,h:WORLD.h-2000});
+ // junctions: wherever a north-south road meets an east-west one
+ GOV.junctions=[];for(const a of roads.filter(q=>q.v))for(const b of roads.filter(q=>!q.v))if(hit(a,b,0)){
+  const j={x:Math.max(a.x,b.x),y:Math.max(a.y,b.y),vr:a,hr:b};j.w=Math.min(a.x+a.w,b.x+b.w)-j.x;j.h=Math.min(a.y+a.h,b.y+b.h)-j.y;
+  j.west=b.x<a.x-1;j.east=b.x+b.w>a.x+a.w+1;j.north=a.y<b.y-1;j.south=a.y+a.h>b.y+b.h+1;GOV.junctions.push(j)}
+ // street lights along the footpaths, and a BEST bus stop on the main road
+ GOV.lights=[];for(const q of roads)if(!q.light)for(let t=800;t<(q.v?q.h:q.w);t+=1500)for(const side of [0,1]){
+  const lx2=q.v?q.x+(side?q.w-q.kerb+20:q.kerb-20):q.x+t,ly2=q.v?q.y+t:q.y+(side?q.h-q.kerb+20:q.kerb-20);
+  if(inPoly(edge,lx2,ly2)&&!GOV.junctions.some(j=>inside(lx2,ly2,j,200)))GOV.lights.push({x:lx2,y:ly2,v:q.v,side})}
+ GOV.busStop={x:main.x+main.w-150,y:12200,w:150,h:520};
  // ---- 5. what is inside each compound ----
  for(const p of GOV.plots){const s=p.seed,rr=prng(s),wall=24,ring=260;
   p.name=SOCIETIES[s%SOCIETIES.length];p.col=FACADES[s%FACADES.length];
@@ -150,13 +168,14 @@ function govandiBuild(){
  for(let d=900;d<lenOf(green);d+=1800){const p=along(green,d);if(inPoly(edge,p.x,p.y)&&!inside(p.x,p.y,station,150)&&!inside(p.x,p.y,nala,150)&&!roads.some(q=>inside(p.x,p.y,q,60))){PILLARS.push(p);fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)})}}
  // ---- 6. what gets painted (above anything of Dharavi's that spills past the old border) ----
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:7.5,draw:drawGovGround});
- for(const q of roads)add({...q,layer:7.6,draw:()=>drawRoad(q)});
+ add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:7.55,draw:drawGovLanes});
+ add({x:23000,y:0,w:WORLD.w-23000,h:WORLD.h,layer:7.6,draw:drawGovRoads});
  for(const p of GOV.plots)add({x:p.x-200,y:p.y-200,w:p.w+400,h:p.h+400,layer:7.7,draw:()=>drawSociety(p)});
  for(const c of GOV.chawls)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>drawChawl(c)});
  for(const c of GOV.trans)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='shanty'?drawHouse(c):c.kind==='house'?drawSmallHouse(c):drawChawl(c)});
  for(const c of GOV.infill)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='garage'?drawGarage(c):drawSmallHouse(c)});
  add({...grow(station,300),layer:8,draw:drawGovStation});add({...grow(park,50),layer:7.7,draw:drawPark});add({...grow(mandir,200),layer:8,draw:drawMandir});
- add({...grow(centre,300),layer:8,draw:drawCentre});
+ add({...grow(centre,300),layer:8,draw:drawCentre});add({...grow(depot,100),layer:7.7,draw:drawDepot});
  for(const v of GOV.parked)add({x:v.x-200,y:v.y-200,w:400,h:400,layer:7.8,draw:()=>drawParked(v)});
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:9.5,draw:drawGovWall})}
 function govandiPeople(){   // people on the footpaths, in the lanes and in Baiganwadi; then the traffic
@@ -183,7 +202,7 @@ function govandiTraffic(dt){if(!GOV)return;
   c.honk=forMe;if(!stop)c.s+=c.v*dt;if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
-function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#6f6b62');   // paved lanes, patched and potholed
+function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed
  for(let i=0;i<9000;i++){const s=i*7.3;gr(23000+rnd(s)*13500,2000+rnd(s+.4)*18800,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
  for(let i=0;i<160;i++)ge(23000+rnd(i+90)*13500,2000+rnd(i+91)*18800,40+rnd(i)*60,24+rnd(i+2)*20,0,'rgba(30,28,24,.35)');
  if(GOV.green){G.lineCap='round';gl(GOV.green,'#7a766c',700)}   // the strip under the Harbour Line
@@ -197,6 +216,39 @@ function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD
  gr(n.x,n.y-46,n.w,8,'#5d5a52');gr(n.x,n.y+n.h+38,n.w,8,'#5d5a52');   // railings along the walled nala
  G.restore()}
 const edgeXAt=y=>{const [s0,s1]=[GOV.edge[6],GOV.edge[0]];return s0[0]+(s1[0]-s0[0])*(y-s0[1])/(s1[1]-s0[1])};
+function drawGovLanes(){G.save();govPath();G.clip();   // the 20 ft lanes: concrete, with an open drain along each edge
+ for(const l of GOV.lanes){gr(l.x,l.y,l.w,l.h,'#86817a');const v=l.h>l.w;
+  if(v){gr(l.x,l.y,14,l.h,'#3f3b34');gr(l.x+l.w-14,l.y,14,l.h,'#3f3b34');for(let y=l.y;y<l.y+l.h;y+=300)gr(l.x+14,y,l.w-28,4,'rgba(0,0,0,.12)')}
+  else{gr(l.x,l.y,l.w,14,'#3f3b34');gr(l.x,l.y+l.h-14,l.w,14,'#3f3b34');for(let x=l.x;x<l.x+l.w;x+=300)gr(x,l.y+14,4,l.h-28,'rgba(0,0,0,.12)')}
+  for(let i=0;i<l.w*l.h/9000;i++){const s=l.x+l.y+i;gr(l.x+rnd(s)*l.w,l.y+rnd(s+.5)*l.h,6+rnd(s+.2)*10,4,i%3?'rgba(0,0,0,.14)':'rgba(255,255,255,.05)')}}
+ G.restore()}
+function drawGovRoads(){   // all of Govandi's roads at once, so junctions are proper junctions
+ const fp='#7d766a',edgeC='#a39c8c',tar='#46433f';
+ for(const q of GOV.roads)gr(q.x,q.y,q.w,q.h,tar);
+ for(const q of GOV.roads){const k=q.kerb;if(!k)continue;   // footpaths with a kerb line
+  if(q.v){gr(q.x,q.y,k,q.h,fp);gr(q.x+q.w-k,q.y,k,q.h,fp);gr(q.x+k-10,q.y,10,q.h,edgeC);gr(q.x+q.w-k,q.y,10,q.h,edgeC);for(let y=q.y;y<q.y+q.h;y+=90){gr(q.x,y,k-10,3,'rgba(0,0,0,.15)');gr(q.x+q.w-k+10,y,k-10,3,'rgba(0,0,0,.15)')}}
+  else{gr(q.x,q.y,q.w,k,fp);gr(q.x,q.y+q.h-k,q.w,k,fp);gr(q.x,q.y+k-10,q.w,10,edgeC);gr(q.x,q.y+q.h-k,q.w,10,edgeC);for(let x=q.x;x<q.x+q.w;x+=90){gr(x,q.y,3,k-10,'rgba(0,0,0,.15)');gr(x,q.y+q.h-k+10,3,k-10,'rgba(0,0,0,.15)')}}}
+ for(const j of GOV.junctions){const kv=j.vr.kerb,kh=j.hr.kerb;gr(j.x,j.y,j.w,j.h,tar);   // open the crossing, then put back the footpath where a road does not carry on
+  if(!j.west)gr(j.x,j.y,kv,j.h,fp);if(!j.east)gr(j.x+j.w-kv,j.y,kv,j.h,fp);if(!j.north)gr(j.x,j.y,j.w,kh,fp);if(!j.south)gr(j.x,j.y+j.h-kh,j.w,kh,fp);
+  for(const [cx,cy] of [[j.x,j.y],[j.x+j.w-kv,j.y],[j.x,j.y+j.h-kh],[j.x+j.w-kv,j.y+j.h-kh]])gr(cx,cy,kv,kh,fp);   // the four corners
+  const zebra=(x0,y0,w,h,across)=>{for(let o=20;o<(across?w:h)-20;o+=80)across?gr(x0+o,y0,40,h,'#e8e2d0'):gr(x0,y0+o,w,40,'#e8e2d0')};
+  if(j.north)zebra(j.vr.x+kv,j.y-220,j.vr.w-kv*2,160,true);if(j.south)zebra(j.vr.x+kv,j.y+j.h+60,j.vr.w-kv*2,160,true);
+  if(j.west)zebra(j.x-220,j.hr.y+kh,160,j.hr.h-kh*2,false);if(j.east)zebra(j.x+j.w+60,j.hr.y+kh,160,j.hr.h-kh*2,false)}
+ const nearJ=(rc,m)=>GOV.junctions.some(j=>hit(rc,j,m));
+ for(const q of GOV.roads){const k=q.kerb,cw=(q.v?q.w:q.h)-k*2;   // lane markings, stopping short of every junction
+  if(q.median){const m=q.v?{x:q.x+q.w/2-q.median/2,y:q.y,w:q.median,h:q.h}:{x:q.x,y:q.y+q.h/2-q.median/2,w:q.w,h:q.median};
+   for(let t=0;t<(q.v?q.h:q.w);t+=100){const seg=q.v?{...m,y:q.y+t,h:100}:{...m,x:q.x+t,w:100};if(!nearJ(seg,260))gr(seg.x,seg.y,seg.w,seg.h,'#8a8170')}}
+  for(const f of q.light||cw<800?[.5]:[.25,.75])for(let t=0;t<(q.v?q.h:q.w);t+=320){
+   const d=q.v?{x:q.x+k+cw*f-8,y:q.y+t,w:16,h:160}:{x:q.x+t,y:q.y+k+cw*f-8,w:160,h:16};if(!nearJ(d,300))gr(d.x,d.y,d.w,d.h,'#d8cfa8')}
+  for(let t=2000;t<(q.v?q.h:q.w);t+=4500){const cx=q.v?q.x+q.w/2:q.x+t,cy=q.v?q.y+t:q.y+q.h/2;if(nearJ({x:cx-1200,y:cy-1200,w:2400,h:2400},0)||!inGovandi(cx,cy))continue;
+   G.save();G.translate(cx,cy);if(q.v)G.rotate(-Math.PI/2);gt(q.name,0,q.light?20:30,q.light?54:80,'rgba(240,235,220,.22)');G.restore()}}
+ for(const l of GOV.lanes)for(const q of GOV.roads){   // dropped kerbs where each lane meets a road
+  const k=q.kerb;if(!k)continue;
+  if(q.v&&l.h<l.w&&l.y>q.y&&l.y+l.h<q.y+q.h){if(l.x<q.x&&l.x+l.w>q.x)gr(q.x,l.y,k,l.h,'#6e675c');if(l.x<q.x+q.w&&l.x+l.w>q.x+q.w)gr(q.x+q.w-k,l.y,k,l.h,'#6e675c')}
+  if(!q.v&&l.w<l.h&&l.x>q.x&&l.x+l.w<q.x+q.w){if(l.y<q.y&&l.y+l.h>q.y)gr(l.x,q.y,l.w,k,'#6e675c');if(l.y<q.y+q.h&&l.y+l.h>q.y+q.h)gr(l.x,q.y+q.h-k,l.w,k,'#6e675c')}}
+ for(const L of GOV.lights){gd(L.x,L.y,14,'#2b2a27');const ax=L.v?(L.side?-70:70):0,ay=L.v?0:(L.side?-70:70);gl([[L.x,L.y],[L.x+ax,L.y+ay]],'#2b2a27',8);gd(L.x+ax,L.y+ay,16,'#e8e0b0')}
+ const b=GOV.busStop;gr(b.x+16,b.y+16,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#b5322a');gr(b.x+10,b.y+10,b.w-20,b.h-20,'#d14a3a');   // bus shelter roof
+ G.save();G.translate(b.x+b.w/2,b.y+b.h/2);G.rotate(-Math.PI/2);gt('BEST BUS STOP',0,12,34,'#f2ecd8');G.restore()}
 function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
  gr(a,b,w,h,'#8f8a7e');G.strokeStyle='rgba(0,0,0,.08)';G.lineWidth=3;for(let x0=a;x0<a+w;x0+=60)for(let y0=b;y0<b+h;y0+=40)G.strokeRect(x0,y0,60,40);   // paver blocks
  for(let i=0;i<14;i++)ge(a+rnd(s+i)*w,b+rnd(s+i+.5)*h,20+rnd(s+i+.2)*40,10+rnd(s+i+.3)*16,0,'rgba(60,50,40,.18)');   // oil and water stains
@@ -241,6 +293,11 @@ function drawGarage(c){const s=c.seed;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3)')
  G.beginPath();G.roundRect(c.x+c.w/2-195,c.y+c.h-260,390,165,30);G.fillStyle=['#c0392b','#e8e2d8','#2f4f6f'][s%3];G.fill();gr(c.x+c.w/2-120,c.y+c.h-245,200,135,'rgba(0,0,0,.4)');
  for(let i=0;i<4;i++){gd(c.x+60+i*70,c.y+c.h-60,27,'#171513');gd(c.x+60+i*70,c.y+c.h-60,11,'#5a5148')}
  gr(c.x+20,c.y+20,Math.min(c.w-40,420),56,'#2b3a52');gt('SHREE MOTOR GARAGE',c.x+20+Math.min(c.w-40,420)/2,c.y+58,30,'#f2ecd8','center',Math.min(c.w-60,400))}
+function drawDepot(){const d=GOV.depot;gr(d.x,d.y,d.w,d.h,'#55524c');G.strokeStyle='#d8cfa8';G.lineWidth=8;
+ for(let i=0;i<=3;i++)gl([[d.x+120+i*380,d.y+120],[d.x+120+i*380,d.y+d.h-120]],'#d8cfa8',8);   // bus bays
+ for(const b of GOV.buses){gr(b.x+20,b.y+24,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#b5322a');gr(b.x+20,b.y+20,b.w-40,b.h-40,'#d14a3a');gr(b.x+b.w/2-20,b.y+40,40,b.h-80,'#e8e2d8')}
+ G.strokeStyle='#3a3f44';G.lineWidth=14;G.strokeRect(d.x,d.y,d.w,d.h);gr(d.x+d.w-14,d.y+d.h/2-250,14,500,'#55524c');   // fence, gate onto the main road
+ gr(d.x+60,d.y+d.h-100,d.w-120,70,'#b5322a');gt('BEST DEPOT · GOVANDI',d.x+d.w/2,d.y+d.h-52,34,'#f2ecd8','center',d.w-140)}
 function drawParked(v){G.save();G.translate(v.x,v.y);G.rotate(v.ang);   // parked under the viaduct, all pointing the same way
  if(v.kind==='auto'){G.beginPath();G.roundRect(-127,-65,255,130,40);G.fillStyle='#17161f';G.fill();G.beginPath();G.roundRect(-117,-59,185,118,34);G.fillStyle='#ffc41f';G.fill();gr(71,-49,30,98,'#8fe0e8')}
  else{gr(-85,-30,170,60,v.col);gd(-65,0,22,'#17161f');gd(65,0,22,'#17161f');gr(-30,-18,50,36,'#2b2a27')}
@@ -278,5 +335,6 @@ function govPlace(){
  if(inside(P.x,P.y,GOV.park,40))return 'NANA-NANI PARK';
  if(inside(P.x,P.y,grow(GOV.centre,400)))return 'SAI SHOPPING CENTRE';
  if(inside(P.x,P.y,grow(GOV.station,500)))return 'GOVANDI STATION';
+ if(inside(P.x,P.y,GOV.depot,40))return 'BEST DEPOT';
  for(const q of GOV.roads)if(inside(P.x,P.y,q))return q.name;
  return segDist(P.x,P.y,GOV.edge[6][0],GOV.edge[6][1],GOV.edge[0][0],GOV.edge[0][1])<TRANS?'BAIGANWADI':inside(P.x,P.y,GOV.nala,80)?'NALA':'THE LANES'}

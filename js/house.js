@@ -11,6 +11,7 @@ function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
  if(area==='dharavi'){dharavi(t);return}
+ if(area==='station'){stationScene(t);return}
  walk();base('#17120d');
  for(let i=0;i<700;i++)rect(rnd(i+5)*W,rnd(i+11)*H,3+rnd(i)*5,3,i%2?'#2a2118':'#0f0b08');
  const {x:X,y:Y,w,h}=HOUSE;

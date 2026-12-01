@@ -7,7 +7,7 @@
 const FT=30;                                          // pixels per foot
 const WORLD={w:45500,h:20800},DHW=25000,DHH=18500,TILE=512,CELL=10,GW=WORLD.w/CELL,GH=WORLD.h/CELL;
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
-const room=()=>area==='dharavi'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
+const room=()=>area==='dharavi'||area==='station'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
 const BOUNDS={l:0,r:WORLD.w,t:0,b:WORLD.h};
 // Dharavi's outline, traced from area 12 on the city map at 65 world px per map px (the map's 2000 px wide image).
@@ -465,7 +465,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201c';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201e';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -476,7 +476,7 @@ function cityMap(){
  rect(0,0,W,H,'rgba(8,5,2,.95)');
  for(const [name,v,cx] of mapTabs()){const on=mapView===v;rect(cx-140,GAP,280,44,on?'#b8903f':'#3a2c18');label(name,cx,GAP+30,20,on?'#17120d':'#fff4d6')}
  const top=GAP*2+44,box={w:W-GAP*2,h:H-top-GAP*2-20};
- const wx=area==='dharavi'?P.x:OUTSIDE.x,wy=area==='dharavi'?P.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
+ const so=area==='station'?stationOutside(save.station):null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
  const pin=(px,py)=>{x.beginPath();x.arc(px,py,7+pulse*20,0,7);x.strokeStyle=`rgba(127,240,173,${1-pulse})`;x.lineWidth=3;x.stroke();disc(px,py,6,'#7ff0ad');
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
@@ -500,8 +500,10 @@ let auto=null;                    // {path:[{x,y},...], then} while the game wal
 let doorFade=null;                // {at, to, swapped} while the screen fades between house and street
 function goThrough(to){if(doorFade)return;doorFade={at:performance.now(),to,swapped:false};held.clear();target=null}
 function enterArea(to){
- area=to;held.clear();target=null;lastStep=performance.now();
- if(to==='dharavi'){Object.assign(P,OUTSIDE);dir=Math.PI/2;follow(true)}else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
+ const from=area;area=to;held.clear();target=null;lastStep=performance.now();
+ if(to==='dharavi'){if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
+ else if(to==='station'){const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;dir=-Math.PI/2;followStation(true)}
+ else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
  save.area=area;save.pos=herePos();saveGame()}
 function doorShade(){
  if(!doorFade)return;const a=((paused||performance.now())-doorFade.at)/350;
@@ -509,6 +511,7 @@ function doorShade(){
  if(a>=2){doorFade=null;return}
  shade(a<1?a:2-a)}
 function doorCheck(){             // called after each step
+ if(area==='station'){stationDoorCheck();return}
  if(area==='house'){
   if(P.y<=HOUSE.h-R+4)return;                          // not in the doorway yet
   if(call.phase!=='done'){P.y=HOUSE.h-R;if(!thought)think('Somebody is calling. I should answer the phone first.');return}
@@ -518,15 +521,17 @@ function doorCheck(){             // called after each step
    auto={path:[{x:595,y:210},{x:300,y:125}],then:()=>{openTrunk();if(save.glock19){save.equipped='glock19';writeSave();think('Now I am ready.',2200)}}};
    return}
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
+ if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){save.station='metro';goThrough('station');return}          // into Dharavi Metro
+ if(Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<110){save.station='govandi';goThrough('station');return}  // into Govandi station
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}
  const gov=inGovandi(P.x,P.y),poly=gov?GOV.edge:EDGE,says=gov?GOV.says:EDGE_SAYS;   // the walls of whichever area you are in
  const d=poly.map((p,i)=>segDist(P.x,P.y,p[0],p[1],poly[(i+1)%poly.length][0],poly[(i+1)%poly.length][1])),near=d.indexOf(Math.min(...d));
  const edge=d[near]<R+40?says[near]:
-  Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<160?'Govandi station. The trains are not running for us yet. (Coming in a later update.)':
-  Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90?'The metro is not running for us yet. (Coming in a later update.)':null;
+null;
  if(edge&&!thought)think(edge,3200)}
 function placeName(){
+ if(area==='station')return stationPlace();
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
  for(const [r,name] of PLACES)if(inside(P.x,P.y,r,10))return 'DHARAVI · '+name;

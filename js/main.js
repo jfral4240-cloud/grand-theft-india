@@ -84,6 +84,7 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='lineChoice')lineTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
+  else if(paused&&page==='pick')pickGo();
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
@@ -94,7 +95,7 @@ c.addEventListener('pointerdown',e=>{
   else if(call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
   else if(save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
   else if(canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
-  else if(!auto)target=spot(e);
+  else attackAt(px,py);   // no more tap-to-walk: a click shoots or punches where you aim
   return}
  if(leaving)return;
  const labelY=elapsed()<5?H-75:H-GAP;
@@ -114,6 +115,7 @@ addEventListener('keydown',e=>{
   else if(paused&&page==='shop')shopKey(k);
   else if(paused&&page==='lineChoice')lineKey(k);
   else if(paused&&page==='fare')fareKey(k);
+  else if(paused&&page==='pick')pickKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;
    if(k==='escape'||k==='p'){if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}
@@ -122,7 +124,7 @@ addEventListener('keydown',e=>{
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
-  else if(k==='f')swing();
+  else if(k==='f')attack();
   else if(k==='n')openMap(true);
   else if(inChapter()){if(k==='x'||k===' '||k==='enter')skipChapter()}
   else if(k==='x')skipCall();

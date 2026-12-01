@@ -118,15 +118,15 @@ function board(cx,cy,w,lines){gr(cx-w/2,cy-60,w,120,'#111');G.strokeStyle='#444'
 function drawHanging(s){for(const [cx,cy,w,lines] of s.hanging){const under=Math.abs(P.x-cx)<w/2+30&&Math.abs(P.y-cy)<90;   // hung from the ceiling: see-through underneath
  G.save();G.globalAlpha=under?.3:1;gr(cx-w/2+20,cy+60,w-40,30,'rgba(0,0,0,.25)');board(cx,cy,w,lines);G.restore()}}
 function drawStationPeople(s,t){
- for(const p of s.people)person(p.x,p.y,p.ang,{v:0,ph:0,shirt:p.shirt,hair:'#17110d',saree:p.saree},t,false);
- for(const w of s.walkers){const len=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y),d=(t*w.v)%(2*len),q=d<len?d/len:2-d/len;
+ for(const p of s.people)if(!p.mode)person(p.x,p.y,p.ang,{v:0,ph:0,shirt:p.shirt,hair:'#17110d',saree:p.saree},t,false);
+ for(const w of s.walkers){if(w.mode)continue;const len=Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y),d=(t*w.v)%(2*len),q=d<len?d/len:2-d/len;
   person(w.a.x+(w.b.x-w.a.x)*q,w.a.y+(w.b.y-w.a.y)*q,Math.atan2(w.b.y-w.a.y,w.b.x-w.a.x)+(d<len?0:Math.PI),{v:w.v,ph:0,shirt:w.shirt,hair:'#17110d'},t,true)}}
 function stationScene(t){
- walk();followStation(false);const s=stationOf(),wt=(paused||performance.now())/1000;
- base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);x.restore();G=null;
+ walk();combatTick();followStation(false);const s=stationOf(),wt=(paused||performance.now())/1000;
+ base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);drawMob(wt);x.restore();G=null;
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;if(s.wells)subwayOverhead(s);drawHanging(s);x.restore();G=null;
- thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();
+ thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
 

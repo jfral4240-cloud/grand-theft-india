@@ -9,6 +9,7 @@ function pickupCard(){
 function advance(){
  if(nearShop()){openShop(nearShop());return}   // E at a market stall opens the shop
  if(canOpenTrunk()){openTrunk();return}
+ const mark=pickTarget();if(mark){openPick(mark);return}   // E next to someone: try their pocket
  if(call.phase==='ring'){if(nearPhone()){dir=Math.atan2(PHONE.y-P.y,PHONE.x-P.x);call.phase='talk';call.at=performance.now();held.clear();target=null}}
  else if(call.phase==='talk'){const full=script()[call.line][1].length;
   if(lineAge()*38<full)call.at=performance.now()-full/38*1000;           // finish typing first

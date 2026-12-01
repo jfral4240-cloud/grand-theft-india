@@ -23,12 +23,14 @@ Then open http://localhost:8000.
 
 | Action | Keys |
 | --- | --- |
-| Walk | WASD / arrow keys, or hold the mouse or a finger where you want to go |
+| Walk | WASD / arrow keys |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
 | Enter a station | Walk into Govandi station's entrance, or Dharavi Metro's steps and pick a line: LEFT / A for the Western Line (red), RIGHT / D for the Central Line (blue). Leave by the EXIT |
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
+| Shoot or punch | Click or tap where to aim (F punches or swings straight ahead). Anyone you hit fights back |
+| Pickpocket | E next to someone, then press Space in the tiny green zone (yellow: you get the cash but he fights you; red: nothing, and he fights you) |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹, paid from your wallet; your cash shows next to the goal) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
@@ -61,6 +63,7 @@ js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses
 js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, roads, Harbour Line, the mobile shop
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
+js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
 js/main.js        main loop, music, input (must load last)
 ```

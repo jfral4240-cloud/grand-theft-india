@@ -5,7 +5,7 @@
 
 // ---------- where the player is ----------
 const FT=30;                                          // pixels per foot
-const WORLD={w:36500,h:20800},DHW=25000,DHH=18500,TILE=512,CELL=10,GW=WORLD.w/CELL,GH=WORLD.h/CELL;
+const WORLD={w:45500,h:20800},DHW=25000,DHH=18500,TILE=512,CELL=10,GW=WORLD.w/CELL,GH=WORLD.h/CELL;
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
 const room=()=>area==='dharavi'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
@@ -465,7 +465,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201b';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201c';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

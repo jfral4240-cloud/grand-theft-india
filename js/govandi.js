@@ -19,7 +19,7 @@ function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5,xs=[];
  for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5)/CELL));if(b>=a)GRID.fill(v,j*GW+a,j*GW+b+1)}}}
 function govandiBuild(){
  const r=prng(4513);
- const edge=[[1325,745],[1385,780],[1505,777],[1510,960],[1475,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
+ const edge=[[1325,745],[1385,780],[1630,777],[1635,960],[1580,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
  const says=['The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. The creek is past this wall.','The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',null];   // no wall between Dharavi and Govandi: the last edge is open
@@ -28,12 +28,13 @@ function govandiBuild(){
  const main={x:28600,y:2000,w:1200,h:WORLD.h-2000,name:'GOVANDI STATION ROAD',v:1,kerb:150,median:60};
  const tata={x:baigan.x,y:9000,w:WORLD.w-baigan.x,h:900,name:'TATA NAGAR ROAD',kerb:120,median:0};
  const deonar={x:baigan.x,y:14000,w:WORLD.w-baigan.x,h:900,name:'DEONAR ROAD',kerb:120,median:0};
- const roads=[baigan,main,tata,deonar];
+ const shivaji={x:38800,y:2000,w:900,h:WORLD.h-2000,name:'SHIVAJI NAGAR ROAD',v:1,kerb:120,median:0};   // the east side's own north-south road
+ const roads=[baigan,main,shivaji,tata,deonar];
  const green=[[MAPX(1392),MAPY(600)],[MAPX(1392),MAPY(837)],[MAPX(1460),MAPY(904)],[MAPX(1375),MAPY(1020)],[MAPX(1360),MAPY(1060)]];
  const nala={x:23000,y:NALA.y,w:WORLD.w-23000,h:NALA.h},bankN=6200,bankS=7250;     // the nala, with a walkway along each bank
- const vlane={x:32200,w:600};                                                         // the one north-south lane east of the main road
+ const vlane={x:32200,w:600},vlane2={x:35800,w:600},vlane3={x:42400,w:600};          // north-south lanes east of the main road
  const hlanes=[[11300,11900],[16300,16900],[18600,19200]];                            // 20 ft lanes between the roads
- const nalaBridges=[[baigan.x,baigan.x+baigan.w],[main.x,main.x+main.w],[vlane.x,vlane.x+vlane.w],[25200,25350]];
+ const nalaBridges=[[baigan.x,baigan.x+baigan.w],[main.x,main.x+main.w],[vlane.x,vlane.x+vlane.w],[vlane2.x,vlane2.x+vlane2.w],[shivaji.x,shivaji.x+shivaji.w],[vlane3.x,vlane3.x+vlane3.w],[25200,25350]];
  // landmarks each take a block of their own
  const park={x:29900,y:7350,w:1550,h:1550},mandir={x:31600,y:8350,w:500,h:550};
  const centre={x:27100,y:10000,w:1400,h:1200};                                       // Sai Shopping Centre, shops facing the main road
@@ -41,7 +42,8 @@ function govandiBuild(){
  const garageCell={x:27100,y:15000,w:1400,h:1200};
  const depot={x:27100,y:7350,w:1400,h:1550};   // BEST bus depot, under the Harbour Line
  const shared=[edge[6],edge[0]];
- const reserved=[grow(depot,100),grow(park,100),grow(mandir,100),grow(centre,100),grow(station,250),forecourt,grow(garageCell,100)];
+ const school={x:36500,y:7350,w:2200,h:1550};   // BMC municipal school, playground in front
+ const reserved=[grow(school,100),grow(depot,100),grow(park,100),grow(mandir,100),grow(centre,100),grow(station,250),forecourt,grow(garageCell,100)];
  const nearGreen=(rc,m)=>{const L=lenOf(green);for(let d=0;d<L;d+=100){const p=along(green,d);if(inside(p.x,p.y,rc,m))return true}return false};
  GOV={nala,nalaBridges,edge,says,roads,green,station,stationDoor,park,mandir,centre,plots:[],chawls:[],infill:[],trees:[],shops:[],watchmen:[],gaps:[],gates:[],routes:[],cars:[],lanes:[]};
  fillPoly(edge,0);   // no dividing wall: the slum runs into the town through the Baiganwadi belt (step 2)
@@ -66,6 +68,10 @@ function govandiBuild(){
  route([[lx(main,-1),S_(main)],[lx(main,-1),ly(deonar,1)],[E(deonar),ly(deonar,1)]]);              // up from the south, then east
  route([[E(tata),ly(tata,-1)],[lx(baigan,-1),ly(tata,-1)],[lx(baigan,-1),N(baigan)]],1);           // autos cutting through Baiganwadi
  route([[lx(baigan,1),N(baigan)],[lx(baigan,1),ly(deonar,1)],[E(deonar),ly(deonar,1)]],1);
+ route([[lx(shivaji,1),N(shivaji)],[lx(shivaji,1),S_(shivaji)]]);                                  // Shivaji Nagar Road, both ways
+ route([[lx(shivaji,-1),S_(shivaji)],[lx(shivaji,-1),N(shivaji)]]);
+ route([[E(tata),ly(tata,-1)],[lx(shivaji,1),ly(tata,-1)],[lx(shivaji,1),S_(shivaji)]]);
+ route([[lx(shivaji,-1),S_(shivaji)],[lx(shivaji,-1),ly(deonar,1)],[E(deonar),ly(deonar,1)]]);
  // ---- 3. the transition belt (Baiganwadi): shanties by Dharavi turn into pucca houses, then chawls, up to Baiganwadi Road ----
  const edgeX=y=>shared[1][0]+(shared[0][0]-shared[1][0])*(y-shared[1][1])/(shared[0][1]-shared[1][1]);
  GOV.trans=[];GOV.transLanes=[];
@@ -90,7 +96,7 @@ function govandiBuild(){
    else if(!c[2]){if(rc.w>rc.h){rc.x+=100;rc.w-=100}else rc.h-=100}else{if(rc.w>rc.h)rc.w-=100;else rc.h-=100}
    if(rc.w<450||rc.h<450)return null}return null}
  const rows=[[2000,bankN],[bankS,tata.y],[tata.y+tata.h,hlanes[0][0]],[hlanes[0][1],deonar.y],[deonar.y+deonar.h,hlanes[1][0]],[hlanes[1][1],hlanes[2][0]],[hlanes[2][1],WORLD.h]];
- const cols=[[baigan.x+baigan.w,main.x],[main.x+main.w,vlane.x],[vlane.x+vlane.w,36500]];
+ const cols=[[baigan.x+baigan.w,main.x],[main.x+main.w,vlane.x],[vlane.x+vlane.w,vlane2.x],[vlane2.x+vlane2.w,shivaji.x],[shivaji.x+shivaji.w,vlane3.x],[vlane3.x+vlane3.w,WORLD.w]];
  const faceOf=(y0,y1)=>{const roadAbove=[tata,deonar].some(q=>Math.abs(q.y+q.h-y0)<5),roadBelow=[tata,deonar].some(q=>Math.abs(q.y-y1)<5);
   return roadAbove?'up':roadBelow?'down':y0<=2000?'down':y1>=WORLD.h?'up':r()<.5?'up':'down'};
  const obstacles=[...reserved];{const L=lenOf(green);for(let d=0;d<L;d+=150){const p=along(green,d);obstacles.push({x:p.x-260,y:p.y-260,w:520,h:520})}}
@@ -120,6 +126,9 @@ function govandiBuild(){
   if(c.h>1200){const h2=(c.h-80)/2;GOV.infill.push({x:c.x,y:c.y,w:c.w,h:h2,kind:'house',face:'up',seed:Math.floor(r()*1e6)});GOV.infill.push({x:c.x,y:c.y+h2+80,w:c.w,h:h2,kind:'house',face:'down',seed:Math.floor(r()*1e6)})}
   else GOV.infill.push({...c,kind:'house',face,seed:Math.floor(r()*1e6)})}
  GOV.infill.push({...garageCell,kind:'garage',face:'down',seed:7});
+ GOV.school=school;{const sc=school,wall=24,gx=sc.x+sc.w/2-250;sc.gate=gx;sc.bld={x:sc.x+120,y:sc.y+120,w:sc.w-240,h:480};
+  fillRect({x:sc.x,y:sc.y,w:sc.w,h:wall},2);fillRect({x:sc.x,y:sc.y,w:wall,h:sc.h},2);fillRect({x:sc.x+sc.w-wall,y:sc.y,w:wall,h:sc.h},2);
+  fillRect({x:sc.x,y:sc.y+sc.h-wall,w:gx-sc.x,h:wall},2);fillRect({x:gx+500,y:sc.y+sc.h-wall,w:sc.x+sc.w-gx-500,h:wall},2);fillRect(sc.bld,2)}
  GOV.depot=depot;GOV.buses=[0,1,2].map(i=>({x:depot.x+180+i*380,y:depot.y+200,w:240,h:1080}));for(const b of GOV.buses)fillRect(b,2);
  // under the Harbour Line: an auto stand and rows of parked scooters, the way the space under a viaduct gets used
  GOV.parked=[];{const L=lenOf(green);for(let d=0;d<L;d+=420){const p=along(green,d),nx=-Math.sin(p.ang),ny=Math.cos(p.ang);
@@ -129,8 +138,8 @@ function govandiBuild(){
    GOV.parked.push({x:cx,y:cy,ang:p.ang+Math.PI/2,kind,col:['#2f4f6f','#c0392b','#e8e2d8','#1d1d22'][Math.floor(r()*4)]});
    fillCapsule(cx-Math.cos(p.ang+Math.PI/2)*l/2,cy-Math.sin(p.ang+Math.PI/2)*l/2,cx+Math.cos(p.ang+Math.PI/2)*l/2,cy+Math.sin(p.ang+Math.PI/2)*l/2,w,2)}}}
  // the lanes, for people to walk along
- for(const [a,b] of [[bankN,nala.y],[nala.y+nala.h,bankS],...hlanes])GOV.lanes.push({x:baigan.x+baigan.w,y:a,w:36500-baigan.x,h:b-a});   // the two nala walkways are separate lanes
- GOV.lanes.push({x:vlane.x,y:2000,w:vlane.w,h:WORLD.h-2000});
+ for(const [a,b] of [[bankN,nala.y],[nala.y+nala.h,bankS],...hlanes])GOV.lanes.push({x:baigan.x+baigan.w,y:a,w:WORLD.w-baigan.x,h:b-a});   // the two nala walkways are separate lanes
+ for(const vl of [vlane,vlane2,vlane3])GOV.lanes.push({x:vl.x,y:2000,w:vl.w,h:WORLD.h-2000});
  // junctions: wherever a north-south road meets an east-west one
  GOV.junctions=[];for(const a of roads.filter(q=>q.v))for(const b of roads.filter(q=>!q.v))if(hit(a,b,0)){
   const j={x:Math.max(a.x,b.x),y:Math.max(a.y,b.y),vr:a,hr:b};j.w=Math.min(a.x+a.w,b.x+b.w)-j.x;j.h=Math.min(a.y+a.h,b.y+b.h)-j.y;
@@ -175,7 +184,7 @@ function govandiBuild(){
  for(const c of GOV.trans)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='shanty'?drawHouse(c):c.kind==='house'?drawSmallHouse(c):drawChawl(c)});
  for(const c of GOV.infill)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.7,draw:()=>c.kind==='garage'?drawGarage(c):drawSmallHouse(c)});
  add({...grow(station,300),layer:8,draw:drawGovStation});add({...grow(park,50),layer:7.7,draw:drawPark});add({...grow(mandir,200),layer:8,draw:drawMandir});
- add({...grow(centre,300),layer:8,draw:drawCentre});add({...grow(depot,100),layer:7.7,draw:drawDepot});
+ add({...grow(centre,300),layer:8,draw:drawCentre});add({...grow(depot,100),layer:7.7,draw:drawDepot});add({...grow(school,150),layer:7.7,draw:drawSchool});
  for(const v of GOV.parked)add({x:v.x-200,y:v.y-200,w:400,h:400,layer:7.8,draw:()=>drawParked(v)});
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:9.5,draw:drawGovWall})}
 function govandiPeople(){   // people on the footpaths, in the lanes and in Baiganwadi; then the traffic
@@ -293,6 +302,13 @@ function drawGarage(c){const s=c.seed;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3)')
  G.beginPath();G.roundRect(c.x+c.w/2-195,c.y+c.h-260,390,165,30);G.fillStyle=['#c0392b','#e8e2d8','#2f4f6f'][s%3];G.fill();gr(c.x+c.w/2-120,c.y+c.h-245,200,135,'rgba(0,0,0,.4)');
  for(let i=0;i<4;i++){gd(c.x+60+i*70,c.y+c.h-60,27,'#171513');gd(c.x+60+i*70,c.y+c.h-60,11,'#5a5148')}
  gr(c.x+20,c.y+20,Math.min(c.w-40,420),56,'#2b3a52');gt('SHREE MOTOR GARAGE',c.x+20+Math.min(c.w-40,420)/2,c.y+58,30,'#f2ecd8','center',Math.min(c.w-60,400))}
+function drawSchool(){const sc=GOV.school,b=sc.bld,wall=24;gr(sc.x,sc.y,sc.w,sc.h,'#8a7a5a');   // dusty playground
+ for(let i=0;i<300;i++)gr(sc.x+rnd(i+70)*sc.w,sc.y+rnd(i+71)*sc.h,6,4,i%2?'#7a6a4a':'#9a8a6a');
+ gr(sc.x+sc.w/2-380,sc.y+760,760,480,'rgba(255,255,255,.05)');G.strokeStyle='rgba(240,230,200,.45)';G.lineWidth=8;G.strokeRect(sc.x+sc.w/2-380,sc.y+760,760,480);   // kabaddi court
+ gr(b.x+60,b.y+60,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#d8c89a');gr(b.x,b.y+b.h-50,b.w,50,'#c9955a');for(let k=b.x+60;k<b.x+b.w-60;k+=160)gr(k,b.y+b.h-40,90,30,'#5a6a72');
+ gr(b.x+b.w/2-280,b.y+60,560,80,'#2b3a52');gt('BMC SCHOOL · SHIVAJI NAGAR',b.x+b.w/2,b.y+114,34,'#f2ecd8','center',540);
+ gl([[sc.x+sc.w-200,sc.y+700],[sc.x+sc.w-200,sc.y+400]],'#5a5a5a',8);gp([[sc.x+sc.w-200,sc.y+400],[sc.x+sc.w-90,sc.y+440],[sc.x+sc.w-200,sc.y+480]],'#ff9933');   // flagpole
+ const wc='#cfc6b2';gr(sc.x,sc.y,sc.w,wall,wc);gr(sc.x,sc.y,wall,sc.h,wc);gr(sc.x+sc.w-wall,sc.y,wall,sc.h,wc);gr(sc.x,sc.y+sc.h-wall,sc.gate-sc.x,wall,wc);gr(sc.gate+500,sc.y+sc.h-wall,sc.x+sc.w-sc.gate-500,wall,wc)}
 function drawDepot(){const d=GOV.depot;gr(d.x,d.y,d.w,d.h,'#55524c');G.strokeStyle='#d8cfa8';G.lineWidth=8;
  for(let i=0;i<=3;i++)gl([[d.x+120+i*380,d.y+120],[d.x+120+i*380,d.y+d.h-120]],'#d8cfa8',8);   // bus bays
  for(const b of GOV.buses){gr(b.x+20,b.y+24,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#b5322a');gr(b.x+20,b.y+20,b.w-40,b.h-40,'#d14a3a');gr(b.x+b.w/2-20,b.y+40,40,b.h-80,'#e8e2d8')}
@@ -335,7 +351,7 @@ function govandiMinimap(){
  const pk=GOV.park;gr(pk.x,pk.y,pk.w,pk.h,'#6f9a52');
  for(const p of GOV.plots){gr(p.x,p.y,p.w,p.h,'#c4bba8');for(const w of p.wings)gr(w.x,w.y,w.w,w.h,'#4a4036')}   // society compounds and their wings
  for(const c of [...GOV.chawls,...GOV.infill,...GOV.trans])gr(c.x,c.y,c.w,c.h,'#4a4036');
- const d=GOV.depot;gr(d.x,d.y,d.w,d.h,'#8a3a30');
+ const d=GOV.depot;gr(d.x,d.y,d.w,d.h,'#8a3a30');gr(GOV.school.x,GOV.school.y,GOV.school.w,GOV.school.h,'#b8a27a');gr(GOV.school.bld.x,GOV.school.bld.y,GOV.school.bld.w,GOV.school.bld.h,'#fff4d6');
  gr(GOV.mandir.x,GOV.mandir.y,GOV.mandir.w,GOV.mandir.h,'#e8861c');
  for(const r2 of [GOV.station,GOV.centre])gr(r2.x,r2.y,r2.w,r2.h,'#fff4d6');
  G.restore()}
@@ -353,5 +369,6 @@ function govPlace(){
  if(inside(P.x,P.y,grow(GOV.centre,400)))return 'SAI SHOPPING CENTRE';
  if(inside(P.x,P.y,grow(GOV.station,500)))return 'GOVANDI STATION';
  if(inside(P.x,P.y,GOV.depot,40))return 'BEST DEPOT';
+ if(inside(P.x,P.y,GOV.school,40))return 'BMC SCHOOL';
  for(const q of GOV.roads)if(inside(P.x,P.y,q))return q.name;
  return segDist(P.x,P.y,GOV.edge[6][0],GOV.edge[6][1],GOV.edge[0][0],GOV.edge[0][1])<TRANS?'BAIGANWADI':inside(P.x,P.y,GOV.nala,80)?'NALA':'THE LANES'}

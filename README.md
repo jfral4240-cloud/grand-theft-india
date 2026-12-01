@@ -60,7 +60,7 @@ js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses
 js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, roads, Harbour Line, the mobile shop
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
-js/stations.js    inside the stations (no trains running): Dharavi Metro's Western Line (Paris Métro style) and Central Line (London tube style) as separate areas, and Govandi with its subway
+js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
 js/main.js        main loop, music, input (must load last)
 ```
 

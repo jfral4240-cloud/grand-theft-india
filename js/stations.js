@@ -1,44 +1,74 @@
-// Inside the two stations: Dharavi Metro (Western and Central lines) and Govandi (Harbour Line).
-// Each is its own small area you walk into from the street, at the same 30 px per foot as everything else.
-// No trains are running: every board, window and machine says so.
+// Inside the two stations, each its own small area entered from the street (30 px per foot, like everything else).
+// Designed after real stations: a London Underground ticket hall and escalators, a Paris Métro side-platform
+// station (white bevelled tiles, enamel name plaques, individual seats), a London tube island platform, and a
+// British-style suburban station with a footbridge. Every line has two tracks: one northbound, one southbound.
+// No trains are running.
 const ST_WALL=40;
+const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'}};
+function newStation(o){return{solids:[],tracks:[],platforms:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],escalators:[],...o}}
 const STATIONS={
- metro:{name:'DHARAVI METRO',w:2400,h:1800,exit:{l:1050,r:1350},spawn:{x:1200,y:1640},
-  zones:[]},
- govandi:{name:'GOVANDI STATION',w:3000,h:1800,exit:{l:1350,r:1650},spawn:{x:1500,y:1640},
-  zones:[]}};
+ metro:newStation({name:'DHARAVI METRO',w:3600,h:2700,exit:{l:1650,r:1950},spawn:{x:1800,y:2560}}),
+ govandi:newStation({name:'GOVANDI',w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160}})};
 const stationOf=()=>STATIONS[save.station]||STATIONS.metro;
-// ---------- Dharavi Metro: platform on top, stairs, then the concourse with gates, counters and security ----------
-{const s=STATIONS.metro,W2=s.w;
- s.track={x:0,y:0,w:W2,h:260};s.platform={x:ST_WALL,y:260,w:W2-ST_WALL*2,h:400};
- s.stairs=[{x:400,y:660,w:400,h:340},{x:1600,y:660,w:400,h:340}];
- s.solids=[s.track,{x:0,y:660,w:400,h:340},{x:800,y:660,w:800,h:340},{x:2000,y:660,w:400,h:340}];   // the floor between the two levels, except the stairs
- for(let x0=330;x0<W2-200;x0+=450)s.solids.push({x:x0,y:420,w:60,h:60});                                // platform pillars
- s.benches=[];for(let x0=500;x0<W2-300;x0+=450){const b={x:x0,y:560,w:200,h:60};s.benches.push(b);s.solids.push(b)}
- s.gates=[];{const y0=1100,gaps=[];for(let g=600;g<=1800;g+=200)gaps.push(g);let a=ST_WALL;   // ticket gates: a row of machines with open flaps
-  for(const g of gaps){s.solids.push({x:a,y:y0,w:g-45-a,h:60});s.gates.push(g);a=g+45}s.solids.push({x:a,y:y0,w:W2-ST_WALL-a,h:60})}
- s.counter={x:ST_WALL,y:1250,w:260,h:420};s.machines={x:W2-ST_WALL-160,y:1280,w:160,h:360};
- s.frisk=[{x:1000,y:1480,w:30,h:90},{x:1130,y:1480,w:30,h:90},{x:1240,y:1480,w:30,h:90},{x:1370,y:1480,w:30,h:90}];
- s.solids.push(s.counter,s.machines,...s.frisk);
- s.zones=[[{x:0,y:260,w:W2,h:60},'The tracks are empty. No trains today.'],[grow(s.counter,90),"The ticket window says: ALL SERVICES SUSPENDED."],
-  [grow(s.machines,90),'The token machines all say OUT OF ORDER.'],[{x:1000,y:1420,w:400,h:40},'The guard waves you through. Nothing to guard today.']];
- s.people=[{x:1210,y:1440,ang:Math.PI/2,shirt:'#3a4a6a'},{x:560,y:540,ang:-Math.PI/2,shirt:'#c0392b',sit:1},{x:1460,y:540,ang:-Math.PI/2,shirt:'#e8d6a8',sit:1,saree:1},{x:1950,y:540,ang:-Math.PI/2,shirt:'#2f6f8f',sit:1}];
- s.walkers=[{a:{x:300,y:1350},b:{x:1900,y:1350},shirt:'#7a8a5a',v:40}]}   // a cleaner with a mop
-// ---------- Govandi: island platform between two tracks, footbridge stairs, then the booking office ----------
-{const s=STATIONS.govandi,W2=s.w;
- s.track={x:0,y:0,w:W2,h:280};s.platform={x:ST_WALL,y:280,w:W2-ST_WALL*2,h:440};
- s.stairs=[{x:600,y:720,w:300,h:380},{x:2100,y:720,w:300,h:380}];
- s.solids=[s.track,{x:0,y:720,w:600,h:380},{x:900,y:720,w:1200,h:380},{x:2400,y:720,w:600,h:380}];
- s.teaStall={x:1300,y:420,w:260,h:170};s.cooler={x:2500,y:400,w:90,h:70};s.boards=[{x:380,y:340},{x:2560,y:620}];
- s.benches=[];for(const x0 of [300,800,1900,2300]){const b={x:x0,y:640,w:200,h:50};s.benches.push(b);s.solids.push(b)}
- s.solids.push(s.teaStall,s.cooler,...s.boards.map(b=>({x:b.x-20,y:b.y-20,w:40,h:40})));
- s.windows={x:ST_WALL,y:1180,w:220,h:520};s.atvm={x:W2-ST_WALL-150,y:1250,w:150,h:340};
- s.railings=[];for(let i=0;i<3;i++){const r={x:ST_WALL+220,y:1240+i*160,w:520,h:14};s.railings.push(r);s.solids.push(r)}   // queue railings
- s.solids.push(s.windows,s.atvm);
- s.zones=[[{x:0,y:280,w:W2,h:60},'The tracks are empty. No trains today.'],[grow(s.windows,90),"Booking clerk: 'No trains running. Come back later.'"],
-  [grow(s.atvm,90),'The ATVM screen just says: SERVICE SUSPENDED.'],[grow(s.teaStall,80),'Shutters down. Even the chaiwala went home.']];
- s.people=[{x:400,y:600,ang:-Math.PI/2,shirt:'#d98c2b',sit:1},{x:2400,y:600,ang:-Math.PI/2,shirt:'#6a4c93',sit:1,saree:1},{x:900,y:600,ang:-Math.PI/2,shirt:'#c0392b',sit:1}];
- s.walkers=[{a:{x:800,y:1700},b:{x:2200,y:1700},shirt:'#2f6f8f',v:45},{a:{x:1200,y:450},b:{x:2300,y:450},shirt:'#e8d6a8',v:35}]}
+const solidsOutside=(s,full,keep)=>{   // everything in `full` is solid except the walkable rects in `keep` (cut in x only)
+ let a=full.x;for(const k of [...keep].sort((p,q)=>p.x-q.x)){if(k.x>a)s.solids.push({x:a,y:full.y,w:k.x-a,h:full.h});a=Math.max(a,k.x+k.w)}
+ if(a<full.x+full.w)s.solids.push({x:a,y:full.y,w:full.x+full.w-a,h:full.h})};
+function addTrack(s,t){s.tracks.push(t);solidsOutside(s,t,s.bridges.filter(b=>b.y<=t.y&&b.y+b.h>=t.y+t.h))}
+function addEscalators(s,x0,y0,w,h,to){const bank={x:x0,y:y0,w,h,to};s.escalators.push(bank);   // three stopped escalators, balustrades between
+ for(let i=0;i<4;i++)s.solids.push({x:x0+i*(w-30)/3,y:y0,w:30,h})}
+function addGates(s,y0,x0,x1,gaps){let a=ST_WALL;for(const [l,r] of gaps){s.solids.push({x:a,y:y0,w:l-a,h:60});a=r}s.solids.push({x:a,y:y0,w:s.w-ST_WALL-a,h:60});s.gateLine={y:y0,gaps}}
+// ---------- Dharavi Metro: an interchange of the Western (red) and Central (blue) lines ----------
+{const s=STATIONS.metro;
+ // Western Line, Paris Métro style: two side platforms facing each other across the two tracks, a footbridge between them
+ s.bridges.push({x:1350,y:380,w:210,h:580,line:'WESTERN'});
+ s.platforms.push({x:ST_WALL,y:80,w:1720,h:300,line:'WESTERN',dir:'n',edge:'s',style:'paris'},{x:ST_WALL,y:960,w:1720,h:300,line:'WESTERN',dir:'s',edge:'n',style:'paris'});
+ addTrack(s,{x:ST_WALL,y:380,w:1720,h:290,line:'WESTERN',dir:'n'});addTrack(s,{x:ST_WALL,y:670,w:1720,h:290,line:'WESTERN',dir:'s'});
+ // Central Line, London tube style: an island platform between the two tracks, reached by a bridge over the near track
+ s.bridges.push({x:2500,y:850,w:210,h:270,line:'CENTRAL'});
+ s.platforms.push({x:1840,y:350,w:1720,h:500,line:'CENTRAL',dir:'both',edge:'ns',style:'london'});
+ addTrack(s,{x:1840,y:80,w:1720,h:270,line:'CENTRAL',dir:'s'});addTrack(s,{x:1840,y:850,w:1720,h:270,line:'CENTRAL',dir:'n'});
+ s.landing={x:1840,y:1120,w:1720,h:180};
+ s.solids.push({x:0,y:0,w:s.w,h:80},{x:1760,y:0,w:80,h:1700});   // tunnel wall at the back, wall between the two lines
+ for(let x0=2100;x0<3500;x0+=420)s.solids.push({x:x0,y:570,w:60,h:60});   // island platform columns
+ // escalators down from the paid lobby to each line, solid floor around them
+ addEscalators(s,500,1260,600,440,'WESTERN');addEscalators(s,2400,1300,600,400,'CENTRAL');
+ solidsOutside(s,{x:ST_WALL,y:1260,w:1720,h:440},[{x:500,w:600}]);solidsOutside(s,{x:1840,y:1300,w:1720,h:400},[{x:2400,w:600}]);
+ // paid lobby, gate line, ticket hall
+ addGates(s,2050,ST_WALL,s.w-ST_WALL,[[1340,1430],[1500,1590],[1660,1810],[1880,1970],[2040,2130],[2200,2290]]);   // one wide accessible gate
+ s.office={x:ST_WALL,y:2200,w:380,h:380};s.machines={x:s.w-ST_WALL-300,y:2200,w:300,h:380};s.solids.push(s.office,s.machines);
+ s.seatsParis=[];for(const [x0,y0] of [[200,110],[700,110],[200,1180],[700,1180]]){const r={x:x0,y:y0,w:320,h:60};s.seatsParis.push(r);s.solids.push(r)}
+ s.benches=[];for(const x0 of [2000,2860]){const r={x:x0,y:440,w:220,h:60};s.benches.push(r);s.solids.push(r)}
+ s.hanging.push([900,330,620,[['1  VIRAR','#ffb020'],['NO SERVICE','#ff4030']]],[900,1010,620,[['2  CHURCHGATE','#ffb020'],['NO SERVICE','#ff4030']]],
+  [2700,400,660,[['1  CSMT','#ffb020'],['NO SERVICE','#ff4030']]],[2700,800,660,[['2  KALYAN','#ffb020'],['NO SERVICE','#ff4030']]],
+  [1800,1990,820,[['WESTERN · CENTRAL','#ffb020'],['ALL SERVICES SUSPENDED','#ff4030']]]);
+ s.zones.push([{x:0,y:380,w:1760,h:40},'Nothing coming northbound. No trains to Virar today.'],[{x:0,y:920,w:1760,h:40},'Nothing coming southbound. No trains to Churchgate today.'],
+  [{x:1840,y:350,w:1720,h:40},'Southbound to CSMT: nothing. The tunnel is dark.'],[{x:1840,y:810,w:1720,h:40},'Northbound to Kalyan: nothing.'],
+  [grow(s.office,90),'Ticket office: "All services suspended. No refunds."'],[grow(s.machines,90),'The ticket machines are all switched off.'],
+  [{x:500,y:1600,w:600,h:100},'The escalators are switched off. Stairs it is.'],[{x:2400,y:1600,w:600,h:100},'The escalators are switched off. Stairs it is.']);
+ s.areas.push([{x:0,y:0,w:1760,h:380},'WESTERN LINE · NORTHBOUND (VIRAR)'],[{x:0,y:960,w:1760,h:300},'WESTERN LINE · SOUTHBOUND (CHURCHGATE)'],[s.bridges[0],'WESTERN LINE · FOOTBRIDGE'],
+  [{x:1840,y:350,w:1720,h:500},'CENTRAL LINE · ISLAND PLATFORM'],[{x:1840,y:850,w:1720,h:450},'CENTRAL LINE'],[{x:0,y:1260,w:s.w,h:450},'ESCALATORS'],[{x:0,y:1700,w:s.w,h:350},'PAID AREA'],[{x:0,y:2050,w:s.w,h:700},'TICKET HALL']);
+ s.people.push({x:1800,y:2160,ang:Math.PI/2,shirt:'#3a4a6a'},{x:360,y:150,ang:Math.PI/2,shirt:'#c0392b',sit:1},{x:860,y:1240,ang:-Math.PI/2,shirt:'#e8d6a8',saree:1},{x:2110,y:470,ang:-Math.PI/2,shirt:'#2f6f8f'},{x:2970,y:470,ang:Math.PI/2,shirt:'#d98c2b',saree:1});
+ s.walkers.push({a:{x:300,y:1880},b:{x:3300,y:1880},shirt:'#7a8a5a',v:40},{a:{x:2000,y:700},b:{x:3400,y:700},shirt:'#6a4c93',v:30})}
+// ---------- Govandi: a suburban station on the Harbour (green) line, two side platforms and a footbridge ----------
+{const s=STATIONS.govandi;
+ s.bridges.push({x:2300,y:380,w:220,h:580,line:'HARBOUR'});
+ s.platforms.push({x:ST_WALL,y:60,w:2920,h:320,line:'HARBOUR',dir:'n',edge:'s',style:'rail',num:2},{x:ST_WALL,y:960,w:2920,h:340,line:'HARBOUR',dir:'s',edge:'n',style:'rail',num:1});
+ addTrack(s,{x:ST_WALL,y:380,w:2920,h:290,line:'HARBOUR',dir:'n',ballast:1});addTrack(s,{x:ST_WALL,y:670,w:2920,h:290,line:'HARBOUR',dir:'s',ballast:1});
+ s.solids.push({x:0,y:0,w:s.w,h:60});
+ solidsOutside(s,{x:ST_WALL,y:1300,w:s.w-ST_WALL*2,h:300},[{x:1350,w:300}]);   // the wall between platform 1 and the booking hall, with a passage
+ addGates(s,1700,ST_WALL,s.w-ST_WALL,[[1260,1350],[1420,1510],[1580,1740]]);
+ s.office={x:ST_WALL,y:1780,w:360,h:380};s.machines={x:s.w-ST_WALL-260,y:1800,w:260,h:340};s.solids.push(s.office,s.machines);
+ s.benches=[];for(const [x0,y0] of [[300,120],[1100,120],[1900,120],[300,1220],[1100,1220],[1900,1220]]){const r={x:x0,y:y0,w:220,h:60};s.benches.push(r);s.solids.push(r)}
+ s.lamps=[];for(let x0=200;x0<2900;x0+=500)for(const y0 of [90,1270]){s.lamps.push({x:x0,y:y0});s.solids.push({x:x0-14,y:y0-14,w:28,h:28})}
+ s.teaStall={x:2600,y:1100,w:260,h:150};s.solids.push(s.teaStall);
+ s.hanging.push([1300,330,640,[['2  PANVEL','#ffb020'],['NO SERVICE','#ff4030']]],[1300,1010,640,[['1  CSMT','#ffb020'],['NO SERVICE','#ff4030']]],
+  [1500,1640,760,[['HARBOUR LINE','#ffb020'],['NO TRAINS RUNNING','#ff4030']]]);
+ s.zones.push([{x:0,y:380,w:s.w,h:40},'Platform 2, northbound to Panvel. Empty track both ways.'],[{x:0,y:920,w:s.w,h:40},'Platform 1, southbound to CSMT. Nothing coming.'],
+  [grow(s.office,90),'Booking clerk: "No trains running. Come back later."'],[grow(s.machines,90),'The ATVM screens are dark.'],[grow(s.teaStall,80),'Shutters down. Even the chaiwala went home.']);
+ s.areas.push([{x:0,y:0,w:s.w,h:380},'PLATFORM 2 · NORTHBOUND (PANVEL)'],[s.bridges[0],'FOOTBRIDGE'],[{x:0,y:960,w:s.w,h:340},'PLATFORM 1 · SOUTHBOUND (CSMT)'],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
+ s.people.push({x:410,y:180,ang:Math.PI/2,shirt:'#d98c2b',sit:1},{x:1210,y:1200,ang:-Math.PI/2,shirt:'#6a4c93',saree:1},{x:1500,y:1780,ang:Math.PI/2,shirt:'#3a4a6a'});
+ s.walkers.push({a:{x:400,y:2000},b:{x:2500,y:2000},shirt:'#2f6f8f',v:45},{a:{x:600,y:300},b:{x:2200,y:300},shirt:'#e8d6a8',v:35})}
+// ---------- movement and doors ----------
 function stationBlocked(a,b,r=R){const s=stationOf();
  if(a<ST_WALL+r||a>s.w-ST_WALL-r||b<r)return true;
  if(b>s.h-ST_WALL-r&&!(a>s.exit.l+r&&a<s.exit.r-r))return true;   // the bottom wall, except the entrance
@@ -53,58 +83,91 @@ function stationOutside(key){   // where you come out on the street
 function stationDoorCheck(){const s=stationOf();
  if(P.y>s.h-ST_WALL-R+6&&P.x>s.exit.l&&P.x<s.exit.r){goThrough('dharavi');return}
  const z=s.zones.find(([q])=>inside(P.x,P.y,q));if(z&&!thought)think(z[1],3200)}
-function stationPlace(){const s=stationOf();return s.name+' · '+(P.y<(s===STATIONS.metro?660:720)?'PLATFORM':P.y<(s===STATIONS.metro?1000:1100)?'STAIRS':s===STATIONS.metro?'CONCOURSE':'BOOKING OFFICE')}
+function stationPlace(){const s=stationOf(),a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
 // ---------- drawing ----------
-function drawTracks(t){gr(t.x,t.y,t.w,t.h,'#55524c');for(let i=0;i<t.w*t.h/1500;i++){const s=t.x+i;gr(t.x+rnd(s)*t.w,t.y+rnd(s+.3)*t.h,8,6,i%2?'#6e6a62':'#45423d')}   // ballast
- const ty=t.y+t.h/2;for(let x0=t.x;x0<t.x+t.w;x0+=75)gr(x0,ty-110,30,220,'#5a4636');for(const o of [-82,72])gr(t.x,ty+o,t.w,10,'#a0a0a0')}   // sleepers and rails, 5.5 ft apart
-function board(cx,cy,w,lines){gr(cx-w/2,cy-60,w,120,'#111');G.strokeStyle='#444';G.lineWidth=6;G.strokeRect(cx-w/2,cy-60,w,120);   // LED display board
- lines.forEach(([txt,col],i)=>gt(txt,cx,cy-14+i*44,34,col,'center',w-30))}
-function stationFloor(r,col,line){gr(r.x,r.y,r.w,r.h,col);G.strokeStyle=line;G.lineWidth=3;for(let a=r.x;a<r.x+r.w;a+=120)for(let b=r.y;b<r.y+r.h;b+=120)G.strokeRect(a,b,120,120)}
-function stairsDraw(st,col){for(const q of st){gr(q.x,q.y,q.w,q.h,col);for(let y=q.y;y<q.y+q.h;y+=36)gr(q.x,y,q.w,8,'rgba(0,0,0,.25)');gr(q.x,q.y,16,q.h,'#3a3a3a');gr(q.x+q.w-16,q.y,16,q.h,'#3a3a3a')}}
+function tileWall(r,col,tw=60,th=30){gr(r.x,r.y,r.w,r.h,col);   // white bevelled tiles
+ for(let y=r.y;y<r.y+r.h;y+=th)for(let x0=r.x+((y-r.y)/th%2?tw/2:0)-tw;x0<r.x+r.w;x0+=tw){gr(x0+2,y+2,tw-4,3,'rgba(255,255,255,.5)');gr(x0+2,y+th-5,tw-4,3,'rgba(0,0,0,.12)')}}
+function drawTrack(t){
+ if(t.ballast){gr(t.x,t.y,t.w,t.h,'#55524c');for(let i=0;i<t.w*t.h/1500;i++){const s=t.x+t.y+i;gr(t.x+rnd(s)*t.w,t.y+rnd(s+.3)*t.h,8,6,i%2?'#6e6a62':'#45423d')}}
+ else{gr(t.x,t.y,t.w,t.h,'#34322f');gr(t.x,t.y+t.h/2-40,t.w,80,'#2a2826')}   // concrete slab track with a drain down the middle
+ const cy=t.y+t.h/2;for(let x0=t.x;x0<t.x+t.w;x0+=t.ballast?75:90)gr(x0,cy-110,t.ballast?30:24,220,t.ballast?'#5a4636':'#5d5a55');
+ for(const o of [-82,72])gr(t.x,cy+o,t.w,10,'#a8a8a8');                                   // rails, 5.5 ft apart
+ const d=DIRS[t.line];gr(t.x,t.y+(t.dir==='n'?8:t.h-18),t.w,10,d.col);                        // the line's colour along the trackside
+ for(let x0=t.x+300;x0<t.x+t.w-200;x0+=900){G.save();G.translate(x0,cy);gt(t.dir==='n'?'◄ NORTHBOUND':'SOUTHBOUND ►',0,10,30,'rgba(240,235,220,.25)');G.restore()}}
+function platformEdge(p,side,style){const y0=side==='n'?p.y:p.y+p.h-46;   // the edge strip, and the words painted on it
+ gr(p.x,y0,p.w,46,'#e8c020');for(let x0=p.x+10;x0<p.x+p.w;x0+=22)gd(x0,y0+23,4,'#b8960a');
+ if(style!=='paris')for(let x0=p.x+300;x0<p.x+p.w-200;x0+=700){gt('MIND THE GAP',x0,(side==='n'?p.y+70:p.y+p.h-70)+12,34,'rgba(250,250,250,.85)')}}
+function plaque(cx,cy,txt,w){gr(cx-w/2,cy-34,w,68,'#1c2f6a');G.strokeStyle='#f2f2f2';G.lineWidth=5;G.strokeRect(cx-w/2+8,cy-26,w-16,52);gt(txt,cx,cy+12,36,'#f2f2f2','center',w-30)}   // Paris enamel name plaque
+function roundel(cx,cy,txt,col){G.beginPath();G.arc(cx,cy,70,0,7);G.strokeStyle=col;G.lineWidth=26;G.stroke();gr(cx-150,cy-24,300,48,'#1c2f6a');gt(txt,cx,cy+12,30,'#f2f2f2','center',280)}   // ring-and-bar sign
+function dirSign(x0,y0,w,txt,col){gr(x0,y0,w,60,col);gt(txt,x0+w/2,y0+42,30,'#fff','center',w-20)}
+function drawEscalators(e){const lw=(e.w-30)/3;gr(e.x,e.y,e.w,e.h,'#2a2a2a');
+ for(let i=0;i<3;i++){const lx=e.x+30+i*lw;gr(lx,e.y,lw-30,e.h,'#8e9196');for(let y=e.y;y<e.y+e.h;y+=24)gr(lx,y,lw-30,6,'#6a6d72');gr(lx,e.y,lw-30,24,'#e8c020');gr(lx,e.y+e.h-24,lw-30,24,'#e8c020')}   // steel treads, yellow combplates
+ for(let i=0;i<4;i++){const bx=e.x+i*lw;gr(bx,e.y,30,e.h,'#1d1d1f');gr(bx+8,e.y,14,e.h,'#3a3a3c')}                                // balustrades and handrails
+ gr(e.x+e.w/2-160,e.y+e.h/2-26,320,52,'#c0392b');gt('OUT OF SERVICE',e.x+e.w/2,e.y+e.h/2+11,28,'#fff')}
+function drawGatesLine(s){const g=s.gateLine;for(const q of s.solids.filter(q=>q.y===g.y&&q.h===60)){gr(q.x,q.y,q.w,q.h,'#5a5e64');gr(q.x,q.y,q.w,10,'#9aa0a8')}
+ for(const [l,r] of g.gaps){gr(l-10,g.y+10,10,40,'#e8452c');gr(r,g.y+10,10,40,'#e8452c');gd(l-5,g.y+30,5,'#30d050');if(r-l>120)gt('♿',(l+r)/2,g.y+44,30,'#9fc8f0')}}
+function drawOffice(o,txt){gr(o.x,o.y,o.w,o.h,'#4a4038');gr(o.x+o.w-30,o.y,30,o.h,'#9fc8d8');for(let y=o.y+40;y<o.y+o.h-60;y+=140)gr(o.x+o.w-26,y,22,70,'#2b3a52');
+ G.save();G.translate(o.x+o.w/2-20,o.y+o.h/2);G.rotate(-Math.PI/2);gt(txt,0,12,30,'#ffd08a','center',o.h-40);G.restore()}
+function drawMachines(m,txt){for(let y=m.y;y<m.y+m.h;y+=95){gr(m.x,y,m.w,85,'#2f3a4a');gr(m.x+14,y+14,60,50,'#0e0e0e');gt(txt,m.x+m.w/2+30,y+52,18,'#ff7050','center',m.w-90)}}
+function drawSeatsParis(r){for(let x0=r.x;x0<r.x+r.w;x0+=64){gr(x0+4,r.y,56,r.h,['#d94a2a','#e8a020','#c0392b','#d98c2b'][Math.floor(x0/64)%4]);gr(x0+4,r.y,56,10,'rgba(255,255,255,.3)')}}   // individual coloured seats
+function drawBench(b){gr(b.x,b.y,b.w,b.h,'#7a5a3a');for(let k=0;k<b.w;k+=36)gr(b.x+k,b.y,5,b.h,'#5a3a22');gr(b.x,b.y,8,b.h,'#2b2b2b');gr(b.x+b.w-8,b.y,8,b.h,'#2b2b2b')}
+function drawBridge(b,col){gr(b.x-20,b.y,b.w+40,b.h,'rgba(0,0,0,.35)');gr(b.x,b.y,b.w,b.h,'#9a968c');for(let y=b.y;y<b.y+b.h;y+=60)gr(b.x,y,b.w,4,'rgba(0,0,0,.15)');
+ gr(b.x,b.y,16,b.h,col);gr(b.x+b.w-16,b.y,16,b.h,col)}   // footbridge over the tracks, railings in the line's colour
 function drawMetroInside(t){const s=STATIONS.metro;
  gr(-2000,-2000,s.w+4000,s.h+4000,'#1d1b18');
- drawTracks(s.track);
- stationFloor(s.platform,'#a8a49a','rgba(0,0,0,.06)');gr(s.platform.x,s.platform.y,s.platform.w,40,'#e8c020');for(let x0=s.platform.x;x0<s.platform.x+s.platform.w;x0+=20)gd(x0+10,s.platform.y+20,4,'#b8960a');   // yellow tactile strip
- gr(0,660,s.w,340,'#3a3836');stairsDraw(s.stairs,'#8d8980');
- for(const p of s.solids.filter(q=>q.w===60&&q.h===60)){gr(p.x+10,p.y+10,60,60,'rgba(0,0,0,.3)');gr(p.x,p.y,60,60,'#c9c3b4')}
- for(const b of s.benches){gr(b.x,b.y,b.w,b.h,'#6a7a8a');for(let k=0;k<b.w;k+=40)gr(b.x+k,b.y,4,b.h,'#4a5a6a')}
- gt('DHARAVI · धारावी',s.w/2,610,40,'rgba(40,40,40,.5)');
- stationFloor({x:ST_WALL,y:1000,w:s.w-ST_WALL*2,h:s.h-1000-ST_WALL},'#b9b5ac','rgba(0,0,0,.07)');
- gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478');
- for(const q of s.solids.filter(q=>q.y===1100)){gr(q.x,q.y,q.w,q.h,'#6a6e74');gr(q.x,q.y,q.w,10,'#9aa0a8')}   // gate machines
- for(const g of s.gates){gr(g-45,1112,14,36,'#e8452c');gr(g+31,1112,14,36,'#e8452c');gd(g-38,1130,6,'#30d050')}   // flaps folded open, green lights
- const c=s.counter;gr(c.x,c.y,c.w,c.h,'#5a4a3a');gr(c.x+c.w-30,c.y,30,c.h,'#9fc8d8');for(let y=c.y+60;y<c.y+c.h;y+=130){gr(c.x+c.w-26,y,22,60,'#2b3a52')}
- G.save();G.translate(c.x+c.w/2-20,c.y+c.h/2);G.rotate(-Math.PI/2);gt('TICKETS · ALL SERVICES SUSPENDED',0,12,30,'#ffd08a');G.restore();
- const m=s.machines;for(let y=m.y;y<m.y+m.h;y+=120){gr(m.x,y,m.w,110,'#2f3a4a');gr(m.x+10,y+20,40,60,'#111');gt('OUT OF ORDER',m.x+m.w/2+20,y+60,16,'#ff6040','center',90)}
- for(const f of s.frisk){gr(f.x,f.y,f.w,f.h,'#8a8a8a')}gr(1000,1470,160,14,'#6a6a6a');gr(1240,1470,160,14,'#6a6a6a');   // door-frame metal detectors
- for(let x0=200;x0<s.w-200;x0+=500)gl([[x0,1250],[x0+300,1250]],'rgba(255,255,255,.15)',6);   // floor shine
- gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');
- gt('EXIT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#30d050')}
+ // Western Line: Paris tiles, enamel plaques, coloured seats
+ tileWall({x:0,y:0,w:1760,h:80},'#efebe0');
+ for(const tr of s.tracks)drawTrack(tr);
+ for(const p of s.platforms){gr(p.x,p.y,p.w,p.h,p.style==='paris'?'#c9c1b0':'#b0aca2');for(let x0=p.x;x0<p.x+p.w;x0+=120)gr(x0,p.y,3,p.h,'rgba(0,0,0,.06)');
+  if(p.edge.includes('n'))platformEdge(p,'n',p.style);if(p.edge.includes('s'))platformEdge(p,'s',p.style)}
+ for(const r of s.seatsParis)drawSeatsParis(r);
+ plaque(450,40,'DHARAVI',340);plaque(1350,40,'DHARAVI',340);dirSign(690,10,380,'DIRECTION VIRAR ►',DIRS.WESTERN.col);   // on the tiled back wall
+ drawBridge(s.bridges[0],DIRS.WESTERN.col);gt('PASSERELLE',s.bridges[0].x+105,s.bridges[0].y+300,26,'rgba(30,30,30,.6)');
+ // Central Line: tube island platform
+ gr(1840,0,1720,80,'#3d4048');for(let x0=1840;x0<3560;x0+=200)gr(x0,0,8,80,'#2a2c32');   // tunnel lining
+ for(const q of s.solids.filter(q=>q.w===60&&q.h===60&&q.y===570)){gr(q.x+8,q.y+8,60,60,'rgba(0,0,0,.3)');gr(q.x,q.y,60,60,'#d8d2c0')}
+ for(const b of s.benches)drawBench(b);
+ roundel(2350,660,'DHARAVI',DIRS.CENTRAL.col);roundel(3150,660,'DHARAVI',DIRS.CENTRAL.col);
+ gr(s.landing.x,s.landing.y,s.landing.w,s.landing.h,'#b0aca2');drawBridge(s.bridges[1],DIRS.CENTRAL.col);
+ dirSign(1900,1180,500,'CENTRAL ↑ ISLAND PLATFORM',DIRS.CENTRAL.col);
+ // the walls between levels, the escalators, the paid area and the ticket hall
+ for(const q of s.solids.filter(q=>q.y===1260||q.y===1300))gr(q.x,q.y,q.w,q.h,'#3a3836');
+ gr(1760,0,80,1700,'#3a3836');
+ tileWall({x:ST_WALL,y:1260,w:460,h:120},'#efebe0');tileWall({x:1100,y:1260,w:660,h:120},'#efebe0');   // the wall behind the southbound platform
+ plaque(270,1320,'DHARAVI',340);plaque(1430,1320,'DHARAVI',340);dirSign(1130,1390,600,'◄ DIRECTION CHURCHGATE',DIRS.WESTERN.col);
+ for(const e of s.escalators)drawEscalators(e);
+ gr(ST_WALL,1700,s.w-ST_WALL*2,350,'#c9c3b4');for(let x0=ST_WALL;x0<s.w;x0+=150)for(let y0=1700;y0<2050;y0+=150){G.strokeStyle='rgba(0,0,0,.06)';G.lineWidth=3;G.strokeRect(x0,y0,150,150)}
+ dirSign(520,1710,560,'↑ WESTERN LINE',DIRS.WESTERN.col);dirSign(2420,1710,560,'↑ CENTRAL LINE',DIRS.CENTRAL.col);
+ gr(1500,1760,600,60,'#e8861c');gt('INTERCHANGE · CORRESPONDANCE',1800,1802,28,'#fff','center',580);
+ gr(ST_WALL,2050,s.w-ST_WALL*2,s.h-2050-ST_WALL,'#bdb7aa');for(let x0=ST_WALL;x0<s.w;x0+=150)for(let y0=2110;y0<s.h;y0+=150){G.strokeStyle='rgba(0,0,0,.06)';G.lineWidth=3;G.strokeRect(x0,y0,150,150)}
+ drawGatesLine(s);drawOffice(s.office,'TICKET OFFICE');drawMachines(s.machines,'SWITCHED OFF');
+ roundel(1000,2400,'DHARAVI',DIRS.WESTERN.col);
+ gr(2300,2240,600,320,'#f2f0e8');G.strokeStyle='#333';G.lineWidth=6;G.strokeRect(2300,2240,600,320);   // line map on the wall
+ gl([[2350,2300],[2850,2300]],DIRS.WESTERN.col,14);gl([[2350,2400],[2850,2400]],DIRS.CENTRAL.col,14);gl([[2350,2500],[2850,2500]],DIRS.HARBOUR.col,14);
+ for(const [y0] of [[2300],[2400]])gd(2600,y0,18,'#fff');gt('YOU ARE HERE',2600,2350,20,'#111');
+ stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
 function drawGovandiInside(t){const s=STATIONS.govandi;
  gr(-2000,-2000,s.w+4000,s.h+4000,'#1d1b18');
- drawTracks(s.track);
- const p=s.platform;gr(p.x,p.y,p.w,p.h,'#8f8a80');for(let i=0;i<p.w*p.h/2500;i++){const q=i*1.7;gr(p.x+rnd(q)*p.w,p.y+rnd(q+.5)*p.h,8,5,i%3?'rgba(0,0,0,.12)':'rgba(110,52,20,.2)')}   // paan stains and grime
- gr(p.x,p.y,p.w,24,'#e8c020');gr(p.x,p.y+24,p.w,10,'#f2ecd8');
- for(const b of s.benches){gr(b.x,b.y,b.w,b.h,'#7a6a52');for(let k=0;k<b.w;k+=40)gr(b.x+k,b.y,4,b.h,'#5a4a32')}
- const ts=s.teaStall;gr(ts.x+14,ts.y+14,ts.w,ts.h,'rgba(0,0,0,.3)');gr(ts.x,ts.y,ts.w,ts.h,'#8a8a8a');for(let y=ts.y;y<ts.y+ts.h;y+=18)gr(ts.x,y,ts.w,6,'#6a6a6a');   // rolled-down shutters
- gr(ts.x+20,ts.y-40,ts.w-40,40,'#c0392b');gt('चाय · TEA STALL',ts.x+ts.w/2,ts.y-12,24,'#f2ecd8','center',ts.w-50);
- gr(s.cooler.x,s.cooler.y,s.cooler.w,s.cooler.h,'#c9ccd0');gd(s.cooler.x+45,s.cooler.y+35,14,'#7aa0c0');
- for(const b of s.boards){gr(b.x-6,b.y-60,12,60,'#2b2a27');gr(b.x-180,b.y-130,360,90,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(b.x-180,b.y-130,360,90);   // the yellow station board
-  gt('गोवंडी',b.x,b.y-90,30,'#111');gt('GOVANDI',b.x,b.y-54,30,'#111')}
- gr(0,720,s.w,380,'#3a3836');stairsDraw(s.stairs,'#7d786e');gt('FOOT OVER BRIDGE',s.w/2,930,40,'rgba(240,230,200,.35)');
- stationFloor({x:ST_WALL,y:1100,w:s.w-ST_WALL*2,h:s.h-1100-ST_WALL},'#9c968a','rgba(0,0,0,.1)');
- for(let i=0;i<120;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),1110+rnd(q+.4)*640,10,6,'rgba(110,52,20,.22)')}
- const w=s.windows;gr(w.x,w.y,w.w,w.h,'#4a5a4a');for(let y=w.y+40;y<w.y+w.h-60;y+=160){gr(w.x+w.w-30,y,30,100,'#9fc8d8');gr(w.x+w.w-26,y+30,22,40,'#2b2a27')}
- G.save();G.translate(w.x+w.w/2-30,w.y+w.h/2);G.rotate(-Math.PI/2);gt('BOOKING OFFICE · तिकीट घर',0,12,30,'#f2ecd8');G.restore();
- for(const r of s.railings)gr(r.x,r.y,r.w,r.h,'#7a7a7a');
- const a=s.atvm;for(let y=a.y;y<a.y+a.h;y+=115){gr(a.x,y,a.w,105,'#c94a2a');gr(a.x+15,y+20,50,60,'#111');gt('ATVM',a.x+a.w/2+25,y+45,18,'#f2ecd8');gt('NO SERVICE',a.x+a.w/2+25,y+75,14,'#ffd08a')}
- gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');
- gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478');gt('EXIT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#30d050')}
+ gr(0,0,s.w,60,'#7a6a52');for(let x0=0;x0<s.w;x0+=80)gr(x0,0,40,60,'#8a7a62');   // boundary fence behind platform 2
+ for(const tr of s.tracks)drawTrack(tr);
+ for(const p of s.platforms){gr(p.x,p.y,p.w,p.h,'#8f8a80');for(let i=0;i<p.w*p.h/3000;i++){const q=p.x+p.y+i*1.7;gr(p.x+rnd(q)*p.w,p.y+rnd(q+.5)*p.h,8,5,i%3?'rgba(0,0,0,.12)':'rgba(110,52,20,.2)')}
+  platformEdge(p,p.edge,'rail');
+  const nx=p.x+120,ny=p.y+p.h/2;gr(nx-60,ny-60,120,120,'#1c2f6a');gt(String(p.num),nx,ny+30,90,'#fff');   // big platform number
+  for(const bx of [700,2000]){gr(bx-180,ny-40,360,80,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(bx-180,ny-40,360,80);gt('गोवंडी GOVANDI',bx,ny+14,34,'#111','center',340)}}
+ for(const b of s.benches)drawBench(b);
+ for(const l of s.lamps){gd(l.x,l.y,14,'#2b2b2b');gd(l.x,l.y,22,'rgba(255,230,150,.15)')}
+ const ts=s.teaStall;gr(ts.x,ts.y,ts.w,ts.h,'#8a8a8a');for(let y=ts.y;y<ts.y+ts.h;y+=18)gr(ts.x,y,ts.w,6,'#6a6a6a');gr(ts.x,ts.y-36,ts.w,36,'#c0392b');gt('चाय · TEA',ts.x+ts.w/2,ts.y-10,24,'#f2ecd8');
+ drawBridge(s.bridges[0],DIRS.HARBOUR.col);gt('FOOTBRIDGE',s.bridges[0].x+110,s.bridges[0].y+300,26,'rgba(30,30,30,.6)');
+ for(const q of s.solids.filter(q=>q.y===1300))gr(q.x,q.y,q.w,q.h,'#5d5952');
+ gr(1350,1300,300,400,'#a8a296');dirSign(1360,1320,280,'↑ PLATFORMS 1 & 2',DIRS.HARBOUR.col);
+ gr(ST_WALL,1600,s.w-ST_WALL*2,s.h-1600-ST_WALL,'#9c968a');for(let i=0;i<160;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),1620+rnd(q+.4)*600,10,6,'rgba(110,52,20,.22)')}
+ drawGatesLine(s);drawOffice(s.office,'BOOKING OFFICE · तिकीट घर');drawMachines(s.machines,'ATVM · OFF');
+ stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
+function stationWalls(s){gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478')}
 STATIONS.metro.draw=drawMetroInside;STATIONS.govandi.draw=drawGovandiInside;
-// LED boards hang from the ceiling: drawn above the player, see-through when you walk under one
-STATIONS.metro.hanging=[[1200,330,700,[['NO SERVICE','#ff4030'],['SERVICES SUSPENDED','#ffb020']]],[1200,1060,620,[['METRO · WESTERN ↕ CENTRAL ↘','#ffb020'],['ALL SERVICES SUSPENDED','#ff4030']]]];
-STATIONS.govandi.hanging=[[1500,340,760,[['NEXT TRAIN:  --:--','#ffb020'],['SERVICES SUSPENDED','#ff4030']]],[1500,1160,700,[['HARBOUR LINE · CSMT ↔ PANVEL','#ffb020'],['NO TRAINS RUNNING','#ff4030']]]];
-function drawHanging(s){for(const [cx,cy,w,lines] of s.hanging){const under=Math.abs(P.x-cx)<w/2+30&&Math.abs(P.y-cy)<90;
+function board(cx,cy,w,lines){gr(cx-w/2,cy-60,w,120,'#111');G.strokeStyle='#444';G.lineWidth=6;G.strokeRect(cx-w/2,cy-60,w,120);   // dot-matrix display
+ lines.forEach(([txt,col],i)=>gt(txt,cx,cy-14+i*44,34,col,'center',w-30))}
+function drawHanging(s){for(const [cx,cy,w,lines] of s.hanging){const under=Math.abs(P.x-cx)<w/2+30&&Math.abs(P.y-cy)<90;   // hung from the ceiling: see-through underneath
  G.save();G.globalAlpha=under?.3:1;gr(cx-w/2+20,cy+60,w-40,30,'rgba(0,0,0,.25)');board(cx,cy,w,lines);G.restore()}}
 function drawStationPeople(s,t){
  for(const p of s.people)person(p.x,p.y,p.ang,{v:0,ph:0,shirt:p.shirt,hair:'#17110d',saree:p.saree},t,false);

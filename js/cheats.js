@@ -1,8 +1,9 @@
 // Cheats: a panel you can pull up while playing (the game keeps running). Needs debug mode (type //dev on the title screen).
+// It is a little desktop-style window: drag it by its title bar; the red light closes it, yellow minimises it to a tab
+// under the pause button (click the tab to bring it back), green puts it back where it started.
 // Open or close it with the ` key, or from DEBUG in the pause menu. Number keys or clicks pick an option.
 const cheats={stamina:false};
-let cheatsOpen=false;
-function toggleCheats(){if(debug)cheatsOpen=!cheatsOpen}
+let cheatsOpen=false;   // true while the window is open (not minimised or closed)
 // where teleporting can take you
 function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}
 const TELEPORTS=[
@@ -21,20 +22,76 @@ function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]
  P.x=spot.x;P.y=spot.y;gatePrevY=null;
  if(area==='dharavi')follow(true);else if(area==='station')followStation(true);
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
-// the options: two switches, then the teleports
-const cheatItems=()=>[
- ['INFINITE STAMINA: '+(cheats.stamina?'ON':'OFF'),()=>{cheats.stamina=!cheats.stamina}],
- ['FREE SHOPPING: '+(freeShop?'ON':'OFF'),()=>{freeShop=!freeShop}],
- ...TELEPORTS.map(([n],i)=>['TELEPORT: '+n,()=>teleport(i)])];
+// ---------- the options ----------
+const SWITCHES=[['Infinite stamina',()=>cheats.stamina,()=>{cheats.stamina=!cheats.stamina}],['Free shopping',()=>freeShop,()=>{freeShop=!freeShop}]];
+const SHORT=['Your house','Outside home','Bazaar','Dharavi Metro','Western platform','Central platform','Govandi phone shop','Govandi station'];
+const cheatItems=()=>[...SWITCHES.map(s=>[s[0],s[2]]),...TELEPORTS.map((_,i)=>[SHORT[i],()=>teleport(i)])];
 const CHEAT_KEYS='1234567890';
-const CB={a:W-GAP-400,b:GAP+56,w:400,row:34};   // the panel, top right under the pause button
-const cheatRowY=i=>CB.b+66+i*CB.row+(i>1?14:0);
-const cheatBox=()=>({h:cheatRowY(cheatItems().length-1)+CB.row/2+14-CB.b});
-const cheatHit=(px,py)=>cheatsOpen&&px>CB.a&&px<CB.a+CB.w&&py>CB.b&&py<CB.b+cheatBox().h;
-function cheatTap(px,py){const i=cheatItems().findIndex((_,i)=>Math.abs(py-cheatRowY(i))<CB.row/2);if(i>=0)cheatItems()[i][1]();else if(py<CB.b+44)cheatsOpen=false}
 function cheatKey(k){const i=CHEAT_KEYS.indexOf(k);if(i>=0&&cheatItems()[i])cheatItems()[i][1]()}
-function cheatsDraw(){if(!cheatsOpen||!debug||screen!=='game')return;const h=cheatBox().h;
- rect(CB.a,CB.b,CB.w,h,'rgba(10,20,14,.88)');rect(CB.a,CB.b,CB.w,3,'#7ff0ad');
- label('CHEATS',CB.a+GAP,CB.b+32,20,'#7ff0ad','left');label('` TO CLOSE ✕',CB.a+CB.w-GAP,CB.b+32,13,'#a8d8b0','right');
- cheatItems().forEach(([name],i)=>{const y=cheatRowY(i);if(i===2)rect(CB.a+GAP,y-CB.row/2-7,CB.w-GAP*2,1,'rgba(127,240,173,.3)');
-  label(CHEAT_KEYS[i],CB.a+GAP,y+6,15,'#7ff0ad','left');label(name,CB.a+GAP+26,y+6,15,/: ON$/.test(name)?'#7ff0ad':'#e8f4ea','left')})}
+// ---------- the window ----------
+const CW={w:440,bar:38,pad:16,home:{x:W-GAP-440,y:GAP+50}};
+const win={x:CW.home.x,y:CW.home.y,state:'closed',anim:null,drag:null};   // state: open, min, closed. anim: {kind, at}
+const TAB={w:132,h:34,x:W-GAP-132,y:GAP+48};   // where a minimised window waits
+const swY=i=>CW.bar+CW.pad+26+i*44;                                                     // switch rows (inside the window)
+const tpTop=()=>swY(SWITCHES.length-1)+64;
+const tpRect=i=>{const bw=(CW.w-CW.pad*3)/2;return{x:CW.pad+(i%2)*(bw+CW.pad),y:tpTop()+Math.floor(i/2)*52,w:bw,h:42}};
+const winH=()=>tpTop()+Math.ceil(TELEPORTS.length/2)*52+CW.pad-10;
+const LIGHTS=[['close','#ff5f57','#e0443e'],['min','#febc2e','#dea123'],['home','#28c840','#1aab29']];
+const lightAt=i=>({x:22+i*24,y:CW.bar/2});
+function anim(kind){win.anim={kind,at:performance.now()}}
+function openCheats(){if(!debug)return;if(win.state==='open')return;anim(win.state==='min'?'restore':'open');win.state='open';cheatsOpen=true}
+function closeCheats(){if(win.state!=='open')return;anim('close');win.state='closed';cheatsOpen=false;win.drag=null}
+function minCheats(){if(win.state!=='open')return;anim('min');win.state='min';cheatsOpen=false;win.drag=null}
+function toggleCheats(){if(!debug)return;win.state==='open'?closeCheats():openCheats()}
+const inR=(px,py,r)=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h;
+function cheatHit(px,py){if(!debug||screen!=='game')return false;
+ if(win.state==='min')return inR(px,py,TAB);
+ return win.state==='open'&&inR(px,py,{x:win.x,y:win.y,w:CW.w,h:winH()})}
+function cheatTap(px,py){
+ if(win.state==='min'){openCheats();return}
+ const lx=px-win.x,ly=py-win.y;
+ for(let i=0;i<3;i++){const l=lightAt(i);if(Math.hypot(lx-l.x,ly-l.y)<11){[closeCheats,minCheats,()=>{win.x=CW.home.x;win.y=CW.home.y}][i]();return}}
+ if(ly<CW.bar){win.drag={dx:lx,dy:ly};return}   // grab the title bar
+ SWITCHES.forEach((s,i)=>{if(Math.abs(ly-swY(i))<20)s[2]()});
+ TELEPORTS.forEach((_,i)=>{if(inR(lx,ly,tpRect(i)))teleport(i)})}
+let cheatMouse={x:-1,y:-1};
+c.addEventListener('pointermove',e=>{const d=devicePixelRatio||1,px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;cheatMouse={x:px,y:py};
+ if(win.drag){win.x=Math.max(0,Math.min(W-CW.w,px-win.drag.dx));win.y=Math.max(0,Math.min(H-CW.bar,py-win.drag.dy))}});
+for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>win.drag=null);
+// ---------- drawing ----------
+function rr(a,b,w,h,r,fill,stroke,lw){x.beginPath();x.roundRect(a,b,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||1;x.stroke()}}
+function keycap(k,a,b){rr(a,b-11,20,22,5,'rgba(255,255,255,.08)','rgba(255,255,255,.22)');label(k,a+10,b+5,12,'#cfd6d2')}
+function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y,over=!win.drag&&inR(cheatMouse.x,cheatMouse.y,{x:win.x,y:win.y,w:CW.w,h});
+ x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=30;x.shadowOffsetY=10;rr(0,0,CW.w,h,12,'#1e2124');x.restore();
+ x.save();x.beginPath();x.roundRect(0,0,CW.w,h,12);x.clip();
+ const g=x.createLinearGradient(0,0,0,CW.bar);g.addColorStop(0,'#3a3e43');g.addColorStop(1,'#2c3034');x.fillStyle=g;x.fillRect(0,0,CW.w,CW.bar);
+ rect(0,CW.bar-1,CW.w,1,'#121416');x.restore();rr(.5,.5,CW.w-1,h-1,12,null,'rgba(255,255,255,.12)');
+ const nearLights=over&&my<CW.bar&&mx<90;
+ LIGHTS.forEach(([id,col,edge],i)=>{const l=lightAt(i);x.beginPath();x.arc(l.x,l.y,7,0,7);x.fillStyle=col;x.fill();x.strokeStyle=edge;x.lineWidth=1;x.stroke();
+  if(nearLights)label(['×','−','+'][i],l.x,l.y+(i===0?4.5:4.5),i===0?13:14,'rgba(60,20,10,.75)')});
+ label('Cheats',CW.w/2,CW.bar/2+6,15,'#e6e8ea');
+ label('PLAYER',CW.pad,CW.bar+CW.pad+6,11,'#8a9096','left');
+ SWITCHES.forEach(([name,on],i)=>{const y=swY(i),hov=over&&Math.abs(my-y)<20&&my>CW.bar;if(hov)rr(8,y-20,CW.w-16,40,8,'rgba(255,255,255,.05)');
+  keycap(CHEAT_KEYS[i],CW.pad,y);label(name,CW.pad+32,y+5,15,'#e6e8ea','left');
+  const v=on(),sx=CW.w-CW.pad-46;rr(sx,y-13,46,26,13,v?'#34c759':'#4a4f55');x.save();x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=3;
+  x.beginPath();x.arc(v?sx+33:sx+13,y,10.5,0,7);x.fillStyle='#fff';x.fill();x.restore()});
+ rect(CW.pad,tpTop()-24,CW.w-CW.pad*2,1,'rgba(255,255,255,.08)');
+ label('TELEPORT',CW.pad,tpTop()-6,11,'#8a9096','left');
+ TELEPORTS.forEach((_,i)=>{const r=tpRect(i),hov=over&&inR(mx,my,r);
+  rr(r.x,r.y,r.w,r.h,9,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
+  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+10,r.y+r.h/2);label(SHORT[i],r.x+38,r.y+r.h/2+5,14,hov?'#fff':'#e6e8ea','left')})}
+function cheatTab(){const any=cheats.stamina||freeShop,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
+ x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
+ rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');
+ x.beginPath();x.arc(TAB.x+18,TAB.y+TAB.h/2,5,0,7);x.fillStyle=any?'#34c759':'#8a9096';x.fill();label('Cheats',TAB.x+32,TAB.y+TAB.h/2+5,14,'#e6e8ea','left')}
+function cheatsDraw(){if(!debug||screen!=='game')return;
+ const a=win.anim,k=a?ease(cl((performance.now()-a.at)/(a.kind==='min'||a.kind==='restore'?260:170))):1;if(a&&k>=1)win.anim=null;
+ if(win.state==='min'&&(!a||a.kind!=='min'||k>=1))cheatTab();
+ const showing=win.state==='open'||(a&&k<1&&(a.kind==='close'||a.kind==='min'));if(!showing)return;
+ let s=1,al=1,tx=win.x,ty=win.y;const h=winH();
+ if(a&&k<1){const q=a.kind==='close'||a.kind==='min'?k:1-k;   // q: 0 = the window, 1 = gone
+  if(a.kind==='open'||a.kind==='close'){s=1-.08*q;al=1-q}
+  else{s=1-.8*q;al=1-.7*q;tx=win.x+(TAB.x+TAB.w/2-CW.w*s/2-win.x)*q;ty=win.y+(TAB.y+TAB.h/2-h*s/2-win.y)*q}}   // shrinks into the tab
+ x.save();x.globalAlpha=al;
+ if(!a||a.kind==='min'||a.kind==='restore')x.translate(tx,ty);else x.translate(win.x+CW.w*(1-s)/2,win.y+h*(1-s)/2);
+ x.scale(s,s);windowBody();x.restore()}

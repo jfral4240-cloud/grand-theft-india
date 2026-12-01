@@ -1,6 +1,9 @@
 // Fights, guns and pickpocketing. Click (or tap) to shoot or punch where you aim; F punches or swings straight ahead.
 // Anyone you hit fights back. Some people secretly carry a Glock: it only shows once they pull it on you.
-// People pulled out of their routine (fighting, knocked down, walking back) live in MOB with their own position.
+// People pulled out of their routine (fighting, fleeing, knocked down, walking back) live in MOB with their own position.
+// Witnesses: anyone who sees you shoot, or sees you hit someone who wasn't after you, either comes to help them or runs.
+// Bystanders who missed how it started side with whoever is backing off: if you run from someone chasing you, they
+// may step in and fight him; if you chase someone who is running away, they may come after you.
 const MOB=new Set(),SHOTS=[];          // SHOTS: tracers and hit flashes {x0,y0,x1,y1,at,kind}
 let koAt=-1e9,pocket=null;             // pocket: the pickpocket skill check while it is open
 const DMG={fists:15,lathi:25,knife:40,rod:30,rodBent:25,glock19:55};
@@ -19,10 +22,19 @@ function crowd(){const t=nowS(),out=[];   // everyone near the player in this ar
  if(area==='station'){const s=stationOf();for(const p of [...s.people,...s.walkers])if(!p.mode)out.push([p,routinePos(p,t)])}
  for(const p of MOB)if(p.zone===zoneKey())out.push([p,p.pos]);
  return out}
-function provoke(p,at){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='fight';p.calmAt=performance.now()+30000;p.hitAt=p.hitAt||0}
+function enlist(p,at){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}}
+function provoke(p,at){enlist(p,at);p.mode='fight';p.foe=null;p.side=null;p.calmAt=performance.now()+30000;p.hitAt=p.hitAt||0}   // after you
+function defend(p,at,foe){enlist(p,at);p.mode='fight';p.foe=foe;p.side='you';p.calmAt=performance.now()+30000;p.hitAt=0}       // on your side, against foe
+function flee(p,at){enlist(p,at);p.mode='flee';p.foe=null;p.fleeUntil=performance.now()+6000+Math.random()*3000}
+// people who see it happen: help the victim (go for you) or run. kind: 'shot' (heard and seen further) or 'hit'
+function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
+ for(const [p,q] of crowd()){if(p.mode||p===victim)continue;const d=Math.min(Math.hypot(q.x-ex,q.y-ey),Math.hypot(q.x-P.x,q.y-P.y));
+  if(d>r||!clearLine(q.x,q.y,P.x,P.y))continue;p.saw=true;
+  if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else provoke(p,q)}}
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
- if(p.mode==='down')return;p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});
+ if(p.mode==='down')return;const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
+ p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});if(!selfDefence&&!shot)witness(at.x,at.y,'hit',p);
  if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
  provoke(p,at)}
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
@@ -38,7 +50,7 @@ function attack(){
    const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
   SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
   if(hit)hitPerson(hit[0],hit[1],DMG.glock19,true);
-  for(const [p,q] of list)if(p!==(hit&&hit[0])&&!p.mode&&Math.hypot(q.x-P.x,q.y-P.y)<500&&carries(p))provoke(p,q);   // anyone carrying hears it and joins in
+  witness(hit?hit[1].x:P.x,hit?hit[1].y:P.y,'shot',hit&&hit[0]);   // everyone who sees a gun go off reacts
   return}
  if(now-swingAt<350)return;
  swing();   // punch, or swing what you hold (melee weapons can break)
@@ -49,26 +61,51 @@ function attack(){
 // ---------- people hit back ----------
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
- for(const p of MOB)if(p.mode==='fight')p.mode='back';
+ for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
  held.clear();writeSave();setTimeout(()=>think(lost?`Woke up outside. Someone took ₹${lost} off me.`:'Woke up outside. Everything hurts.',3600),2600)}
 function stepTo(p,tx,ty,speed,dt){const dx=tx-p.pos.x,dy=ty-p.pos.y,d=Math.hypot(dx,dy);if(d<1)return d;p.pos.ang=Math.atan2(dy,dx);
  const s=Math.min(d,speed*dt),a=p.pos.x+dx/d*s,b=p.pos.y+dy/d*s;if(!blocked(a,p.pos.y))p.pos.x=a;if(!blocked(p.pos.x,b))p.pos.y=b;p.moving=1;return d}
+// someone hits someone else (not you)
+function npcHits(foe,by,dmg,shot){if(foe.mode==='down')return;foe.hp=(foe.hp??100)-dmg;SHOTS.push({x0:foe.pos.x,y0:foe.pos.y,at:performance.now(),kind:shot?'blood':'pow'});
+ if(foe.hp<=0){foe.mode='down';foe.dead=shot;foe.fellAt=performance.now();foe.upAt=shot?Infinity:performance.now()+15000;foe.pos.ang=Math.random()*7;return}
+ if(foe.mode==='fight')foe.foe=by;else{foe.mode='fight';foe.foe=by;foe.calmAt=performance.now()+30000}}   // turns on whoever hit him
+const backingOff=(pos,vx,vy,from)=>{const s=Math.hypot(vx,vy),dx=pos.x-from.x,dy=pos.y-from.y,d=Math.hypot(dx,dy)||1;return s>60&&(vx*dx+vy*dy)/(s*d)>.5};
+let lastP=null,judgeAt=0;
+function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed the start see who is backing off?
+ if(now-judgeAt<500)return;judgeAt=now;const near=crowd().filter(([p,q])=>!p.mode&&!p.saw&&!p.kid&&Math.hypot(q.x-P.x,q.y-P.y)<520&&clearLine(q.x,q.y,P.x,P.y));
+ const s=Math.hypot(vx,vy),chasing=[...MOB].some(f=>f.mode==='flee'&&f.zone===zoneKey()&&Math.hypot(f.pos.x-P.x,f.pos.y-P.y)<450&&s>60&&(vx*(f.pos.x-P.x)+vy*(f.pos.y-P.y))/(s*(Math.hypot(f.pos.x-P.x,f.pos.y-P.y)||1))>.5);
+ for(const c of MOB){if(c.zone!==zoneKey())continue;
+  if(!chasing&&c.mode==='fight'&&!c.foe&&Math.hypot(c.pos.x-P.x,c.pos.y-P.y)<650&&backingOff(P,vx,vy,c.pos)){   // you are running from him: they take your side
+   let helpers=[...MOB].filter(h=>h.foe===c&&h.mode==='fight').length;
+   for(const [p,q] of near){if(helpers>=2)break;if(Math.random()<.3){defend(p,q,c);helpers++;if(!c.helped){c.helped=1;think('Someone is stepping in for me!',2400)}}}}
+  if(c.mode==='flee'&&chasing&&Math.hypot(c.pos.x-P.x,c.pos.y-P.y)<450){let n=[...MOB].filter(h=>h.mode==='fight'&&!h.foe&&h.zone===zoneKey()).length;   // at most 3 come after you this way
+   for(const [p,q] of near){if(n>=3)break;if(Math.random()<.2){provoke(p,q);n++}}}}}   // you are chasing someone who is running
 function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(combatTick.at||now))/1000);combatTick.at=now;if(!dt)return;
  const t=now/1000,busy=call.phase==='talk'||inChapter()||doorFade;
+ const vx=lastP?(P.x-lastP.x)/dt:0,vy=lastP?(P.y-lastP.y)/dt:0;lastP={x:P.x,y:P.y};
+ if(!busy)bystandersJudge(now,vx,vy);
  for(const p of MOB){if(p.zone!==zoneKey())continue;p.moving=0;
-  if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.calmAt=now+30000}continue}
+  if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000}continue}
   if(p.mode==='back'){const h=routinePos(p,t);if(stepTo(p,h.x,h.y,150,dt)<20){p.mode=null;MOB.delete(p)}continue}
-  const d=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);
-  if(d>1500||now>p.calmAt){p.mode='back';continue}
-  p.pos.ang=Math.atan2(P.y-p.pos.y,P.x-p.pos.x);if(busy)continue;
+  if(p.mode==='flee'){const dx=p.pos.x-P.x,dy=p.pos.y-P.y,d=Math.hypot(dx,dy)||1;   // run away from you
+   if(now>p.fleeUntil&&d>700){p.mode='back';continue}
+   if(!busy){const fx=p.pos.x+dx/d*80,fy=p.pos.y+dy/d*80;const was={...p.pos};stepTo(p,fx,fy,240,dt);
+    if(Math.hypot(p.pos.x-was.x,p.pos.y-was.y)<1)stepTo(p,p.pos.x-dy/d*80,p.pos.y+dx/d*80,240,dt)}   // cornered: slide along the wall
+   continue}
+  const f=p.foe;
+  if(f&&(f.mode==='down'||!MOB.has(f)||f.zone!==p.zone||f.mode==='back')){if(p.side==='you'){p.mode='back';continue}p.foe=null}   // his fight is over
+  const T=p.foe?p.foe.pos:P,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y);
+  if(now>p.calmAt||(!p.foe&&d>1500)){p.mode='back';continue}
+  p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);if(busy)continue;
+  const hurt=(n,shot)=>p.foe?npcHits(p.foe,p,shot?55:n*2,shot):hurtPlayer(n);   // people hit each other harder than they hit you
   if(carries(p)){   // pulls a Glock: keeps some distance and shoots
-   if(d>380||!clearLine(p.pos.x,p.pos.y,P.x,P.y))stepTo(p,P.x,P.y,165,dt);
+   if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,165,dt);
    else if(now-p.hitAt>1150){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);
-    SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):P.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):P.y,at:now,kind:'tracer'});
-    if(!miss){hurtPlayer(16);SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
-  else if(d>52)stepTo(p,P.x,P.y,175,dt);
-  else if(now-p.hitAt>900){p.hitAt=now;p.punchAt=now;hurtPlayer(7);SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
+    SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):T.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):T.y,at:now,kind:'tracer'});
+    if(!miss){hurt(16,true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
+  else if(d>52)stepTo(p,T.x,T.y,175,dt);
+  else if(now-p.hitAt>900){p.hitAt=now;p.punchAt=now;hurt(7,false);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
  for(let i=SHOTS.length-1;i>=0;i--)if(now-SHOTS[i].at>600)SHOTS.splice(i,1)}
 // ---------- drawing (world coordinates, G = the screen) ----------
 function lyingDown(q,p,who){   // flat on the ground, seen from above: head one way, legs the other, arms flung out
@@ -89,7 +126,7 @@ function drawMob(t){const now=performance.now();
   if(p.mode==='fight'){G.save();G.translate(q.x,q.y);G.rotate(q.ang);
    if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about
    else if(now-(p.punchAt||0)<200)gd(40,10,6,'#a96f48');                                               // a fist coming at you
-   G.restore();gd(q.x,q.y-46,5,'#ff4030')}}                                                            // a red dot over anyone after you
+   G.restore();gd(q.x,q.y-46,5,p.foe?(p.side==='you'?'#4fc3f7':'#ffb020'):'#ff4030')}}                // red: after you. blue: on your side. orange: fighting your helper
  for(const s of SHOTS){const a=1-(now-s.at)/600;
   if(s.kind==='tracer'){if(now-s.at>140)continue;gl([[s.x0,s.y0],[s.x1,s.y1]],`rgba(255,230,150,${a})`,3);gd(s.x0,s.y0,10,`rgba(255,200,80,${a})`)}
   else if(s.kind==='blood')gd(s.x0,s.y0,14*(2-a),`rgba(170,20,20,${a*.7})`);
@@ -122,5 +159,5 @@ function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300
 // Food poisoning and the like still have to wear off first.
 const REGEN={wait:8000,attackWait:5000,perSec:2};
 let hurtAt=-1e9;
-const inCombat=()=>{const now=performance.now();return now-hurtAt<REGEN.wait||now-Math.max(shotAt,swingAt)<REGEN.attackWait||[...MOB].some(p=>p.mode==='fight'&&p.zone===zoneKey())};
+const inCombat=()=>{const now=performance.now();return now-hurtAt<REGEN.wait||now-Math.max(shotAt,swingAt)<REGEN.attackWait||[...MOB].some(p=>p.mode==='fight'&&!p.foe&&p.zone===zoneKey())};
 function regenTick(dt){if(hp>=100||inCombat()||FX.some(f=>f.hpPerSec<0))return;heal(REGEN.perSec*dt)}

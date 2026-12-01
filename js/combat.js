@@ -47,7 +47,7 @@ function attack(){
   if(d<reach+24&&off<1&&d<bd){best=[p,q];bd=d}}
  if(best)hitPerson(best[0],best[1],DMG[id]??15,false)}
 // ---------- people hit back ----------
-function hurtPlayer(n){if(koAt>performance.now()-2500)return;hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
+function hurtPlayer(n){if(koAt>performance.now()-2500)return;hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
  for(const p of MOB)if(p.mode==='fight')p.mode='back';
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
@@ -116,3 +116,11 @@ function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300
  const bx=240,bw=800,by=380,g=PICK.green,y=PICK.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(pocket.c-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(pocket.c-g/2)*bw,by-30,g*bw,60,'#3fae5a');
  rect(bx+pickPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE HIM',640,465,16,'#e8dcc0')}
+
+// ---------- getting your health back: slowly, once nobody is after you ----------
+// In combat means: someone here is fighting you, you were hit in the last 8 seconds, or you attacked in the last 5.
+// Food poisoning and the like still have to wear off first.
+const REGEN={wait:8000,attackWait:5000,perSec:2};
+let hurtAt=-1e9;
+const inCombat=()=>{const now=performance.now();return now-hurtAt<REGEN.wait||now-Math.max(shotAt,swingAt)<REGEN.attackWait||[...MOB].some(p=>p.mode==='fight'&&p.zone===zoneKey())};
+function regenTick(dt){if(hp>=100||inCombat()||FX.some(f=>f.hpPerSec<0))return;heal(REGEN.perSec*dt)}

@@ -89,13 +89,13 @@ c.addEventListener('pointerdown',e=>{
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
   else if(joyHit(px,py))joyStart(e,px,py);
-  else if(onMinimap(px,py))openMap(true);
-  else if(shopTapAt(px,py))openShop(shopTapAt(px,py));
-  else if(call.phase==='talk')advance();
-  else if(inChapter())skipChapter();
-  else if(call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
-  else if(save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
-  else if(canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
+  else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
+  else if(touchOn('tap')&&shopTapAt(px,py))openShop(shopTapAt(px,py));
+  else if(touchOn('tap')&&call.phase==='talk')advance();
+  else if(touchOn('tap')&&inChapter())skipChapter();
+  else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
+  else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
+  else if(touchOn('tap')&&canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
   else attackAt(px,py);   // no more tap-to-walk: a click shoots or punches where you aim
   return}
  if(leaving)return;

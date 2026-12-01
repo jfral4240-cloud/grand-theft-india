@@ -23,7 +23,7 @@ function provoke(p,at){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.m
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
  if(p.mode==='down')return;p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});
- if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
+ if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
  provoke(p,at)}
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
@@ -71,9 +71,20 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
   else if(now-p.hitAt>900){p.hitAt=now;p.punchAt=now;hurtPlayer(7);SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
  for(let i=SHOTS.length-1;i>=0;i--)if(now-SHOTS[i].at>600)SHOTS.splice(i,1)}
 // ---------- drawing (world coordinates, G = the screen) ----------
+function lyingDown(q,p,who){   // flat on the ground, seen from above: head one way, legs the other, arms flung out
+ const now=performance.now(),k=ease(cl((now-(who.fellAt||0))/280)),skin='#a96f48',sc=SIZE*(p.kid?.7:1);
+ if(who.dead){const b=cl((now-who.fellAt)/2500);ge(q.x+Math.cos(q.ang)*14,q.y+Math.sin(q.ang)*14,(24+30*b)*sc,(18+20*b)*sc,q.ang,'rgba(120,10,10,.6)')}   // the blood spreads
+ G.save();G.translate(q.x,q.y);G.rotate(q.ang);G.scale(sc*(.55+.45*k),sc);   // stretches out as they hit the ground
+ ge(4,6,52,22,0,'rgba(0,0,0,.25)');
+ for(const s of [-1,1]){gl([[-8,s*8],[-50,s*14]],'#2a2420',13,'round');ge(-54,s*15,7,6,0,'#3a2a1a')}   // legs and feet
+ for(const s of [-1,1]){gl([[10,s*18],[22,s*40]],'#1d1410',11,'round');gl([[10,s*18],[22,s*40]],skin,8,'round');gd(23,s*41,5,skin)}   // arms out to the sides
+ ge(2,0,24,18,0,p.shirt);if(p.saree)gp([[-14,-16],[14,-18],[4,18],[-16,12]],'rgba(255,255,255,.35)');
+ gd(34,0,12.5,skin);ge(36,0,11,12,0,p.hair);   // head, face down
+ G.restore();
+ if(now-(who.fellAt||0)<500){const a=1-(now-who.fellAt)/500;for(let i=0;i<5;i++){const g=i*1.26+q.ang;gd(q.x+Math.cos(g)*(30+40*(1-a)),q.y+Math.sin(g)*(30+40*(1-a)),8*a,`rgba(160,140,110,${a*.6})`)}}}   // a puff of dust as they land
 function drawMob(t){const now=performance.now();
  for(const p of MOB){if(p.zone!==zoneKey())continue;const q=p.pos,look={v:p.v||70,ph:p.ph||0,shirt:p.shirt,hair:p.hair||'#17110d',saree:p.saree,kid:p.kid};
-  if(p.mode==='down'){if(p.dead)ge(q.x+6,q.y+4,44,30,q.ang,'rgba(120,10,10,.55)');G.save();G.globalAlpha=.85;person(q.x,q.y,q.ang,look,0,false);G.restore();continue}
+  if(p.mode==='down'){lyingDown(q,look,p);continue}
   person(q.x,q.y,q.ang,look,t,p.moving);
   if(p.mode==='fight'){G.save();G.translate(q.x,q.y);G.rotate(q.ang);
    if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about

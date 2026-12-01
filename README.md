@@ -23,7 +23,8 @@ Then open http://localhost:8000.
 
 | Action | Keys |
 | --- | --- |
-| Walk | WASD / arrow keys. On a touch screen, turn on JOYSTICK in the pause menu (off by default) and drag in the bottom-left corner; push it all the way to sprint |
+| Walk | WASD / arrow keys |
+| Touch screens | Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK (drag in the bottom-left corner, push all the way to sprint), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. The taps listed below only work once turned on |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |

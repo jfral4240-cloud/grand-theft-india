@@ -48,7 +48,12 @@ c.style.touchAction='none';
 // Drag inside the bottom-left corner to walk; push it all the way out to sprint. Taps anywhere else still attack.
 const JOY={x:170,y:H-170,r:90};
 let joy=null;   // {id, dx, dy} while a finger holds the stick (dx, dy from -1 to 1)
-const joyOn=()=>!!save.joystick;
+// ---------- touch screen controls: every one is a setting (pause menu, TOUCH CONTROLS), all off by default ----------
+const TOUCH=[['joy','JOYSTICK'],['tap','TAP TO INTERACT'],['wheel','TAP YOURSELF: WEAPONS'],['map','TAP MINIMAP: MAP']];
+if(save.joystick){save.touch={...save.touch,joy:true}}delete save.joystick;   // the joystick setting from before this menu existed
+const touchOn=k=>!!(save.touch&&save.touch[k]);
+function toggleTouch(k){save.touch={...save.touch,[k]:!touchOn(k)};joy=null;writeSave()}
+const joyOn=()=>touchOn('joy');
 const joyHit=(px,py)=>joyOn()&&px<JOY.x+JOY.r+70&&py>JOY.y-JOY.r-70;
 function joyMove(px,py){const dx=px-JOY.x,dy=py-JOY.y,d=Math.hypot(dx,dy),k=d>JOY.r?JOY.r/d:1;joy.dx=dx*k/JOY.r;joy.dy=dy*k/JOY.r}
 function joyStart(e,px,py){joy={id:e.pointerId,dx:0,dy:0};joyMove(px,py)}

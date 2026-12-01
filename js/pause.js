@@ -12,7 +12,9 @@ function resetGame(){   // wipe the save and start over from the opening animati
 function pauseItems(){
  if(page==='debug')return[['RESET GAME',resetGame],['FREE SHOPPING: '+(freeShop?'ON':'OFF'),()=>{freeShop=!freeShop}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
- const list=[['RESUME',resumeGame],['CONTROLS',()=>{page='controls';pick=0}],['MAP',()=>openMap(false)],[muted?'SOUND: OFF':'SOUND: ON',toggleMute],['JOYSTICK: '+(save.joystick?'ON':'OFF'),()=>{save.joystick=!save.joystick;joy=null;writeSave()}]];
+ if(page==='touch'){const all=TOUCH.every(([k])=>touchOn(k));return[...TOUCH.map(([k,n])=>[n+': '+(touchOn(k)?'ON':'OFF'),()=>toggleTouch(k)]),
+  [all?'ALL OFF':'ALL ON',()=>{save.touch=Object.fromEntries(TOUCH.map(([k])=>[k,!all]));joy=null;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='TOUCH CONTROLS')}]]}
+ const list=[['RESUME',resumeGame],['CONTROLS',()=>{page='controls';pick=0}],['MAP',()=>openMap(false)],[muted?'SOUND: OFF':'SOUND: ON',toggleMute],['TOUCH CONTROLS',()=>{page='touch';pick=0}]];
  if(call.phase==='talk')list.push(['SKIP CALL',()=>{resumeGame();skipCall()}]);
  if(inChapter()&&lineAge()>1.2&&lineAge()<5.8)list.push(['SKIP CUTSCENE',()=>{resumeGame();skipChapter()}]);
  if(debug)list.push(['DEBUG',()=>{page='debug';pick=0}]);
@@ -27,10 +29,10 @@ function pauseScreen(){
  if(page==='lineChoice'){lineChoiceScreen();return}
  if(page==='fare'){fareScreen();return}
  if(page==='pick'){pickScreen();return}
- rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:380;panel(640-pw/2,m.y,pw,m.h);
- label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
+ rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:page==='touch'?460:380;panel(640-pw/2,m.y,pw,m.h);
+ label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':page==='touch'?'TOUCH':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='controls')[['Walk','WASD or arrow keys'],['Shoot or punch','Click or tap where to aim'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],
-   ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N, the pause menu or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Walk (touch screens)','Turn on JOYSTICK in this menu'],['Mute sound','M'],['Pause','Esc, P or the pause button']]
+   ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N, the pause menu or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Touch screens','Joystick and taps: TOUCH CONTROLS'],['Mute sound','M'],['Pause','Esc, P or the pause button']]
   .forEach(([a,b],i)=>{const y=m.y+86+i*34;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<14)rect(360,y+10,560,1,'#4a3a22')});
- pauseItems().forEach(([name],i)=>{const y=itemY(i),on=i===pick;rect(470,y-28,340,56,on?'#b8903f':'#3a2c18');label(name,640,y+8,23,on?'#17120d':'#fff4d6')})}
-const itemAt=(px,py)=>pauseItems().findIndex((_,i)=>Math.abs(px-640)<170&&Math.abs(py-itemY(i))<=28);
+ pauseItems().forEach(([name],i)=>{const y=itemY(i),on=i===pick,bw=page==='touch'?420:340;rect(640-bw/2,y-28,bw,56,on?'#b8903f':'#3a2c18');label(name,640,y+8,23,on?'#17120d':'#fff4d6')})}
+const itemAt=(px,py)=>pauseItems().findIndex((_,i)=>Math.abs(px-640)<(page==='touch'?210:170)&&Math.abs(py-itemY(i))<=28);

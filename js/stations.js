@@ -51,7 +51,9 @@ function addGates(s,y0,x0,x1,gaps){let a=ST_WALL;for(const [l,r] of gaps){s.soli
  s.walkers.push({a:{x:300,y:1880},b:{x:3300,y:1880},shirt:'#7a8a5a',v:40},{a:{x:2000,y:700},b:{x:3400,y:700},shirt:'#6a4c93',v:30})}
 // ---------- Govandi: a suburban station on the Harbour (green) line, two side platforms and a footbridge ----------
 {const s=STATIONS.govandi;
- s.bridges.push({x:2300,y:380,w:220,h:580,line:'HARBOUR'});
+ s.bridges.push({x:2300,y:380,w:220,h:580,line:'HARBOUR',subway:1});   // a pedestrian subway under the tracks, not a footbridge
+ s.wells=[{x:2300,y:230,w:220,h:150,open:'n'},{x:2300,y:960,w:220,h:150,open:'s'}];   // the stairs down on each platform
+ for(const w of s.wells)s.solids.push({x:w.x-20,y:w.y,w:20,h:w.h},{x:w.x+w.w,y:w.y,w:20,h:w.h});   // railings either side
  s.platforms.push({x:ST_WALL,y:60,w:2920,h:320,line:'HARBOUR',dir:'n',edge:'s',style:'rail',num:2},{x:ST_WALL,y:960,w:2920,h:340,line:'HARBOUR',dir:'s',edge:'n',style:'rail',num:1});
  addTrack(s,{x:ST_WALL,y:380,w:2920,h:290,line:'HARBOUR',dir:'n',ballast:1});addTrack(s,{x:ST_WALL,y:670,w:2920,h:290,line:'HARBOUR',dir:'s',ballast:1});
  s.solids.push({x:0,y:0,w:s.w,h:60});
@@ -65,7 +67,7 @@ function addGates(s,y0,x0,x1,gaps){let a=ST_WALL;for(const [l,r] of gaps){s.soli
   [1500,1640,760,[['HARBOUR LINE','#ffb020'],['NO TRAINS RUNNING','#ff4030']]]);
  s.zones.push([{x:0,y:380,w:s.w,h:40},'Platform 2, northbound to Panvel. Empty track both ways.'],[{x:0,y:920,w:s.w,h:40},'Platform 1, southbound to CSMT. Nothing coming.'],
   [grow(s.office,90),'Booking clerk: "No trains running. Come back later."'],[grow(s.machines,90),'The ATVM screens are dark.'],[grow(s.teaStall,80),'Shutters down. Even the chaiwala went home.']);
- s.areas.push([{x:0,y:0,w:s.w,h:380},'PLATFORM 2 · NORTHBOUND (PANVEL)'],[s.bridges[0],'FOOTBRIDGE'],[{x:0,y:960,w:s.w,h:340},'PLATFORM 1 · SOUTHBOUND (CSMT)'],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
+ s.areas.push([{x:0,y:0,w:s.w,h:380},'PLATFORM 2 · NORTHBOUND (PANVEL)'],[{x:2300,y:230,w:220,h:880},'SUBWAY'],[{x:0,y:960,w:s.w,h:340},'PLATFORM 1 · SOUTHBOUND (CSMT)'],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
  s.people.push({x:410,y:180,ang:Math.PI/2,shirt:'#d98c2b',sit:1},{x:1210,y:1200,ang:-Math.PI/2,shirt:'#6a4c93',saree:1},{x:1500,y:1780,ang:Math.PI/2,shirt:'#3a4a6a'});
  s.walkers.push({a:{x:400,y:2000},b:{x:2500,y:2000},shirt:'#2f6f8f',v:45},{a:{x:600,y:300},b:{x:2200,y:300},shirt:'#e8d6a8',v:35})}
 // ---------- movement and doors ----------
@@ -146,6 +148,21 @@ function drawMetroInside(t){const s=STATIONS.metro;
  gl([[2350,2300],[2850,2300]],DIRS.WESTERN.col,14);gl([[2350,2400],[2850,2400]],DIRS.CENTRAL.col,14);gl([[2350,2500],[2850,2500]],DIRS.HARBOUR.col,14);
  for(const [y0] of [[2300],[2400]])gd(2600,y0,18,'#fff');gt('YOU ARE HERE',2600,2350,20,'#111');
  stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
+const inSubway=s=>s.bridges[0].subway&&P.x>s.bridges[0].x-10&&P.x<s.bridges[0].x+s.bridges[0].w+10&&P.y>s.wells[0].y+40&&P.y<s.wells[1].y+s.wells[1].h-40;
+function drawSubway(s){const b=s.bridges[0];
+ for(const w of s.wells){const down=w.open==='n'?1:-1;   // stairwells: steps getting darker as they go down
+  for(let i=0;i<w.h;i+=25){const f=down>0?i/w.h:1-i/w.h;gr(w.x,w.y+i,w.w,25,`rgb(${120-f*70},${116-f*68},${108-f*64})`);gr(w.x,w.y+i,w.w,4,'rgba(0,0,0,.3)')}
+  gr(w.x-20,w.y,20,w.h,'#3a3a3a');gr(w.x+w.w,w.y,20,w.h,'#3a3a3a');
+  dirSign(w.x-60,w.open==='n'?w.y-70:w.y+w.h+10,w.w+120,w.open==='n'?'⇣ SUBWAY · PLATFORM 1':'⇣ SUBWAY · PLATFORM 2','#1c2f6a')}
+ if(inSubway(s)){   // down in the tunnel: tiled walls, tube lights, puddles
+  gr(b.x-30,b.y-40,b.w+60,b.h+80,'#2a2a28');gr(b.x,b.y-40,b.w,b.h+80,'#7d7a72');
+  tileWall({x:b.x-30,y:b.y-40,w:30,h:b.h+80},'#d8d4c8',30,30);tileWall({x:b.x+b.w,y:b.y-40,w:30,h:b.h+80},'#d8d4c8',30,30);
+  for(let y=b.y;y<b.y+b.h;y+=140){gr(b.x+b.w/2-50,y,100,12,'#f8f4d0');gd(b.x+b.w/2,y+6,60,'rgba(255,250,200,.08)')}
+  for(const [px,py,r] of [[b.x+60,b.y+180,40],[b.x+150,b.y+420,30]])ge(px,py,r,r*.6,0,'rgba(40,60,70,.5)');
+  gr(b.x+20,b.y+260,b.w-40,50,'#c0392b');gt('NO SPITTING · थुंकू नका',b.x+b.w/2,b.y+293,20,'#fff','center',b.w-50)}
+ else{G.save();G.setLineDash([24,18]);G.strokeStyle='rgba(240,230,200,.35)';G.lineWidth=6;G.strokeRect(b.x,b.y,b.w,b.h);G.restore()}}   // from above: just a hint of where it runs
+function subwayOverhead(s){if(!inSubway(s))return;const b=s.bridges[0];   // the tracks over your head, see-through
+ G.save();G.beginPath();G.rect(b.x-30,b.y,b.w+60,b.h);G.clip();G.globalAlpha=.3;for(const tr of s.tracks)drawTrack(tr);G.restore()}
 function drawGovandiInside(t){const s=STATIONS.govandi;
  gr(-2000,-2000,s.w+4000,s.h+4000,'#1d1b18');
  gr(0,0,s.w,60,'#7a6a52');for(let x0=0;x0<s.w;x0+=80)gr(x0,0,40,60,'#8a7a62');   // boundary fence behind platform 2
@@ -157,7 +174,7 @@ function drawGovandiInside(t){const s=STATIONS.govandi;
  for(const b of s.benches)drawBench(b);
  for(const l of s.lamps){gd(l.x,l.y,14,'#2b2b2b');gd(l.x,l.y,22,'rgba(255,230,150,.15)')}
  const ts=s.teaStall;gr(ts.x,ts.y,ts.w,ts.h,'#8a8a8a');for(let y=ts.y;y<ts.y+ts.h;y+=18)gr(ts.x,y,ts.w,6,'#6a6a6a');gr(ts.x,ts.y-36,ts.w,36,'#c0392b');gt('चाय · TEA',ts.x+ts.w/2,ts.y-10,24,'#f2ecd8');
- drawBridge(s.bridges[0],DIRS.HARBOUR.col);gt('FOOTBRIDGE',s.bridges[0].x+110,s.bridges[0].y+300,26,'rgba(30,30,30,.6)');
+ drawSubway(s);
  for(const q of s.solids.filter(q=>q.y===1300))gr(q.x,q.y,q.w,q.h,'#5d5952');
  gr(1350,1300,300,400,'#a8a296');dirSign(1360,1320,280,'↑ PLATFORMS 1 & 2',DIRS.HARBOUR.col);
  gr(ST_WALL,1600,s.w-ST_WALL*2,s.h-1600-ST_WALL,'#9c968a');for(let i=0;i<160;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),1620+rnd(q+.4)*600,10,6,'rgba(110,52,20,.22)')}
@@ -177,7 +194,7 @@ function stationScene(t){
  walk();followStation(false);const s=stationOf(),wt=(paused||performance.now())/1000;
  base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);x.restore();G=null;
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;drawHanging(s);x.restore();G=null;
+ x.save();x.translate(-camX,-camY);G=x;if(s===STATIONS.govandi)subwayOverhead(s);drawHanging(s);x.restore();G=null;
  thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

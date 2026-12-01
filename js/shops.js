@@ -1,9 +1,8 @@
-// Market stalls you can shop at. Everything has a price in rupees, but there is no money system yet,
-// so every purchase is turned down. When money arrives, buy() is the one place that needs to change.
+// Market stalls you can shop at. Everything has a price in rupees, paid from your wallet (save.money).
+// Buying applies the item's buff and its hidden catch.
 // Only stalls whose goods would make a good buff are shops; the rest are scenery.
 // Everything in the bazaar is low quality: each item is [name, price in rupees, what it is supposed to do, the catch].
 // The catch is never shown in the shop; the player finds out the hard way.
-// When money exists, buying should apply the buff AND the catch (the chappals really should snap).
 const STOCK={
  'चाय':['CHAI STALL',[
   ['Cutting chai',15,'Stamina refills faster for a while','Watered down: wears off quickly'],
@@ -35,9 +34,10 @@ const STOCK={
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
   ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]]};
-const NO_MONEY=["You've got no money on you.","No money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
+const NO_MONEY=["You can't afford that.","Not enough money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
+const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
-let shop=null,refusals=0,freeShop=false;   // freeShop: debug switch to test items before money exists              // {stall, pick, said, saidAt} while a shop is open
+let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
@@ -45,9 +45,10 @@ function nearShop(){                   // the closest stall you can shop at, if 
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
-function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];   // no money system yet: refused. Later: charge the price, then USE[item]()
- if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.saidAt=performance.now();shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
- shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.saidAt=performance.now();shop.tried=`${item} · ₹${price}`}
+function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];shop.saidAt=performance.now();
+ if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
+ if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price} · you have ₹${save.money}`;return}
+ save.money-=price;writeSave();USE[item]();shop.ok=1;shop.said=BOUGHT[sales++%BOUGHT.length];shop.tried=`${item} · -₹${price} · ₹${save.money} left`}
 // ---------- the shop screen ----------
 function shopBox(){const n=STOCK[stallWord(shop.s)][1].length,w=640,h=176+n*72+70;return{a:640-w/2,b:(H-h)/2,w,h}}
 const shopRowY=i=>shopBox().b+156+i*72;
@@ -65,10 +66,10 @@ function shopScreen(){
  const word=stallWord(shop.s),[name,items]=STOCK[word],m=shopBox();
  rect(0,0,W,H,'rgba(8,5,2,.72)');panel(m.a,m.b,m.w,m.h);
  x.font='bold 40px system-ui,"Noto Sans Devanagari",sans-serif';x.textAlign='center';x.fillStyle='#d8c98f';x.fillText(word,640,m.b+56);
- label(name,640,m.b+92,18,'#f1d58a');
+ label(name,640,m.b+92,18,'#f1d58a');label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your wallet
  items.forEach(([item,price,buff],i)=>{const y=shopRowY(i),on=i===shop.pick;rect(m.a+GAP,y-32,m.w-GAP*2,64,on?'#b8903f':'#3a2c18');
   label(item,m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
-  label('₹'+price,m.a+m.w-GAP*2,y+8,24,on?'#17120d':'#7ff0ad','right')});
+  label('₹'+price,m.a+m.w-GAP*2,y+8,24,price>save.money&&!freeShop?(on?'#7a1a0a':'#ff6a4a'):on?'#17120d':'#7ff0ad','right')});
  const age=(performance.now()-shop.saidAt)/1000,foot=m.b+m.h-30;
  if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
  else label('ENTER OR TAP: BUY   ·   ESC: LEAVE',640,foot,15,'#e8dcc0')}

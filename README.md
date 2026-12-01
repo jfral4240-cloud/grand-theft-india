@@ -29,7 +29,7 @@ Then open http://localhost:8000.
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
 | Enter a station | Walk into Govandi station's entrance, or Dharavi Metro's steps and pick a line: LEFT / A for the Western Line (red), RIGHT / D for the Central Line (blue). Leave by the EXIT |
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
-| Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; there is no money yet) |
+| Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹, paid from your wallet; your cash shows next to the goal) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
@@ -38,7 +38,7 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save or turn on **FREE SHOPPING** (lets you test shop items before there is money).
+Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save or turn on **FREE SHOPPING** (everything costs nothing) or **GIVE ₹1000**.
 
 ## Project layout
 

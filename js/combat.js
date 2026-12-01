@@ -24,7 +24,8 @@ function crowd(){const t=nowS(),out=[];   // everyone near the player in this ar
  for(const p of MOB)if(p.zone===zoneKey())out.push([p,p.pos]);
  return out}
 function enlist(p,at){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}}
-function provoke(p,at){enlist(p,at);p.mode='fight';p.foe=null;p.side=null;p.calmAt=performance.now()+30000;p.hitAt=p.hitAt||0}   // after you
+const GIVE_UP=12000;   // someone after you gives up if 12 seconds pass without either of you landing a hit
+function provoke(p,at){enlist(p,at);p.mode='fight';p.foe=null;p.side=null;p.calmAt=performance.now()+30000;p.contactAt=performance.now();p.hitAt=p.hitAt||0}   // after you
 function defend(p,at,foe){enlist(p,at);p.mode='fight';p.foe=foe;p.side='you';p.calmAt=performance.now()+30000;p.hitAt=0}       // on your side, against foe
 function flee(p,at){enlist(p,at);p.mode='flee';p.foe=null;p.fleeUntil=performance.now()+6000+Math.random()*3000}
 // people who see it happen: help the victim (go for you) or run. kind: 'shot' (heard and seen further) or 'hit'
@@ -96,7 +97,7 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
  const vx=lastP?(P.x-lastP.x)/dt:0,vy=lastP?(P.y-lastP.y)/dt:0;lastP={x:P.x,y:P.y};
  if(!busy){bystandersJudge(now,vx,vy);weaponSeen(now)}
  for(const p of MOB){if(p.zone!==zoneKey())continue;p.moving=0;
-  if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000}continue}
+  if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000;p.contactAt=now}continue}
   if(p.mode==='back'){const h=routinePos(p,t);if(stepTo(p,h.x,h.y,150,dt)<20){p.mode=null;MOB.delete(p)}continue}
   if(p.mode==='flee'){const dx=p.pos.x-P.x,dy=p.pos.y-P.y,d=Math.hypot(dx,dy)||1;   // run away from you
    if(now>p.fleeUntil&&d>700){p.mode='back';continue}
@@ -104,11 +105,11 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
     if(Math.hypot(p.pos.x-was.x,p.pos.y-was.y)<1)stepTo(p,p.pos.x-dy/d*80,p.pos.y+dx/d*80,240,dt)}   // cornered: slide along the wall
    continue}
   const f=p.foe;
-  if(f&&(f.mode==='down'||!MOB.has(f)||f.zone!==p.zone||f.mode==='back')){if(p.side==='you'){p.mode='back';continue}p.foe=null}   // his fight is over
+  if(f&&(f.mode==='down'||!MOB.has(f)||f.zone!==p.zone||f.mode==='back')){if(p.side==='you'){p.mode='back';continue}p.foe=null;p.contactAt=now}   // his fight is over
   const T=p.foe?p.foe.pos:P,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y);
-  if(now>p.calmAt||(!p.foe&&d>1500)){p.mode='back';continue}
+  if(p.foe?now>p.calmAt:d>1500||now-p.contactAt>GIVE_UP){p.mode='back';continue}   // after you: gives up without contact
   p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);if(busy)continue;
-  const hurt=(n,shot)=>p.foe?npcHits(p.foe,p,shot?55:n*2,shot):hurtPlayer(n);   // people hit each other harder than they hit you
+  const hurt=(n,shot)=>{if(p.foe)npcHits(p.foe,p,shot?55:n*2,shot);else{p.contactAt=now;hurtPlayer(n)}};   // people hit each other harder than they hit you
   if(carries(p)){   // pulls a Glock: keeps some distance and shoots
    if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,165,dt);
    else if(now-p.hitAt>1150){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);

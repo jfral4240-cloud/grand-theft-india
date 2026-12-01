@@ -35,6 +35,7 @@ Then open http://localhost:8000.
 | Pickpocket | E next to someone, then press Space in the tiny green zone (yellow: you get the cash but he fights you; red: nothing, and he fights you) |
 | Weapons out | Nobody minds a weapon until you attack. Once you have fired a shot or hit someone (for 20 seconds after), anyone who sees you with a weapon out (anything but your fists) comes for you, even people on your side; people already running keep running and kids run. Switch to fists in the weapon wheel (Q) to put it away |
 | Witnesses | People who see you shoot, or see you hit someone who was not after you, either come to help the victim or run. People who missed how a fight started side with whoever is backing off: run from someone chasing you and bystanders may fight him for you (blue dot); chase someone who is running away and they may come after you. Red dot: after you |
+| Losing someone | Anyone after you gives up and goes back to what they were doing if 12 seconds pass without either of you landing a hit (or if you get far enough away) |
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹, paid from your wallet; your cash shows next to the goal) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |

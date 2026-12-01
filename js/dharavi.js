@@ -471,7 +471,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201q';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261201r';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -508,14 +508,20 @@ function goThrough(to){if(doorFade)return;doorFade={at:performance.now(),to,swap
 function enterArea(to){
  const from=area;area=to;held.clear();target=null;lastStep=performance.now();
  if(to==='dharavi'){if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
- else if(to==='station'){const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;gatePrevY=null;dir=-Math.PI/2;followStation(true)}
+ else if(to==='station'){if(doorFade&&doorFade.transfer){save.station=doorFade.transfer;arriveFromTransfer()}   // changed lines inside Dharavi Metro
+  else{const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;dir=-Math.PI/2}gatePrevY=null;followStation(true)}
  else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
  save.area=area;save.pos=herePos();saveGame()}
 function doorShade(){
- if(!doorFade)return;const a=((paused||performance.now())-doorFade.at)/350;
+ if(!doorFade)return;const tr=doorFade.transfer,a=((paused||performance.now())-doorFade.at)/(tr?450:350);
  if(a>=1&&!doorFade.swapped){doorFade.swapped=true;enterArea(doorFade.to)}
- if(a>=2){doorFade=null;return}
- shade(a<1?a:2-a)}
+ if(a>=(tr?4:2)){doorFade=null;return}
+ if(!tr){shade(a<1?a:2-a);return}
+ shade(a<1?a:a<3?1:4-a);   // changing lines: a loading screen while you walk the interchange passage
+ const v=cl(Math.min(a-.5,3.5-a)*2);if(!v)return;const L=STATIONS[tr].cfg.line,col=DIRS[L].col;
+ x.save();x.globalAlpha=v;label('DHARAVI METRO · INTERCHANGE',640,300,22,'#e8dcc0');label(`To the ${L} LINE`,640,352,44,'#fff4d6');
+ rect(440,400,400,8,'rgba(255,255,255,.15)');rect(440,400,400*cl((a-.5)/2.5),8,col);
+ for(let i=0;i<3;i++)disc(616+i*24,440,5,(Math.floor(a*4)%3)===i?'#fff4d6':'rgba(255,255,255,.25)');x.restore()}
 function doorCheck(){             // called after each step
  if(area==='station'){stationDoorCheck();return}
  if(area==='house'){

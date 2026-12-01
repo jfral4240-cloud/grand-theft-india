@@ -322,6 +322,23 @@ function drawCentre(){const c=GOV.centre;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3
 function drawGovWall(){G.save();G.strokeStyle='#8c8172';G.lineWidth=60;G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke();G.restore();   // outer wall only: nothing between Dharavi and Govandi
  for(const g of GOV.gates){const q=g.road,v=q.v;G.save();G.translate(g.x,g.y);if(!v)G.rotate(Math.PI/2);   // a gate where each road leaves town
   const W2=v?q.w:q.h;gr(-W2/2,-60,W2,120,'#46433f');gr(-W2/2-30,-80,40,160,'#a39a86');gr(W2/2-10,-80,40,160,'#a39a86');G.restore()}}
+// ---------- the minimap: Govandi drawn as a proper map (G is the minimap, scaled to world units) ----------
+function govandiMinimap(){
+ G.save();govPath();G.clip();
+ gr(22000,0,WORLD.w,WORLD.h,'#8f8676');                                          // open ground
+ gl(GOV.green,'#8a8272',700,'round');                                            // the strip under the Harbour Line
+ for(const l of GOV.lanes)gr(l.x,l.y,l.w,l.h,'#b3aa98');                         // lanes
+ const n=GOV.nala;gr(n.x,n.y,n.w,n.h,'#3d6a74');for(const [l,r2] of GOV.nalaBridges)gr(l,n.y,r2-l,n.h,'#b3aa98');
+ for(const q of GOV.roads)gr(q.x,q.y,q.w,q.h,'#d8d0b8');                         // roads, with a centre line
+ for(const q of GOV.roads)q.v?gr(q.x+q.w/2-25,q.y,50,q.h,'#a89f8c'):gr(q.x,q.y+q.h/2-25,q.w,50,'#a89f8c');
+ for(const j of GOV.junctions)gr(j.x,j.y,j.w,j.h,'#d8d0b8');
+ const pk=GOV.park;gr(pk.x,pk.y,pk.w,pk.h,'#6f9a52');
+ for(const p of GOV.plots){gr(p.x,p.y,p.w,p.h,'#c4bba8');for(const w of p.wings)gr(w.x,w.y,w.w,w.h,'#4a4036')}   // society compounds and their wings
+ for(const c of [...GOV.chawls,...GOV.infill,...GOV.trans])gr(c.x,c.y,c.w,c.h,'#4a4036');
+ const d=GOV.depot;gr(d.x,d.y,d.w,d.h,'#8a3a30');
+ gr(GOV.mandir.x,GOV.mandir.y,GOV.mandir.w,GOV.mandir.h,'#e8861c');
+ for(const r2 of [GOV.station,GOV.centre])gr(r2.x,r2.y,r2.w,r2.h,'#fff4d6');
+ G.restore()}
 // ---------- every frame ----------
 function govandiDraw(t,v){if(!GOV)return;
  for(const c of GOV.cars){const p=along(c.route,c.s);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}

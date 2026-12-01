@@ -31,7 +31,8 @@ function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
  if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*fxRegen()*dt);if(stamina>=RECOVER)winded=false}
- if(!paused)fxTick(dt);   // chai, food poisoning and the rest of what you bought
+ if(!paused)fxTick(dt);
+ if(cheats.stamina){stamina=100;winded=false}   // cheat   // chai, food poisoning and the rest of what you bought
  if(paused||call.phase==='talk'||inChapter()||doorFade){target=null;return}
  const on=(...k)=>k.some(v=>held.has(v))?1:0;
  let dx,dy;

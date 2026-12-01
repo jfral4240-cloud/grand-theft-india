@@ -88,6 +88,7 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
+  else if(cheatHit(px,py))cheatTap(px,py);
   else if(joyHit(px,py))joyStart(e,px,py);
   else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
   else if(touchOn('tap')&&shopTapAt(px,py))openShop(shopTapAt(px,py));
@@ -123,6 +124,8 @@ addEventListener('keydown',e=>{
    else if(k==='arrowup'||k==='w')pick=(pick+n-1)%n;
    else if(k==='arrowdown'||k==='s')pick=(pick+1)%n;
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
+  else if(k==='`'&&debug)toggleCheats();
+  else if(cheatsOpen&&CHEAT_KEYS.includes(k))cheatKey(k);
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
   else if(k==='f')attack();

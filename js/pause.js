@@ -10,7 +10,7 @@ function resetGame(){   // wipe the save and start over from the opening animati
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
 function pauseItems(){
- if(page==='debug')return[['RESET GAME',resetGame],['FREE SHOPPING: '+(freeShop?'ON':'OFF'),()=>{freeShop=!freeShop}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
+ if(page==='debug')return[['RESET GAME',resetGame],['CHEATS (` KEY)',()=>{resumeGame();cheatsOpen=true}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  if(page==='touch'){const all=TOUCH.every(([k])=>touchOn(k));return[...TOUCH.map(([k,n])=>[n+': '+(touchOn(k)?'ON':'OFF'),()=>toggleTouch(k)]),
   [all?'ALL OFF':'ALL ON',()=>{save.touch=Object.fromEntries(TOUCH.map(([k])=>[k,!all]));joy=null;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='TOUCH CONTROLS')}]]}

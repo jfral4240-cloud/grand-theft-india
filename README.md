@@ -42,7 +42,7 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen, then open **DEBUG** in the pause menu to reset your save or turn on **FREE SHOPPING** (everything costs nothing) or **GIVE ₹1000**.
+Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats panel while you keep playing: infinite stamina, free shopping, and teleports (your house, outside home, the bazaar, Dharavi Metro, both line platforms, the Govandi phone shop, Govandi station). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
 
 ## Project layout
 

@@ -1,5 +1,5 @@
 // Fights, guns and pickpocketing. Click (or tap) to shoot or punch where you aim; F punches or swings straight ahead.
-// Anyone you hit fights back, and anyone who sees you with a weapon out comes for you.
+// Anyone you hit fights back, and once you have attacked, anyone who sees you with a weapon out comes for you.
 // Some people secretly carry a Glock: it only shows once they pull it on you.
 // People pulled out of their routine (fighting, fleeing, knocked down, walking back) live in MOB with their own position.
 // Witnesses: anyone who sees you shoot, or sees you hit someone who wasn't after you, either comes to help them or runs.
@@ -34,7 +34,7 @@ function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
   if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else provoke(p,q)}}
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
- if(p.mode==='down')return;const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
+ if(p.mode==='down')return;attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
  p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});if(!selfDefence&&!shot)witness(at.x,at.y,'hit',p);
  if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
  provoke(p,at)}
@@ -45,7 +45,7 @@ let shotAt=-1e9;
 function attack(){
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
- if(id==='glock19'){if(now-shotAt<280)return;shotAt=now;   // one shot along where you aim
+ if(id==='glock19'){if(now-shotAt<280)return;shotAt=now;attackedAt=now;   // one shot along where you aim
   const cx=Math.cos(dir),cy=Math.sin(dir),x0=P.x+cx*40,y0=P.y+cy*40,list=crowd();let end=1100,hit=null;
   for(let d=0;d<1100;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}
    const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
@@ -73,9 +73,11 @@ function npcHits(foe,by,dmg,shot){if(foe.mode==='down')return;foe.hp=(foe.hp??10
  if(foe.mode==='fight')foe.foe=by;else{foe.mode='fight';foe.foe=by;foe.calmAt=performance.now()+30000}}   // turns on whoever hit him
 const backingOff=(pos,vx,vy,from)=>{const s=Math.hypot(vx,vy),dx=pos.x-from.x,dy=pos.y-from.y,d=Math.hypot(dx,dy)||1;return s>60&&(vx*dx+vy*dy)/(s*d)>.5};
 let lastP=null,judgeAt=0,seenAt=0;
-// walking around with a weapon out (anything but your fists): anyone who sees it comes for you, whatever they saw before.
-// Even people fighting on your side turn on you. Kids run instead. Put it away with the weapon wheel (fists).
-function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500)return;seenAt=now;let any=false;
+// a weapon out (anything but your fists) is only a problem once you have attacked: fired a shot or hit someone in the
+// last 20 seconds. Then anyone who sees you with it comes for you, even people fighting on your side; people already
+// running keep running, kids run. Until you attack, nobody minds the weapon. Put it away with the weapon wheel (fists).
+let attackedAt=-1e9;
+function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500||now-attackedAt>20000)return;seenAt=now;let any=false;
  for(const [p,q] of crowd()){if(p.mode==='down'||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;
   if(Math.hypot(q.x-P.x,q.y-P.y)>480||!clearLine(q.x,q.y,P.x,P.y)||Math.random()<.4)continue;   // not everyone notices at the same moment
   p.saw=true;if(p.kid)flee(p,q);else{provoke(p,q);any=true}}

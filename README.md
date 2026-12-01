@@ -33,6 +33,7 @@ Then open http://localhost:8000.
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
 | Shoot or punch | Click or tap where to aim (F punches or swings straight ahead). Anyone you hit fights back |
 | Pickpocket | E next to someone, then press Space in the tiny green zone (yellow: you get the cash but he fights you; red: nothing, and he fights you) |
+| Weapons out | Walking around with anything but your fists out (the Glock, a lathi, a knife, a rod) makes everyone who sees you come for you, even people on your side; kids run. Switch to fists in the weapon wheel (Q) to put it away |
 | Witnesses | People who see you shoot, or see you hit someone who was not after you, either come to help the victim or run. People who missed how a fight started side with whoever is backing off: run from someone chasing you and bystanders may fight him for you (blue dot); chase someone who is running away and they may come after you. Red dot: after you |
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹, paid from your wallet; your cash shows next to the goal) |

@@ -1,5 +1,6 @@
 // Fights, guns and pickpocketing. Click (or tap) to shoot or punch where you aim; F punches or swings straight ahead.
-// Anyone you hit fights back. Some people secretly carry a Glock: it only shows once they pull it on you.
+// Anyone you hit fights back, and anyone who sees you with a weapon out comes for you.
+// Some people secretly carry a Glock: it only shows once they pull it on you.
 // People pulled out of their routine (fighting, fleeing, knocked down, walking back) live in MOB with their own position.
 // Witnesses: anyone who sees you shoot, or sees you hit someone who wasn't after you, either comes to help them or runs.
 // Bystanders who missed how it started side with whoever is backing off: if you run from someone chasing you, they
@@ -71,7 +72,14 @@ function npcHits(foe,by,dmg,shot){if(foe.mode==='down')return;foe.hp=(foe.hp??10
  if(foe.hp<=0){foe.mode='down';foe.dead=shot;foe.fellAt=performance.now();foe.upAt=shot?Infinity:performance.now()+15000;foe.pos.ang=Math.random()*7;return}
  if(foe.mode==='fight')foe.foe=by;else{foe.mode='fight';foe.foe=by;foe.calmAt=performance.now()+30000}}   // turns on whoever hit him
 const backingOff=(pos,vx,vy,from)=>{const s=Math.hypot(vx,vy),dx=pos.x-from.x,dy=pos.y-from.y,d=Math.hypot(dx,dy)||1;return s>60&&(vx*dx+vy*dy)/(s*d)>.5};
-let lastP=null,judgeAt=0;
+let lastP=null,judgeAt=0,seenAt=0;
+// walking around with a weapon out (anything but your fists): anyone who sees it comes for you, whatever they saw before.
+// Even people fighting on your side turn on you. Kids run instead. Put it away with the weapon wheel (fists).
+function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500)return;seenAt=now;let any=false;
+ for(const [p,q] of crowd()){if(p.mode==='down'||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;
+  if(Math.hypot(q.x-P.x,q.y-P.y)>480||!clearLine(q.x,q.y,P.x,P.y)||Math.random()<.4)continue;   // not everyone notices at the same moment
+  p.saw=true;if(p.kid)flee(p,q);else{provoke(p,q);any=true}}
+ if(any&&now-(weaponSeen.said??-1e9)>15000){weaponSeen.said=now;think('They saw the weapon!',2200)}}
 function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed the start see who is backing off?
  if(now-judgeAt<500)return;judgeAt=now;const near=crowd().filter(([p,q])=>!p.mode&&!p.saw&&!p.kid&&Math.hypot(q.x-P.x,q.y-P.y)<520&&clearLine(q.x,q.y,P.x,P.y));
  const s=Math.hypot(vx,vy),chasing=[...MOB].some(f=>f.mode==='flee'&&f.zone===zoneKey()&&Math.hypot(f.pos.x-P.x,f.pos.y-P.y)<450&&s>60&&(vx*(f.pos.x-P.x)+vy*(f.pos.y-P.y))/(s*(Math.hypot(f.pos.x-P.x,f.pos.y-P.y)||1))>.5);
@@ -84,7 +92,7 @@ function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed
 function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(combatTick.at||now))/1000);combatTick.at=now;if(!dt)return;
  const t=now/1000,busy=call.phase==='talk'||inChapter()||doorFade;
  const vx=lastP?(P.x-lastP.x)/dt:0,vy=lastP?(P.y-lastP.y)/dt:0;lastP={x:P.x,y:P.y};
- if(!busy)bystandersJudge(now,vx,vy);
+ if(!busy){bystandersJudge(now,vx,vy);weaponSeen(now)}
  for(const p of MOB){if(p.zone!==zoneKey())continue;p.moving=0;
   if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000}continue}
   if(p.mode==='back'){const h=routinePos(p,t);if(stepTo(p,h.x,h.y,150,dt)<20){p.mode=null;MOB.delete(p)}continue}

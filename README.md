@@ -23,7 +23,7 @@ Then open http://localhost:8000.
 
 | Action | Keys |
 | --- | --- |
-| Walk | WASD / arrow keys |
+| Walk | WASD / arrow keys. On a touch screen, turn on JOYSTICK in the pause menu (off by default) and drag in the bottom-left corner; push it all the way to sprint |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |

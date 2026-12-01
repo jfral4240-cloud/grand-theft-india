@@ -88,6 +88,7 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
+  else if(joyHit(px,py))joyStart(e,px,py);
   else if(onMinimap(px,py))openMap(true);
   else if(shopTapAt(px,py))openShop(shopTapAt(px,py));
   else if(call.phase==='talk')advance();

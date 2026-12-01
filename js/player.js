@@ -43,3 +43,19 @@ const spot=e=>{const d=devicePixelRatio||1;return{x:(e.clientX*d-ox)/S-room().x,
 c.addEventListener('pointermove',e=>{if(target)target=spot(e)});
 for(const k of ['pointerup','pointercancel','pointerleave'])c.addEventListener(k,()=>target=null);
 c.style.touchAction='none';
+
+// ---------- on-screen joystick for touch screens (a setting in the pause menu, off by default) ----------
+// Drag inside the bottom-left corner to walk; push it all the way out to sprint. Taps anywhere else still attack.
+const JOY={x:170,y:H-170,r:90};
+let joy=null;   // {id, dx, dy} while a finger holds the stick (dx, dy from -1 to 1)
+const joyOn=()=>!!save.joystick;
+const joyHit=(px,py)=>joyOn()&&px<JOY.x+JOY.r+70&&py>JOY.y-JOY.r-70;
+function joyMove(px,py){const dx=px-JOY.x,dy=py-JOY.y,d=Math.hypot(dx,dy),k=d>JOY.r?JOY.r/d:1;joy.dx=dx*k/JOY.r;joy.dy=dy*k/JOY.r}
+function joyStart(e,px,py){joy={id:e.pointerId,dx:0,dy:0};joyMove(px,py)}
+const joyFull=()=>joy&&Math.hypot(joy.dx,joy.dy)>.95;
+function joyDraw(){if(!joyOn()||screen!=='game')return;x.save();x.globalAlpha=joy?.55:.3;
+ disc(JOY.x,JOY.y,JOY.r,'rgba(0,0,0,.6)');x.beginPath();x.arc(JOY.x,JOY.y,JOY.r,0,7);x.strokeStyle='#e8dcc0';x.lineWidth=3;x.stroke();
+ disc(JOY.x+(joy?joy.dx:0)*JOY.r,JOY.y+(joy?joy.dy:0)*JOY.r,38,joyFull()?'#ffe14d':'#e8dcc0');x.restore()}
+c.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const d=devicePixelRatio||1;joyMove((e.clientX*d-ox)/S,(e.clientY*d-oy)/S)}});
+for(const k of ['pointerup','pointercancel'])c.addEventListener(k,e=>{if(joy&&e.pointerId===joy.id)joy=null});
+addEventListener('blur',()=>joy=null);

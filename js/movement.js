@@ -38,14 +38,14 @@ function walk(){
  if(auto){const q=auto.path[0];dx=q.x-P.x;dy=q.y-P.y;   // the game is walking for you
   if(Math.hypot(dx,dy)<6){auto.path.shift();if(!auto.path.length){const then=auto.then;auto=null;then()}return}}
  else{dx=on('d','arrowright')-on('a','arrowleft');dy=on('s','arrowdown')-on('w','arrowup');
-  if(!dx&&!dy&&target){dx=target.x-P.x;dy=target.y-P.y;if(Math.hypot(dx,dy)<6)return}}
+  if(!dx&&!dy&&joy&&!paused&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}}   // the on-screen joystick
  const len=Math.hypot(dx,dy);if(!len)return;
  const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
  dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);
- const sprint=!auto&&on('shift')&&!winded&&fxCanSprint();
+ const sprint=!auto&&(on('shift')||joyFull())&&!winded&&fxCanSprint();
  for(let i=0;i<4;i++){const step=230*fxSpeed()*(sprint?SPRINT*fxSprint():1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
   if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}
- const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){walked(moved);movedAt=now;stride+=moved/17;if(on('shift'))tryAt=now;
+ const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){walked(moved);movedAt=now;stride+=moved/17;if(on('shift')||joyFull())tryAt=now;
   if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*fxDrain()*dt);if(!stamina)winded=true}};doorCheck()}
 function landline(t){
  const a=HOUSE.x+PHONE.x,b=HOUSE.y+PHONE.y,ring=call.phase==='ring',lifted=call.phase==='talk';

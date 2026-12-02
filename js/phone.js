@@ -1,6 +1,6 @@
 // Your smartphone, once you have bought one at NEW SAI MOBILE in Govandi. M takes it out and puts it away
 // (the game pauses while it is out). It will not turn on until you buy the 1-month prepaid plan at the same shop.
-// Apps: Messages, Phone and Wallet. Once the phone is on, your money only shows in the Wallet.
+// Apps: Messages, Phone and BuckMe (your wallet). Once the phone is on, your money only shows in BuckMe.
 const PH_NET='NETWORK';
 let ph=null;   // the open phone: {view, sel, thread, back, call:{who, lines, i, at}, hits:[{r, act}]}
 if(save.phone==='keypad')save.phone='smart';   // the keypad phone is no longer sold: saves that had one get the smartphone
@@ -25,7 +25,8 @@ function callLines(who){
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
 function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- opening, closing and moving around ----------
-const HOME_APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['Wallet','wallet','#5e5ce6','₹']];
+const HOME_APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹']];
+const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';   // the wallet app's icon
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
  if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]}}
@@ -71,8 +72,8 @@ function phoneScreenUI(){
  if(ph.view==='home'){const g=x.createLinearGradient(0,s.y,0,s.y+s.h);g.addColorStop(0,'#1f3b73');g.addColorStop(1,'#7a3f8c');x.fillStyle=g;x.fillRect(s.x,top,s.w,s.h-sb);
   label(clock(),s.x+s.w/2,top+70,48,'#fff');label('Grand Theft India',s.x+s.w/2,top+96,13,'rgba(255,255,255,.7)');
   HOME_APPS.forEach(([n,v,col,icon],i)=>{const last=i===HOME_APPS.length-1&&HOME_APPS.length%2,cx=s.x+s.w/2+(last?0:i%2?62:-62),cy=top+170+Math.floor(i/2)*120,r={x:cx-40,y:cy-40,w:80,h:100};
-   if(i===ph.sel)rr(cx-48,cy-48,96,118,20,'rgba(255,255,255,.22)');rr(cx-36,cy-36,72,72,18,col);
-   label(icon,cx,cy+14,36,'#fff');label(n,cx,cy+58,14,'#fff');
+   if(i===ph.sel)rr(cx-48,cy-48,96,118,20,'rgba(255,255,255,.22)');if(v==='wallet'&&BUCKME_ICON.complete&&BUCKME_ICON.naturalWidth){x.save();x.beginPath();x.roundRect(cx-36,cy-36,72,72,18);x.clip();x.drawImage(BUCKME_ICON,cx-36,cy-36,72,72);x.restore()}
+   else{rr(cx-36,cy-36,72,72,18,col);label(icon,cx,cy+14,36,'#fff')}label(n,cx,cy+58,14,'#fff');
    if(v==='msgs'&&unread()){x.beginPath();x.arc(cx+34,cy-34,12,0,7);x.fillStyle='#ff3b30';x.fill();label(String(unread()),cx+34,cy-29,13,'#fff')}
    phHit(r,()=>{ph.sel=i;phoneSelect()})})}
  else if(ph.view==='msgs'){const y=title('Messages'),t=threads();
@@ -83,7 +84,7 @@ function phoneScreenUI(){
    rr(s.x+8,y,s.w-50,bh,14,'#e5e5ea');ls.forEach((l,i)=>label(l,s.x+20,y+24+i*19,15,T.fg,'left'));y+=bh+8}
   if(ph.thread==='BUNTY'){const r={x:s.x+8,y:s.y+s.h-50,w:s.w-16,h:40};rr(r.x,r.y,r.w,r.h,20,T.hi);label('✆  Call Bunty',r.x+r.w/2,r.y+26,15,T.hiFg);phHit(r,phoneSelect)}}
  else if(ph.view==='contacts'){list(CONTACTS,title('Phone'))}
- else if(ph.view==='wallet'){const y=title('Wallet');   // the only place your money shows once the phone is on
+ else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Cash on you',s.x+14,y+22,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+56,34,'#1a8f3c','left');
   label('Plan',s.x+14,y+98,14,T.sub,'left');label('1-month prepaid',s.x+14,y+126,22,T.fg,'left');label('Unlimited calls and texts',s.x+14,y+148,13,T.sub,'left')}
  else if(ph.view==='call'){const c=ph.call,[who,line]=c.lines[c.i];   // a call: who is talking, and what they say

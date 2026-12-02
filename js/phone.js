@@ -24,6 +24,18 @@ function callLines(who){
  return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
 function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
+// ---------- BuckMe: sending money to your contacts ----------
+const PAY_MAX=999999;
+function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
+ if(!amt){ph.err='Enter an amount';return}
+ if(amt>(save.money||0)){ph.err='Not enough money';return}
+ save.money-=amt;save.txns=save.txns||[];save.txns.push({to:who,amt,at:Date.now()});writeSave();ph.view='paid';ph.paid={who,amt};ph.err='';
+ setTimeout(()=>{sms(who,who==='BUNTY'?(amt<100?`₹${amt}? What am I supposed to do with that?`:amt<1000?`Got your ₹${amt}. That covers chai for the crew.`:`₹${amt}! Now THAT is respect. See you on Moti Tapu.`)
+  :`We have received your payment of ₹${amt}. Payments are non-refundable. Thank you for choosing us.`);think(`New message from ${who==='BUNTY'?'Bunty':'customer care'}.`,2400)},2500)}
+function payKey(k){   // typing an amount
+ if(/^[0-9]$/.test(k)){if((ph.amt+k).length<=6&&!(ph.amt===''&&k==='0'))ph.amt+=k;ph.err='';return true}
+ if(k==='backspace'){if(ph.amt)ph.amt=ph.amt.slice(0,-1);else phoneBack();return true}
+ return false}
 // ---------- opening, closing and moving around ----------
 const HOME_APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹']];
 const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';   // the wallet app's icon
@@ -32,10 +44,15 @@ function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inCha
  if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]}}
 function closePhone(){ph=null;page='main';resumeGame()}
 function phoneBack(){if(ph.view==='home')closePhone();else if(ph.view==='thread')ph.view='msgs';else if(ph.view==='call')callNext();
+ else if(ph.view==='payTo'||ph.view==='paid'){ph.view='wallet';ph.sel=0}else if(ph.view==='payAmt'){ph.view='payTo';ph.err=''}
  else{ph.sel=Math.max(0,HOME_APPS.findIndex(a=>a[1]===ph.view));ph.view='home'}}
 const threads=()=>{const out=[];for(const m of save.sms||[])if(!out.includes(m.from))out.push(m.from);return out.reverse()};   // newest conversation first
-const viewCount=()=>ph.view==='home'?HOME_APPS.length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
+const viewCount=()=>ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS.length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
 function phoneSelect(){
+ if(ph.view==='wallet'){ph.view='payTo';ph.sel=0;return}
+ if(ph.view==='payTo'){ph.payee=CONTACTS[ph.sel][0];ph.amt='';ph.err='';ph.view='payAmt';return}
+ if(ph.view==='payAmt'){sendMoney();return}
+ if(ph.view==='paid'){ph.view='wallet';ph.sel=0;return}
  if(ph.view==='home'){ph.view=HOME_APPS[ph.sel][1];ph.sel=0;ph.back='home'}
  else if(ph.view==='msgs'){const t=threads()[ph.sel];if(t){ph.view='thread';ph.thread=t;for(const m of save.sms)if(m.from===t)m.read=true;writeSave()}}
  else if(ph.view==='contacts'){ph.back='contacts';startCall(CONTACTS[ph.sel][0])}
@@ -43,6 +60,7 @@ function phoneSelect(){
  else if(ph.view==='thread'&&ph.thread==='BUNTY'){ph.back='thread';startCall('BUNTY')}}   // reply by calling him
 function phoneKey(k){
  if(k==='m'){closePhone();return}
+ if(ph.view==='payAmt'&&payKey(k))return;
  if(['escape','backspace','p','q'].includes(k)){phoneBack();return}
  if(['enter','e',' '].includes(k)){phoneSelect();return}
  const n=viewCount();if(!n)return;const cols=ph.view==='home'?2:1;
@@ -86,7 +104,21 @@ function phoneScreenUI(){
  else if(ph.view==='contacts'){list(CONTACTS,title('Phone'))}
  else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Cash on you',s.x+14,y+22,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+56,34,'#1a8f3c','left');
-  label('Plan',s.x+14,y+98,14,T.sub,'left');label('1-month prepaid',s.x+14,y+126,22,T.fg,'left');label('Unlimited calls and texts',s.x+14,y+148,13,T.sub,'left')}
+  label('Plan: 1-month prepaid',s.x+14,y+84,12,T.sub,'left');
+  const b={x:s.x+14,y:y+100,w:s.w-28,h:44};rr(b.x,b.y,b.w,b.h,22,'#6a2f9a');label('↗  Send money',b.x+b.w/2,b.y+28,16,'#fff');phHit(b,()=>{ph.view='payTo';ph.sel=0});
+  label('RECENT',s.x+14,y+174,11,T.sub,'left');const tx=(save.txns||[]).slice(-5).reverse();
+  if(!tx.length)label('No payments yet',s.x+14,y+198,14,T.sub,'left');
+  tx.forEach((p,i)=>{const yy=y+184+i*40;rr(s.x+8,yy,s.w-16,34,8,'#fff');label('To '+p.to,s.x+18,yy+22,14,T.fg,'left');label('-₹'+p.amt,s.x+s.w-18,yy+22,14,'#c0392b','right')})}
+ else if(ph.view==='payTo'){list(CONTACTS.map(([n])=>[n,'BuckMe · '+(n==='BUNTY'?'98•••• 4471':'1800 ••• 000')]),title('Send to'))}
+ else if(ph.view==='payAmt'){const y=title('Send to '+ph.payee);   // the amount, a keypad, quick amounts
+  label('₹'+(ph.amt||'0'),s.x+s.w/2,y+52,40,ph.amt?T.fg:T.sub);label(ph.err||`You have ₹${save.money??0}`,s.x+s.w/2,y+76,13,ph.err?'#c0392b':T.sub);
+  [50,100,500].forEach((v,i)=>{const r={x:s.x+18+i*82,y:y+90,w:74,h:30};rr(r.x,r.y,r.w,r.h,15,'#e5e5ea');label('₹'+v,r.x+r.w/2,r.y+20,13,T.fg);phHit(r,()=>{ph.amt=String(v);ph.err=''})});
+  '123456789⌫0'.split('').forEach((k,i)=>{const c=i%3,r=Math.floor(i/3),q={x:s.x+18+c*82,y:y+132+r*48,w:74,h:42};rr(q.x,q.y,q.w,q.h,10,'#fff');label(k,q.x+q.w/2,q.y+28,20,T.fg);
+   phHit(q,()=>payKey(k==='⌫'?'backspace':k))});
+  const go={x:s.x+18+2*82,y:y+132+3*48,w:74,h:42};rr(go.x,go.y,go.w,go.h,10,'#6a2f9a');label('Send',go.x+go.w/2,go.y+27,15,'#fff');phHit(go,sendMoney)}
+ else if(ph.view==='paid'){const y=title('BuckMe');x.beginPath();x.arc(s.x+s.w/2,y+90,44,0,7);x.fillStyle='#34c759';x.fill();label('✓',s.x+s.w/2,y+108,50,'#fff');
+  label('₹'+ph.paid.amt+' sent',s.x+s.w/2,y+180,26,T.fg);label('to '+ph.paid.who,s.x+s.w/2,y+206,15,T.sub);
+  const b={x:s.x+40,y:y+240,w:s.w-80,h:42};rr(b.x,b.y,b.w,b.h,21,T.hi);label('Done',b.x+b.w/2,b.y+27,16,'#fff');phHit(b,phoneSelect)}
  else if(ph.view==='call'){const c=ph.call,[who,line]=c.lines[c.i];   // a call: who is talking, and what they say
   rect(s.x,top,s.w,s.h-sb,'#1c1c1e');label(c.who,s.x+s.w/2,top+60,24,'#fff');
   label('00:'+String(Math.min(59,Math.floor((performance.now()-c.at)/1000)+c.i*4)).padStart(2,'0'),s.x+s.w/2,top+86,14,'#a1a1a6');
@@ -99,4 +131,4 @@ function phoneScreenDraw(){ph.hits=[];rect(0,0,W,H,'rgba(8,5,2,.6)');const b=PH_
  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=40;x.shadowOffsetY=12;rr(b.x,b.y,b.w,b.h,40,'#0d0d0f');x.restore();
  rr(b.x+2,b.y+2,b.w-4,b.h-4,38,null,'#3a3a3c',2);rr(b.x+b.w/2-40,b.y+18,80,14,7,'#000');   // the slab and its camera notch
  phoneScreenUI();
- label('ARROWS / CLICK · ENTER: OPEN · ESC: BACK · M: PUT AWAY',640,H-14,13,'#e8dcc0')}
+ label(ph.view==='payAmt'?'TYPE AN AMOUNT · ENTER: SEND · BACKSPACE: DELETE · ESC: BACK':'ARROWS / CLICK · ENTER: OPEN · ESC: BACK · M: PUT AWAY',640,H-14,13,'#e8dcc0')}

@@ -6,7 +6,7 @@ function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at
 // debug mode: type //dev on the start screen, then open DEBUG in the pause menu
 let debug=false,typed='';
 function resetGame(){   // wipe the save and start over from the opening animation
- delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.phone;delete save.sms;delete save.buntyCalls;delete save.recharged;delete save.station;save.money=500;hp=100;for(const p of MOB){p.mode=null;p.hp=100;p.picked=false}MOB.clear();feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
+ delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.phone;delete save.sms;delete save.txns;delete save.buntyCalls;delete save.recharged;delete save.station;save.money=500;hp=100;for(const p of MOB){p.mode=null;p.hp=100;p.picked=false}MOB.clear();feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
 function pauseItems(){

@@ -38,7 +38,7 @@ Then open http://localhost:8000.
 | Losing someone | Anyone after you gives up and goes back to what they were doing if 12 seconds pass without either of you landing a hit (or if you get far enough away) |
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; your cash shows next to the goal until your phone is on, then in its BuckMe app) |
-| Your phone | M, once you have bought the smartphone at NEW SAI MOBILE in Govandi. It will not turn on until you also buy the 1-month prepaid plan there. Apps: Messages, Phone, BuckMe (your wallet). Once it is on, your money only shows in BuckMe (no more counter on screen). Arrows or click to move, Enter to open, Esc to go back, M to put it away. (Before your phone is on, M mutes the sound.) |
+| Your phone | M, once you have bought the smartphone at NEW SAI MOBILE in Govandi. It will not turn on until you also buy the 1-month prepaid plan there. Apps: Messages, Phone, BuckMe (your wallet: see your cash and send money to your contacts). Once it is on, your money only shows in BuckMe (no more counter on screen). Arrows or click to move, Enter to open, Esc to go back, M to put it away. (Before your phone is on, M mutes the sound.) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |

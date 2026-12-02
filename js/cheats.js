@@ -6,16 +6,27 @@ const cheats={stamina:false};
 let cheatsOpen=false;   // true while the window is open (not minimised or closed)
 // where teleporting can take you
 function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}
-const TELEPORTS=[
- ['YOUR HOUSE',()=>({area:'house',x:250,y:225})],
- ['OUTSIDE HOME',()=>({area:'dharavi',...OUTSIDE})],
- ['BAZAAR',()=>{const m=MARKET[Math.floor(MARKET.length/2)];return{area:'dharavi',x:m[0],y:m[1]}}],
- ['DHARAVI METRO',()=>({area:'dharavi',...stationOutside('metroW')})],
- ['WESTERN LINE PLATFORM',()=>({area:'station',station:'metroW',x:1300,y:250})],
- ['CENTRAL LINE PLATFORM',()=>({area:'station',station:'metroC',x:1300,y:250})],
- ['GOVANDI PHONE SHOP',()=>{const s=GOV.shops.find(s=>s.sellable);return{area:'dharavi',x:s.x+80,y:s.y}}],
- ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')})],
- ['GUN SHOP',()=>({area:'dharavi',x:GUN_SHOP.x-GUN_SHOP.ux*60,y:GUN_SHOP.y-GUN_SHOP.uy*60})]];
+const mid=r=>({x:r.x+r.w/2,y:r.y+r.h/2});   // the middle of a place (teleporting finds the nearest open spot)
+const TELEPORTS=[   // [name, where, section, short name for the window]
+ ['YOUR HOUSE',()=>({area:'house',x:250,y:225}),'DHARAVI','Your house'],
+ ['OUTSIDE HOME',()=>({area:'dharavi',...OUTSIDE}),'DHARAVI','Outside home'],
+ ['BAZAAR',()=>{const m=MARKET[Math.floor(MARKET.length/2)];return{area:'dharavi',x:m[0],y:m[1]}},'DHARAVI','Bazaar'],
+ ['DHARAVI METRO',()=>({area:'dharavi',...stationOutside('metroW')}),'DHARAVI','Dharavi Metro'],
+ ['GUN SHOP',()=>({area:'dharavi',x:GUN_SHOP.x-GUN_SHOP.ux*60,y:GUN_SHOP.y-GUN_SHOP.uy*60}),'DHARAVI','Gun shop'],
+ ['DHARAVI MAIDAN',()=>({area:'dharavi',...mid(MAIDAN)}),'DHARAVI','Maidan'],
+ ['KUMBHARWADA',()=>({area:'dharavi',...mid(POTTERY)}),'DHARAVI','Kumbharwada'],
+ ['13TH COMPOUND',()=>({area:'dharavi',...mid(RECYCLE)}),'DHARAVI','13th Compound'],
+ ['GANESH MANDIR',()=>({area:'dharavi',x:TEMPLE.x+TEMPLE.w/2,y:TEMPLE.y+TEMPLE.h+60}),'DHARAVI','Ganesh Mandir'],
+ ['MASJID',()=>({area:'dharavi',x:MOSQUE.x+MOSQUE.w/2,y:MOSQUE.y+MOSQUE.h+60}),'DHARAVI','Masjid'],
+ ['WESTERN LINE PLATFORM',()=>({area:'station',station:'metroW',x:1300,y:250}),'STATIONS','Western Line'],
+ ['CENTRAL LINE PLATFORM',()=>({area:'station',station:'metroC',x:1300,y:250}),'STATIONS','Central Line'],
+ ['GOVANDI PLATFORM',()=>({area:'station',station:'govandi',x:1300,y:250}),'STATIONS','Govandi platform'],
+ ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')}),'GOVANDI','Station (street)'],
+ ['GOVANDI PHONE SHOP',()=>{const s=GOV.shops.find(s=>s.sellable);return{area:'dharavi',x:s.x+80,y:s.y}},'GOVANDI','Phone shop'],
+ ['NANA-NANI PARK',()=>({area:'dharavi',...mid(GOV.park)}),'GOVANDI','Nana-Nani Park'],
+ ['BEST DEPOT',()=>({area:'dharavi',...mid(GOV.depot)}),'GOVANDI','BEST depot'],
+ ['BMC SCHOOL',()=>({area:'dharavi',...mid(GOV.school)}),'GOVANDI','BMC school'],
+ ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society']];
 function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
@@ -25,18 +36,22 @@ function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
 // ---------- the options ----------
 const SWITCHES=[['Infinite stamina',()=>cheats.stamina,()=>{cheats.stamina=!cheats.stamina}],['Free shopping',()=>freeShop,()=>{freeShop=!freeShop}]];
-const SHORT=['Your house','Outside home','Bazaar','Dharavi Metro','Western platform','Central platform','Govandi phone shop','Govandi station','Gun shop'];
-const cheatItems=()=>[...SWITCHES.map(s=>[s[0],s[2]]),...TELEPORTS.map((_,i)=>[SHORT[i],()=>teleport(i)])];
+const cheatItems=()=>[...SWITCHES.map(s=>[s[0],s[2]]),...TELEPORTS.map((tp,i)=>[tp[3],()=>teleport(i)])];
 const CHEAT_KEYS='1234567890';
 function cheatKey(k){const i=CHEAT_KEYS.indexOf(k);if(i>=0&&cheatItems()[i])cheatItems()[i][1]()}
 // ---------- the window ----------
-const CW={w:440,bar:38,pad:16,home:{x:W-GAP-440,y:GAP+50}};
+const CW={w:540,bar:38,pad:16,home:{x:W-GAP-540,y:GAP+50}};
 const win={x:CW.home.x,y:CW.home.y,state:'closed',anim:null,drag:null};   // state: open, min, closed. anim: {kind, at}
 const TAB={w:132,h:34,x:W-GAP-132,y:GAP+48};   // where a minimised window waits
 const swY=i=>CW.bar+CW.pad+26+i*44;                                                     // switch rows (inside the window)
 const tpTop=()=>swY(SWITCHES.length-1)+64;
-const tpRect=i=>{const bw=(CW.w-CW.pad*3)/2;return{x:CW.pad+(i%2)*(bw+CW.pad),y:tpTop()+Math.floor(i/2)*52,w:bw,h:42}};
-const winH=()=>tpTop()+Math.ceil(TELEPORTS.length/2)*52+CW.pad-10;
+// teleport buttons: three to a row, in sections (DHARAVI, STATIONS, GOVANDI), each section under its own heading
+const TP_LAYOUT=(()=>{const bw=(CW.w-CW.pad*2-16)/3,rects=[],heads=[];let y=0,col=0,sec=null;
+ TELEPORTS.forEach((tp,i)=>{if(tp[2]!==sec){if(col){y+=42;col=0}sec=tp[2];heads.push([sec,y+12]);y+=20}
+  rects.push({x:CW.pad+col*(bw+8),y,w:bw,h:34});if(++col===3){col=0;y+=42}});
+ if(col)y+=42;return{rects,heads,h:y}})();
+const tpRect=i=>{const r=TP_LAYOUT.rects[i];return{...r,y:r.y+tpTop()}};
+const winH=()=>tpTop()+TP_LAYOUT.h+CW.pad-10;
 const LIGHTS=[['close','#ff5f57','#e0443e'],['min','#febc2e','#dea123'],['home','#28c840','#1aab29']];
 const lightAt=i=>({x:22+i*24,y:CW.bar/2});
 function anim(kind){win.anim={kind,at:performance.now()}}
@@ -78,9 +93,10 @@ function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y
   x.beginPath();x.arc(v?sx+33:sx+13,y,10.5,0,7);x.fillStyle='#fff';x.fill();x.restore()});
  rect(CW.pad,tpTop()-24,CW.w-CW.pad*2,1,'rgba(255,255,255,.08)');
  label('TELEPORT',CW.pad,tpTop()-6,11,'#8a9096','left');
+ for(const [h,y] of TP_LAYOUT.heads)label(h,CW.pad,tpTop()+y,10,'#5f666c','left');
  TELEPORTS.forEach((_,i)=>{const r=tpRect(i),hov=over&&inR(mx,my,r);
-  rr(r.x,r.y,r.w,r.h,9,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
-  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+10,r.y+r.h/2);label(SHORT[i],r.x+(CHEAT_KEYS[i+SWITCHES.length]?38:14),r.y+r.h/2+5,14,hov?'#fff':'#e6e8ea','left')})}
+  rr(r.x,r.y,r.w,r.h,8,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
+  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+8,r.y+r.h/2);label(TELEPORTS[i][3],r.x+(CHEAT_KEYS[i+SWITCHES.length]?34:12),r.y+r.h/2+5,13,hov?'#fff':'#e6e8ea','left')})}
 function cheatTab(){const any=cheats.stamina||freeShop,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
  x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
  rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');

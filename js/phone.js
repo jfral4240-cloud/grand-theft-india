@@ -16,9 +16,9 @@ function phoneTurnsOn(){   // the first time it switches on: the network, then B
   sms('BUNTY','Heard you finally got a phone. Worli Dock, ferry to Moti Tapu. Crew is waiting. Do not be late.')}
  setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400)}
 // ---------- calls ----------
-const CONTACTS=[['BUNTY','Crew'],['CUSTOMER CARE','Free call']];
+const CONTACTS=[['BUNTY','Crew']];
+for(const k of ['sms','txns'])if(save[k])save[k]=save[k].filter(m=>m.from!=='CUSTOMER CARE'&&m.to!=='CUSTOMER CARE');   // customer care is gone
 function callLines(who){
- if(who==='CUSTOMER CARE')return[['RECORDING','Thank you for calling. All our executives are busy.'],['RECORDING','Your call is important to us. Please stay on the line.'],['RECORDING','...'],['YOU','Forget it.']];
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find the ferry?'],['BUNTY','Worli Dock. West side, past the fishing boats. Ask for the Moti Tapu boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
@@ -30,8 +30,7 @@ function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
  if(!amt){ph.err='Enter an amount';return}
  if(amt>(save.money||0)){ph.err='Not enough money';return}
  save.money-=amt;save.txns=save.txns||[];save.txns.push({to:who,amt,at:Date.now()});writeSave();ph.view='paid';ph.paid={who,amt};ph.err='';
- setTimeout(()=>{sms(who,who==='BUNTY'?(amt<100?`₹${amt}? What am I supposed to do with that?`:amt<1000?`Got your ₹${amt}. That covers chai for the crew.`:`₹${amt}! Now THAT is respect. See you on Moti Tapu.`)
-  :`We have received your payment of ₹${amt}. Payments are non-refundable. Thank you for choosing us.`);think(`New message from ${who==='BUNTY'?'Bunty':'customer care'}.`,2400)},2500)}
+ setTimeout(()=>{sms(who,amt<100?`₹${amt}? What am I supposed to do with that?`:amt<1000?`Got your ₹${amt}. That covers chai for the crew.`:`₹${amt}! Now THAT is respect. See you on Moti Tapu.`);think('New message from Bunty.',2400)},2500)}
 function payKey(k){   // typing an amount
  if(/^[0-9]$/.test(k)){if((ph.amt+k).length<=6&&!(ph.amt===''&&k==='0'))ph.amt+=k;ph.err='';return true}
  if(k==='backspace'){if(ph.amt)ph.amt=ph.amt.slice(0,-1);else phoneBack();return true}
@@ -109,7 +108,7 @@ function phoneScreenUI(){
   label('RECENT',s.x+14,y+174,11,T.sub,'left');const tx=(save.txns||[]).slice(-5).reverse();
   if(!tx.length)label('No payments yet',s.x+14,y+198,14,T.sub,'left');
   tx.forEach((p,i)=>{const yy=y+184+i*40;rr(s.x+8,yy,s.w-16,34,8,'#fff');label('To '+p.to,s.x+18,yy+22,14,T.fg,'left');label('-₹'+p.amt,s.x+s.w-18,yy+22,14,'#c0392b','right')})}
- else if(ph.view==='payTo'){list(CONTACTS.map(([n])=>[n,'BuckMe · '+(n==='BUNTY'?'98•••• 4471':'1800 ••• 000')]),title('Send to'))}
+ else if(ph.view==='payTo'){list(CONTACTS.map(([n])=>[n,'BuckMe · 98•••• 4471']),title('Send to'))}
  else if(ph.view==='payAmt'){const y=title('Send to '+ph.payee);   // the amount, a keypad, quick amounts
   label('₹'+(ph.amt||'0'),s.x+s.w/2,y+52,40,ph.amt?T.fg:T.sub);label(ph.err||`You have ₹${save.money??0}`,s.x+s.w/2,y+76,13,ph.err?'#c0392b':T.sub);
   [50,100,500].forEach((v,i)=>{const r={x:s.x+18+i*82,y:y+90,w:74,h:30};rr(r.x,r.y,r.w,r.h,15,'#e5e5ea');label('₹'+v,r.x+r.w/2,r.y+20,13,T.fg);phHit(r,()=>{ph.amt=String(v);ph.err=''})});
@@ -122,7 +121,7 @@ function phoneScreenUI(){
  else if(ph.view==='call'){const c=ph.call,[who,line]=c.lines[c.i];   // a call: who is talking, and what they say
   rect(s.x,top,s.w,s.h-sb,'#1c1c1e');label(c.who,s.x+s.w/2,top+60,24,'#fff');
   label('00:'+String(Math.min(59,Math.floor((performance.now()-c.at)/1000)+c.i*4)).padStart(2,'0'),s.x+s.w/2,top+86,14,'#a1a1a6');
-  label(who==='YOU'?'You:':who==='RECORDING'?'':who+':',s.x+14,top+140,13,'#a1a1a6','left');
+  label(who==='YOU'?'You:':who+':',s.x+14,top+140,13,'#a1a1a6','left');
   phWrap(line,s.w-30,16).forEach((l,i)=>label(l,s.x+14,top+164+i*22,16,'#fff','left'));
   x.beginPath();x.arc(s.x+s.w/2,s.y+s.h-62,32,0,7);x.fillStyle='#ff3b30';x.fill();label('✆',s.x+s.w/2,s.y+s.h-50,30,'#fff');
   label(c.i<c.lines.length-1?'ENTER: next':'ENTER: hang up',s.x+s.w/2,s.y+s.h-12,12,'#a1a1a6');phHit({x:s.x,y:s.y+sb,w:s.w,h:s.h-sb},callNext)}

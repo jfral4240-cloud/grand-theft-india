@@ -447,7 +447,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202h';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202i';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -503,10 +503,10 @@ function doorCheck(){             // called after each step
  if(area==='house'){
   if(P.y<=HOUSE.h-R+4)return;                          // not in the doorway yet
   if(call.phase!=='done'){P.y=HOUSE.h-R;if(!thought)think('Somebody is calling. I should answer the phone first.');return}
-  if(!save.glock19){                                   // no leaving without the pistol: turn round and go and get it
+  if(!Object.keys(GUNS).some(carried)){                // no leaving without a gun: turn round and go and get one
    if(auto)return;P.y=HOUSE.h-R;held.clear();target=null;
    think("Wait. I'm not walking into a heist empty-handed.",3200);
-   auto={path:[{x:595,y:210},{x:300,y:125}],then:()=>{openTrunk();if(save.glock19){save.equipped='glock19';writeSave();think('Now I am ready.',2200)}}};
+   auto={path:[{x:595,y:210},{x:300,y:125}],then:()=>{if(save.glock19)takeOut('glock19');else openTrunk();if(save.glock19){save.equipped='glock19';writeSave();think('Now I am ready.',2200)}}};
    return}
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
  if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){openLineChoice();return}          // into Dharavi Metro: pick a line first

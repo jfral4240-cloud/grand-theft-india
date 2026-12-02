@@ -3,8 +3,9 @@
 const TRUNK={x:245,y:30,w:100,h:55};
 let gotAt=-1e9;
 const nearTrunk=()=>Math.hypot(P.x-Math.max(TRUNK.x,Math.min(P.x,TRUNK.x+TRUNK.w)),P.y-Math.max(TRUNK.y,Math.min(P.y,TRUNK.y+TRUNK.h)))<R+30;
-const canOpenTrunk=()=>area==='house'&&!save.glock19&&call.phase!=='talk'&&!inChapter()&&nearTrunk();
+const canOpenTrunk=()=>area==='house'&&call.phase!=='talk'&&!inChapter()&&nearTrunk();   // before the Glock: take it. After: store guns
 function openTrunk(){if(!canOpenTrunk())return;
+ if(save.glock19){openStash();return}
  dir=Math.atan2(TRUNK.y+TRUNK.h/2-P.y,TRUNK.x+TRUNK.w/2-P.x);held.clear();target=null;
  gotAt=performance.now();save.glock19=true;save.pos=herePos();saveGame()}
 function pistol(a,b,k){      // side view, about 60 x 42 at size 1
@@ -15,11 +16,16 @@ function pistol(a,b,k){      // side view, about 60 x 42 at size 1
  line([[6,0],[5,9],[-2,11],[-11,10]],'#222326',3);line([[-3,0],[-5,6]],'#6a6e74',2);          // guard and trigger
  for(const q of [6,11,16])line([[-25-q*.3,q],[-15-q*.3,q+1]],'#43454a',2);
  x.restore()}
+function trunkPrompt(){   // "E: STORAGE" over the trunk once the Glock is out of it (drawn on top of the room)
+ if(!save.glock19||!canOpenTrunk()||paused)return;const X=HOUSE.x+TRUNK.x+TRUNK.w/2,Y=HOUSE.y+TRUNK.y+TRUNK.h/2;x.font='bold 15px system-ui,sans-serif';
+ const txt='E: STORAGE',w=x.measureText(txt).width+GAP*1.5;rect(X-w/2,Y-15,w,30,'rgba(0,0,0,.78)');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(X-w/2,Y-15,w,30);label(txt,X,Y+6,15,'#ffe7a8')}
 function trunk(t){
  const X=HOUSE.x+TRUNK.x,Y=HOUSE.y+TRUNK.y;
- if(save.glock19){                                   // lid swung back, only old cloth left inside
+ if(save.glock19){                                   // lid swung back: old cloth, and whatever guns you keep in there
   rect(X,Y-20,100,20,'#3a4d40');rect(X+6,Y-15,88,10,'#2c3d32');
-  rect(X,Y,100,55,'#47604f');rect(X+7,Y+7,86,41,'#141a15');poly([[X+12,Y+42],[X+30,Y+18],[X+62,Y+24],[X+86,Y+40],[X+60,Y+45]],'#6e5a46');return}
+  rect(X,Y,100,55,'#47604f');rect(X+7,Y+7,86,41,'#141a15');poly([[X+12,Y+42],[X+30,Y+18],[X+62,Y+24],[X+86,Y+40],[X+60,Y+45]],'#6e5a46');
+  (save.stash||[]).forEach((id,i)=>WEAPONS[id].icon(X+26+(i%3)*24,Y+18+Math.floor(i/3)*18,.32));
+  return}
  const near=canOpenTrunk(),g=near?.65+.35*Math.sin(t*6):Math.max(0,Math.sin(t*2.2))**6;   // glint, steady when close
  if(g>.02){x.save();x.globalAlpha=g;const a=X+82,b=Y+14,r=near?13:9;
   poly([[a,b-r],[a+3,b-3],[a+r,b],[a+3,b+3],[a,b+r],[a-3,b+3],[a-r,b],[a-3,b-3]],'#fff2b0');
@@ -27,8 +33,8 @@ function trunk(t){
 // ---------- weapons and the weapon wheel ----------
 const WEAPONS={fists:{name:'UNARMED',icon:fist},glock19:{name:'GLOCK 19',icon:pistol}};
 const SLOTS=8,WIN=84,WOUT=240;       // wheel segments, inner and outer radius
-const wheelSlots=()=>{const have=['fists'];if(save.glock19)have.push('glock19');for(const g of save.guns||[])have.push(g);for(const m of save.melee||[])have.push(m.id);while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
-const equipped=()=>save.equipped==='glock19'&&save.glock19||(save.guns||[]).includes(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)?save.equipped:'fists';
+const wheelSlots=()=>{const have=['fists'];for(const g of ownedGuns())if(carried(g))have.push(g);for(const m of save.melee||[])have.push(m.id);while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
+const equipped=()=>GUNS[save.equipped]&&carried(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)?save.equipped:'fists';
 function openWheel(){if(screen!=='game'||paused||call.phase==='talk'||inChapter())return;
  paused=performance.now();page='wheel';pick=wheelSlots().indexOf(equipped());held.clear();target=null}
 function closeWheel(i){          // pass a slot to equip it, or nothing to leave things as they were

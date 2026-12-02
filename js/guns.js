@@ -1,16 +1,18 @@
 // Guns: the Glock from the trunk, and what Ramu sells out of the back of his "key shop" at the end of a Dharavi gully.
-// Each gun: damage per hit, time between shots (ms), range, pellets per shot, spread (radians), and the hidden catch:
-// jam (chance a shot does not go off; clearing it takes a moment). auto: keeps firing while you hold the button.
-// Like everything bought in the slum, the catches are never shown anywhere: you find out when it clicks.
+// Each gun: damage per hit, time between shots (ms), range, pellets per shot, spread (radians). auto: keeps firing
+// while you hold the button. The slum-quality catches (slow reloads, wild spread, short range) are never shown anywhere.
 const GUNS={
- glock19:{dmg:55,cd:280,range:1100,pellets:1,spread:0,jam:0},
- katta:{name:'DESI KATTA',dmg:75,cd:1600,range:650,pellets:1,spread:.08,jam:.25},       // home-made single shot: reload after every shot
- revolver:{name:'.32 REVOLVER',dmg:60,cd:420,range:1000,pellets:1,spread:.03,jam:.08},  // old: now and then a round does not fire
- sawnoff:{name:'SAWN-OFF',dmg:26,cd:950,range:420,pellets:7,spread:.32,jam:.1},         // a spray of pellets: brutal up close, useless far away
- smg:{name:'MACHINE PISTOL',dmg:20,cd:95,range:850,pellets:1,spread:.16,jam:.04,auto:1}};// sprays, and jams
+ glock19:{dmg:55,cd:280,range:1100,pellets:1,spread:0},
+ katta:{name:'DESI KATTA',dmg:75,cd:1600,range:650,pellets:1,spread:.08},       // home-made single shot: reload after every shot
+ revolver:{name:'.32 REVOLVER',dmg:60,cd:420,range:1000,pellets:1,spread:.03},  // old, but it shoots straight
+ sawnoff:{name:'SAWN-OFF',dmg:26,cd:950,range:420,pellets:7,spread:.32},         // a spray of pellets: brutal up close, useless far away
+ smg:{name:'MACHINE PISTOL',dmg:20,cd:95,range:850,pellets:1,spread:.16,auto:1}};// sprays everywhere
 const gunOf=id=>GUNS[id];
-const ownsGun=id=>id==='glock19'?!!save.glock19:(save.guns||[]).includes(id);
-function giveGun(id){save.guns=save.guns||[];if(!save.guns.includes(id))save.guns.push(id);save.equipped=id;writeSave();think(`Got the ${GUNS[id].name.toLowerCase()}. Better keep it out of sight.`,3000)}
+const ownsGun=id=>id==='glock19'?!!save.glock19:(save.guns||[]).includes(id);   // owned: on you or in the trunk at home
+const stashed=id=>(save.stash||[]).includes(id);
+const carried=id=>ownsGun(id)&&!stashed(id);                                       // on you: in the weapon wheel
+const ownedGuns=()=>Object.keys(GUNS).filter(ownsGun);
+function giveGun(id){save.guns=save.guns||[];if(!save.guns.includes(id))save.guns.push(id);save.stash=(save.stash||[]).filter(g=>g!==id);save.equipped=id;writeSave();think(`Got the ${GUNS[id].name.toLowerCase()}. Better keep it out of sight.`,3000)}
 // ---------- the shop: a dead end in the gullies, not far from home ----------
 const GUN_SHOP=(()=>{const cnt=new Map(),k=q=>Math.round(q.x)+','+Math.round(q.y),mk=MARKET.map(m=>({x:m[0],y:m[1]}));let best=null,bs=1e9;
  for(const g of GULLIES)for(const q of [g.a,g.b])cnt.set(k(q),(cnt.get(k(q))||0)+1);
@@ -41,3 +43,23 @@ function gunIcon(id){return(a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);
  else if(id==='smg'){rect(-22,-14,44,12,'#1e1f22');rect(22,-11,10,5,'#3a3b3f');rect(-4,-2,9,22,'#2a2b2e');poly([[-22,-2],[-12,-2],[-16,12],[-26,11]],'#2a2b2e');line([[-10,0],[-6,8]],'#555',2)}
  x.restore()}}
 for(const id of Object.keys(GUNS))if(id!=='glock19')WEAPONS[id]={name:GUNS[id].name,icon:gunIcon(id)};
+// ---------- the trunk at home: keep guns there, take them out again ----------
+let stash=null;   // {pick} while the storage screen is open
+function openStash(){if(paused)return;pauseGame();page='stash';stash={pick:0}}
+function closeStash(){stash=null;page='main';resumeGame()}
+function toggleStash(id){if(stashed(id))save.stash=save.stash.filter(g=>g!==id);else{save.stash=[...(save.stash||[]),id];if(save.equipped===id)save.equipped='fists'}writeSave()}
+function takeOut(id){if(stashed(id)){toggleStash(id)}}
+const stashRowY=i=>230+i*64;
+function stashKey(k){const list=ownedGuns(),n=list.length;
+ if(['escape','p','q'].includes(k)){closeStash();return}
+ if(['arrowdown','s'].includes(k)&&n)stash.pick=(stash.pick+1)%n;else if(['arrowup','w'].includes(k)&&n)stash.pick=(stash.pick+n-1)%n;
+ else if(['enter',' ','e'].includes(k)&&n)toggleStash(list[stash.pick])}
+function stashTap(px,py){const list=ownedGuns(),i=list.findIndex((_,i)=>Math.abs(py-stashRowY(i))<28&&Math.abs(px-640)<300);
+ if(i>=0){stash.pick=i;toggleStash(list[i])}else if(Math.abs(px-640)>320||py<140||py>stashRowY(list.length)+40)closeStash()}
+function stashScreen(){const list=ownedGuns(),h=stashRowY(list.length)-150+40;
+ rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-320,140,640,h);
+ label('STORAGE TRUNK',640,190,34,'#d8c98f');
+ list.forEach((id,i)=>{const y=stashRowY(i),on=i===stash.pick,inT=stashed(id);rect(640-300,y-28,600,56,on?'#b8903f':'#3a2c18');
+  WEAPONS[id].icon(640-250,y-2,.9);label(WEAPONS[id].name,640-190,y+8,21,on?'#17120d':'#fff4d6','left');
+  label(inT?'IN THE TRUNK':'ON YOU',640+280,y+8,16,inT?(on?'#5a3a10':'#e8b860'):(on?'#1a4a2a':'#7ff0ad'),'right')});
+ label('ENTER OR TAP: PUT IN / TAKE OUT   ·   ESC: CLOSE',640,stashRowY(list.length)+10,15,'#e8dcc0')}

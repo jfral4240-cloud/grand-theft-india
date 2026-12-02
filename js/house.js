@@ -60,6 +60,6 @@ function house(t){
  x.save();x.translate(X+410,Y+305);x.rotate(t*2.4);x.globalAlpha=.45;for(let i=0;i<3;i++){x.rotate(2.0944);rect(12,-12,105,24,'#4a4034')}x.globalAlpha=1;disc(0,0,15,'#2f2920');x.restore();
  const flick=Math.sin(t*23)>.96?.5:1,lamp=x.createRadialGradient(X+420,Y+260,40,X+420,Y+260,720);
  lamp.addColorStop(0,`rgba(255,200,110,${.12*flick})`);lamp.addColorStop(.55,'rgba(30,18,5,.12)');lamp.addColorStop(1,'rgba(10,6,2,.55)');x.fillStyle=lamp;x.fillRect(0,0,W,H);
- thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();joyDraw();cheatsDraw();
+ trunkPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();joyDraw();cheatsDraw();
  story(t);
  doorShade();shade(1-t/1.6);pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

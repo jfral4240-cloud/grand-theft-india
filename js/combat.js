@@ -42,7 +42,7 @@ function hitPerson(p,at,dmg,shot){
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
  dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack()}
-let shotAt=-1e9,jamUntil=0,witnessAt=-1e9,triggerHeld=false;
+let shotAt=-1e9,witnessAt=-1e9,triggerHeld=false;
 // automatic guns keep firing while the mouse button (or F) is held; the aim follows the pointer
 c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=devicePixelRatio||1;dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
@@ -51,8 +51,7 @@ function attack(){
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
  const g=GUNS[id];
- if(g){if(now-shotAt<g.cd||now<jamUntil)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
-  if(Math.random()<g.jam){jamUntil=now+1300;think('*click* It jammed!',1400);return}   // the hidden catch
+ if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
   attackedAt=now;const list=crowd();let first=null;
   for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null;
    for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}

@@ -31,10 +31,10 @@ const STOCK={
   ['1-month prepaid plan',239,'Needed to turn the phone on: a month of calls and texts','']]],
  // Ramu's back room, behind the key-cutting counter at the end of a gully. Slum quality: every gun has a hidden catch.
  'GUNS':["RAMU'S BACK ROOM",[
-  ['Desi katta',1800,'Home-made pistol: hits very hard','Jams a lot, slow to reload, not accurate'],
-  ['.32 revolver',4500,'Reliable six-shooter: quick shots','Old rounds: some do not fire'],
-  ['Sawn-off shotgun',7500,'A spray of pellets: brutal up close','Useless at range, misfires'],
-  ['Machine pistol',14000,'Fully automatic: hold to fire','Sprays everywhere and jams']]],
+  ['Desi katta',1800,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
+  ['.32 revolver',4500,'Reliable six-shooter: quick shots','Less punch than it looks'],
+  ['Sawn-off shotgun',7500,'A spray of pellets: brutal up close','Useless at range'],
+  ['Machine pistol',14000,'Fully automatic: hold to fire','Sprays everywhere']]],
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],

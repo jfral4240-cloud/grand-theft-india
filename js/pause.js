@@ -6,7 +6,7 @@ function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at
 // debug mode: type //dev on the start screen, then open DEBUG in the pause menu
 let debug=false,typed='';
 function resetGame(){   // wipe the save and start over from the opening animation
- delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.guns;delete save.phone;delete save.sms;delete save.txns;delete save.buntyCalls;delete save.recharged;delete save.station;save.money=500;hp=100;for(const p of MOB){p.mode=null;p.hp=100;p.picked=false}MOB.clear();feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
+ delete save.chapter1CallDone;delete save.pos;delete save.glock19;delete save.equipped;delete save.area;delete save.hp;delete save.feet;delete save.melee;delete save.guns;delete save.stash;delete save.phone;delete save.sms;delete save.txns;delete save.buntyCalls;delete save.recharged;delete save.station;save.money=500;hp=100;for(const p of MOB){p.mode=null;p.hp=100;p.picked=false}MOB.clear();feet=null;FX.length=0;gotAt=-1e9;saveAt=-1e9;
  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
  paused=0;page='main';pick=0;held.clear();target=null;toMenu();start=performance.now()}
 function pauseItems(){
@@ -30,6 +30,7 @@ function pauseScreen(){
  if(page==='fare'){fareScreen();return}
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}
+ if(page==='stash'){stashScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'?600:page==='touch'?460:380;panel(640-pw/2,m.y,pw,m.h);
  label(page==='controls'?'CONTROLS':page==='debug'?'DEBUG':page==='touch'?'TOUCH':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='controls')[['Walk','WASD or arrow keys'],['Shoot or punch','Click or tap where to aim'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],

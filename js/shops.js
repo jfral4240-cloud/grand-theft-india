@@ -27,9 +27,8 @@ const STOCK={
   ['Adidaas sports shoes',900,'Sprint faster and for longer','Knock-off brand: the sole peels off fast']]],
  // Govandi's mobile shop is a proper shop, not the bazaar: no catches.
  'MOBILE':['NEW SAI MOBILE',[
-  ['Basic keypad phone',1299,'Calls and texts: the crew can reach you anywhere',''],
-  ['Second-hand smartphone',6500,'Calls, texts and a map that shows the way',''],
-  ['Prepaid recharge',239,'A month of calls and data','']]],
+  ['Second-hand smartphone',6500,'Calls and texts: the crew can reach you anywhere',''],
+  ['1-month prepaid plan',239,'Needed to turn the phone on: a month of calls and texts','']]],
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
@@ -45,10 +44,14 @@ function nearShop(){                   // the closest stall you can shop at, if 
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
+const CANT={   // things the shopkeeper will not sell you (before any money changes hands)
+ 'Second-hand smartphone':()=>save.phone&&'You already have a phone, bhai.',
+ '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
 function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];shop.saidAt=performance.now();
+ const no=CANT[item]&&CANT[item]();if(no){shop.ok=0;shop.said=no;shop.tried=`${item} · ₹${price}`;return}
  if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
- if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price} · you have ₹${save.money}`;return}
- save.money-=price;writeSave();USE[item]();shop.ok=1;shop.said=BOUGHT[sales++%BOUGHT.length];shop.tried=`${item} · -₹${price} · ₹${save.money} left`}
+ if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price}`+(phoneOn()?'':` · you have ₹${save.money}`);return}
+ save.money-=price;writeSave();USE[item]();shop.ok=1;shop.said=BOUGHT[sales++%BOUGHT.length];shop.tried=`${item} · -₹${price}`+(phoneOn()?'':` · ₹${save.money} left`)}
 // ---------- the shop screen ----------
 function shopBox(){const n=STOCK[stallWord(shop.s)][1].length,w=640,h=176+n*72+70;return{a:640-w/2,b:(H-h)/2,w,h}}
 const shopRowY=i=>shopBox().b+156+i*72;
@@ -66,7 +69,7 @@ function shopScreen(){
  const word=stallWord(shop.s),[name,items]=STOCK[word],m=shopBox();
  rect(0,0,W,H,'rgba(8,5,2,.72)');panel(m.a,m.b,m.w,m.h);
  x.font='bold 40px system-ui,"Noto Sans Devanagari",sans-serif';x.textAlign='center';x.fillStyle='#d8c98f';x.fillText(word,640,m.b+56);
- label(name,640,m.b+92,18,'#f1d58a');label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your wallet
+ label(name,640,m.b+92,18,'#f1d58a');if(!phoneOn())label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your money (once the phone is on, only the phone shows it)
  items.forEach(([item,price,buff],i)=>{const y=shopRowY(i),on=i===shop.pick;rect(m.a+GAP,y-32,m.w-GAP*2,64,on?'#b8903f':'#3a2c18');
   label(item,m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
   label('₹'+price,m.a+m.w-GAP*2,y+8,24,price>save.money&&!freeShop?(on?'#7a1a0a':'#ff6a4a'):on?'#17120d':'#7ff0ad','right')});

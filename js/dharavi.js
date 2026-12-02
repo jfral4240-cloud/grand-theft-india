@@ -471,11 +471,10 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202b';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
-function closeMap(){if(phoneBackFromMap){phoneBackFromMap=false;page='phone';return}   // opened from the phone's Maps app
- if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
+function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
 const mapTabs=()=>[['DHARAVI · GOVANDI','dharavi',640-160],['MUMBAI','city',640+160]];
 function mapKey(k){if(['escape','p','enter',' ','e'].includes(k))closeMap();else if(['n','tab','arrowleft','arrowright','a','d','q'].includes(k))mapView=mapView==='city'?'dharavi':'city'}
 function mapTap(px,py){const t=mapTabs().find(([,,cx])=>Math.abs(px-cx)<140&&Math.abs(py-GAP-22)<26);if(t)mapView=t[1];else closeMap()}

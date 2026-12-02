@@ -42,9 +42,9 @@ const USE={
  'Kolhapuri chappals':()=>wear({name:'KOLHAPURIS',speed:1.15,left:15000,broke:'The fake leather fell apart.'}),
  'Adidaas sports shoes':()=>wear({name:'ADIDAAS',speed:1.05,sprint:1.2,drain:.75,left:8000,broke:'The sole peeled off...',after:{name:'PEELING ADIDAAS',speed:.93,left:1e12}}),
  'Basic keypad phone':()=>getPhone('keypad'),'Second-hand smartphone':()=>getPhone('smart'),
- 'Prepaid recharge':()=>{if(!save.phone){think('I need a phone first.');return}save.recharged=true;writeSave();think('Recharged.')},
+ 'Prepaid recharge':()=>{if(!save.phone){think('I need a phone first.');return}save.recharged=true;writeSave();phoneRecharged()},
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
-function getPhone(kind){save.phone=kind;writeSave();think(kind==='smart'?'Got a smartphone. Now Bunty can reach me.':'Got a phone. Now Bunty can reach me.',3200)}
+function getPhone(kind){save.phone=kind;writeSave();think(kind==='smart'?'Got a smartphone. Now Bunty can reach me.':'Got a phone. Now Bunty can reach me.',3200);phoneArrived()}
 // ---------- melee weapons: into the weapon wheel, swing with F, and they break ----------
 const MELEE={lathi:{name:'BAMBOO LATHI',len:62,w:5,col:'#c9a35a'},knife:{name:'KITCHEN KNIFE',len:24,w:4,col:'#c9ccd0'},
  rod:{name:'IRON ROD',len:52,w:5,col:'#6a6e74'},rodBent:{name:'BENT IRON ROD',len:48,w:5,col:'#6a6e74',bent:1}};

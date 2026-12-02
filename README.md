@@ -38,6 +38,7 @@ Then open http://localhost:8000.
 | Losing someone | Anyone after you gives up and goes back to what they were doing if 12 seconds pass without either of you landing a hit (or if you get far enough away) |
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹, paid from your wallet; your cash shows next to the goal) |
+| Your phone | M, once you have bought one at NEW SAI MOBILE in Govandi. Keypad phone: Messages, Contacts, Balance. Smartphone: Messages, Phone, Maps, Wallet. Arrows or click to move, Enter to open, Esc to go back, M to put it away. Calls need a Prepaid recharge; texts are free. (Before you have a phone, M mutes the sound.) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
@@ -69,6 +70,7 @@ js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses
 js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, roads, Harbour Line, the mobile shop
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
+js/phone.js       your mobile: messages, calls, maps and wallet (M)
 js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
 js/main.js        main loop, music, input (must load last)

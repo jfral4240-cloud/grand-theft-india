@@ -85,6 +85,7 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='lineChoice')lineTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
   else if(paused&&page==='pick')pickGo();
+  else if(paused&&page==='phone')phoneTap(px,py);
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
@@ -111,13 +112,15 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  const k=e.key.toLowerCase(),wasSilent=silent();wake();
  if(screen==='intro'){if(k==='/')e.preventDefault();typed=(typed+k).slice(-5);if(typed==='//dev')debug=true}
- if(k==='m'){if(!wasSilent&&!leaving)toggleMute();return}
+ if(k==='m'){if(screen==='game'&&save.phone&&(!paused||page==='phone')){page==='phone'&&paused?closePhone():openPhone();return}   // M: your phone, once you have one
+  if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
   if(paused&&page==='map')mapKey(k);
   else if(paused&&page==='shop')shopKey(k);
   else if(paused&&page==='lineChoice')lineKey(k);
   else if(paused&&page==='fare')fareKey(k);
   else if(paused&&page==='pick')pickKey(k);
+  else if(paused&&page==='phone')phoneKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;
    if(k==='escape'||k==='p'){if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}

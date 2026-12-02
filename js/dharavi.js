@@ -471,7 +471,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202e';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202f';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -563,7 +563,7 @@ function dharavi(t){
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
- drawPeople(wt,v);govandiDraw(wt,v);drawMob(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawMob(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();

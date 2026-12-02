@@ -43,6 +43,7 @@ const USE={
  'Adidaas sports shoes':()=>wear({name:'ADIDAAS',speed:1.05,sprint:1.2,drain:.75,left:8000,broke:'The sole peeled off...',after:{name:'PEELING ADIDAAS',speed:.93,left:1e12}}),
  'Second-hand smartphone':()=>getPhone('smart'),
  '1-month prepaid plan':()=>{save.recharged=true;writeSave();phoneRecharged()},
+ 'Desi katta':()=>giveGun('katta'),'.32 revolver':()=>giveGun('revolver'),'Sawn-off shotgun':()=>giveGun('sawnoff'),'Machine pistol':()=>giveGun('smg'),
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
 function getPhone(kind){save.phone=kind;writeSave();think('Got a smartphone. Now Bunty can reach me.',3200);phoneArrived()}
 // ---------- melee weapons: into the weapon wheel, swing with F, and they break ----------
@@ -53,7 +54,7 @@ function arm(id){save.melee=(save.melee||[]).filter(m=>m.id!==id&&!(id==='rod'&&
 function dropMelee(id){save.melee=(save.melee||[]).filter(m=>m.id!==id);if(save.equipped===id)save.equipped='fists';writeSave()}
 function swing(){
  if(screen!=='game'||paused||call.phase==='talk'||inChapter()||doorFade||performance.now()-swingAt<350)return;
- const id=equipped();if(id==='glock19')return;swingAt=performance.now();
+ const id=equipped();if(GUNS[id])return;swingAt=performance.now();
  const m=(save.melee||[]).find(m=>m.id===id);if(!m)return;m.uses++;
  if(id==='lathi'&&m.uses>=4){dropMelee('lathi');think('The lathi cracked in half!')}
  else if(id==='knife'&&Math.random()<.2){dropMelee('knife');think('The blade flew out of the handle!')}

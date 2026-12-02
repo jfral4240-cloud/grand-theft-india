@@ -29,6 +29,12 @@ const STOCK={
  'MOBILE':['NEW SAI MOBILE',[
   ['Second-hand smartphone',6500,'Calls and texts: the crew can reach you anywhere',''],
   ['1-month prepaid plan',239,'Needed to turn the phone on: a month of calls and texts','']]],
+ // Ramu's back room, behind the key-cutting counter at the end of a gully. Slum quality: every gun has a hidden catch.
+ 'GUNS':["RAMU'S BACK ROOM",[
+  ['Desi katta',1800,'Home-made pistol: hits very hard','Jams a lot, slow to reload, not accurate'],
+  ['.32 revolver',4500,'Reliable six-shooter: quick shots','Old rounds: some do not fire'],
+  ['Sawn-off shotgun',7500,'A spray of pellets: brutal up close','Useless at range, misfires'],
+  ['Machine pistol',14000,'Fully automatic: hold to fire','Sprays everywhere and jams']]],
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
@@ -40,11 +46,13 @@ let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, ev
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
- for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable)]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
+ for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable),...(GUN_SHOP?[GUN_SHOP]:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
 const CANT={   // things the shopkeeper will not sell you (before any money changes hands)
+ 'Desi katta':()=>ownsGun('katta')&&'You already have one.','.32 revolver':()=>ownsGun('revolver')&&'You already have one.',
+ 'Sawn-off shotgun':()=>ownsGun('sawnoff')&&'You already have one.','Machine pistol':()=>ownsGun('smg')&&'You already have one.',
  'Second-hand smartphone':()=>save.phone&&'You already have a phone, bhai.',
  '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
 function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];shop.saidAt=performance.now();

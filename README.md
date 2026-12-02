@@ -38,6 +38,7 @@ Then open http://localhost:8000.
 | Losing someone | Anyone after you gives up and goes back to what they were doing if 12 seconds pass without either of you landing a hit (or if you get far enough away) |
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; your cash shows next to the goal until your phone is on, then in its BuckMe app) |
+| Gun shop | Ramu's back room, behind a key-cutting counter at a dead end in the gullies north-east of home. Sells a desi katta, a .32 revolver, a sawn-off shotgun and a machine pistol (hold the mouse or F to keep firing). Slum quality: each has a hidden catch |
 | Your phone | M, once you have bought the smartphone at NEW SAI MOBILE in Govandi. It will not turn on until you also buy the 1-month prepaid plan there. Apps: Messages, Phone, BuckMe (your wallet: see your cash and send money to your contacts). Once it is on, your money only shows in BuckMe (no more counter on screen). Arrows or click to move, Enter to open, Esc to go back, M to put it away. (Before your phone is on, M mutes the sound.) |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
@@ -71,6 +72,7 @@ js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, road
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
 js/phone.js       your smartphone: messages, calls and the BuckMe wallet (M)
+js/guns.js        every gun (damage, fire rate, spread, hidden jams) and Ramu's gun shop
 js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
 js/main.js        main loop, music, input (must load last)

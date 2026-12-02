@@ -41,18 +41,25 @@ function hitPerson(p,at,dmg,shot){
  provoke(p,at)}
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
- dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);attack()}
-let shotAt=-1e9;
+ dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack()}
+let shotAt=-1e9,jamUntil=0,witnessAt=-1e9,triggerHeld=false;
+// automatic guns keep firing while the mouse button (or F) is held; the aim follows the pointer
+c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=devicePixelRatio||1;dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
+for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
+function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld||held.has('f')))attack()}
 function attack(){
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
- if(id==='glock19'){if(now-shotAt<280)return;shotAt=now;attackedAt=now;   // one shot along where you aim
-  const cx=Math.cos(dir),cy=Math.sin(dir),x0=P.x+cx*40,y0=P.y+cy*40,list=crowd();let end=1100,hit=null;
-  for(let d=0;d<1100;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}
-   const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
-  SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
-  if(hit)hitPerson(hit[0],hit[1],DMG.glock19,true);
-  witness(hit?hit[1].x:P.x,hit?hit[1].y:P.y,'shot',hit&&hit[0]);   // everyone who sees a gun go off reacts
+ const g=GUNS[id];
+ if(g){if(now-shotAt<g.cd||now<jamUntil)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
+  if(Math.random()<g.jam){jamUntil=now+1300;think('*click* It jammed!',1400);return}   // the hidden catch
+  attackedAt=now;const list=crowd();let first=null;
+  for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null;
+   for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}
+    const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
+   SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
+   if(hit){hitPerson(hit[0],hit[1],g.dmg,true);first=first||hit}}
+  if(now-witnessAt>300){witnessAt=now;witness(first?first[1].x:P.x,first?first[1].y:P.y,'shot',first&&first[0])}   // everyone who sees a gun go off reacts
   return}
  if(now-swingAt<350)return;
  swing();   // punch, or swing what you hold (melee weapons can break)
@@ -95,7 +102,7 @@ function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed
 function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(combatTick.at||now))/1000);combatTick.at=now;if(!dt)return;
  const t=now/1000,busy=call.phase==='talk'||inChapter()||doorFade;
  const vx=lastP?(P.x-lastP.x)/dt:0,vy=lastP?(P.y-lastP.y)/dt:0;lastP={x:P.x,y:P.y};
- if(!busy){bystandersJudge(now,vx,vy);weaponSeen(now)}
+ if(!busy){bystandersJudge(now,vx,vy);weaponSeen(now);autoFire()}
  for(const p of MOB){if(p.zone!==zoneKey())continue;p.moving=0;
   if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000;p.contactAt=now}continue}
   if(p.mode==='back'){const h=routinePos(p,t);if(stepTo(p,h.x,h.y,150,dt)<20){p.mode=null;MOB.delete(p)}continue}

@@ -22,7 +22,7 @@ function drawPlayer(){
  x.save();oval(a+5,b+7,24,25,'rgba(0,0,0,.32)');x.translate(a,b);x.rotate(dir);x.scale(SIZE,SIZE);
  for(const k of [-1,1]){const f=2+k*step*21;                          // feet in rubber chappals
   oval(f,k*12,12,6.5,'#3f5f7d',edge);oval(f+7,k*12,4,4.5,skin);line([[f+5,k*12-5],[f+1,k*12],[f+5,k*12+5]],'#1f3346',2)}
- if(armed&&equipped()==='glock19')heldGlock(19,2);else if(armed)heldMelee(equipped());
+ const eq=equipped();if(armed&&eq==='glock19')heldGlock(19,2);else if(armed&&GUNS[eq])heldGun(eq);else if(armed)heldMelee(eq);
  for(const k of [-1,1]){const up=talk&&k===1,h=up?{x:8,y:23}:!armed&&k===1&&performance.now()-swingAt<200?{x:40,y:4}:armed?{x:k===1?23:21,y:k===1?5:1}:{x:3-k*step*15,y:27};   // arms swing opposite the legs
   line([[0,k*20],[h.x,h.y*k]],edge,11);line([[0,k*20],[h.x,h.y*k]],skin,8);disc(h.x,h.y*k,5,skin)}
  oval(-2,0,14,25,'#4f7f78',edge);                                     // faded green shirt

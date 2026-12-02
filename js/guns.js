@@ -1,0 +1,43 @@
+// Guns: the Glock from the trunk, and what Ramu sells out of the back of his "key shop" at the end of a Dharavi gully.
+// Each gun: damage per hit, time between shots (ms), range, pellets per shot, spread (radians), and the hidden catch:
+// jam (chance a shot does not go off; clearing it takes a moment). auto: keeps firing while you hold the button.
+// Like everything bought in the slum, the catches are never shown anywhere: you find out when it clicks.
+const GUNS={
+ glock19:{dmg:55,cd:280,range:1100,pellets:1,spread:0,jam:0},
+ katta:{name:'DESI KATTA',dmg:75,cd:1600,range:650,pellets:1,spread:.08,jam:.25},       // home-made single shot: reload after every shot
+ revolver:{name:'.32 REVOLVER',dmg:60,cd:420,range:1000,pellets:1,spread:.03,jam:.08},  // old: now and then a round does not fire
+ sawnoff:{name:'SAWN-OFF',dmg:26,cd:950,range:420,pellets:7,spread:.32,jam:.1},         // a spray of pellets: brutal up close, useless far away
+ smg:{name:'MACHINE PISTOL',dmg:20,cd:95,range:850,pellets:1,spread:.16,jam:.04,auto:1}};// sprays, and jams
+const gunOf=id=>GUNS[id];
+const ownsGun=id=>id==='glock19'?!!save.glock19:(save.guns||[]).includes(id);
+function giveGun(id){save.guns=save.guns||[];if(!save.guns.includes(id))save.guns.push(id);save.equipped=id;writeSave();think(`Got the ${GUNS[id].name.toLowerCase()}. Better keep it out of sight.`,3000)}
+// ---------- the shop: a dead end in the gullies, not far from home ----------
+const GUN_SHOP=(()=>{const cnt=new Map(),k=q=>Math.round(q.x)+','+Math.round(q.y),mk=MARKET.map(m=>({x:m[0],y:m[1]}));let best=null,bs=1e9;
+ for(const g of GULLIES)for(const q of [g.a,g.b])cnt.set(k(q),(cnt.get(k(q))||0)+1);
+ for(const g of GULLIES)for(const [q,o] of [[g.a,g.b],[g.b,g.a]]){if(cnt.get(k(q))!==1)continue;   // a gully that goes nowhere
+  const d=Math.hypot(q.x-OUTSIDE.x,q.y-OUTSIDE.y),len=Math.hypot(q.x-o.x,q.y-o.y)||1,ux=(q.x-o.x)/len,uy=(q.y-o.y)/len;
+  if(d<1200||d>3500||!inDharavi(q.x,q.y)||worldBlocked(q.x,q.y)||!worldBlocked(q.x+ux*90,q.y+uy*90)||mk.some(m=>Math.hypot(m.x-q.x,m.y-q.y)<900))continue;
+  const sc=Math.abs(d-1750)+(uy<-.9?0:600);if(sc<bs){bs=sc;best={x:q.x,y:q.y,ux,uy}}}   // about 1750 from home, ideally facing north
+ return best&&{...best,word:'GUNS'}})();
+function drawGunShop(t){const s=GUN_SHOP;if(!s)return;const wx=s.x+s.ux*42,wy=s.y+s.uy*42;   // on the wall at the end of the gully
+ G.save();G.translate(wx,wy);G.rotate(Math.atan2(s.ux,-s.uy));   // local +y points back down the gully
+ gr(-70,-40,140,40,'#3c3f44');for(let i=-66;i<70;i+=8)gr(i,-40,4,40,'#2a2c30');   // rolling shutter, half down
+ gr(-64,-4,128,18,'#6a4a2a');gr(-64,-4,128,4,'#8a6a42');                          // the counter
+ for(const kx of [-40,-24,-8])gl([[kx,4],[kx+6,10]],'#d4b106',3);                   // keys on the counter, for show
+ gd(42,6,5,'#202124');gr(36,2,14,3,'#202124');                                      // ...and something that is not a key
+ gr(-46,-70,92,26,'#c9b48a');gt('चाबी · KEYS',0,-52,15,'#3a2a1a');                  // the cover story
+ const glow=.12+.05*Math.sin(t*3);gd(0,-10,70,`rgba(255,210,120,${glow})`);          // a bare bulb inside
+ G.restore()}
+// ---------- drawing the guns: in the hand (seen from above) and in the weapon wheel (side view) ----------
+function heldGun(id){   // local coords: the player faces +x
+ if(id==='katta'){rect(18,-2,10,8,'#6a4528');rect(26,-1.5,22,5,'#5a5d62');disc(48,1,2,'#111')}
+ else if(id==='revolver'){rect(18,-3,9,8,'#4a3020');disc(30,1,5.5,'#9aa0a6');rect(30,-1.5,22,5,'#b8bec4');disc(52,1,1.6,'#111')}
+ else if(id==='sawnoff'){rect(10,-4,16,10,'#7a4f2a');rect(26,-4,30,4.5,'#4a4d52');rect(26,1,30,4.5,'#3e4146');disc(56,-1.8,1.8,'#111');disc(56,3.2,1.8,'#111')}
+ else if(id==='smg'){rect(16,-4,26,9,'#1e1f22');rect(24,5,6,12,'#2a2b2e');rect(42,-1.5,8,4,'#3a3b3f')}}
+function gunIcon(id){return(a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);
+ if(id==='katta'){poly([[-26,-12],[22,-12],[22,-5],[-8,-5],[-12,16],[-26,14],[-20,-5]],'#6a4528');rect(-6,-15,32,7,'#5a5d62');line([[-6,-4],[-2,6],[-10,6]],'#333',2)}
+ else if(id==='revolver'){rect(-6,-14,36,6,'#b8bec4');rect(-14,-16,14,12,'#9aa0a6');for(const q of [-12,-7,-2])rect(q,-15,2,10,'#6a6e74');poly([[-16,-6],[-4,-6],[-10,16],[-22,14]],'#4a3020');line([[-4,-4],[0,4],[-6,5]],'#333',2)}
+ else if(id==='sawnoff'){rect(-6,-14,40,5,'#4a4d52');rect(-6,-9,40,5,'#3e4146');poly([[-34,-12],[-6,-14],[-6,-2],[-14,0],[-30,8],[-36,2]],'#7a4f2a');line([[-10,-2],[-6,6],[-14,6]],'#333',2)}
+ else if(id==='smg'){rect(-22,-14,44,12,'#1e1f22');rect(22,-11,10,5,'#3a3b3f');rect(-4,-2,9,22,'#2a2b2e');poly([[-22,-2],[-12,-2],[-16,12],[-26,11]],'#2a2b2e');line([[-10,0],[-6,8]],'#555',2)}
+ x.restore()}}
+for(const id of Object.keys(GUNS))if(id!=='glock19')WEAPONS[id]={name:GUNS[id].name,icon:gunIcon(id)};

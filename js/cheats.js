@@ -14,7 +14,8 @@ const TELEPORTS=[
  ['WESTERN LINE PLATFORM',()=>({area:'station',station:'metroW',x:1300,y:250})],
  ['CENTRAL LINE PLATFORM',()=>({area:'station',station:'metroC',x:1300,y:250})],
  ['GOVANDI PHONE SHOP',()=>{const s=GOV.shops.find(s=>s.sellable);return{area:'dharavi',x:s.x+80,y:s.y}}],
- ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')})]];
+ ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')})],
+ ['GUN SHOP',()=>({area:'dharavi',x:GUN_SHOP.x-GUN_SHOP.ux*60,y:GUN_SHOP.y-GUN_SHOP.uy*60})]];
 function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
@@ -24,7 +25,7 @@ function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
 // ---------- the options ----------
 const SWITCHES=[['Infinite stamina',()=>cheats.stamina,()=>{cheats.stamina=!cheats.stamina}],['Free shopping',()=>freeShop,()=>{freeShop=!freeShop}]];
-const SHORT=['Your house','Outside home','Bazaar','Dharavi Metro','Western platform','Central platform','Govandi phone shop','Govandi station'];
+const SHORT=['Your house','Outside home','Bazaar','Dharavi Metro','Western platform','Central platform','Govandi phone shop','Govandi station','Gun shop'];
 const cheatItems=()=>[...SWITCHES.map(s=>[s[0],s[2]]),...TELEPORTS.map((_,i)=>[SHORT[i],()=>teleport(i)])];
 const CHEAT_KEYS='1234567890';
 function cheatKey(k){const i=CHEAT_KEYS.indexOf(k);if(i>=0&&cheatItems()[i])cheatItems()[i][1]()}
@@ -60,7 +61,7 @@ c.addEventListener('pointermove',e=>{const d=devicePixelRatio||1,px=(e.clientX*d
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>win.drag=null);
 // ---------- drawing ----------
 function rr(a,b,w,h,r,fill,stroke,lw){x.beginPath();x.roundRect(a,b,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||1;x.stroke()}}
-function keycap(k,a,b){rr(a,b-11,20,22,5,'rgba(255,255,255,.08)','rgba(255,255,255,.22)');label(k,a+10,b+5,12,'#cfd6d2')}
+function keycap(k,a,b){if(!k)return;rr(a,b-11,20,22,5,'rgba(255,255,255,.08)','rgba(255,255,255,.22)');label(k,a+10,b+5,12,'#cfd6d2')}
 function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y,over=!win.drag&&inR(cheatMouse.x,cheatMouse.y,{x:win.x,y:win.y,w:CW.w,h});
  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=30;x.shadowOffsetY=10;rr(0,0,CW.w,h,12,'#1e2124');x.restore();
  x.save();x.beginPath();x.roundRect(0,0,CW.w,h,12);x.clip();
@@ -79,7 +80,7 @@ function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y
  label('TELEPORT',CW.pad,tpTop()-6,11,'#8a9096','left');
  TELEPORTS.forEach((_,i)=>{const r=tpRect(i),hov=over&&inR(mx,my,r);
   rr(r.x,r.y,r.w,r.h,9,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
-  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+10,r.y+r.h/2);label(SHORT[i],r.x+38,r.y+r.h/2+5,14,hov?'#fff':'#e6e8ea','left')})}
+  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+10,r.y+r.h/2);label(SHORT[i],r.x+(CHEAT_KEYS[i+SWITCHES.length]?38:14),r.y+r.h/2+5,14,hov?'#fff':'#e6e8ea','left')})}
 function cheatTab(){const any=cheats.stamina||freeShop,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
  x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
  rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');

@@ -31,15 +31,13 @@ const RED=[[MAPX(880),MAPY(700)],[MAPX(980),MAPY(855)],[MAPX(1070),MAPY(865)],[M
 const BLUE=[[MAPX(1070),MAPY(600)],[MAPX(1070),MAPY(865)],[MAPX(1135),MAPY(930)],[MAPX(1142),MAPY(975)],[MAPX(1215),MAPY(1060)]];
 const LINES=[{path:RED,col:'#e8452c',trains:[[1,0],[-1,9000]]},{path:BLUE,col:'#2f7bff',trains:[[1,5000]]}];
 const STATION={x:MAPX(1070)-600,y:MAPY(865)-350,w:1200,h:700},STATION_PLAZA={x:MAPX(1070)+600,y:MAPY(865)-170,w:220,h:340},STATION_DOOR={x:MAPX(1070)+690,y:MAPY(865)};
-const TEMPLE={x:16500,y:4500,w:300,h:300},MOSQUE={x:9000,y:15000,w:700,h:600};
-const MAIDAN={x:12500,y:4200,w:1600,h:950},POTTERY={x:19500,y:13500,w:1600,h:1000},RECYCLE={x:5200,y:15300,w:1600,h:1000};   // all squeezed in
+const MOSQUE={x:9000,y:15000,w:700,h:600};
 const TOILET={x:20000,y:5200,w:600,h:300},TANK={x:20700,y:5200,w:300,h:300};
 const grow=(r,m)=>({x:r.x-m,y:r.y-m,w:r.w+m*2,h:r.h+m*2});
-const PLAZAS=[grow(TEMPLE,90),grow(MOSQUE,90),grow(TOILET,80),grow(TANK,60),STATION_PLAZA,COURT];
-const YARDS=[MAIDAN,POTTERY,RECYCLE];
-const BUILDINGS=[STATION,TEMPLE,MOSQUE,TOILET,TANK,HOME];
-const PLACES=[[POTTERY,'KUMBHARWADA'],[RECYCLE,'13TH COMPOUND'],[MAIDAN,'DHARAVI MAIDAN'],[{x:STATION.x,y:STATION.y,w:STATION.w+500,h:STATION.h},'DHARAVI METRO'],
- [PLAZAS[0],'GANESH MANDIR'],[PLAZAS[1],'MASJID'],[{x:NALA.x,y:NALA.y-60,w:NALA.w,h:NALA.h+120},'NALA']];
+const PLAZAS=[grow(MOSQUE,90),grow(TOILET,80),grow(TANK,60),STATION_PLAZA,COURT];
+const BUILDINGS=[STATION,MOSQUE,TOILET,TANK,HOME];
+const PLACES=[[{x:STATION.x,y:STATION.y,w:STATION.w+500,h:STATION.h},'DHARAVI METRO'],
+ [PLAZAS[0],'MASJID'],[{x:NALA.x,y:NALA.y-60,w:NALA.w,h:NALA.h+120},'NALA']];
 // ---------- helpers ----------
 function prng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const rand=prng(2024);
@@ -51,7 +49,7 @@ function along(path,d){for(let i=1;i<path.length;i++){const [a,b]=path[i-1],[c,e
  if(d<=len||i===path.length-1){const q=d/len;return{x:a+(c-a)*q,y:b+(e-b)*q,ang:Math.atan2(e-b,c-a)}}d-=len}}
 const lenOf=path=>path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0);for(const L of LINES)L.len=lenOf(L.path);
 const marketDist=(px,py)=>Math.min(...MARKET.slice(1).map((q,i)=>segDist(px,py,MARKET[i][0],MARKET[i][1],q[0],q[1])));
-const isOpen=(px,py)=>YARDS.some(r=>inside(px,py,r))||PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_W/2;
+const isOpen=(px,py)=>PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_W/2;
 const inBuilding=(px,py,m=60)=>BUILDINGS.some(r=>inside(px,py,r,m));
 // ---------- the walkable grid (0 = open, 1 = house, 2 = anything else solid), 10 px cells ----------
 const GRID=new Uint8Array(GW*GH);
@@ -126,7 +124,7 @@ const PILLARS=[];
 for(const L of LINES)for(let d=900;d<L.len;d+=1800){const p=along(L.path,d);if(inDharavi(p.x,p.y)&&!inside(p.x,p.y,STATION,100)&&!inside(p.x,p.y,NALA,100))PILLARS.push(p)}
 const OUT=[];   // the outline itself is handled by fillOutside()
 function fit(h){              // trim a house so it stops at yards, plazas, pillars, the nala and the walls; false if nothing useful is left
- const blocks=[...OUT.map(q=>[q,0]),...YARDS.map(q=>[q,30]),...PLAZAS.map(q=>[q,0]),...BUILDINGS.map(q=>[q,40]),...PILLARS.map(p=>[{x:p.x-75,y:p.y-75,w:150,h:150},20]),[{x:0,y:NALA.y,w:WORLD.w,h:NALA.h},90]];
+ const blocks=[...OUT.map(q=>[q,0]),...PLAZAS.map(q=>[q,0]),...BUILDINGS.map(q=>[q,40]),...PILLARS.map(p=>[{x:p.x-75,y:p.y-75,w:150,h:150},20]),[{x:0,y:NALA.y,w:WORLD.w,h:NALA.h},90]];
  for(let n=0;n<6;n++){const b=blocks.find(([q,m])=>hit(h,q,m));if(!b)break;const [q,m]=b;
   const cutL=q.x-m-h.x,cutR=h.x+h.w-(q.x+q.w+m),cutT=q.y-m-h.y,cutB=h.y+h.h-(q.y+q.h+m);   // the size left after each kind of cut
   const best=Math.max(cutL,cutR,cutT,cutB);if(best<100)return false;
@@ -159,12 +157,12 @@ for(const b of BUILDINGS)fillRect(b,2);
 fillOutside();
 govandiBuild();   // the middle-class town over the east wall (js/govandi.js)
 for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
-const KILNS=[];for(let i=0;i<6;i++){const k={x:POTTERY.x+280+(i%3)*520,y:POTTERY.y+260+Math.floor(i/3)*480,r:130};KILNS.push(k);fillCircle(k.x,k.y,k.r,2)}
-const HEAPS=[];for(let i=0;i<6;i++){const h={x:RECYCLE.x+80+(i%3)*500+rand()*40,y:RECYCLE.y+90+Math.floor(i/3)*460+rand()*40,w:300+rand()*80,h:220+rand()*60,seed:i};HEAPS.push(h);fillRect(grow(h,-30),2)}
 // where each gully crosses the line of stalls: those spots stay open so the gully runs straight into the market
 const MOUTHS=[];for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);let last=null;
  for(let t=0;t<=len;t+=8){const px=g.a.x+(g.b.x-g.a.x)*t/len,py=g.a.y+(g.b.y-g.a.y)*t/len;
-  if(Math.abs(marketDist(px,py)-(MARKET_W/2-48))<10&&(!last||Math.hypot(px-last.x,py-last.y)>60)){last={x:px,y:py,r:g.w/2+110};MOUTHS.push(last)}}}
+  if(Math.abs(marketDist(px,py)-(MARKET_W/2-48))<10&&(!last||Math.hypot(px-last.x,py-last.y)>60)){last={x:px,y:py,r:g.w/2+110};MOUTHS.push(last)}}
+ if(!last)for(let t=0;t<=len;t+=8){const px=g.a.x+(g.b.x-g.a.x)*t/len,py=g.a.y+(g.b.y-g.a.y)*t/len;   // a gully that only grazes the market's edge:
+  if(marketDist(px,py)<MARKET_W/2+g.w/2&&(!last||Math.hypot(px-last.x,py-last.y)>60)){last={x:px,y:py,r:g.w/2+110};MOUTHS.push(last)}}}   // keep the whole stretch where it touches open
 const STALLS=[];   // carts and stalls crammed along both sides of the market gully
 const STALL_WORDS=['चाय','किराना','HARDWARE','सब्ज़ी','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','पान','PLASTIC','JUICE','ZARI','CHAPPAL','STEEL','फल','मछली','BANGLES'];
 for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
@@ -174,9 +172,13 @@ for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i],len=Mat
   if(MOUTHS.some(m=>Math.hypot(cx-m.x,cy-m.y)<m.r))continue;   // never block a gully where it opens into the market
   STALLS.push(s);fillCapsule(cx-ux*62,cy-uy*62,cx+ux*62,cy+uy*62,84,2)}}
 const COWS=[];
-for(let n=0;COWS.length<12&&n<20000;n++){const cx=rand()*DHW,cy=rand()*DHH;
- if(worldBlocked(cx,cy,230)||!YARDS.some(r=>inside(cx,cy,r)))continue;   // only where there is room: the yards
- const c={x:cx,y:cy,seed:n,turn:rand()*6.28};COWS.push(c);fillCircle(cx,cy,85,2)}
+{ // cows rest at the dead ends of gullies, where they are in nobody's way
+ const cnt=new Map(),k=q=>Math.round(q.x)+','+Math.round(q.y);for(const g of GULLIES)for(const q of [g.a,g.b])cnt.set(k(q),(cnt.get(k(q))||0)+1);
+ const ends=[];for(const g of GULLIES)for(const [q,o] of [[g.a,g.b],[g.b,g.a]]){if(cnt.get(k(q))!==1||!inDharavi(q.x,q.y)||marketDist(q.x,q.y)<900)continue;
+  const len=Math.hypot(q.x-o.x,q.y-o.y)||1,ux=(q.x-o.x)/len,uy=(q.y-o.y)/len,cx=q.x-ux*30,cy=q.y-uy*30;
+  if(len>400&&!worldBlocked(cx,cy,30)&&Math.hypot(cx-OUTSIDE.x,cy-OUTSIDE.y)>600)ends.push({x:cx,y:cy,turn:Math.atan2(uy,ux)})}
+ for(let n=0;COWS.length<12&&n<400;n++){const e=ends[Math.floor(rand()*ends.length)];if(!e||COWS.some(o=>Math.hypot(o.x-e.x,o.y-e.y)<1800))continue;
+  const c={...e,seed:n};COWS.push(c);fillCircle(e.x,e.y,40,2)}}
 { // make sure nothing is walled off: dig a crooked gully from any cut-off pocket back to the rest, through houses only
  const C=20,CW=DHW/C,CH=DHH/C,ok=new Uint8Array(CW*CH),hard=new Uint8Array(CW*CH),comp=new Int32Array(CW*CH).fill(-1);
  for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const px=i*C+10,py=j*C+10;ok[j*CW+i]=worldBlocked(px,py,R+8)?0:1;   // a little wider than the player, so pinch points do not count
@@ -233,7 +235,6 @@ for(const g of GULLIES){const b={x:Math.min(g.a.x,g.b.x)-g.w,y:Math.min(g.a.y,g.
  add({...b,layer:3,draw:()=>gl([[g.a.x,g.a.y],[g.b.x,g.b.y]],'#211b15',g.w+22,'round')});
  add({...b,layer:4,draw:()=>drawGully(g)})}
 for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i];add({x:Math.min(a,c)-MARKET_W,y:Math.min(b,d)-MARKET_W,w:Math.abs(c-a)+MARKET_W*2,h:Math.abs(d-b)+MARKET_W*2,layer:4.5,draw:()=>drawMarket(a,b,c,d)})}
-for(const y of YARDS)add({...y,layer:5,draw:y===MAIDAN?drawMaidan:y===POTTERY?drawPottery:drawRecycle});
 for(const p of PLAZAS.slice(0,5))add({...p,layer:5,draw:()=>drawPlaza(p)});
 add({...grow(COURT,40),layer:5,draw:()=>drawPlaza(COURT)});
 add({...NALA,y:NALA.y-60,h:NALA.h+120,layer:6,draw:drawNala});
@@ -241,7 +242,7 @@ for(const b of BITS)add({x:b.x-120,y:b.y-120,w:240,h:240,layer:7,draw:()=>drawBi
 for(const s of STALLS)add({x:s.x-120,y:s.y-120,w:240,h:240,layer:7,draw:()=>drawStall(s)});
 for(const c of COWS)add({x:c.x-160,y:c.y-160,w:320,h:320,layer:7,draw:()=>drawCow(c)});
 for(const p of PILLARS)add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)});
-add({...grow(STATION,140),layer:8,draw:drawStation});add({...grow(TEMPLE,120),layer:8,draw:drawTemple});add({...grow(MOSQUE,100),layer:8,draw:drawMosque});
+add({...grow(STATION,140),layer:8,draw:drawStation});add({...grow(MOSQUE,100),layer:8,draw:drawMosque});
 add({...grow(TOILET,60),layer:8,draw:drawToilet});add({...grow(TANK,120),layer:8,draw:drawTank});add({...grow(HOME,90),layer:8,draw:drawHome});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawOutside});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawMetroShadows});
@@ -352,19 +353,6 @@ function drawPlaza(p){gr(p.x,p.y,p.w,p.h,'#564b3c');speck(p,p.w*p.h/900,['#3f372
  for(let i=0;i<p.w*p.h/90000;i++)ge(p.x+rnd(p.x+i)*p.w,p.y+rnd(p.y+i)*p.h,30+rnd(i)*50,18+rnd(i+1)*20,0,'rgba(30,40,35,.45)')}   // puddles of drain water
 function drawMarket(a,b,c,d){gl([[a,b],[c,d]],'#211b15',MARKET_W+22,'round');gl([[a,b],[c,d]],'#4d4436',MARKET_W,'round');
  const len=Math.hypot(c-a,d-b)||1;for(let i=0;i<len/6;i++){const q=rnd(a+i),o=(rnd(b+i)-.5)*MARKET_W*.8;gr(a+(c-a)*q-(d-b)/len*o,b+(d-b)*q+(c-a)/len*o,5+rnd(i+a)*10,4,['#3f372d','#6b5f4c','#c0392b','#2f6f8f','#e8e2d8','#7aa83c','#d98c2b'][i%7])}}   // peel, plastic, paper
-function drawMaidan(){const m=MAIDAN;gr(m.x,m.y,m.w,m.h,'#7d6d52');speck(m,1800,['#6a5c44','#8f7e5f','#c0392b','#2f6f8f','#e8e2d8'],40,[6,8]);
- for(let i=0;i<14;i++)ge(m.x+rnd(i+11)*m.w,m.y+rnd(i+13)*m.h,80+rnd(i)*120,50,0,'rgba(60,55,50,.5)');   // rubbish heaps at the edges
- const px=m.x+m.w/2,py=m.y+m.h/2,hw=m.w/2-150;gr(px-hw,py-120,hw*2,240,'#9c8a68');for(const e of [-hw,hw]){gr(px+e-6,py-120,12,240,'#f2ede0');for(const s of [-24,0,24])gd(px+e+(e<0?-20:20),py+s,8,'#e8d6a8')}
- gt('MAIDAN',px,m.y+110,64,'rgba(255,245,220,.25)')}
-function drawPottery(){const p=POTTERY;gr(p.x,p.y,p.w,p.h,'#8a5a3c');speck(p,1500,['#7a4a2c','#a06a44'],60,[6,8]);
- for(let row=0;row<10;row++)for(let n=0;n<16;n++){const a=p.x+50+n*100,b=p.y+50+row*100;if(KILNS.some(k=>Math.hypot(a-k.x,b-k.y)<210))continue;gd(a,b,34,'#b5653a');gd(a,b,17,'#5a2e18')}   // rows of drying pots
- for(const k of KILNS){gd(k.x+20,k.y+20,k.r,'rgba(0,0,0,.3)');gd(k.x,k.y,k.r,'#8a4a2a');gd(k.x,k.y,k.r-30,'#6a3a22');gd(k.x,k.y,k.r-70,'#2a1a12');for(let a=0;a<16;a++){const g=a/16*6.28;gr(k.x+Math.cos(g)*(k.r-15)-10,k.y+Math.sin(g)*(k.r-15)-10,20,20,'#a85a3c')}}
- gt('KUMBHARWADA',p.x+p.w/2,p.y-30,80,'#f1d58a')}
-function drawRecycle(){const r=RECYCLE;gr(r.x,r.y,r.w,r.h,'#5a5650');speck(r,1500,['#c0392b','#2f6f8f','#e8e2d8','#d4b106'],30,[8,8]);
- for(const h of HEAPS){ge(h.x+h.w/2+20,h.y+h.h/2+20,h.w/2,h.h/2,0,'rgba(0,0,0,.3)');ge(h.x+h.w/2,h.y+h.h/2,h.w/2,h.h/2,0,['#3f6f9c','#b9bcbd','#7a8a5a','#c9955a','#8a2f5a','#d9d3c0'][h.seed]);
-  for(let i=0;i<120;i++){const g=rnd(h.seed*50+i)*6.28,d=rnd(h.seed*50+i+.5)*.85;gr(h.x+h.w/2+Math.cos(g)*h.w/2*d,h.y+h.h/2+Math.sin(g)*h.h/2*d,20,12,['#c0392b','#2f6f8f','#e8e2d8','#d4b106','#3a7d44'][i%5])}
-  for(let i=0;i<4;i++)ge(h.x+h.w-40-i*80,h.y+h.h+30,36,26,0,'#cdbf98')}
- gt('13TH COMPOUND · RECYCLING',r.x+r.w/2,r.y-30,70,'#f1d58a')}
 function drawStall(s){const k=s.seed;G.save();G.translate(s.x,s.y);G.rotate(s.ang);const a=-80,b=-45,w=160,h=90;gr(a+12,b+12,w,h,'rgba(0,0,0,.3)');gr(a,b,w,h,'#7d5a34');
  const goods=[['#d9a62c','#7aa83c'],['#c0392b','#e8e2d8'],['#d98c2b','#8a2f22'],['#3f6f9c','#e8e2d8'],['#6a8a3a','#d9a62c']][k%5];
  for(let i=0;i<14;i++)gd(a+18+(i%7)*24,b+28+Math.floor(i/7)*44,12,goods[i%2]);
@@ -380,10 +368,6 @@ function drawStation(){const s=STATION;gr(s.x+40,s.y+40,s.w,s.h,'rgba(0,0,0,.35)
  gr(s.x+60,s.y+s.h-180,760,110,'#17161f');gt('DHARAVI METRO',s.x+440,s.y+s.h-105,64,'#e8e0c8')}
 function drawPillar(a,b){gr(a-50,b-50,150,150,'rgba(0,0,0,.3)');gr(a-75,b-75,150,150,'#a39f94');gr(a-75,b-75,150,16,'#c2bdb0')}
 function drawMetroShadows(){G.save();G.globalAlpha=.16;G.lineWidth=VIADUCT;G.strokeStyle='#000';for(const L of LINES){G.beginPath();L.path.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0]+80,p[1]+80));G.stroke()}G.restore()}
-function drawTemple(){const t=TEMPLE,cx=t.x+t.w/2,cy=t.y+t.h/2;
- gr(t.x+20,t.y+20,t.w,t.h,'rgba(0,0,0,.3)');for(const [d,c] of [[0,'#c8701c'],[40,'#d98a32'],[80,'#c8701c'],[110,'#e0a648']])gr(t.x+d,t.y+d,t.w-d*2,t.h-d*2,c);
- gd(cx,cy,24,'#ffe7a8');gl([[cx,cy],[cx,cy-170]],'#5a3a22',8);gp([[cx,cy-170],[cx+80,cy-148],[cx,cy-126]],'#ff7a1a');
- for(let i=0;i<10;i++)gd(t.x-40+i*(t.w+80)/9,t.y+t.h+50,14,i%2?'#e8861c':'#f2b01e')}
 function drawMosque(){const m=MOSQUE;gr(m.x+30,m.y+30,m.w,m.h,'rgba(0,0,0,.3)');gr(m.x,m.y,m.w,m.h,'#cfc7b0');speck(m,200,['rgba(60,50,40,.3)'],3,[10,20]);
  gd(m.x+m.w/2,m.y+m.h/2,200,'#3a7a52');gd(m.x+m.w/2,m.y+m.h/2,150,'#468a5e');gd(m.x+m.w/2-40,m.y+m.h/2-40,40,'rgba(255,255,255,.2)');
  for(const [a,b] of [[m.x+60,m.y+60],[m.x+m.w-60,m.y+60]]){gd(a,b,45,'#c8c0a8');gd(a,b,28,'#3a7a52')}}
@@ -409,10 +393,6 @@ function drawPeople(t,v){
  for(const p of nearCam(PEOPLE_GRID)){if(p.mode)continue;const len=Math.hypot(p.b.x-p.a.x,p.b.y-p.a.y);if(len<1)continue;const d=(t*p.v+p.ph)%(2*len),q=d<len?d/len:2-d/len;
   const px=p.a.x+(p.b.x-p.a.x)*q,py=p.a.y+(p.b.y-p.a.y)*q;if(px<v.l-60||px>v.r+60||py<v.t-60||py>v.b+60)continue;
   person(px,py,Math.atan2(p.b.y-p.a.y,p.b.x-p.a.x)+(d<len?0:Math.PI),p,t,true)}
- const m=MAIDAN,cx=m.x+m.w/2,cy=m.y+m.h/2,run=(t*.35)%1;   // a cricket match on the maidan
- if(cx>v.l-1500&&cx<v.r+1500&&cy>v.t-1200&&cy<v.b+1200){const k={v:60,ph:0,shirt:'#2f6f8f',hair:'#17110d',kid:1};
-  person(cx-960,cy,0,k,t,false);person(cx+700-run*500,cy+30,Math.PI,{...k,shirt:'#c0392b'},t,true);gd(cx+600-run*1500,cy+10,8,'#c0392b');
-  for(const [a,b] of [[-500,-500],[300,-560],[-200,520],[650,480],[-900,-380],[900,-300]])person(cx+a,cy+b,Math.atan2(-b,-a),{...k,shirt:'#e8d6a8'},t,false)}
  for(const c of COWS)if(c.x>v.l-200&&c.x<v.r+200&&c.y>v.t-200&&c.y<v.b+200){const s=Math.sin(t*1.3+c.seed)*10;gl([[c.x-Math.cos(c.turn)*110,c.y-Math.sin(c.turn)*110],[c.x-Math.cos(c.turn+s/40)*150,c.y-Math.sin(c.turn+s/40)*150]],'#4a3f36',8,'round')}}   // tails swishing
 function drawCow(c){G.save();G.translate(c.x,c.y);G.rotate(c.turn);const pale=rnd(c.seed)>.4;
  ge(14,18,112,58,0,'rgba(0,0,0,.25)');ge(0,0,108,55,0,pale?'#e3ddd0':'#b9a78a');gd(-30+rnd(c.seed+1)*30,-14,24,'#4a3f36');gd(36,16,20,'#4a3f36');
@@ -446,9 +426,6 @@ function drawOverhead(t){
   else{gl([a,b],'rgba(40,30,20,.8)',3);const sway=Math.sin(t*2+o.seed)*6;
    for(let i=1;i<5;i++){const q=i/5,px=a[0]+(b[0]-a[0])*q,py=a[1]+(b[1]-a[1])*q;G.save();G.translate(px,py);G.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
     gp([[-26,0],[26,0],[26+sway,46],[-26+sway,46]],walls[(o.seed+i*3)%7]);gr(-26,0,52,6,'rgba(0,0,0,.25)');G.restore()}}}}
-function drawSmoke(t,v){
- for(const k of KILNS){if(k.x<v.l-600||k.x>v.r+600||k.y<v.t-800||k.y>v.b+400)continue;
-  for(let i=0;i<6;i++){const q=(t*.18+i/6)%1;G.globalAlpha=(1-q)*.3;gd(k.x+Math.sin(t+i*2)*30+q*160,k.y-q*600,40+q*110,'#bdb6ab')}G.globalAlpha=1}}
 // ---------- minimap and maps ----------
 const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 world pixels
 {const mw=WORLD.w/MS,mh=WORLD.h/MS;mini.width=mw;mini.height=mh;const g=mini.getContext('2d'),img=g.createImageData(mw,mh);
@@ -457,9 +434,8 @@ const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 wor
  G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
  G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
- for(const r of YARDS)gr(r.x,r.y,r.w,r.h,'#b8a27a');
  G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
- for(const r of [STATION,TEMPLE,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');gr(HOME.x,HOME.y,HOME.w,HOME.h,'#ffe14d');G=null}
+ for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');gr(HOME.x,HOME.y,HOME.w,HOME.h,'#ffe14d');G=null}
 const MINI={w:260,h:180};
 const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
@@ -471,7 +447,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202g';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261202h';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -567,7 +543,7 @@ function dharavi(t){
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;drawOverhead(wt);govandiOverhead();drawSmoke(wt,v);drawMetro(wt);x.restore();G=null;
+ x.save();x.translate(-camX,-camY);G=x;drawOverhead(wt);govandiOverhead();drawMetro(wt);x.restore();G=null;
  const sun=x.createLinearGradient(0,0,W,H);sun.addColorStop(0,'rgba(255,215,140,.12)');sun.addColorStop(1,'rgba(40,20,10,.18)');x.fillStyle=sun;x.fillRect(0,0,W,H);
  shopPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();combatHud();joyDraw();cheatsDraw();
  story(t);

@@ -411,8 +411,7 @@ function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.a
  if(c.wrecked){G.globalAlpha=.55;gr(-l/2,-w/2,l,w,'#17130f');G.globalAlpha=1}
  else if(c.braking&&c.k!=='bike'){gr(-l/2-2,-w/2+8,10,22,'#ff3020');gr(-l/2-2,w/2-30,10,22,'#ff3020');gd(-l/2,-w/2+19,26,'rgba(255,40,20,.25)');gd(-l/2,w/2-19,26,'rgba(255,40,20,.25)')}   // brake lights
  else if(c.braking)gd(-l/2+4,0,8,'#ff3020')
- G.restore();
- if(c.honk&&Math.sin(performance.now()/90)>0){const f={x:p.x+Math.cos(p.ang)*(l/2+60),y:p.y+Math.sin(p.ang)*(l/2+60)};gt('BEEP!',f.x,f.y-40,44,'#fff4d6')}}
+ G.restore();}
 function trainCars(n,at,colour){for(let i=0;i<n;i++){const p=at(i*2140);if(!p)continue;G.save();G.translate(p.x,p.y);G.rotate(p.ang);
  G.beginPath();G.roundRect(-1060,-150,2120,300,40);G.fillStyle='#e8e6df';G.fill();gr(-1060,-150,2120,30,colour);gr(-1060,120,2120,30,colour);
  for(let k=-1000;k<1000;k+=160)gr(k,-90,110,180,'#c9ccd0');for(let k=-900;k<1000;k+=500)gd(k,0,24,'#8a8d92');G.restore()}}
@@ -469,7 +468,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203i';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203j';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

@@ -6,7 +6,7 @@
 // other vehicles crumple and wreck, bazaar stalls get smashed flat, people get knocked down. House walls do not break;
 // your own vehicle takes damage too, then smokes, then is wrecked.
 const STEAL={green:.12,yellow:.12,speed:1.5};   // pickpocketing is .022 / .075 / 2.4
-const DRIVE={car:{max:1300,acc:700,turn:2.2,tough:55},taxi:{max:1200,acc:650,turn:2.2,tough:55},auto:{max:750,acc:450,turn:2.6,tough:35},bike:{max:1500,acc:900,turn:3.2,tough:28}};   // tough: speed per point of damage in a crash
+const DRIVE={car:{max:850,acc:420,turn:1.9,tough:40},taxi:{max:800,acc:400,turn:1.9,tough:40},auto:{max:550,acc:320,turn:2.2,tough:26},bike:{max:950,acc:500,turn:2.6,tough:20}};   // gentle: easy to handle   // tough: speed per point of damage in a crash
 const canSteal=c=>DRIVE[c.k]&&!c.wrecked;
 const PARKED=[];        // vehicles standing still: ones you got out of, and ones whose driver jumped out
 let driving=null,steal=null;   // driving: the vehicle you are in. steal: the skill check while it is open
@@ -56,21 +56,22 @@ function driveTick(dt){const c=driving,D=DRIVE[c.k],on=(...k)=>k.some(v=>held.ha
  if(!gas&&!steer&&joy&&Math.hypot(joy.dx,joy.dy)>.15){gas=-joy.dy;steer=joy.dx}   // the on-screen joystick drives too
  if(c.wrecked)gas=0;
  if(gas>0)c.v0=Math.min(D.max,c.v0+D.acc*gas*dt);
- else if(gas<0)c.v0=c.v0>0?Math.max(0,c.v0-D.acc*2*dt):Math.max(-D.max*.35,c.v0-D.acc*.6*dt);
- else c.v0*=Math.max(0,1-1.2*dt);
+ else if(gas<0)c.v0=c.v0>0?Math.max(0,c.v0-D.acc*3.5*dt):Math.max(-D.max*.3,c.v0-D.acc*.5*dt);   // strong brakes, slow reverse
+ else c.v0*=Math.max(0,1-1.8*dt);                                                                       // lets off quickly when you let go
  if(held.has(' '))c.v0*=Math.max(0,1-3.5*dt);if(Math.abs(c.v0)<5&&!gas)c.v0=0;
- c.ang+=steer*D.turn*dt*Math.max(-1,Math.min(1,c.v0/300));
+ c.steer=(c.steer||0)+(steer-(c.steer||0))*Math.min(1,dt*7);   // the wheel turns in and back smoothly, not all at once
+ c.ang+=c.steer*D.turn*dt*Math.max(-1,Math.min(1,c.v0/250))*(1-.3*Math.min(1,Math.abs(c.v0)/D.max));   // a little less twitchy at speed
  const nx=c.x+Math.cos(c.ang)*c.v0*dt,ny=c.y+Math.sin(c.ang)*c.v0*dt,sp=Math.abs(c.v0),now=performance.now();
- if(sp>150)for(const s of STALLS)if(!s.broken&&Math.abs(s.x-nx)<c.l/2+120&&Math.abs(s.y-ny)<c.l/2+120&&outline(nx,ny,c.ang,c).some(([a,b])=>Math.hypot(a-s.x,b-s.y)<95)){breakStall(s);c.v0*=.7;hurtVehicle(c,5)}   // straight through the stall
+ if(sp>120)for(const s of STALLS)if(!s.broken&&Math.abs(s.x-nx)<c.l/2+120&&Math.abs(s.y-ny)<c.l/2+120&&outline(nx,ny,c.ang,c).some(([a,b])=>Math.hypot(a-s.x,b-s.y)<95)){breakStall(s);c.v0*=.7;hurtVehicle(c,5)}   // straight through the stall
  let hit=null;
  for(const o of [...GOV.cars,...PARKED]){const q=vPos(o);if(Math.abs(q.x-nx)>1300||Math.abs(q.y-ny)>1300)continue;
   if(outline(nx,ny,c.ang,c,4).some(([a,b])=>inCar(a,b,o))||outline(q.x,q.y,q.ang,o,4).some(([a,b])=>inCar(a,b,{...c,free:1,x:nx,y:ny}))){hit=o;break}}
  const wall=outline(nx,ny,c.ang,c,4).some(([a,b])=>worldBlocked(a,b,2));
- if(hit||wall){if(sp>120&&now-crashAt>250){crashAt=now;hurtVehicle(c,sp/D.tough);if(hit)hurtVehicle(hit,sp/8);SHOTS.push({x0:nx,y0:ny,at:now,kind:'pow'})}
+ if(hit||wall){if(sp>120&&now-crashAt>250){crashAt=now;hurtVehicle(c,sp/D.tough);if(hit)hurtVehicle(hit,sp/4.5);SHOTS.push({x0:nx,y0:ny,at:now,kind:'pow'})}
   c.v0=-c.v0*.3}   // bounce off
  else{c.x=nx;c.y=ny}
- if(sp>150)for(const [p,q] of crowd()){if(p.mode==='down'||now-(p.runOverAt||0)<700||!inCar(q.x,q.y,c,14))continue;p.runOverAt=now;   // knocked flying
-  hitPerson(p,q,Math.min(110,sp/9),false);if(p.pos){p.pos.x+=Math.cos(c.ang)*60;p.pos.y+=Math.sin(c.ang)*60}c.v0*=.85}
+ if(sp>120)for(const [p,q] of crowd()){if(p.mode==='down'||now-(p.runOverAt||0)<700||!inCar(q.x,q.y,c,14))continue;p.runOverAt=now;   // knocked flying
+  hitPerson(p,q,Math.min(110,sp/6),false);if(p.pos){p.pos.x+=Math.cos(c.ang)*60;p.pos.y+=Math.sin(c.ang)*60}c.v0*=.85}
  P.x=c.x;P.y=c.y;dir=c.ang;if(Math.abs(c.v0)>1)movedAt=now}
 function vehiclesTick(){const now=performance.now();   // wrecks in traffic get towed after a while and come back as new cars
  if(GOV)for(const c of GOV.cars)if(c.wrecked&&now-c.wreckAt>30000){c.wrecked=false;c.hp=100;c.s=0}}

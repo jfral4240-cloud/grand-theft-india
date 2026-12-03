@@ -26,7 +26,7 @@ function staminaBar(){   // slim meter at the bottom of the screen, only there w
  x.restore()}
 function resetWalk(){if(typeof gatePrevY!=='undefined')gatePrevY=null;if(save.area==='lane'||save.area==='dharavi'&&save.world!==4){save.area='dharavi';save.pos=null}   // saves from older versions of the outside
  area=(save.area==='dharavi'||save.area==='station'&&STATIONS[save.station])&&save.glock19?save.area:'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
- Object.assign(P,ok?q:area==='station'?stationOf().spawn:area==='dharavi'?OUTSIDE:START);if(area==='dharavi')follow(true);if(area==='station')followStation(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9}
+ Object.assign(P,ok?q:area==='station'?stationOf().spawn:area==='dharavi'?OUTSIDE:START);if(area==='dharavi')follow(true);if(area==='station')followStation(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9;if(typeof restoreRide==='function')restoreRide()}
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one

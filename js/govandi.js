@@ -204,7 +204,8 @@ function govandiTraffic(dt){if(!GOV)return;
  const pos=GOV.cars.map(c=>along(c.route,c.s));
  GOV.cars.forEach((c,n)=>{const p=pos[n],fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
-  const forMe=area==='dharavi'&&ahead(P.x,P.y,c.l/2+R+160,c.w/2+R+10);let stop=forMe;
+  const me=driving||{l:R*2,w:R*2},forMe=area==='dharavi'&&ahead(P.x,P.y,(c.l+me.l)/2+160,(c.w+me.w)/2+10);   // stop for you, on foot or driving
+  let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
   if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
    if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way

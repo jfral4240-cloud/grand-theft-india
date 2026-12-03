@@ -139,7 +139,7 @@ addEventListener('keydown',e=>{
   else if(k==='n')openMap(true);
   else if(inChapter()){if(k==='x'||k===' '||k==='enter')skipChapter()}
   else if(k==='x')skipCall();
-  else if(k==='e'||k===' '||k==='enter')advance();
+  else if(k==='e'||(k===' '||k==='enter')&&!driving)advance();   // while driving, Space is the handbrake: only E gets you out
   return}
  if(k==='escape'){if(leaving)toMenu()}
  else if(k==='enter'){if(wasSilent&&screen==='intro'&&elapsed()<=5.6)start=performance.now();else press()}});

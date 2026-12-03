@@ -44,7 +44,7 @@ const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
 let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
- if(area!=='dharavi'||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
+ if(area!=='dharavi'||driving||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
  for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable),...(GUN_SHOP?[GUN_SHOP]:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}

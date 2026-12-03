@@ -409,6 +409,8 @@ function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.a
  else{G.beginPath();G.roundRect(-l/2,-w/2,l,w,30);G.fillStyle=c.col;G.fill();gr(-l/2+70,-w/2+14,l-150,w-28,'rgba(0,0,0,.25)');gr(l/2-90,-w/2+16,36,w-32,'#8fe0e8')}
  const dmg=100-(c.hp??100);if(dmg>20){for(let i=0;i<Math.min(6,dmg/15);i++)gl([[-l/2+rnd(i+c.l)*l,-w/2+rnd(i+7)*w],[-l/2+rnd(i+3)*l,-w/2+rnd(i+11)*w]],'rgba(20,18,16,.55)',4)}   // dents and cracks
  if(c.wrecked){G.globalAlpha=.55;gr(-l/2,-w/2,l,w,'#17130f');G.globalAlpha=1}
+ else if(c.braking&&c.k!=='bike'){gr(-l/2-2,-w/2+8,10,22,'#ff3020');gr(-l/2-2,w/2-30,10,22,'#ff3020');gd(-l/2,-w/2+19,26,'rgba(255,40,20,.25)');gd(-l/2,w/2-19,26,'rgba(255,40,20,.25)')}   // brake lights
+ else if(c.braking)gd(-l/2+4,0,8,'#ff3020')
  G.restore();
  if(c.honk&&Math.sin(performance.now()/90)>0){const f={x:p.x+Math.cos(p.ang)*(l/2+60),y:p.y+Math.sin(p.ang)*(l/2+60)};gt('BEEP!',f.x,f.y-40,44,'#fff4d6')}}
 function trainCars(n,at,colour){for(let i=0;i<n;i++){const p=at(i*2140);if(!p)continue;G.save();G.translate(p.x,p.y);G.rotate(p.ang);
@@ -467,7 +469,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203g';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203i';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -547,8 +549,8 @@ function placeName(){
  if(marketDist(P.x,P.y)<MARKET_W/2+20)return 'DHARAVI · BAZAAR GULLY';
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?'DHARAVI · OUTSIDE HOME':'DHARAVI · THE GULLIES'}
 // ---------- the Dharavi scene ----------
-function follow(snap){
- const tx=Math.max(0,Math.min(WORLD.w-W,P.x-W/2)),ty=Math.max(0,Math.min(WORLD.h-H,P.y-H/2));
+function follow(snap){const lead=driving?Math.max(-120,Math.min(240,driving.v0*.3)):0,lx=driving?Math.cos(driving.ang)*lead:0,ly=driving?Math.sin(driving.ang)*lead:0;   // look ahead when driving
+ const tx=Math.max(0,Math.min(WORLD.w-W,P.x+lx-W/2)),ty=Math.max(0,Math.min(WORLD.h-H,P.y+ly-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}
  camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 let worldAt=0;

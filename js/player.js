@@ -15,7 +15,7 @@ function heldGlock(a,b){       // Glock seen from above, pointing forward, held 
  rect(20,-1,2.5,2,'#111214');disc(21,0,.8,'#e8e2c8');                   // front sight
  disc(22.4,0,1.3,'#050505');                                            // muzzle
  x.restore()}
-function drawPlayer(){
+function drawPlayer(){if(driving)return;   // inside the vehicle
  const a=room().x+P.x,b=room().y+P.y,talk=call&&call.phase==='talk';
  const swing=paused||talk?0:cl(1-(performance.now()-movedAt-60)/120),step=Math.sin(stride)*swing;
  const skin='#a96f48',hair='#17110d',edge='#1d1410',armed=!talk&&equipped()!=='fists';

@@ -48,7 +48,7 @@ c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=devi
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
 function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld||held.has('f')))attack()}
 function attack(){
- if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
+ if(area==='house'||paused||driving||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
  const g=GUNS[id];
  if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
@@ -68,7 +68,7 @@ function attack(){
  if(best)hitPerson(best[0],best[1],DMG[id]??15,false)}
 // ---------- people hit back ----------
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
-function knockedOut(){koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
+function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
  held.clear();writeSave();setTimeout(()=>think(lost?`Woke up outside. Someone took ₹${lost} off me.`:'Woke up outside. Everything hurts.',3600),2600)}
@@ -122,7 +122,7 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
     SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):T.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):T.y,at:now,kind:'tracer'});
     if(!miss){hurt(16,true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
   else if(d>52)stepTo(p,T.x,T.y,175,dt);
-  else if(now-p.hitAt>900){p.hitAt=now;p.punchAt=now;hurt(7,false);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
+  else if(now-p.hitAt>900&&!(driving&&!p.foe)){p.hitAt=now;p.punchAt=now;hurt(7,false);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
  for(let i=SHOTS.length-1;i>=0;i--)if(now-SHOTS[i].at>600)SHOTS.splice(i,1)}
 // ---------- drawing (world coordinates, G = the screen) ----------
 function lyingDown(q,p,who){   // flat on the ground, seen from above: head one way, legs the other, arms flung out
@@ -154,7 +154,7 @@ function combatHud(){const a=(performance.now()-koAt)/1000;if(a>3)return;
 // ---------- pickpocketing: an extremely hard skill check ----------
 // GREEN: you get the money and nobody notices. YELLOW: you get it, but he felt it and fights you. RED: nothing, and he fights you.
 const PICK={green:.022,yellow:.075,speed:2.4};   // zone widths (fractions of the bar) and sweeps per second
-function pickTarget(){if(area==='house'||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=75;
+function pickTarget(){if(area==='house'||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=75;
  for(const [p,q] of crowd()){if(p.mode||p.picked)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<bd){bd=d;best=[p,q]}}return best}
 function openPick(t){pauseGame();page='pick';pocket={p:t[0],q:t[1],t0:performance.now(),c:.15+Math.random()*.7}}
 const pickPos=()=>{const q=((performance.now()-pocket.t0)/1000*PICK.speed)%2;return q<1?q:2-q};

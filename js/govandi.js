@@ -208,7 +208,7 @@ function govandiTraffic(dt){if(!GOV)return;
   if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
    if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe;if(!stop)c.s+=c.v*dt;if(c.s>c.len)c.s=0})}
+  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked)c.s+=c.v*dt;if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed

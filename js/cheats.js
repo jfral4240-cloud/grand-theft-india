@@ -23,7 +23,7 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['BEST DEPOT',()=>({area:'dharavi',...mid(GOV.depot)}),'GOVANDI','BEST depot'],
  ['BMC SCHOOL',()=>({area:'dharavi',...mid(GOV.school)}),'GOVANDI','BMC school'],
  ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society']];
-function teleport(i){if(doorFade||screen!=='game')return;const d=TELEPORTS[i][1]();auto=null;held.clear();
+function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
  const spot=d.area==='dharavi'?freeSpot(d.x,d.y,(a,b)=>worldBlocked(a,b)):d.area==='station'?freeSpot(d.x,d.y,(a,b)=>stationBlocked(a,b)):{x:d.x,y:d.y};

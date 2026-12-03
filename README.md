@@ -33,6 +33,8 @@ Then open http://localhost:8000.
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
 | Shoot or punch | Click or tap where to aim (F punches or swings straight ahead). Anyone you hit fights back |
 | Pickpocket | E next to someone, then press Space in the tiny green zone (yellow: you get the cash but he fights you; red: nothing, and he fights you) |
+| Steal a vehicle | E beside a car, taxi, auto or motorbike in traffic (stand in front of one and it stops for you), then press Space in the green: easier than pickpocketing. Yellow: the driver comes after you. Red: he jumps out and fights you, and leaves it standing. Buses and trucks cannot be stolen |
+| Drive | W/S gas and brake or reverse, A/D steer, Space handbrake, E get out (it stays parked; E again to get back in). Ramming breaks things: other vehicles crumple and wreck, bazaar stalls get smashed, people get knocked down. Your own vehicle dents, smokes and finally wrecks. Walls do not break |
 | Weapons out | Nobody minds a weapon until you attack. Once you have fired a shot or hit someone (for 20 seconds after), anyone who sees you with a weapon out (anything but your fists) comes for you, even people on your side; people already running keep running and kids run. Switch to fists in the weapon wheel (Q) to put it away |
 | Witnesses | People who see you shoot, or see you hit someone who was not after you, either come to help the victim or run. People who missed how a fight started side with whoever is backing off: run from someone chasing you and bystanders may fight him for you (blue dot); chase someone who is running away and they may come after you. Red dot: after you |
 | Losing someone | Anyone after you gives up and goes back to what they were doing if 12 seconds pass without either of you landing a hit (or if you get far enough away) |
@@ -74,6 +76,7 @@ js/shops.js       the stalls you can shop at: stock, prices, and each item's buf
 js/effects.js     what bought items do in play: health, timed effects, footwear that wears out, melee weapons that break
 js/phone.js       your smartphone: messages, calls and the BuckMe wallet (M)
 js/guns.js        every gun (damage, fire rate, spread), Ramu's gun shop and the storage trunk at home
+js/vehicles.js    stealing, driving and crashing cars and motorbikes
 js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
 js/main.js        main loop, music, input (must load last)

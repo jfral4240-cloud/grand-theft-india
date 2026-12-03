@@ -463,7 +463,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203c';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203d';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -479,7 +479,7 @@ function cityMap(){
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
   x.drawImage(mini,a,b,w,h);x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a,b,w,h);
-  for(const [s,kind,name] of BLIPS()){const gx=a+s.x/MS*k,gy=b+s.y/MS*k;blip(gx,gy,12,kind);x.font='bold 12px system-ui,sans-serif';const tw=x.measureText(name).width+10;rect(gx-tw/2,gy+16,tw,18,'rgba(0,0,0,.8)');label(name,gx,gy+29,12,'#fff')}
+  for(const [s,kind] of BLIPS())blip(a+s.x/MS*k,b+s.y/MS*k,12,kind);   // just the badges, no names
   pin(a+wx/MS*k,b+wy/MS*k)}
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;
   x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(wy-2900)/65)*sy*k)}

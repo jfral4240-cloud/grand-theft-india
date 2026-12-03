@@ -439,27 +439,29 @@ const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 wor
 const MINI={w:260,h:180};
 const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
-// map blips, drawn as flat round badges: the gun shop is a white pistol on dark red, the phone shop a white phone on blue
-const BLIPS=()=>[[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP']].filter(b=>b[0]);
+// map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
+// the phone shop a white phone on blue
+const BLIPS=()=>[[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
+const BLIP_COL={home:'#c8901a',gun:'#8f1d1d',phone:'#1d5fa8'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
- x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=kind==='gun'?'#8f1d1d':'#1d5fa8';x.fill();
+ x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
  const s=r/11;x.scale(s,s);x.fillStyle='#fff';x.beginPath();
  if(kind==='gun'){   // pistol silhouette, pointing right
   x.moveTo(-6.5,-4.5);x.lineTo(7,-4.5);x.lineTo(7,-1);x.lineTo(-1,-1);x.lineTo(-2,1);x.lineTo(-3,6);x.lineTo(-7,6);x.lineTo(-5,-1);x.lineTo(-6.5,-1);x.closePath();x.fill();x.fillRect(-1.5,-1,1.4,2.8)}
- else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=kind==='phone'?'#1d5fa8':'#000';x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
+ else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
+ else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
  x.restore()}
 function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w*MS*.9,vh=MINI.h*MS*.9;   // shows about 4 by 3 screens around you
  const sx=Math.max(0,Math.min(WORLD.w-vw,P.x-vw/2)),sy=Math.max(0,Math.min(WORLD.h-vh,P.y-vh/2));
  rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(mini,sx/MS,sy/MS,vw/MS,vh/MS,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a-1,b-1,MINI.w+2,MINI.h+2);
- const k=MINI.w/vw,hx=a+(HOME.x+HOME.w/2-sx)*k,hy=b+(HOME.y+HOME.h/2-sy)*k;
- if(hx>a&&hx<a+MINI.w&&hy>b&&hy<b+MINI.h)label('⌂',hx,hy+6,18,'#ffe14d');
+ const k=MINI.w/vw;
  for(const [s,kind] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label('N: MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261203b';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -475,7 +477,6 @@ function cityMap(){
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
   x.drawImage(mini,a,b,w,h);x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a,b,w,h);
-  label('⌂ HOME',a+(HOME.x+HOME.w/2)/MS*k,b+(HOME.y)/MS*k-6,13,'#ffe14d');
   for(const [s,kind,name] of BLIPS()){const gx=a+s.x/MS*k,gy=b+s.y/MS*k;blip(gx,gy,12,kind);x.font='bold 12px system-ui,sans-serif';const tw=x.measureText(name).width+10;rect(gx-tw/2,gy+16,tw,18,'rgba(0,0,0,.8)');label(name,gx,gy+29,12,'#fff')}
   pin(a+wx/MS*k,b+wy/MS*k)}
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;

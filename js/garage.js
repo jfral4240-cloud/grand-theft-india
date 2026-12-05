@@ -54,14 +54,19 @@ function garageDoorCheck(){const g=GARAGE,reach=driving?driving.l/2-20:R;   // b
 // ---------- Salim buys what you drive in ----------
 const onFreeLift=()=>{const i=freeBay();if(i==null||!driving)return false;const b=GARAGE.bays[i],a=Math.abs(Math.cos(driving.ang));return inside(driving.x,driving.y,{x:b.x+40,y:b.y+60,w:b.w-80,h:b.h-120})&&a<.45};   // in the bay, more or less straight
 const nearSmuggler=()=>area==='garage'&&!!driving&&onFreeLift();
-function sellRide(){const c=driving;if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
+// Salim's old bike always waits outside his compound for the ride back to town. It is his: he will not buy it.
+const JUNK_SPOT={x:37700,y:-7660};
+function junkerTick(){if(area!=='dharavi'||!COUNTRY)return;const s=JUNK_SPOT;
+ if((driving&&driving.junker)||PARKED.some(q=>q.junker&&(q.zone||'dharavi')==='dharavi'&&Math.hypot(q.x-s.x,q.y-s.y)<300))return;   // it is there, or you are on it
+ if(Math.hypot(s.x-camX-W/2,s.y-camY-H/2)<1400)return;   // only ever appears out of sight
+ for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].junker)PARKED.splice(i,1);   // the old one, wherever you left it, goes back to Salim
+ PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:s.x,y:s.y,ang:Math.PI/2,v0:0,zone:'dharavi',junker:1})}
+function sellRide(){const c=driving;if(c.junker){think('Salim: "That is MY bike, beta. Bring me someone else\'s."',2800);return}if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
  const price=sellPrice(c),g=GARAGE,bi=freeBay(),b=g.bays[bi],o=bayCentre(b);driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
  Object.assign(c,{x:o.x,y:o.y,ang:c.ang>0?Math.PI/2:-Math.PI/2,v0:0,empty:1,braking:0});LIFTED.push({c,bay:bi,at:performance.now()});   // it stays: up on the lift
  const spot=freeSpot(b.x+b.w+90,b.y+b.h-40,(a,q)=>garageBlocked(a,q));P.x=spot.x;P.y=spot.y;dir=Math.PI;writeSave();rumble(150,.3,.3);
  think(`Salim's boys get to work on it. ₹${price} into my BuckMe.`,3200);
- setTimeout(()=>{if(save.phone)sms('SALIM',`₹${price} sent. Bring me more. No questions. There is an old bike outside if you need a ride back.`)},2500);
- const out=chopOutside();if(!PARKED.some(q=>(q.zone||'dharavi')==='dharavi'&&Math.hypot(q.x-out.x,q.y-out.y-300)<700))   // a junker to get you back to town
-  PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:out.x+250,y:out.y+320,ang:Math.PI/2,v0:0,zone:'dharavi'})}
+ setTimeout(()=>{if(save.phone)sms('SALIM',`₹${price} sent. Bring me more. No questions. There is an old bike outside if you need a ride back.`)},2500);}
 function drawLift(b,L,t,now){const o=bayCentre(b);   // the bay: painted lines, two posts, arms; and whatever is up on it
  G.strokeStyle='rgba(230,226,210,.55)';G.lineWidth=8;G.strokeRect(b.x,b.y,b.w,b.h);
  for(const p of b.posts){gr(p.x+6,p.y+6,p.w,p.h,'rgba(0,0,0,.35)');gr(p.x,p.y,p.w,p.h,'#c43a2a');gr(p.x+4,p.y+4,p.w-8,10,'#e8e2d8')}
@@ -103,7 +108,7 @@ function drawGarageInside(t){const g=GARAGE,wl=g.wall;
  for(let x=200;x<g.w;x+=600)gd(x,500,140,'rgba(255,240,190,.07)');   // bare bulbs
  gr(0,0,g.w,wl,'#2a2825');gr(0,0,wl,g.h,'#2a2825');gr(g.w-wl,0,wl,g.h,'#2a2825');gr(0,g.h-wl,g.door.l,wl,'#2a2825');gr(g.door.r,g.h-wl,g.w-g.door.r,wl,'#2a2825');
  gr(g.door.l,g.h-wl,g.door.r-g.door.l,wl,'#55595d');for(let x=g.door.l;x<g.door.r;x+=20)gr(x,g.h-wl,6,wl,'rgba(0,0,0,.3)');   // the shutter, rolled up
- if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(driving.x-170,driving.y-driving.l/2-70,340,40,'rgba(0,0,0,.78)');gt(txt,driving.x,driving.y-driving.l/2-42,20,'#7ff0ad')}
+ if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.junker?'SALIM: "THAT\'S MY BIKE"':driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(driving.x-170,driving.y-driving.l/2-70,340,40,'rgba(0,0,0,.78)');gt(txt,driving.x,driving.y-driving.l/2-42,20,'#7ff0ad')}
   else if(fb!=null){const d=g.bays[fb];gt('PARK HERE',d.x+d.w/2,d.y+d.h+50,30,'rgba(232,184,32,.75)')}
   else gt('BOTH LIFTS ARE BUSY. COME BACK IN A BIT.',1300,1200,30,'rgba(232,184,32,.75)')}}
 function drawSalim(t){const g=GARAGE,s=salimAt||g.salim,moving=!!salimWalk&&Math.hypot(salimWalk.to.x-s.x,salimWalk.to.y-s.y)>4;

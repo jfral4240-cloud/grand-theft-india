@@ -103,7 +103,8 @@ function unstick(c){   // nudge the vehicle to the nearest spot where it is clea
   if(!wallAt(x0,y0,c.ang+da,c)&&!carAt(x0,y0,c.ang+da,c)){c.x=x0;c.y=y0;c.ang+=da;c.v0=0;return true}}return false}
 function vehiclesTick(){const now=performance.now();   // wrecks in traffic get towed after a while and come back as new cars
  const seen=q=>Math.hypot(q.x-camX-W/2,q.y-camY-H/2)<1600;   // towed away (and back to the start of its route) only out of sight
- if(GOV)for(const c of GOV.cars)if(c.wrecked&&now-c.wreckAt>30000&&!seen(carPos(c))&&!seen(along(c.route,0))){c.wrecked=false;c.hp=100;c.s=0}}
+ if(GOV)for(const c of GOV.cars)if(c.wrecked&&now-c.wreckAt>30000&&!seen(carPos(c))&&!seen(along(c.route,0))){c.wrecked=false;c.hp=100;c.s=0}
+ junkerTick()}
 // ---------- drawing ----------
 function drawVehicles(t){const now=performance.now();for(const [a,b,c2,d,at] of SKIDS){const k=1-(now-at)/8000;if(k<=0)continue;gl([[a,b],[c2,d]],`rgba(20,18,16,${.35*k})`,10,'round')}
  for(const c of PARKED)if(here(c))drawCar(c);if(driving)drawCar(driving);
@@ -115,7 +116,7 @@ function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs
  rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*hp/100,10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
 
 // ---------- keeping your ride across a reload ----------
-const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,hp:driving.hp??100,ang:driving.ang}:null;writeSave()};
+const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};
 addEventListener('pagehide',keepRide);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRide()});
 function restoreRide(){const r=save.ride;driving=null;PARKED.length=0;SKIDS.length=0;if(!r||!roadArea())return;   // you were driving when you left: you still are
  const c={...r,free:1,empty:1,x:P.x,y:P.y,v0:0,wrecked:r.hp<=0,zone:area};if(wallAt(c.x,c.y,c.ang,c))return;PARKED.push(c);getIn(c);thought=null}

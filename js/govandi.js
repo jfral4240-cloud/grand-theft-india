@@ -14,7 +14,7 @@ const SOCIETIES=['SAI KRUPA CHS','SHANTI NIKETAN CHS','OM SHREE GANESH CHS','JAI
  'MANGAL MURTI CHS','SAI ASHISH CHS','RAM KRISHNA CHS','PANCHSHEEL CHS','NAVJEEVAN CHS','KRISHNA KUNJ CHS','VIGHNAHARTA CHS','SADGURU CHS','EKVIRA CHS','MAHAVIR NAGAR CHS'];
 const FACADES=['#e8dcc0','#f0cfae','#cfe0c8','#d8d0e8','#f2e6a8','#e0c0b0','#c8dce0'];
 const SHOPFRONTS=[['MOBILE','NEW SAI MOBILE'],['MEDICAL','APNA MEDICAL'],['SWEETS','GUPTA SWEETS'],['XEROX','XEROX · PRINT'],['KIRANA','PATEL KIRANA'],['SALON','STYLE HAIR SALON']];
-function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5,xs=[];
+function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];
  for(let i=0,k=poly.length-1;i<poly.length;k=i++){const [a,b]=poly[i],[d,e]=poly[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
  for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5)/CELL));if(b>=a)GRID.fill(v,j*GW+a,j*GW+b+1)}}}
 function govandiBuild(){

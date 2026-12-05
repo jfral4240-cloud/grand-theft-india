@@ -5,11 +5,11 @@
 
 // ---------- where the player is ----------
 const FT=30;                                          // pixels per foot
-const WORLD={w:45500,h:20800},DHW=25000,DHH=18500,TILE=512,CELL=10,GW=WORLD.w/CELL,GH=WORLD.h/CELL;
+const WORLD={w:45500,h:20800},NORTH=10000,GY0=-NORTH,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=WORLD.w/CELL,GH=(WORLD.h-GY0)/CELL;   // the outskirts reach NORTH past y=0: the grid starts at GY0
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
-const room=()=>area==='dharavi'||area==='station'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
+const room=()=>area==='dharavi'||area==='station'||area==='garage'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
-const BOUNDS={l:0,r:WORLD.w,t:0,b:WORLD.h};
+const BOUNDS={l:0,r:WORLD.w,t:GY0,b:WORLD.h};
 // Dharavi's outline, traced from area 12 on the city map at 65 world px per map px (the map's 2000 px wide image).
 // The old rectangle sits inside it; everything inside the outline is slum, everything outside is the rest of the city.
 const MAPX=mx=>7500+(mx-1077)*65,MAPY=my=>2900+(my-745)*65;    // city-map pixel -> world
@@ -53,19 +53,20 @@ const isOpen=(px,py)=>PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_
 const inBuilding=(px,py,m=60)=>BUILDINGS.some(r=>inside(px,py,r,m));
 // ---------- the walkable grid (0 = open, 1 = house, 2 = anything else solid), 10 px cells ----------
 const GRID=new Uint8Array(GW*GH);
-function fillRect(r,v){const x0=Math.max(0,Math.floor(r.x/CELL)),x1=Math.min(GW-1,Math.floor((r.x+r.w)/CELL)),y0=Math.max(0,Math.floor(r.y/CELL)),y1=Math.min(GH-1,Math.floor((r.y+r.h)/CELL));
+function fillRect(r,v){const x0=Math.max(0,Math.floor(r.x/CELL)),x1=Math.min(GW-1,Math.floor((r.x+r.w)/CELL)),y0=Math.max(0,Math.floor((r.y-GY0)/CELL)),y1=Math.min(GH-1,Math.floor((r.y+r.h-GY0)/CELL));
  for(let j=y0;j<=y1;j++)GRID.fill(v,j*GW+x0,j*GW+x1+1)}
-function fillCapsule(a,b,c,d,w,v){const r=w/2,x0=Math.max(0,Math.floor((Math.min(a,c)-r)/CELL)),x1=Math.min(GW-1,Math.ceil((Math.max(a,c)+r)/CELL)),y0=Math.max(0,Math.floor((Math.min(b,d)-r)/CELL)),y1=Math.min(GH-1,Math.ceil((Math.max(b,d)+r)/CELL));
- for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(segDist(i*CELL+5,j*CELL+5,a,b,c,d)<r)GRID[j*GW+i]=v}
+function fillCapsule(a,b,c,d,w,v){const r=w/2,x0=Math.max(0,Math.floor((Math.min(a,c)-r)/CELL)),x1=Math.min(GW-1,Math.ceil((Math.max(a,c)+r)/CELL)),y0=Math.max(0,Math.floor((Math.min(b,d)-r-GY0)/CELL)),y1=Math.min(GH-1,Math.ceil((Math.max(b,d)+r-GY0)/CELL));
+ for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(segDist(i*CELL+5,j*CELL+5+GY0,a,b,c,d)<r)GRID[j*GW+i]=v}
 function fillCircle(px,py,r,v){fillCapsule(px,py,px,py,r*2,v)}
-function fillOutside(){for(let j=0;j<GH;j++){const py=j*CELL+5,xs=[];   // scanline fill of everything beyond Dharavi's edge
+function fillOutside(){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];   // scanline fill of everything beyond Dharavi's edge
  for(let i=0,k=EDGE.length-1;i<EDGE.length;k=i++){const [a,b]=EDGE[i],[d,e]=EDGE[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
  let from=0;for(let n=0;n<xs.length;n+=2){fillRow(j,from,xs[n]);from=xs[n+1]}fillRow(j,from,WORLD.w)}}
 function fillRow(j,x0,x1){const a=Math.max(0,Math.ceil((x0-5)/CELL)),b=Math.min(GW-1,Math.floor((x1-5)/CELL));if(b>=a)GRID.fill(2,j*GW+a,j*GW+b+1)}
 function worldBlocked(a,b,r=R){
  if(a<BOUNDS.l+r||a>BOUNDS.r-r||b<BOUNDS.t+r||b>BOUNDS.b-r)return true;
- const i0=Math.floor((a-r)/CELL),i1=Math.floor((a+r)/CELL),j0=Math.floor((b-r)/CELL),j1=Math.floor((b+r)/CELL);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]&&Math.hypot(i*CELL+5-a,j*CELL+5-b)<r)return true;
+ if(GRID[Math.floor((b-GY0)/CELL)*GW+Math.floor(a/CELL)])return true;   // the cell the point is in (tiny radii would otherwise slip between cell centres)
+ const i0=Math.floor((a-r)/CELL),i1=Math.floor((a+r)/CELL),j0=Math.floor((b-r-GY0)/CELL),j1=Math.floor((b+r-GY0)/CELL);
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]&&Math.hypot(i*CELL+5-a,j*CELL+5+GY0-b)<r)return true;
  return false}
 // ---------- everything that gets painted ----------
 const OBJECTS=[],HOUSES=[],GULLIES=[];
@@ -183,7 +184,7 @@ const COWS=[];
 { // make sure nothing is walled off: dig a crooked gully from any cut-off pocket back to the rest, through houses only
  const C=20,CW=DHW/C,CH=DHH/C,ok=new Uint8Array(CW*CH),hard=new Uint8Array(CW*CH),comp=new Int32Array(CW*CH).fill(-1);
  for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const px=i*C+10,py=j*C+10;ok[j*CW+i]=worldBlocked(px,py,R+8)?0:1;   // a little wider than the player, so pinch points do not count
-  hard[j*CW+i]=GRID[Math.floor(py/CELL)*GW+Math.floor(px/CELL)]===2||(()=>{for(const d of [-60,0,60])for(const e of [-60,0,60]){const g=GRID[Math.floor((py+e)/CELL)*GW+Math.floor((px+d)/CELL)];if(g===2)return 1}return 0})()}
+  hard[j*CW+i]=GRID[Math.floor((py-GY0)/CELL)*GW+Math.floor(px/CELL)]===2||(()=>{for(const d of [-60,0,60])for(const e of [-60,0,60]){const g=GRID[Math.floor((py+e-GY0)/CELL)*GW+Math.floor((px+d)/CELL)];if(g===2)return 1}return 0})()}
  const groups=[];
  for(let k=0;k<CW*CH;k++)if(ok[k]&&comp[k]<0){const id=groups.length,cells=[k];comp[k]=id;for(let n=0;n<cells.length;n++){const c=cells[n];for(const kk of [c+1,c-1,c+CW,c-CW])if(ok[kk]&&comp[kk]<0){comp[kk]=id;cells.push(kk)}}groups.push(cells)}
  const main=comp[Math.floor(OUTSIDE.y/C)*CW+Math.floor(OUTSIDE.x/C)];
@@ -245,13 +246,13 @@ for(const c of COWS)add({x:c.x-160,y:c.y-160,w:320,h:320,layer:7,draw:()=>drawCo
 for(const p of PILLARS)add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)});
 add({...grow(STATION,140),layer:8,draw:drawStation});add({...grow(MOSQUE,100),layer:8,draw:drawMosque});
 add({...grow(TOILET,60),layer:8,draw:drawToilet});add({...grow(TANK,120),layer:8,draw:drawTank});add({...grow(HOME,90),layer:8,draw:drawHome});
-add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawOutside});
+add({x:0,y:GY0,w:WORLD.w,h:WORLD.h-GY0,layer:9,draw:drawOutside});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawMetroShadows});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:10,draw:drawSigns});
 govandiPeople();countryPeople();
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
-for(const o of OBJECTS)for(let i=Math.max(0,Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(0,Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
+for(const o of OBJECTS)for(let i=Math.max(0,Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(Math.floor(GY0/TILE),Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
  const k=i+','+j;if(!TILE_OBJ.has(k))TILE_OBJ.set(k,[]);TILE_OBJ.get(k).push(o)}
 for(const list of TILE_OBJ.values())list.sort((a,b)=>a.layer-b.layer||a.i-b.i);
 const BIG=1024,OVER_GRID=new Map(),PEOPLE_GRID=new Map();   // to find what is near the camera quickly
@@ -338,13 +339,13 @@ function drawRoad(r){
  speck(r,r.w*r.h/6000,['rgba(0,0,0,.18)','rgba(255,255,255,.05)'],r.x+r.y)}
 const edgePath=()=>{G.beginPath();EDGE.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawOutside(){   // the rest of Mumbai beyond Dharavi's compound wall: dimmed, out of bounds
- G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();
+ G.save();G.beginPath();G.rect(0,GY0,WORLD.w,WORLD.h-GY0);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();
  GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();
  if(COUNTRY)countryOutline().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip('evenodd');   // the outskirts and the harbour are real places now
- gr(0,0,WORLD.w,WORLD.h,'#5d5a52');
- for(let b=-200;b<WORLD.h;b+=1500)for(let a=-200;a<WORLD.w;a+=1000){const s2=a*7+b;gr(a+40,b+40,800,1300,'rgba(0,0,0,.3)');gr(a,b,800,1300,['#c9c3b4','#b5ae9e','#a8a090'][Math.abs(s2)%3]);gr(a,b,800,30,'#a49d8c');
+ gr(0,GY0,WORLD.w,WORLD.h-GY0,'#5d5a52');
+ for(let b=GY0-200;b<WORLD.h;b+=1500)for(let a=-200;a<WORLD.w;a+=1000){const s2=a*7+b;gr(a+40,b+40,800,1300,'rgba(0,0,0,.3)');gr(a,b,800,1300,['#c9c3b4','#b5ae9e','#a8a090'][Math.abs(s2)%3]);gr(a,b,800,30,'#a49d8c');
   for(let n=0;n<8;n++)gr(a+60+(n%2)*380,b+90+Math.floor(n/2)*290,300,150,'#8fa3a8')}
- G.fillStyle='rgba(20,15,30,.4)';G.fillRect(0,0,WORLD.w,WORLD.h);G.restore();
+ G.fillStyle='rgba(20,15,30,.4)';G.fillRect(0,GY0,WORLD.w,WORLD.h-GY0);G.restore();
  G.beginPath();[3,4,5,6,0,1,2].forEach((k,i)=>G[i?'lineTo':'moveTo'](EDGE[k][0],EDGE[k][1]));G.strokeStyle='#8c8172';G.lineWidth=60;G.stroke();G.strokeStyle='rgba(0,0,0,.25)';G.lineWidth=6;G.stroke()}   // compound wall, open on the Govandi side
 function drawNala(){gr(NALA.x,NALA.y-40,NALA.w,NALA.h+80,'#8d8478');gr(NALA.x,NALA.y,NALA.w,NALA.h,'#2f3a33');
  for(let i=0;i<1400;i++)ge(NALA.x+rnd(i+900)*NALA.w,NALA.y+30+rnd(i+950)*(NALA.h-60),20+rnd(i)*70,10+rnd(i+3)*16,0,i%3?'rgba(90,120,60,.5)':'rgba(170,160,120,.45)');
@@ -435,11 +436,11 @@ function drawOverhead(t){
     gp([[-26,0],[26,0],[26+sway,46],[-26+sway,46]],walls[(o.seed+i*3)%7]);gr(-26,0,52,6,'rgba(0,0,0,.25)');G.restore()}}}}
 // ---------- minimap and maps ----------
 const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 world pixels
-{const mw=WORLD.w/MS,mh=WORLD.h/MS;mini.width=mw;mini.height=mh;const g=mini.getContext('2d'),img=g.createImageData(mw,mh);
+{const mw=WORLD.w/MS,mh=(WORLD.h-GY0)/MS;mini.width=mw;mini.height=mh;const g=mini.getContext('2d'),img=g.createImageData(mw,mh);
  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=GRID[(j*2)*GW+i*2]>0,o=(j*mw+i)*4;img.data[o]=s?58:150;img.data[o+1]=s?48:136;img.data[o+2]=s?40:110;img.data[o+3]=255}
- g.putImageData(img,0,0);G=g;G.scale(1/MS,1/MS);
+ g.putImageData(img,0,0);G=g;G.scale(1/MS,1/MS);G.translate(0,-GY0);   // world coordinates from here on
  G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
- G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
+ G.save();G.beginPath();G.rect(0,GY0,WORLD.w,WORLD.h-GY0);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
  countryMinimap();  // and so do the outskirts and the harbour
  G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
@@ -464,15 +465,15 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
  x.restore()}
 function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w*MS*.9,vh=MINI.h*MS*.9;   // shows about 4 by 3 screens around you
- const sx=Math.max(0,Math.min(WORLD.w-vw,P.x-vw/2)),sy=Math.max(0,Math.min(WORLD.h-vh,P.y-vh/2));
- rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(mini,sx/MS,sy/MS,vw/MS,vh/MS,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
+ const sx=Math.max(0,Math.min(WORLD.w-vw,P.x-vw/2)),sy=Math.max(GY0,Math.min(WORLD.h-vh,P.y-vh/2));
+ rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(mini,sx/MS,(sy-GY0)/MS,vw/MS,vh/MS,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a-1,b-1,MINI.w+2,MINI.h+2);
  const k=MINI.w/vw;
  for(const [s,kind] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261205f';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261205k';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -483,13 +484,13 @@ function cityMap(){
  rect(0,0,W,H,'rgba(8,5,2,.95)');
  for(const [name,v,cx] of mapTabs()){const on=mapView===v;rect(cx-140,GAP,280,44,on?'#b8903f':'#3a2c18');label(name,cx,GAP+30,20,on?'#17120d':'#fff4d6')}
  const top=GAP*2+44,box={w:W-GAP*2,h:H-top-GAP*2-20};
- const so=area==='station'?stationOutside(save.station):null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
+ const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
  const pin=(px,py)=>{x.beginPath();x.arc(px,py,7+pulse*20,0,7);x.strokeStyle=`rgba(127,240,173,${1-pulse})`;x.lineWidth=3;x.stroke();disc(px,py,6,'#7ff0ad');
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
   x.drawImage(mini,a,b,w,h);x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a,b,w,h);
-  for(const [s,kind] of BLIPS())blip(a+s.x/MS*k,b+s.y/MS*k,12,kind);   // just the badges, no names
-  pin(a+wx/MS*k,b+wy/MS*k)}
+  for(const [s,kind] of BLIPS())blip(a+s.x/MS*k,b+(s.y-GY0)/MS*k,12,kind);   // just the badges, no names
+  pin(a+wx/MS*k,b+(wy-GY0)/MS*k)}
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;
   x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(wy-2900)/65)*sy*k)}
  else label('Loading map…',640,360,24,'#fff4d6');
@@ -509,7 +510,10 @@ let doorFade=null;                // {at, to, swapped} while the screen fades be
 function goThrough(to){if(doorFade)return;doorFade={at:performance.now(),to,swapped:false};held.clear();target=null}
 function enterArea(to){
  const from=area;area=to;held.clear();target=null;lastStep=performance.now();
- if(to==='dharavi'){if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
+ if(to==='dharavi'){if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}
+  else if(from==='garage'){const o=chopOutside();if(driving){driving.x=o.x;driving.y=o.y;driving.ang=o.dir;driving.v0=0;driving.zone='dharavi'}P.x=o.x;P.y=o.y;dir=o.dir}   // out of Salim's, still in whatever you drove
+  else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
+ else if(to==='garage')garageArrive();
  else if(to==='station'){if(doorFade&&doorFade.transfer){save.station=doorFade.transfer;arriveFromTransfer()}   // changed lines inside Dharavi Metro
   else{const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;dir=-Math.PI/2}gatePrevY=null;followStation(true)}
  else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
@@ -526,6 +530,8 @@ function doorShade(){
  for(let i=0;i<3;i++)disc(616+i*24,440,5,(Math.floor(a*4)%3)===i?'#fff4d6':'rgba(255,255,255,.25)');x.restore()}
 function doorCheck(){             // called after each step
  if(area==='station'){stationDoorCheck();return}
+ if(area==='garage'){garageDoorCheck();return}
+ if(area==='dharavi'&&COUNTRY&&chopDoorCheck())return;   // Salim's shutter
  if(area==='house'){
   if(P.y<=HOUSE.h-R+4)return;                          // not in the doorway yet
   if(call.phase!=='done'){P.y=HOUSE.h-R;if(!thought)think('Somebody is calling. I should answer the phone first.');return}
@@ -546,6 +552,7 @@ null;
  if(edge&&!thought)think(edge,3200)}
 function placeName(){
  if(area==='station')return stationPlace();
+ if(area==='garage')return "OUTSKIRTS · SALIM'S CHOP SHOP";
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
  if(inCountry(P.x,P.y))return countryPlace();
@@ -554,7 +561,7 @@ function placeName(){
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?'DHARAVI · OUTSIDE HOME':'DHARAVI · THE GULLIES'}
 // ---------- the Dharavi scene ----------
 function follow(snap){const lead=driving?Math.max(-120,Math.min(240,driving.v0*.3)):0,lx=driving?Math.cos(driving.ang)*lead:0,ly=driving?Math.sin(driving.ang)*lead:0;   // look ahead when driving
- const tx=Math.max(0,Math.min(WORLD.w-W,P.x+lx-W/2)),ty=Math.max(0,Math.min(WORLD.h-H,P.y+ly-H/2));
+ const tx=Math.max(0,Math.min(WORLD.w-W,P.x+lx-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,P.y+ly-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}
  camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 let worldAt=0;

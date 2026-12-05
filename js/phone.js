@@ -26,8 +26,8 @@ const BRIEFING=[['BUNTY','Finally, a phone that works. Listen carefully.'],
  ['BUNTY','Before you come to Worli Dock, I want ₹20,000 in your BuckMe. The boatman, the crew, the job: it all costs.'],
  ['YOU','Twenty thousand? Where am I supposed to get that?'],
  ['BUNTY','You live in Dharavi. Figure it out.'],
- ['BUNTY','Quickest way? Steal cars. There is a smuggler, Salim, on the coast just north of Govandi. He pays cash for anything with wheels.'],
- ['BUNTY','Take the north roads out of town and follow the coast road. I am putting his yard on your map.'],
+ ['BUNTY','Quickest way? Steal cars. There is a smuggler, Salim, way up the coast north of Govandi, hidden in the mangroves. He pays cash for anything with wheels.'],
+ ['BUNTY','Take the north roads out of town, then the mud tracks all the way up. Drive it straight into his shed. I am putting his place on your map.'],
  ['BUNTY','And get yourself an automatic pistol. Ramu has a machine pistol in his back room. A Glock will not cut it for this job.'],
  ['YOU','Twenty thousand and a machine pistol. Got it.'],
  ['BUNTY','Do not show up without both.']];
@@ -51,7 +51,7 @@ function callLines(who){
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find the ferry?'],['BUNTY','Worli Dock. West side, past the fishing boats. Ask for the Moti Tapu boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
-function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹20,000 and a machine pistol. Salim\'s yard is on the map.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
+function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹20,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- BuckMe: sending money to your contacts ----------
 const PAY_MAX=999999;
 function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;

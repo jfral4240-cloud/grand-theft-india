@@ -1,54 +1,63 @@
-// The outskirts: open country north of Govandi, on the coast, as on the big Mumbai map: Govandi's north roads run out
-// through their gates to a dirt coast road; scrub, fields, a few village huts; mangroves along the shore; the harbour
-// to the east (it carries on down past Govandi). On the shore is Salim's yard: a smuggler who buys stolen vehicles.
-// Bunty tells you about him on his call; only then does the yard get a marker on the map.
-// This file loads before dharavi.js; dharavi.js calls countryBuild() right after govandiBuild().
+// The outskirts: open country north of Govandi along the harbour coast, as on the big Mumbai map. It reaches NORTH past
+// the old top of the world (the walk grid starts at GY0). Govandi's north roads run out through their gates to a dirt
+// coast road; muddy tracks go on north past fields, a village and salt pans, with mangroves all along the shore.
+// At the far north end, in the mangroves, is Salim's compound: a tin-walled chop shop. Drive (or walk) in through its
+// roller shutter and you are inside (js/garage.js), where he buys stolen vehicles. Its map marker only appears once
+// Bunty has told you about him. This file loads before dharavi.js; dharavi.js calls countryBuild() after govandiBuild().
 let COUNTRY=null;
-const shoreX=y=>Math.max(y>4300?43750:0,y<5200?41700+2100*Math.min(1,y/5200)+380*Math.sin(y/850):44050+150*Math.sin(y/650));   // where land meets the sea
+const shoreX=y=>Math.max(y>4300?43750:0,y<5200?41700+2100*Math.min(1,Math.max(0,y/5200))+380*Math.sin(y/850)+Math.min(0,y)*.05:44050+150*Math.sin(y/650));   // where land meets the sea
 const inCountry=(px,py)=>!!COUNTRY&&inPoly(COUNTRY.edge,px,py)&&px<shoreX(py);
-const SMUG={x:41000,y:2850,name:'SALIM'};   // the smuggler stands in his yard
+const CHOP={walls:{x:36300,y:-9700,w:2600,h:1700},shed:{x:36700,y:-9600,w:1800,h:700},door:{x:37250,y:-8900,w:400},gate:{x:37150,w:600}};
+const SMUG={x:CHOP.door.x+CHOP.door.w/2,y:CHOP.door.y+40,name:'SALIM'};   // where the map marker points: the roller shutter
+const chopOutside=()=>({x:SMUG.x,y:CHOP.door.y+(driving?driving.l/2+80:R+90),dir:Math.PI/2});   // where you come out
 const PRICE={car:4000,taxi:3000,bike:2500,auto:1800};
-function countryBuild(){const r=prng(4242);
- const edge=[[26400,4521],[26400,0],[45500,0],[45500,4980],[43445,4980],[27520,5175]];
- const road={x:26400,y:1500,w:15600,h:560};   // the dirt coast road
- const yard={x:40300,y:2300,w:1500,h:1500},drive={x:40800,y:road.y+road.h,w:600,h:yard.y-road.y-road.h+40};
- const jetty={x:yard.x+yard.w,y:2950,w:0,h:240};jetty.w=shoreX(3070)+1100-jetty.x;
- const shed={x:40420,y:3180,w:720,h:520},containers=[{x:41260,y:3330,w:460,h:180,col:'#2f6f8f'},{x:41260,y:3540,w:460,h:180,col:'#c0392b'},{x:40420,y:2420,w:420,h:170,col:'#d98c2b'}];
- COUNTRY={edge,road,yard,drive,jetty,shed,containers,huts:[],fields:[],trees:[],mangroves:[],people:[],
-  says:['Only scrub and marshland that way. (More of Mumbai opens in later updates.)','The road north ends here. (More of Mumbai opens in later updates.)',null,null,null,null]};
+function countryBuild(){const r=prng(4242),N=GY0;
+ const edge=[[26400,4521],[26400,N],[WORLD.w,N],[WORLD.w,4980],[43445,4980],[27520,5175]];
+ const tracks=[{x:26400,y:1500,w:13100,h:560,name:'COAST ROAD'},{x:39000,y:-3000,w:500,h:4560},{x:37200,y:-3500,w:2300,h:500},{x:37200,y:-8000,w:500,h:4500},
+  {x:28950,y:-4500,w:500,h:6060},{x:28950,y:-4500,w:8750,h:500,name:'VILLAGE ROAD'}];
+ COUNTRY={edge,tracks,road:tracks[0],huts:[],fields:[],pans:[],trees:[],mangroves:[],junk:[],
+  says:['Only scrub and marshland that way. (More of Mumbai opens in later updates.)','Nothing up here but mangroves and mud. (More of Mumbai opens in later updates.)',null,null,null,null]};
+ const C=COUNTRY,onTrack=(x,y,m)=>tracks.some(t=>inside(x,y,t,m)),W2=CHOP.walls,S2=CHOP.shed;
  // the ground: open inside the outline, the sea solid; Govandi's wall stays a wall except where its north roads pass
  fillPoly(edge,0);
- for(let j=0;j<Math.ceil(5300/CELL);j++){const py=j*CELL+5,sx=shoreX(py);fillRow(j,sx,WORLD.w)}
- for(let i=0;i<edge.length;i++){const [a,b]=edge[i],[c,d]=edge[(i+1)%edge.length];if(i>=3)fillCapsule(a,b,c,d,70,2)}
+ for(let j=0;j<Math.ceil((5300-GY0)/CELL);j++){const py=j*CELL+5+GY0,sx=shoreX(py);fillRow(j,sx,WORLD.w)}
+ for(let i=3;i<edge.length;i++){const [a,b]=edge[i],[c,d]=edge[(i+1)%edge.length];fillCapsule(a,b,c,d,70,2)}
  for(const g of GOV.gates)if(g.y<6000){const q=g.road;fillRect({x:q.x+20,y:g.y-160,w:q.w-40,h:320},0)}
- for(const q of GOV.roads)if(q.v)fillRect({x:q.x+20,y:road.y,w:q.w-40,h:2600},0);   // the roads carry on up to the coast road
- // fields between the roads, huts and trees along the coast road
- for(const [x0,x1] of [[30100,33600],[34100,38300]])for(let y=2500;y<4300;y+=900)COUNTRY.fields.push({x:x0,y,w:x1-x0,h:760,seed:Math.floor(r()*1e6),crop:r()<.5});
- for(let x=27400;x<39800;x+=900+r()*900){if(GOV.roads.some(q=>q.v&&x>q.x-500&&x<q.x+q.w+300))continue;
-  const h={x,y:520+r()*500,w:420+r()*200,h:300+r()*120,seed:Math.floor(r()*1e6)};COUNTRY.huts.push(h);fillRect(h,2)}
- for(let n=0;n<140;n++){const x=26700+r()*15000,y=200+r()*4600;if(!inCountry(x,y)||inside(x,y,road,180)||inside(x,y,grow(yard,300))||inside(x,y,drive,120)||
-  GOV.roads.some(q=>inside(x,y,q,120))||COUNTRY.huts.some(h=>inside(x,y,h,160))||COUNTRY.fields.some(f=>inside(x,y,f,40))||worldBlocked(x,y,60))continue;
-  COUNTRY.trees.push({x,y,r:90+r()*90,seed:n});fillCircle(x,y,28,2)}
- for(let y=150;y<5100;y+=150+r()*170){const x=shoreX(y)-120-r()*320;if(y>2700&&y<3400||inside(x,y,grow(yard,250)))continue;   // mangroves, with the jetty's bit of beach left clear
-  const m={x,y,r:80+r()*80,seed:Math.floor(r()*1e6)};COUNTRY.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}
- // Salim's yard: a fence with an opening to the road and one onto the jetty
- const f=40,Y=yard;for(const w of [{x:Y.x,y:Y.y,w:drive.x-Y.x,h:f},{x:drive.x+drive.w,y:Y.y,w:Y.x+Y.w-drive.x-drive.w,h:f},{x:Y.x,y:Y.y+Y.h-f,w:Y.w,h:f},{x:Y.x,y:Y.y,w:f,h:Y.h},
-  {x:Y.x+Y.w-f,y:Y.y,w:f,h:jetty.y-Y.y},{x:Y.x+Y.w-f,y:jetty.y+jetty.h,w:f,h:Y.y+Y.h-jetty.y-jetty.h}])fillRect(w,2);
- fillRect(drive,0);fillRect(shed,2);for(const c of containers)fillRect(c,2);
- fillRect({x:jetty.x-f,y:jetty.y+20,w:jetty.w+f,h:jetty.h-40},0);   // walk out along the jetty
- // painting: chunks of ground, sea and shore, then everything on top
- for(let cx=24000;cx<WORLD.w;cx+=2048)for(let cy=0;cy<WORLD.h;cy+=2048){if(cy>5400&&cx+2048<42000)continue;const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.4,draw:()=>drawCountryChunk(ch)})}
- add({...grow(road,40),layer:7.45,draw:()=>drawCoastRoad(road)});add({...grow(drive,40),layer:7.45,draw:()=>drawCoastRoad(drive)});
- for(const fl of COUNTRY.fields)add({...grow(fl,10),layer:7.46,draw:()=>drawField(fl)});
- for(const h of COUNTRY.huts)add({...grow(h,60),layer:7.7,draw:()=>drawHut(h)});
- for(const m of COUNTRY.mangroves)add({x:m.x-m.r*1.6,y:m.y-m.r*1.6,w:m.r*3.2,h:m.r*3.2,layer:7.65,draw:()=>drawMangrove(m)});
- for(const t of COUNTRY.trees)add({x:t.x-t.r-30,y:t.y-t.r-30,w:t.r*2+60,h:t.r*2+60,layer:7.8,draw:()=>drawCountryTree(t)});
- add({x:yard.x-80,y:yard.y-80,w:jetty.x+jetty.w-yard.x+700,h:yard.h+160,layer:7.7,draw:drawYard})}
-function countryPeople(){const r=prng(4343),c=COUNTRY;   // villagers on the coast road and in the fields (once the people list exists)
- for(let n=0;n<10;n++){const x0=27000+r()*13000,y0=c.road.y+120+r()*(c.road.h-240),p={a:{x:x0,y:y0},b:{x:Math.min(39900,x0+600+r()*900),y:y0},...look()};if(!worldBlocked(p.b.x,p.b.y)&&!worldBlocked(x0,y0))PEOPLE.push(p)}
- for(const fl of c.fields)if(r()<.5){const y0=fl.y+fl.h/2;PEOPLE.push({a:{x:fl.x+100,y:y0},b:{x:fl.x+fl.w-100,y:y0},...look(),v:30})}}
+ for(const q of GOV.roads)if(q.v)fillRect({x:q.x+20,y:1500,w:q.w-40,h:2600},0);
+ // Salim's compound: tin walls with a gap for the track, the shed (its shutter is the way in), junk in the yard
+ const f=40,gate=CHOP.gate;
+ for(const w of [{x:W2.x,y:W2.y,w:W2.w,h:f},{x:W2.x,y:W2.y,w:f,h:W2.h},{x:W2.x+W2.w-f,y:W2.y,w:f,h:W2.h},{x:W2.x,y:W2.y+W2.h-f,w:gate.x-W2.x,h:f},{x:gate.x+gate.w,y:W2.y+W2.h-f,w:W2.x+W2.w-gate.x-gate.w,h:f}])fillRect(w,2);
+ fillRect(S2,2);
+ for(const j of [{x:36450,y:-8700,w:390,h:170,ang:.2,col:'#7a3a2a'},{x:38250,y:-8650,w:390,h:170,ang:-.3,col:'#3a4a5a'},{x:36500,y:-8350,w:390,h:170,ang:-.1,col:'#5a5a4a'},
+  {x:38350,y:-8300,w:200,h:200,drums:1},{x:36900,y:-8820,w:200,h:200,drums:1},{x:38000,y:-8850,w:260,h:160,tarp:1}]){C.junk.push(j);fillRect(j,2)}
+ // fields, salt pans, a village along the cross track, huts on the coast road, trees
+ for(const [x0,x1,y0,y1] of [[30100,33600,2400,4300],[34100,38300,2400,4300],[29800,33200,-8200,-6000],[33600,36300,-8200,-6400],[29800,33800,-2500,800],[34300,38500,-2500,800]])
+  for(let y=y0;y+700<=y1+60;y+=900)C.fields.push({x:x0,y,w:x1-x0,h:760,seed:Math.floor(r()*1e6),crop:r()<.55});
+ for(let y=-2700;y<900;y+=760)for(let x=39800;x+460<shoreX(y)-500;x+=560)C.pans.push({x,y,w:480,h:640});   // salt pans by the shore
+ const hut=(x,y)=>{const h={x,y,w:380+r()*220,h:280+r()*140,seed:Math.floor(r()*1e6)};if(tracks.some(t=>hit(h,t,90))||GOV.roads.some(q=>hit(h,q,60))||C.huts.some(o=>hit(h,o,70)))return;C.huts.push(h);fillRect(h,2)};
+ for(let x=27400;x<38600;x+=900+r()*900)if(!GOV.roads.some(q=>q.v&&x>q.x-500&&x<q.x+q.w+300))hut(x,520+r()*500);
+ for(let x=29600;x<36700;x+=560+r()*260){hut(x,-4500-120-300-r()*160);hut(x,-4000+100+r()*140)}   // the village: a row of houses each side of the cross track
+ for(let n=0;n<260;n++){const x=26700+r()*15000,y=GY0+300+r()*(4800-GY0);if(!inCountry(x,y)||onTrack(x,y,160)||inside(x,y,grow(W2,300))||
+  GOV.roads.some(q=>inside(x,y,q,120))||C.huts.some(h=>inside(x,y,h,160))||C.fields.some(o=>inside(x,y,o,40))||C.pans.some(o=>inside(x,y,o,60))||worldBlocked(x,y,60))continue;
+  C.trees.push({x,y,r:90+r()*90,seed:n});fillCircle(x,y,28,2)}
+ for(let y=GY0+150;y<5100;y+=150+r()*170){const x=shoreX(y)-120-r()*320;if(C.pans.some(o=>inside(x,y,o,120)))continue;const m={x,y,r:80+r()*80,seed:Math.floor(r()*1e6)};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}
+ for(let n=0;n<26;n++){const x=W2.x+W2.w+60+r()*1400,y=W2.y+r()*W2.h;if(x<shoreX(y)-150){const m={x,y,r:90+r()*90,seed:n+900};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}}   // the compound is half hidden in them
+ for(const t of tracks)fillRect({x:t.x+20,y:t.y+20,w:t.w-40,h:t.h-40},0);   // keep every track open
+ // painting
+ for(let cx=24000;cx<WORLD.w;cx+=2048)for(let cy=GY0;cy<WORLD.h;cy+=2048){if(cy>5400&&cx+2048<42000)continue;const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.4,draw:()=>drawCountryChunk(ch)})}
+ for(const t of tracks)add({...grow(t,40),layer:7.45,draw:()=>drawTrack2(t)});
+ for(const fl of C.fields)add({...grow(fl,10),layer:7.46,draw:()=>drawField(fl)});
+ for(const p of C.pans)add({...grow(p,20),layer:7.46,draw:()=>drawPan(p)});
+ for(const h of C.huts)add({...grow(h,60),layer:7.7,draw:()=>drawHut(h)});
+ for(const m of C.mangroves)add({x:m.x-m.r*1.6,y:m.y-m.r*1.6,w:m.r*3.2,h:m.r*3.2,layer:7.65,draw:()=>drawMangrove(m)});
+ for(const t of C.trees)add({x:t.x-t.r-30,y:t.y-t.r-30,w:t.r*2+60,h:t.r*2+60,layer:7.8,draw:()=>drawCountryTree(t)});
+ add({...grow(W2,120),layer:7.7,draw:drawCompound})}
+function countryPeople(){const r=prng(4343),c=COUNTRY;   // villagers on the tracks, in the village and in the fields
+ for(let n=0;n<16;n++){const t=c.tracks[Math.floor(r()*c.tracks.length)],along=t.w>t.h,x0=along?t.x+300+r()*(t.w-1500):t.x+t.w/2,y0=along?t.y+t.h/2:t.y+300+r()*(t.h-1500);
+  const p={a:{x:x0,y:y0},b:{x:along?x0+600+r()*700:x0,y:along?y0:y0+600+r()*700},...look()};if(!worldBlocked(p.a.x,p.a.y)&&!worldBlocked(p.b.x,p.b.y))PEOPLE.push(p)}
+ for(const fl of c.fields)if(r()<.45){const y0=fl.y+fl.h/2;PEOPLE.push({a:{x:fl.x+100,y:y0},b:{x:fl.x+fl.w-100,y:y0},...look(),v:30})}}
 // the outskirts plus the harbour down Govandi's east side, as one outline (cut out of the dimmed 'rest of Mumbai')
-function countryOutline(){const pts=[[26400,4521],[26400,0],[WORLD.w,0],[WORLD.w,WORLD.h]];
+function countryOutline(){const pts=[[26400,4521],[26400,GY0],[WORLD.w,GY0],[WORLD.w,WORLD.h]];
  for(let y=WORLD.h;y>=4980;y-=200)pts.push([Math.max(43800,shoreX(y)-300),y]);pts.push([43445,4980],[27520,5175]);return pts}
 // ---------- painting ----------
 function shorePath(y0,y1,toX){G.beginPath();G.moveTo(toX,y0);for(let y=y0;y<=y1;y+=40)G.lineTo(shoreX(y),y);G.lineTo(shoreX(y1),y1);G.lineTo(toX,y1);G.closePath()}
@@ -56,50 +65,51 @@ function drawCountryChunk(ch){const c=COUNTRY,y0=ch.y-40,y1=ch.y+ch.h+40;
  if(ch.y<5400){G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();   // dry scrub
   gr(ch.x,ch.y,ch.w,ch.h,'#9a9466');for(let i=0;i<500;i++){const s=ch.x*7+ch.y*3+i*1.7;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,8+rnd(s+.6)*22,5,i%4?'rgba(70,64,40,.18)':'rgba(120,140,70,.35)')}
   for(let i=0;i<22;i++){const s=ch.x+ch.y+i*9.1;ge(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.2)*ch.h,40+rnd(s+.4)*60,22+rnd(s+.5)*30,0,'rgba(110,128,62,.35)')}G.restore()}
- if(ch.x+ch.w<41500)return;
- G.save();G.lineJoin='round';G.beginPath();for(let y=y0;y<=y1;y+=40)G[y===y0?'moveTo':'lineTo'](shoreX(y)-60,y);G.strokeStyle='#cdbb8a';G.lineWidth=260;G.stroke();G.restore();   // sand
+ if(ch.x+ch.w<40500)return;
+ G.save();G.lineJoin='round';G.beginPath();for(let y=y0;y<=y1;y+=40)G[y===y0?'moveTo':'lineTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();G.restore();   // mud and sand
  shorePath(y0,y1,WORLD.w+100);G.fillStyle='#2c5566';G.fill();   // the harbour
  for(let i=0;i<40;i++){const s=ch.x*3+ch.y+i*4.3,wx=ch.x+rnd(s)*ch.w,wy=ch.y+rnd(s+.5)*ch.h;if(wx>shoreX(wy)+80)gl([[wx,wy],[wx+40,wy-10],[wx+80,wy]],'rgba(200,225,230,.25)',5,'round')}
  G.save();G.beginPath();for(let y=y0;y<=y1;y+=40)G[y===y0?'moveTo':'lineTo'](shoreX(y)+14,y);G.strokeStyle='rgba(230,240,240,.45)';G.lineWidth=10;G.stroke();G.restore()}   // surf
-function drawCoastRoad(r){gr(r.x,r.y,r.w,r.h,'#7d6d52');const along=r.w>r.h;   // dirt with tyre ruts
- for(let s=0;s<(along?r.w:r.h);s+=37)for(const o of [.3,.7])along?gr(r.x+s,r.y+r.h*o-6,22,12,'rgba(40,32,22,.25)'):gr(r.x+r.w*o-6,r.y+s,12,22,'rgba(40,32,22,.25)')}
+function drawTrack2(r){gr(r.x,r.y,r.w,r.h,'#7d6d52');const along=r.w>r.h;   // dirt with tyre ruts and puddles
+ for(let s=0;s<(along?r.w:r.h);s+=37)for(const o of [.3,.7])along?gr(r.x+s,r.y+r.h*o-6,22,12,'rgba(40,32,22,.25)'):gr(r.x+r.w*o-6,r.y+s,12,22,'rgba(40,32,22,.25)');
+ for(let s=400;s<(along?r.w:r.h);s+=1300){const px=along?r.x+s:r.x+r.w*.4,py=along?r.y+r.h*.55:r.y+s;ge(px,py,70,36,along?0:Math.PI/2,'rgba(70,90,100,.45)')}}
 function drawField(f){gr(f.x,f.y,f.w,f.h,f.crop?'#6f8a3c':'#8a6d43');for(let y=f.y+20;y<f.y+f.h;y+=40)gr(f.x+10,y,f.w-20,8,f.crop?'rgba(40,70,20,.45)':'rgba(60,40,20,.35)');
  G.strokeStyle='#5a4a32';G.lineWidth=8;G.strokeRect(f.x,f.y,f.w,f.h)}
+function drawPan(p){gr(p.x-14,p.y-14,p.w+28,p.h+28,'#8a7a5a');gr(p.x,p.y,p.w,p.h,'#9fb8bd');for(let i=0;i<14;i++)ge(p.x+rnd(p.x+i)*p.w,p.y+rnd(p.y+i)*p.h,30,14,0,'rgba(245,245,240,.7)')}   // shallow brine, salt crust
 function drawHut(h){gr(h.x+18,h.y+18,h.w,h.h,'rgba(0,0,0,.3)');gr(h.x,h.y,h.w,h.h,['#8a6a46','#7a7a76','#9a5a3a'][h.seed%3]);for(let x=h.x;x<h.x+h.w;x+=34)gr(x,h.y,4,h.h,'rgba(0,0,0,.15)');
  gr(h.x+h.w/2-40,h.y+h.h,80,30,'#4a3a2a')}
 function drawMangrove(m){for(let i=0;i<5;i++){const a=i*1.26+m.seed,d=m.r*.5;gd(m.x+Math.cos(a)*d,m.y+Math.sin(a)*d,m.r*.7,i%2?'#2f5a34':'#3a6a3c')}gd(m.x,m.y,m.r*.6,'#46784a')}
 function drawCountryTree(t){gd(t.x+18,t.y+18,t.r,'rgba(0,0,0,.25)');gd(t.x,t.y,t.r,'#5f7f3a');gd(t.x-t.r*.25,t.y-t.r*.25,t.r*.6,'#6f9044')}
-function drawYard(){const c=COUNTRY,Y=c.yard,J=c.jetty;
- gr(Y.x,Y.y,Y.w,Y.h,'#6d675c');for(let i=0;i<60;i++)gr(Y.x+rnd(i)*Y.w,Y.y+rnd(i+.5)*Y.h,40,6,'rgba(0,0,0,.15)');   // packed earth, oil stains
- for(let i=0;i<8;i++)ge(Y.x+200+rnd(i+9)*(Y.w-400),Y.y+300+rnd(i+3)*(Y.h-600),60,30,0,'rgba(20,18,16,.35)');
- gr(J.x,J.y,J.w,J.h,'#8a6a46');for(let x=J.x;x<J.x+J.w;x+=50)gr(x,J.y,6,J.h,'rgba(0,0,0,.25)');   // the jetty
- const bx=J.x+J.w-300,by=J.y+J.h+60;G.save();G.translate(bx,by);G.beginPath();G.moveTo(-320,-90);G.lineTo(220,-90);G.quadraticCurveTo(360,0,220,90);G.lineTo(-320,90);G.closePath();G.fillStyle='#e8e2d8';G.fill();
- gr(-200,-50,220,100,'#2f6f8f');gr(-300,-80,60,160,'#3a3a3a');G.restore();   // the boat
- for(const w of [[Y.x,Y.y,Y.w,40],[Y.x,Y.y+Y.h-40,Y.w,40],[Y.x,Y.y,40,Y.h],[Y.x+Y.w-40,Y.y,40,Y.h]])gr(...w,'#4a4a4a');   // corrugated fence
- gr(c.drive.x,Y.y,c.drive.w,40,'#6d675c');gr(Y.x+Y.w-40,J.y,40,J.h,'#8a6a46');
- for(const x0 of [c.drive.x,c.drive.x+c.drive.w-20])gr(x0,Y.y-30,20,100,'#2a2a2a');
- const s=c.shed;gr(s.x+20,s.y+20,s.w,s.h,'rgba(0,0,0,.3)');gr(s.x,s.y,s.w,s.h,'#5d6a72');for(let x=s.x;x<s.x+s.w;x+=40)gr(x,s.y,6,s.h,'rgba(255,255,255,.12)');
- for(const k of c.containers){gr(k.x+14,k.y+14,k.w,k.h,'rgba(0,0,0,.3)');gr(k.x,k.y,k.w,k.h,k.col);for(let x=k.x+10;x<k.x+k.w;x+=30)gr(x,k.y,6,k.h,'rgba(0,0,0,.2)')}
- gr(SMUG.x-110,SMUG.y-60,220,60,'#7a5a3a');gt('SALIM AUTO PARTS',Y.x+Y.w/2,Y.y-60,40,'rgba(255,240,200,.85)')}   // his table, and a sign over the gate
-function drawSmuggler(t){if(!COUNTRY)return;const s=SMUG;if(Math.abs(s.x-camX-W/2)>W||Math.abs(s.y-camY-H/2)>H)return;
- person(s.x,s.y+50,-Math.PI/2+Math.sin(t*.7)*.3,{shirt:'#3a3a3a',hair:'#17110d',v:0,ph:0},t,false);
- if(driving&&nearSmuggler()&&!paused){const p=sellPrice(driving),txt=driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(s.x-150,s.y-110,300,34,'rgba(0,0,0,.78)');gt(txt,s.x,s.y-86,18,'#7ff0ad')}}
-// ---------- selling to Salim ----------
-const nearSmuggler=()=>!!COUNTRY&&area==='dharavi'&&inside(P.x,P.y,COUNTRY.yard,0)&&Math.hypot(P.x-SMUG.x,P.y-SMUG.y)<700;
+function drawShell(j){G.save();G.translate(j.x+j.w/2,j.y+j.h/2);G.rotate(j.ang);const l=j.w,w=j.h;   // a stripped car: no wheels, no doors, rust
+ gr(-l/2+12,-w/2+12,l,w,'rgba(0,0,0,.3)');gr(-l/2,-w/2,l,w,j.col);gr(-l/2+60,-w/2+18,l-150,w-36,'#2a2420');for(let i=0;i<6;i++)ge(-l/2+rnd(i+l)*l,-w/2+rnd(i+w)*w,22,12,0,'rgba(140,70,30,.6)');
+ for(const s of [-1,1])for(const e of [-1,1])gr(s*l*.3-12,e*w/2-14,24,28,'#1a1a1a');G.restore()}
+function drawCompound(){const W2=CHOP.walls,S2=CHOP.shed,D=CHOP.door,g=CHOP.gate;
+ gr(W2.x,W2.y,W2.w,W2.h,'#5f5a4f');for(let i=0;i<90;i++)ge(W2.x+rnd(i)*W2.w,W2.y+rnd(i+.4)*W2.h,30+rnd(i+.7)*50,14+rnd(i+.2)*20,0,i%3?'rgba(20,18,16,.3)':'rgba(90,70,40,.35)');   // mud and oil
+ for(const j of COUNTRY.junk){if(j.drums){for(let k=0;k<4;k++)gd(j.x+50+(k%2)*100,j.y+50+Math.floor(k/2)*100,44,['#2f5a8f','#8a2f22'][k%2]);continue}
+  if(j.tarp){gp([[j.x,j.y+20],[j.x+j.w,j.y],[j.x+j.w-10,j.y+j.h],[j.x+10,j.y+j.h-10]],'#2f5f8a');continue}drawShell(j)}
+ gr(S2.x+24,S2.y+24,S2.w,S2.h,'rgba(0,0,0,.35)');gr(S2.x,S2.y,S2.w,S2.h,'#6f6a62');for(let x=S2.x;x<S2.x+S2.w;x+=36)gr(x,S2.y,8,S2.h,'rgba(0,0,0,.18)');   // corrugated tin roof
+ for(let i=0;i<6;i++)gr(S2.x+rnd(i+3)*S2.w,S2.y+rnd(i+5)*S2.h,90,50,'rgba(140,70,30,.45)');   // rust patches
+ gr(D.x,D.y-60,D.w,60,'#3a3d40');for(let y=D.y-56;y<D.y;y+=10)gr(D.x,y,D.w,4,'#55595d');gt('KEEP OUT',D.x+D.w/2,D.y-18,22,'rgba(230,80,60,.85)');   // the roller shutter
+ const top=W2.y,bot=W2.y+W2.h;for(const [x0,y0,w0,h0] of [[W2.x,top,W2.w,40],[W2.x,top,40,W2.h],[W2.x+W2.w-40,top,40,W2.h],[W2.x,bot-40,g.x-W2.x,40],[g.x+g.w,bot-40,W2.x+W2.w-g.x-g.w,40]]){
+  gr(x0,y0,w0,h0,'#7a7468');for(let k=0;k<Math.max(w0,h0);k+=30)w0>h0?gr(x0+k,y0,10,h0,'rgba(0,0,0,.2)'):gr(x0,y0+k,w0,10,'rgba(0,0,0,.2)')}   // tin walls
+ gl([[W2.x+W2.w-200,W2.y+200],[W2.x+W2.w-200,W2.y+260]],'#2a2a2a',14);gd(W2.x+W2.w-200,W2.y+200,26,'#e8e2c0')}   // a floodlight on a pole
+function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+90,y:CHOP.walls.y+CHOP.walls.h-150};   // the lookout and his dog by the gate
+ if(Math.abs(s.x-camX-W/2)>W||Math.abs(s.y-camY-H/2)>H)return;
+ person(s.x,s.y,Math.PI/2+Math.sin(t*.5)*.6,{shirt:'#2a2a2a',hair:'#17110d',v:0,ph:0},t,false);
+ const dx=s.x+90,dy=s.y+40,wag=Math.sin(t*8)*.4;ge(dx,dy,34,16,0,'#8a6a4a');gd(dx+34,dy-4,13,'#7a5a3a');gl([[dx-32,dy],[dx-52,dy-10+wag*10]],'#7a5a3a',6,'round')}
+// ---------- selling to Salim (inside: js/garage.js) ----------
 const sellPrice=c=>Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
-function sellRide(){const c=driving;if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
- const price=sellPrice(c);driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
- P.x=SMUG.x+140;P.y=SMUG.y+180;dir=-Math.PI/2;writeSave();rumble(150,.3,.3);
- think(`Salim took the ${c.k==='bike'?'bike':c.k==='auto'?'auto':'car'}. ₹${price} into my BuckMe.`,3000);
- setTimeout(()=>{if(save.phone)sms('SALIM',`₹${price} sent. Bring me more. No questions.`)},2500)}
-function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(c.yard,100)))return 'OUTSKIRTS · SALIM\'S YARD';if(inside(P.x,P.y,c.road,60))return 'OUTSKIRTS · COAST ROAD';
- if(c.fields.some(f=>inside(P.x,P.y,f)))return 'OUTSKIRTS · FIELDS';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}
+function chopDoorCheck(){const D=CHOP.door,reach=driving?driving.l/2+70:R+30;   // into the chop shop through the shutter, on foot or driving
+ if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){goThrough('garage');return true}return false}
+function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(CHOP.walls,200)))return 'OUTSKIRTS · THE MANGROVES';const t=c.tracks.find(t=>inside(P.x,P.y,t,60));if(t)return t.name?'OUTSKIRTS · '+t.name:'OUTSKIRTS · MUD TRACK';
+ if(c.pans.some(p=>inside(P.x,P.y,p,60)))return 'OUTSKIRTS · SALT PANS';if(c.fields.some(f=>inside(P.x,P.y,f)))return 'OUTSKIRTS · FIELDS';
+ if(P.y>-5600&&P.y<-3200&&P.x>29500&&P.x<36600)return 'OUTSKIRTS · VILLAGE';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}
 // ---------- the minimap and big map ----------
 function countryMinimap(){const c=COUNTRY;if(!c)return;
- G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,0,20000,5400,'#a39d78');G.restore();   // scrub
- for(const f of c.fields)gr(f.x,f.y,f.w,f.h,f.crop?'#7f9a4c':'#9a7d53');
- G.beginPath();for(let y=0;y<=WORLD.h;y+=200)G[y?'lineTo':'moveTo'](shoreX(y)-60,y);G.strokeStyle='#cdbb8a';G.lineWidth=260;G.stroke();   // sand
- G.beginPath();G.moveTo(WORLD.w+100,0);for(let y=0;y<=WORLD.h;y+=200)G.lineTo(shoreX(y),y);G.lineTo(WORLD.w+100,WORLD.h);G.closePath();G.fillStyle='#2c5566';G.fill();   // the harbour
+ G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,GY0,20000,5400-GY0,'#a39d78');G.restore();   // scrub
+ for(const f of c.fields)gr(f.x,f.y,f.w,f.h,f.crop?'#7f9a4c':'#9a7d53');for(const p of c.pans)gr(p.x,p.y,p.w,p.h,'#c3d3d6');
+ G.beginPath();for(let y=GY0;y<=WORLD.h;y+=200)G[y>GY0?'lineTo':'moveTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();   // shore
+ G.beginPath();G.moveTo(WORLD.w+100,GY0);for(let y=GY0;y<=WORLD.h;y+=200)G.lineTo(shoreX(y),y);G.lineTo(WORLD.w+100,WORLD.h);G.closePath();G.fillStyle='#2c5566';G.fill();   // the harbour
  for(const m of c.mangroves)gd(m.x,m.y,m.r,'#3a6a3c');for(const t of c.trees)gd(t.x,t.y,t.r*.8,'#6a8a44');
- for(const r of [c.road,c.drive])gr(r.x,r.y,r.w,r.h,'#d8d0b8');for(const q of GOV.roads)if(q.v)gr(q.x,c.road.y,q.w,5200-c.road.y,'#d8d0b8');
- for(const h of c.huts)gr(h.x,h.y,h.w,h.h,'#5a4636');gr(c.yard.x,c.yard.y,c.yard.w,c.yard.h,'#77716a');gr(c.jetty.x,c.jetty.y,c.jetty.w,c.jetty.h,'#8a6a46');gr(c.shed.x,c.shed.y,c.shed.w,c.shed.h,'#3c444a')}
+ for(const t of c.tracks)gr(t.x,t.y,t.w,t.h,'#d8d0b8');for(const q of GOV.roads)if(q.v)gr(q.x,1500,q.w,3700,'#d8d0b8');
+ for(const h of c.huts)gr(h.x,h.y,h.w,h.h,'#5a4636');gr(CHOP.walls.x,CHOP.walls.y,CHOP.walls.w,CHOP.walls.h,'#6a655c');gr(CHOP.shed.x,CHOP.shed.y,CHOP.shed.w,CHOP.shed.h,'#3c3a36')}

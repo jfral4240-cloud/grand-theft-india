@@ -22,7 +22,9 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['NANA-NANI PARK',()=>({area:'dharavi',...mid(GOV.park)}),'GOVANDI','Nana-Nani Park'],
  ['BEST DEPOT',()=>({area:'dharavi',...mid(GOV.depot)}),'GOVANDI','BEST depot'],
  ['BMC SCHOOL',()=>({area:'dharavi',...mid(GOV.school)}),'GOVANDI','BMC school'],
- ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society']];
+ ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society'],
+ ['SALIM\'S YARD',()=>({area:'dharavi',x:SMUG.x+140,y:SMUG.y+200}),'OUTSKIRTS','Salim\'s yard'],
+ ['COAST ROAD',()=>({area:'dharavi',x:33000,y:1780}),'OUTSKIRTS','Coast road']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);

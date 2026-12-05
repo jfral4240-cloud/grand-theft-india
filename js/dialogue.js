@@ -7,7 +7,7 @@ function pickupCard(){
  panel(a,b,cw,h);label('YOU GOT',640,b+GAP+13,17,'#7ff0ad');pistol(640,b+76,1.25);label('GLOCK 19',640,b+h-GAP+4,24,'#fff4d6');
  x.restore()}
 function advance(){
- if(driving){exitVehicle();return}
+ if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
  if(nearShop()){openShop(nearShop());return}   // E at a market stall opens the shop
  if(canOpenTrunk()){openTrunk();return}
  const car=vehicleTarget();if(car){tryVehicle(car);return}   // E next to a car or bike: steal it, or get in

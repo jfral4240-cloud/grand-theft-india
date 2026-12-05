@@ -156,6 +156,7 @@ for(let i=1;i<MARKET.length;i++)fillCapsule(MARKET[i-1][0],MARKET[i-1][1],MARKET
 for(const b of BUILDINGS)fillRect(b,2);
 fillOutside();
 govandiBuild();   // the middle-class town over the east wall (js/govandi.js)
+countryBuild();   // the outskirts north of it, on the coast (js/country.js)
 for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
 // where each gully crosses the line of stalls: those spots stay open so the gully runs straight into the market
 const MOUTHS=[];for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);let last=null;
@@ -247,7 +248,7 @@ add({...grow(TOILET,60),layer:8,draw:drawToilet});add({...grow(TANK,120),layer:8
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawOutside});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:9,draw:drawMetroShadows});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:10,draw:drawSigns});
-govandiPeople();
+govandiPeople();countryPeople();
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
 for(const o of OBJECTS)for(let i=Math.max(0,Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(0,Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
@@ -338,7 +339,8 @@ function drawRoad(r){
 const edgePath=()=>{G.beginPath();EDGE.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawOutside(){   // the rest of Mumbai beyond Dharavi's compound wall: dimmed, out of bounds
  G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();
- GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip('evenodd');
+ GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();
+ if(COUNTRY)countryOutline().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip('evenodd');   // the outskirts and the harbour are real places now
  gr(0,0,WORLD.w,WORLD.h,'#5d5a52');
  for(let b=-200;b<WORLD.h;b+=1500)for(let a=-200;a<WORLD.w;a+=1000){const s2=a*7+b;gr(a+40,b+40,800,1300,'rgba(0,0,0,.3)');gr(a,b,800,1300,['#c9c3b4','#b5ae9e','#a8a090'][Math.abs(s2)%3]);gr(a,b,800,30,'#a49d8c');
   for(let n=0;n<8;n++)gr(a+60+(n%2)*380,b+90+Math.floor(n/2)*290,300,150,'#8fa3a8')}
@@ -439,6 +441,7 @@ const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 wor
  G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
  G.save();G.beginPath();G.rect(0,0,WORLD.w,WORLD.h);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
+ countryMinimap();  // and so do the outskirts and the harbour
  G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
  for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');G=null}   // home is just another roof: its blip marks it
 const MINI={w:260,h:180};
@@ -446,14 +449,15 @@ const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
 // map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
 // the phone shop a white phone on blue, the stations a white train on slate
-const BLIPS=()=>[[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
-const BLIP_COL={home:'#c8901a',gun:'#8f1d1d',phone:'#1d5fa8',train:'#33414e'};
+const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
+const BLIP_COL={smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',phone:'#1d5fa8',train:'#33414e'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
  const s=r/11;x.scale(s,s);x.fillStyle='#fff';x.beginPath();
  if(kind==='gun'){   // pistol silhouette, pointing right
   x.moveTo(-6.5,-4.5);x.lineTo(7,-4.5);x.lineTo(7,-1);x.lineTo(-1,-1);x.lineTo(-2,1);x.lineTo(-3,6);x.lineTo(-7,6);x.lineTo(-5,-1);x.lineTo(-6.5,-1);x.closePath();x.fill();x.fillRect(-1.5,-1,1.4,2.8)}
+ else if(kind==='smuggler'){x.roundRect(-7,-3.5,14,6,2.5);x.fill();x.beginPath();x.moveTo(-4,-3.5);x.lineTo(-2,-7);x.lineTo(3,-7);x.lineTo(5,-3.5);x.closePath();x.fill();x.fillStyle=BLIP_COL.smuggler;x.beginPath();x.arc(-4,3,2,0,7);x.arc(4,3,2,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(-4,3,1.2,0,7);x.fill();x.beginPath();x.arc(4,3,1.2,0,7);x.fill()}   // a car: he buys them
  else if(kind==='train'){x.roundRect(-5.5,-7,11,11.5,3);x.fill();x.fillStyle=BLIP_COL.train;x.fillRect(-3.8,-5.2,7.6,4);x.beginPath();x.arc(-2.6,2,1.2,0,7);x.arc(2.6,2,1.2,0,7);x.fill();   // a train, head on
   x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(-3,4.5);x.lineTo(-5,7.5);x.moveTo(3,4.5);x.lineTo(5,7.5);x.stroke()}
  else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
@@ -468,7 +472,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261205c';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261205f';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -535,7 +539,7 @@ function doorCheck(){             // called after each step
  if(Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<110){save.station='govandi';goThrough('station');return}  // into Govandi station
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}
- const gov=inGovandi(P.x,P.y),poly=gov?GOV.edge:EDGE,says=gov?GOV.says:EDGE_SAYS;   // the walls of whichever area you are in
+ const gov=inGovandi(P.x,P.y),out=!gov&&inCountry(P.x,P.y),poly=gov?GOV.edge:out?COUNTRY.edge:EDGE,says=gov?GOV.says:out?COUNTRY.says:EDGE_SAYS;   // the walls of whichever area you are in
  const d=poly.map((p,i)=>segDist(P.x,P.y,p[0],p[1],poly[(i+1)%poly.length][0],poly[(i+1)%poly.length][1])),near=d.indexOf(Math.min(...d));
  const edge=d[near]<R+40?says[near]:
 null;
@@ -544,6 +548,7 @@ function placeName(){
  if(area==='station')return stationPlace();
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
+ if(inCountry(P.x,P.y))return countryPlace();
  for(const [r,name] of PLACES)if(inside(P.x,P.y,r,10))return 'DHARAVI · '+name;
  if(marketDist(P.x,P.y)<MARKET_W/2+20)return 'DHARAVI · BAZAAR GULLY';
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?'DHARAVI · OUTSIDE HOME':'DHARAVI · THE GULLIES'}
@@ -561,7 +566,7 @@ function dharavi(t){
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
- drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();

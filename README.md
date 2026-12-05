@@ -45,6 +45,7 @@ Then open http://localhost:8000.
 | Storing guns | E at the trunk at home opens storage: Enter or tap moves a gun between you and the trunk. Stored guns leave the weapon wheel. You cannot leave the house without at least one gun on you: if all are stored, you walk back and take the Glock out |
 | Your phone | M, once you have bought the smartphone at NEW SAI MOBILE in Govandi (a blue phone blip on the minimap and map; home has a gold house blip, the stations a train blip). It will not turn on until you also buy the 1-month prepaid plan there. Apps: Messages, Phone, BuckMe (your wallet: see your cash and send money to your contacts). Once it is on, your money only shows in BuckMe (no more counter on screen). Arrows or click to move, Enter to open, Esc to go back, M to put it away. (Before your phone is on, M mutes the sound.) |
 | Bunty's call | The first time your phone is on, Bunty rings (M to answer). Before you head to Worli Dock he wants ₹20,000 in your BuckMe and the machine pistol from Ramu's back room; the goal line ticks off each one |
+| The outskirts | North of Govandi, through the gates on its north roads: a dirt coast road, fields, villages, mangroves and the harbour. Salim the smuggler has a yard on the shore: drive a stolen vehicle in and press E to sell it (about ₹4,000 for a car, ₹3,000 a taxi, ₹2,500 a bike, ₹1,800 an auto; less if damaged, nothing for a wreck). The money goes into BuckMe. His yard appears on the map once Bunty has told you about him |
 | Map (Dharavi and Mumbai) | N, the pause menu, or tap the minimap; Tab or N switches between them |
 | Weapon wheel | Q, Tab, or tap your character |
 | Next line of dialogue | Enter, Space, or tap |
@@ -53,7 +54,7 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and 15 teleports in three sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (Western Line, Central Line and Govandi platforms) and Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
+Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and 17 teleports in four sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (Western Line, Central Line and Govandi platforms) and Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society) and the outskirts (Salim's yard, the coast road). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
 
 ## Project layout
 
@@ -72,6 +73,7 @@ js/chapter.js     Chapter 1 banner cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
+js/country.js     the outskirts north of Govandi, the harbour coast and Salim the smuggler
 js/dharavi.js     Dharavi at true scale (30 px per foot): the gully maze, houses, bazaar, metro, people, maps, front door
 js/govandi.js     Govandi Town over Dharavi's east wall: housing societies, roads, Harbour Line, the mobile shop
 js/shops.js       the stalls you can shop at: stock, prices, and each item's buff and its hidden catch (it is all junk)

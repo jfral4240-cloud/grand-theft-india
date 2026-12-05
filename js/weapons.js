@@ -18,7 +18,7 @@ function pistol(a,b,k){      // side view, about 60 x 42 at size 1
  x.restore()}
 function trunkPrompt(){   // "E: STORAGE" over the trunk once the Glock is out of it (drawn on top of the room)
  if(!save.glock19||!canOpenTrunk()||paused)return;const X=HOUSE.x+TRUNK.x+TRUNK.w/2,Y=HOUSE.y+TRUNK.y+TRUNK.h/2;x.font='bold 15px system-ui,sans-serif';
- const txt='E: STORAGE',w=x.measureText(txt).width+GAP*1.5;rect(X-w/2,Y-15,w,30,'rgba(0,0,0,.78)');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(X-w/2,Y-15,w,30);label(txt,X,Y+6,15,'#ffe7a8')}
+ const txt=K('E')+': STORAGE',w=x.measureText(txt).width+GAP*1.5;rect(X-w/2,Y-15,w,30,'rgba(0,0,0,.78)');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(X-w/2,Y-15,w,30);label(txt,X,Y+6,15,'#ffe7a8')}
 function trunk(t){
  const X=HOUSE.x+TRUNK.x,Y=HOUSE.y+TRUNK.y;
  if(save.glock19){                                   // lid swung back: old cloth, and whatever guns you keep in there

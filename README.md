@@ -24,6 +24,7 @@ Then open http://localhost:8000.
 | Action | Keys |
 | --- | --- |
 | Walk | WASD / arrow keys |
+| PS5 controller | Plug in or pair a DualSense (works best in Chrome or Edge). Left stick walk/steer, right stick aim, R2 shoot (hold for automatic) or gas, L2 brake, hold ✕ sprint, R1 handbrake, △ interact/get in or out, ▢ melee, L1 weapon wheel, D-pad ↑ phone, touchpad map, Options pause, Create skip. Menus: D-pad, ✕ select, ◯ back. The full list is in the pause menu under CONTROLLER |
 | Touch screens | Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK (drag in the bottom-left corner, push all the way to sprint), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. The taps listed below only work once turned on |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
@@ -79,6 +80,7 @@ js/guns.js        every gun (damage, fire rate, spread), Ramu's gun shop and the
 js/vehicles.js    stealing, driving and crashing cars and motorbikes
 js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations (no trains running): Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
+js/gamepad.js     PS5 / standard controller support
 js/main.js        main loop, music, input (must load last)
 ```
 

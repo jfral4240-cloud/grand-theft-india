@@ -183,7 +183,7 @@ function fareTap(px,py){if(fare.stage==='evade'){jump();return}
  if(Math.abs(py-380)<110&&Math.abs(px-(640-250))<220)payFare();else if(Math.abs(py-380)<110&&Math.abs(px-(640+250))<220)startEvade();else{P.y+=40;gatePrevY=P.y;endFare()}}
 function fareScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,170,1120,400);
  if(fare.stage==='evade'){const z=fare.s.cfg.evade.zone,bx=240,bw=800,by=360;
-  label('JUMP THE GATE',640,235,40,'#d8c98f');label('Press SPACE (or tap) when the marker is in the green',640,272,20,'#e8dcc0');
+  label('JUMP THE GATE',640,235,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} when the marker is in the green`,640,272,20,'#e8dcc0');
   rect(bx,by-30,bw,60,'#3a2c18');rect(bx+(fare.zone-z/2)*bw,by-30,z*bw,60,'#3fae5a');
   const mx=bx+evadePos()*bw;rect(mx-5,by-46,10,92,'#fff4d6');return}
  label('FARE GATES',640,235,40,'#d8c98f');if(!phoneOn())label(`You have ₹${save.money}`,640,272,20,'#e8dcc0');

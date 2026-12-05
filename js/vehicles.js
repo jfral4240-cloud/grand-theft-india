@@ -36,7 +36,7 @@ function stealGo(){const d=Math.abs(stealPos()-steal.centre),{c}=steal;steal=nul
  getIn(c);if(zone==='green'){flee(driver,at);think('Pulled him out. He ran.',2400)}else{provoke(driver,at);witness(at.x,at.y,'hit',driver);think('Got it... but he is coming for me!',2600)}}
 function stealKey(k){if([' ','enter','e','f'].includes(k))stealGo();else if(['escape','p','q'].includes(k)){steal=null;page='main';resumeGame()}}
 function stealScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
- label('STEAL IT',640,255,40,'#d8c98f');label('Press SPACE (or tap) in the green. Yellow: the driver comes after you. Red: he fights you.',640,292,19,'#e8dcc0');
+ label('STEAL IT',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: the driver comes after you. Red: he fights you.',640,292,19,'#e8dcc0');
  const bx=240,bw=800,by=380,g=STEAL.green,y=STEAL.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(steal.centre-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(steal.centre-g/2)*bw,by-30,g*bw,60,'#3fae5a');
  rect(bx+stealPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE IT',640,465,16,'#e8dcc0')}
@@ -56,7 +56,7 @@ function wallAt(x0,y0,ang,c){return outline(x0,y0,ang,c,4).some(([a,b])=>worldBl
 function carAt(x0,y0,ang,c){const me={...c,free:1,x:x0,y:y0,ang};   // another vehicle in the way, if any
  for(const o of [...GOV.cars,...PARKED]){if(o===c)continue;const q=vPos(o);if(Math.abs(q.x-x0)>1300||Math.abs(q.y-y0)>1300)continue;
   if(outline(x0,y0,ang,c,4).some(([a,b])=>inCar(a,b,o))||outline(q.x,q.y,q.ang,o,4).some(([a,b])=>inCar(a,b,me)))return o}return null}
-function crash(c,D,o,sp,x0,y0,now){if(sp>120&&now-crashAt>250){crashAt=now;hurtVehicle(c,sp/D.tough);if(o)hurtVehicle(o,sp/4.5);SHOTS.push({x0,y0,at:now,kind:'pow'})}
+function crash(c,D,o,sp,x0,y0,now){if(sp>120&&now-crashAt>250){crashAt=now;rumble(220,Math.min(1,sp/700),.6);hurtVehicle(c,sp/D.tough);if(o)hurtVehicle(o,sp/4.5);SHOTS.push({x0,y0,at:now,kind:'pow'})}
  if(o&&o.free&&sp>120){const push=Math.min(60,sp*.05),px=Math.cos(c.ang)*push,py=Math.sin(c.ang)*push;   // shove a parked vehicle
   if(!wallAt(o.x+px,o.y+py,o.ang,o)&&!carAt(o.x+px,o.y+py,o.ang,o))o.x+=px,o.y+=py,o.ang+=(Math.random()-.5)*.15}}
 function step(c,D,dt,now){   // one small move; false when it hit something
@@ -70,6 +70,7 @@ function step(c,D,dt,now){   // one small move; false when it hit something
 function driveTick(dt){const c=driving,D=DRIVE[c.k],on=(...k)=>k.some(v=>held.has(v))?1:0,now=performance.now();
  let gas=on('w','arrowup')-on('s','arrowdown'),steer=on('d','arrowright')-on('a','arrowleft');
  if(!gas&&!steer&&joy&&Math.hypot(joy.dx,joy.dy)>.15){gas=-joy.dy;steer=joy.dx}   // the on-screen joystick drives too
+ if(!gas&&!steer&&padDrive){gas=padDrive.gas;steer=padDrive.steer}                   // a controller: R2/L2 and the left stick
  if(c.wrecked)gas=0;
  const hand=held.has(' ');c.braking=hand||gas<0&&c.v0>20;
  if(gas>0)c.v0=Math.min(D.max,c.v0+D.acc*gas*dt);
@@ -95,10 +96,10 @@ function drawVehicles(t){const now=performance.now();for(const [a,b,c2,d,at] of 
  for(const c of PARKED)drawCar(c);if(driving)drawCar(driving);
  for(const c of [...PARKED,...(driving?[driving]:[]),...(GOV?GOV.cars:[])]){if((c.hp??100)>45)continue;const p=vPos(c);if(Math.abs(p.x-camX-W/2)>W||Math.abs(p.y-camY-H/2)>H)continue;   // smoke from anything badly hurt
   for(let i=0;i<5;i++){const q=(t*.5+i/5)%1;G.globalAlpha=(1-q)*(c.wrecked?.5:.3);gd(p.x+Math.cos(p.ang)*c.l*.3+q*60,p.y+Math.sin(p.ang)*c.l*.3-q*160,20+q*50,c.wrecked?'#2a2622':'#9a948a')}G.globalAlpha=1}
- const vt=vehicleTarget();if(vt&&!paused){const p=vPos(vt),txt=vt.free?(vt.wrecked?'WRECKED':'E: GET IN'):'E: STEAL';gr(p.x-80,p.y-vt.w/2-74,160,30,'rgba(0,0,0,.7)');gt(txt,p.x,p.y-vt.w/2-52,16,'#f1d58a')}}
+ const vt=vehicleTarget();if(vt&&!paused){const p=vPos(vt),txt=vt.free?(vt.wrecked?'WRECKED':K('E')+': GET IN'):K('E')+': STEAL';gr(p.x-80,p.y-vt.w/2-74,160,30,'rgba(0,0,0,.7)');gt(txt,p.x,p.y-vt.w/2-52,16,'#f1d58a')}}
 function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs(c.v0)/30*1.097),hp=c.hp??100;
  rect(640-150,H-GAP-60,300,50,'rgba(0,0,0,.65)');label(kmh+' km/h',640-130,H-GAP-26,22,'#fff4d6','left');
- rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*hp/100,10,hp<35?'#ff5a3c':'#e8b820');label('E: GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
+ rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*hp/100,10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
 
 // ---------- keeping your ride across a reload ----------
 const keepRide=()=>{save.ride=driving&&area==='dharavi'?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,hp:driving.hp??100,ang:driving.ang}:null;writeSave()};

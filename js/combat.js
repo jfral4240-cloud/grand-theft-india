@@ -52,7 +52,7 @@ function attack(){
  const id=equipped(),now=performance.now();
  const g=GUNS[id];
  if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
-  attackedAt=now;const list=crowd();let first=null;
+  attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd();let first=null;
   for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null;
    for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}
     const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
@@ -67,7 +67,7 @@ function attack(){
   if(d<reach+24&&off<1&&d<bd){best=[p,q];bd=d}}
  if(best)hitPerson(best[0],best[1],DMG[id]??15,false)}
 // ---------- people hit back ----------
-function hurtPlayer(n){if(koAt>performance.now()-2500)return;hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
+function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
@@ -148,7 +148,7 @@ function drawMob(t){const now=performance.now();
   if(s.kind==='tracer'){if(now-s.at>140)continue;gl([[s.x0,s.y0],[s.x1,s.y1]],`rgba(255,230,150,${a})`,3);gd(s.x0,s.y0,10,`rgba(255,200,80,${a})`)}
   else if(s.kind==='blood')gd(s.x0,s.y0,14*(2-a),`rgba(170,20,20,${a*.7})`);
   else{G.save();G.globalAlpha=a;gd(s.x0,s.y0-30,18*(2-a),'rgba(255,240,200,.6)');gt('POW',s.x0,s.y0-22,20,'#fff4d6');G.restore()}}
- const pt=pickTarget();if(pt){const q=pt[1];gr(q.x-90,q.y-78,180,30,'rgba(0,0,0,.6)');gt('E: PICKPOCKET',q.x,q.y-56,16,'#f1d58a')}}
+ const pt=pickTarget();if(pt){const q=pt[1];gr(q.x-90,q.y-78,180,30,'rgba(0,0,0,.6)');gt(K('E')+': PICKPOCKET',q.x,q.y-56,16,'#f1d58a')}}
 function combatHud(){const a=(performance.now()-koAt)/1000;if(a>3)return;
  rect(0,0,W,H,`rgba(0,0,0,${a<.3?a/.3*.85:a>2.4?(3-a)/.6*.85:.85})`);if(a<2.6)label('KNOCKED OUT',640,370,64,'#ff5a3c')}
 // ---------- pickpocketing: an extremely hard skill check ----------
@@ -166,7 +166,7 @@ function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;
  if(zone!=='green')provoke(p,q)}
 function pickKey(k){if([' ','enter','e','f'].includes(k))pickGo();else if(['escape','p','q'].includes(k)){pocket=null;page='main';resumeGame()}}
 function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
- label('PICKPOCKET',640,255,40,'#d8c98f');label('Press SPACE (or tap) in the green. Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
+ label('PICKPOCKET',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
  const bx=240,bw=800,by=380,g=PICK.green,y=PICK.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(pocket.c-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(pocket.c-g/2)*bw,by-30,g*bw,60,'#3fae5a');
  rect(bx+pickPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE HIM',640,465,16,'#e8dcc0')}

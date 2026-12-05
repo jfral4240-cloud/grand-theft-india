@@ -40,10 +40,11 @@ function walk(){
  if(auto){const q=auto.path[0];dx=q.x-P.x;dy=q.y-P.y;   // the game is walking for you
   if(Math.hypot(dx,dy)<6){auto.path.shift();if(!auto.path.length){const then=auto.then;auto=null;then()}return}}
  else{dx=on('d','arrowright')-on('a','arrowleft');dy=on('s','arrowdown')-on('w','arrowup');
-  if(!dx&&!dy&&joy&&!paused&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}}   // the on-screen joystick
+  if(!dx&&!dy&&joy&&!paused&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}   // the on-screen joystick
+  if(!dx&&!dy&&padMove){dx=padMove.dx;dy=padMove.dy}}   // a controller's left stick
  const len=Math.hypot(dx,dy);if(!len)return;
  const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
- dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);
+ dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);if(padAim!=null)dir=padAim;   // aiming with the right stick wins
  const sprint=!auto&&(on('shift')||joyFull())&&!winded&&fxCanSprint();
  for(let i=0;i<4;i++){const step=230*fxSpeed()*(sprint?SPRINT*fxSprint():1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
   if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}

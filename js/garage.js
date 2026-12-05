@@ -1,6 +1,6 @@
 // Inside Salim's chop shop: its own area, entered through the roller shutter of his compound at the far north of the
-// outskirts (js/country.js). You can drive straight in: the vehicle comes with you. Park it on the painted marks and
-// Salim buys it (E). Leave through the shutter, on foot or in whatever you are driving.
+// outskirts (js/country.js). You can drive straight in: the vehicle comes with you. Park it on the empty car lift (yellow
+// lines) and Salim buys it (E); it stays up on the lift while his boys strip it. Leave through the shutter, on foot or in whatever you are driving.
 // ---------- meeting Salim: a short cutscene the first time you come in ----------
 // Salim is an old man, Bunty's friend from way back: he shuffles out from behind his desk to look you over and says who he is.
 const SALIM_LINES=()=>[
@@ -9,7 +9,7 @@ const SALIM_LINES=()=>[
  ['SALIM','Salim. Everyone calls me Salim Chacha. Forty years I have been taking cars apart, since before you were born.'],
  ['SALIM','Bunty and I go way back. His father and I ran goods off the Sewri docks, before the police got clever. I held that boy when he was this small.'],
  ['YOU','Bunty said you buy cars.'],
- ['SALIM','Anything with wheels. Drive it in, park it on the yellow marks, and the money goes straight into your BuckMe. No paper, no questions.'],
+ ['SALIM','Anything with wheels. Drive it in, put it on the empty lift, the one with the yellow lines, and the money goes straight into your BuckMe. No paper, no questions.'],
  ['SALIM','Dents cost you. Wrecks I don\'t touch. And nobody follows you here. Ever. Samjhe?'],
  ['YOU','Samjha.'],
  driving?['SALIM','Good. Now, let me see what you brought me.']:['SALIM','Good. Now go. Come back with something on four wheels.']];
@@ -19,18 +19,29 @@ function startSalimCut(){const g=GARAGE;salimAt={...g.salim};held.clear();salimC
 function salimNext(){const c=salimCut;if(!c)return;const n=Math.floor((performance.now()-c.at)/1000*38),full=c.lines[c.i][1].length;
  if(n<full){c.at=performance.now()-full/38*1000;return}   // finish typing first
  if(++c.i>=c.lines.length)endSalimCut();else c.at=performance.now()}
-function endSalimCut(){salimCut=null;save.metSalim=1;writeSave();salimWalk={to:{...GARAGE.salim}};think(driving?'Park it on the yellow marks.':'Bring him a car.',2600)}
-const GARAGE={w:2600,h:1900,wall:40,door:{l:1100,r:1500},spawn:{x:1300,y:1640},drop:{x:880,y:520,w:840,h:700},salim:{x:2100,y:230},solids:[],shells:[],tyres:[]};
+function endSalimCut(){salimCut=null;save.metSalim=1;writeSave();salimWalk={to:{...GARAGE.salim}};think(driving?'Put it on the empty lift.':'Bring him a car.',2600)}
+const GARAGE={w:2600,h:1900,wall:40,door:{l:1100,r:1500},spawn:{x:1300,y:1640},salim:{x:2260,y:230},solids:[],tyres:[],bays:[]};
 {const G2=GARAGE;
- G2.bench={x:260,y:40,w:1400,h:120};G2.desk={x:1900,y:300,w:420,h:150};G2.booth={x:2260,y:620,w:300,h:420};G2.parts={x:1960,y:1180,w:340,h:220};G2.hoist={x:520,y:1450,w:110,h:110};
- G2.shells=[{x:110,y:520,w:420,h:180,col:'#2f6f8f',lift:1},{x:110,y:1020,w:420,h:180,col:'#c0392b',lift:1}];
+ G2.bench={x:260,y:40,w:1400,h:120};G2.desk={x:2050,y:300,w:420,h:150};
+ for(const cx of [570,970,1370,1770]){const b={x:cx-150,y:420,w:300,h:540};b.posts=[{x:b.x-34,y:b.y+b.h/2-34,w:28,h:68},{x:b.x+b.w+6,y:b.y+b.h/2-34,w:28,h:68}];G2.bays.push(b);G2.solids.push(...b.posts)}   // two-post car lifts, each a parking spot wide
+ G2.booth={x:2260,y:620,w:300,h:420};G2.parts={x:1960,y:1180,w:340,h:220};G2.hoist={x:520,y:1450,w:110,h:110};
  G2.tyres=[{x:2380,y:1420,r:80},{x:2380,y:1600,r:80},{x:2220,y:1600,r:80}];
- G2.solids.push(G2.bench,G2.desk,G2.booth,G2.parts,G2.hoist,...G2.shells)}
+ G2.solids.push(G2.bench,G2.desk,G2.booth,G2.parts,G2.hoist)}
+// cars up on the lifts: the outer two are half stripped already; the middle two are where you sell. A car you sell stays
+// there: the lift raises it and a mechanic strips it (hood and engine, wheels, doors, glass) until it is a shell, then it is hauled off.
+const SELL_BAYS=[2,1],STRIP_MS=45000,HAUL_MS=12000;
+const LIFTED=[{c:{k:'taxi',l:360,w:150,col:'#ffc41f',hp:60,ang:-Math.PI/2},bay:0,k:.55,decor:1},{c:{k:'car',l:390,w:165,col:'#7a8a5a',hp:40,ang:-Math.PI/2},bay:3,k:.85,decor:1}];
+const bayCar=i=>LIFTED.find(L=>L.bay===i);
+const freeBay=()=>SELL_BAYS.find(i=>!bayCar(i));
+const bayCentre=b=>({x:b.x+b.w/2,y:b.y+b.h/2});
+function liftProgress(L,now){return L.decor?{raise:1,k:L.k}:{raise:cl((now-L.at)/2500),k:cl((now-L.at-2500)/STRIP_MS)}}
+function liftTick(now){for(let i=LIFTED.length-1;i>=0;i--){const L=LIFTED[i];if(!L.decor&&now-L.at>2500+STRIP_MS+HAUL_MS)LIFTED.splice(i,1)}}   // stripped and hauled away: the bay is free again
 function garageBlocked(a,b,r=R){const g=GARAGE,wl=g.wall;
  if(a<wl+r||a>g.w-wl-r||b<wl+r)return true;
  if(b>g.h-wl-r&&!(a>g.door.l+r&&a<g.door.r-r))return true;   // the back wall, except the shutter
  if(b>g.h+60)return true;
- return g.solids.some(q=>Math.hypot(a-Math.max(q.x,Math.min(a,q.x+q.w)),b-Math.max(q.y,Math.min(b,q.y+q.h)))<r)||g.tyres.some(t=>Math.hypot(a-t.x,b-t.y)<t.r+r)}
+ const rr2=q=>Math.hypot(a-Math.max(q.x,Math.min(a,q.x+q.w)),b-Math.max(q.y,Math.min(b,q.y+q.h)))<r;
+ return g.solids.some(rr2)||g.tyres.some(t=>Math.hypot(a-t.x,b-t.y)<t.r+r)||LIFTED.some(L=>{const o=bayCentre(g.bays[L.bay]);return rr2({x:o.x-L.c.w/2,y:o.y-L.c.l/2,w:L.c.w,h:L.c.l})})}
 function followGarage(snap){const g=GARAGE,s=salimCut&&salimAt,fx=s?(P.x+s.x)/2:P.x,fy=s?(P.y+s.y)/2+130:P.y;   // during the talk, frame you both
  const tx=Math.max(0,Math.min(g.w-W,fx-W/2)),ty=Math.max(0,Math.min(g.h-H,fy-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
@@ -41,27 +52,50 @@ function garageArrive(){const g=GARAGE;   // just inside the shutter, facing in
 function garageDoorCheck(){const g=GARAGE,reach=driving?driving.l/2-20:R;   // back out through the shutter
  if(P.y>g.h-g.wall-reach-6&&P.x>g.door.l&&P.x<g.door.r)goThrough('dharavi')}
 // ---------- Salim buys what you drive in ----------
-const nearSmuggler=()=>area==='garage'&&!!driving&&inside(driving.x,driving.y,GARAGE.drop,0);
+const onFreeLift=()=>{const i=freeBay();if(i==null||!driving)return false;const b=GARAGE.bays[i],a=Math.abs(Math.cos(driving.ang));return inside(driving.x,driving.y,{x:b.x+40,y:b.y+60,w:b.w-80,h:b.h-120})&&a<.45};   // in the bay, more or less straight
+const nearSmuggler=()=>area==='garage'&&!!driving&&onFreeLift();
 function sellRide(){const c=driving;if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
- const price=sellPrice(c),g=GARAGE;driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
- P.x=g.drop.x+g.drop.w+120;P.y=g.drop.y+120;dir=-Math.PI/2;writeSave();rumble(150,.3,.3);c.gone=true;
- think(`Salim took the ${c.k==='bike'?'bike':c.k==='auto'?'auto':'car'}. ₹${price} into my BuckMe.`,3000);
+ const price=sellPrice(c),g=GARAGE,bi=freeBay(),b=g.bays[bi],o=bayCentre(b);driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
+ Object.assign(c,{x:o.x,y:o.y,ang:c.ang>0?Math.PI/2:-Math.PI/2,v0:0,empty:1,braking:0});LIFTED.push({c,bay:bi,at:performance.now()});   // it stays: up on the lift
+ const spot=freeSpot(b.x+b.w+90,b.y+b.h-40,(a,q)=>garageBlocked(a,q));P.x=spot.x;P.y=spot.y;dir=Math.PI;writeSave();rumble(150,.3,.3);
+ think(`Salim's boys get to work on it. ₹${price} into my BuckMe.`,3200);
  setTimeout(()=>{if(save.phone)sms('SALIM',`₹${price} sent. Bring me more. No questions. There is an old bike outside if you need a ride back.`)},2500);
- const o=chopOutside();if(!PARKED.some(p=>(p.zone||'dharavi')==='dharavi'&&Math.hypot(p.x-o.x,p.y-o.y-300)<700))   // a junker to get you back to town
-  PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:o.x+250,y:o.y+320,ang:Math.PI/2,v0:0,zone:'dharavi'})}
+ const out=chopOutside();if(!PARKED.some(q=>(q.zone||'dharavi')==='dharavi'&&Math.hypot(q.x-out.x,q.y-out.y-300)<700))   // a junker to get you back to town
+  PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:out.x+250,y:out.y+320,ang:Math.PI/2,v0:0,zone:'dharavi'})}
+function drawLift(b,L,t,now){const o=bayCentre(b);   // the bay: painted lines, two posts, arms; and whatever is up on it
+ G.strokeStyle='rgba(230,226,210,.55)';G.lineWidth=8;G.strokeRect(b.x,b.y,b.w,b.h);
+ for(const p of b.posts){gr(p.x+6,p.y+6,p.w,p.h,'rgba(0,0,0,.35)');gr(p.x,p.y,p.w,p.h,'#c43a2a');gr(p.x+4,p.y+4,p.w-8,10,'#e8e2d8')}
+ if(!L){gl([[b.posts[0].x+28,o.y],[o.x-60,o.y-90]],'#8a8f94',10,'round');gl([[b.posts[0].x+28,o.y],[o.x-60,o.y+90]],'#8a8f94',10,'round');   // arms folded down, waiting
+  gl([[b.posts[1].x,o.y],[o.x+60,o.y-90]],'#8a8f94',10,'round');gl([[b.posts[1].x,o.y],[o.x+60,o.y+90]],'#8a8f94',10,'round');return}
+ const {raise,k}=liftProgress(L,now),c=L.c,lift=8+raise*22;
+ ge(o.x+lift,o.y+lift,c.w/2+10,c.l/2+10,0,'rgba(0,0,0,.35)');   // the higher it goes, the further its shadow falls
+ for(const s of [-1,1])for(const e of [-1,1])gl([[s<0?b.posts[0].x+28:b.posts[1].x,o.y],[o.x+s*c.w*.3,o.y+e*c.l*.28]],'#8a8f94',10,'round');
+ G.save();G.translate(o.x,o.y);G.rotate(c.ang);G.scale(1+raise*.05,1+raise*.05);const l=c.l,w=c.w;
+ if(k<.9){G.beginPath();G.roundRect(-l/2,-w/2,l,w,c.k==='taxi'?26:30);G.fillStyle=c.k==='taxi'?'#17161f':c.col;G.fill();if(c.k==='taxi')gr(-l/2+60,-w/2+12,l-130,w-24,'#ffc41f');
+  gr(-l/2+70,-w/2+14,l-150,w-28,'rgba(0,0,0,.22)');if(k<.7)gr(l/2-90,-w/2+16,36,w-32,'#8fe0e8')}
+ else{gr(-l/2,-w/2,l,w,'#6a5a4a');for(let i=0;i<8;i++)ge(-l/2+rnd(i+l)*l,-w/2+rnd(i+w)*w,26,14,0,'rgba(140,70,30,.6)')}   // just a rusty shell now
+ if(k>.12){gr(l/2-110,-w/2+12,95,w-24,'#1c1a18');if(k<.35)gr(l/2-95,-w/2+30,60,w-60,'#5a5d62')}   // hood off; engine out
+ if(k>.3)for(const s of [-1,1])for(const e of [-1,1])gr(s*l*.3-22,e*(w/2)-(e>0?18:0),44,18,'#0e0d0c');   // wheels off: bare hubs
+ if(k>.5)for(const e of [-1,1])gr(-l*.22,e>0?w/2-14:-w/2,l*.44,14,'#141210');   // doors off
+ if(k>.7)gr(l/2-90,-w/2+16,36,w-32,'#1c1a18');   // glass out
+ G.restore();
+ if(k>.3)for(let i=0;i<4;i++){const tx=b.x+40+(i%2)*62,ty=b.y+b.h+48+Math.floor(i/2)*62;gd(tx,ty,30,'#1a1a1a');gd(tx,ty,13,'#3a3a3a')}   // its wheels, stacked in front of the bay
+ if(!L.decor&&k<1||L.decor){const mx=o.x+40+30*Math.sin(t*.6+L.bay),my=b.y+b.h+70;   // a mechanic at work, at the front of the bay
+  person(mx,my,-Math.PI/2,{shirt:['#3a4a5a','#4a3a2a','#2f4a3a','#5a3a3a'][L.bay],hair:'#17110d',v:0,ph:0},t,false);
+  if(Math.sin(t*9+L.bay*2)>.2)for(let i=0;i<6;i++){const a=rnd(Math.floor(t*12)+i)*6.28,r=8+rnd(Math.floor(t*12)+i+.5)*28;gd(mx+Math.cos(a)*r,b.y+b.h-c.l*.0-30+Math.sin(a)*r,3,'#ffd23a')}}}   // sparks
 // ---------- drawing ----------
 function drawGarageInside(t){const g=GARAGE,wl=g.wall;
  gr(-2000,-2000,g.w+4000,g.h+4000,'#141210');
  gr(0,0,g.w,g.h,'#4a4741');for(let i=0;i<60;i++)ge(rnd(i)*g.w,rnd(i+.5)*g.h,20+rnd(i+.3)*45,10+rnd(i+.7)*20,rnd(i)*3,i%4?'rgba(15,12,10,.22)':'rgba(70,60,40,.2)');   // oil-stained concrete
  for(let x=0;x<g.w;x+=200)gr(x,0,3,g.h,'rgba(0,0,0,.15)');for(let y=0;y<g.h;y+=200)gr(0,y,g.w,3,'rgba(0,0,0,.15)');
- const d=g.drop;G.save();G.beginPath();G.rect(d.x,d.y,d.w,d.h);G.clip();for(let k=-d.h;k<d.w;k+=60)gl([[d.x+k,d.y+d.h],[d.x+k+d.h,d.y]],'rgba(232,184,32,.25)',18);G.restore();   // the marks you park on
- G.strokeStyle='#e8b820';G.lineWidth=10;G.strokeRect(d.x,d.y,d.w,d.h);
- for(const s of g.shells){gr(s.x-20,s.y-30,s.w+40,20,'#e8b820');gr(s.x-20,s.y+s.h+10,s.w+40,20,'#e8b820');drawShell({...s,ang:0})}   // car lifts with stripped shells on them
+ const now=performance.now(),fb=freeBay();liftTick(now);
+ if(fb!=null){const d=g.bays[fb];G.save();G.beginPath();G.rect(d.x,d.y,d.w,d.h);G.clip();for(let k=-d.h;k<d.w;k+=50)gl([[d.x+k,d.y+d.h],[d.x+k+d.h,d.y]],'rgba(232,184,32,.22)',14);G.restore();   // the empty lift you park on
+  G.strokeStyle='#e8b820';G.lineWidth=12;G.strokeRect(d.x,d.y,d.w,d.h)}
+ g.bays.forEach((b,i)=>drawLift(b,bayCar(i),t,now));
  const b=g.bench;gr(b.x,b.y,b.w,b.h,'#6a5038');for(let i=0;i<10;i++)gr(b.x+40+i*135,b.y+30,70,30,['#8a8f94','#c0392b','#3a3a3a'][i%3]);   // workbench and tools
  for(let i=0;i<9;i++){const px=520+i*130;gr(px,b.y+b.h+20,110,36,'#f2f2e6');gt('MH '+(10+i*7)+' '+['AB','KX','JT','PQ','ZR','CL','DM','RS','TW'][i]+' '+(1000+i*977)%9000,px+55,b.y+b.h+46,14,'#222','center',100)}   // a wall of swapped number plates
  const k=g.desk;gr(k.x,k.y,k.w,k.h,'#5a3f28');for(let i=0;i<6;i++)gr(k.x+30+i*60,k.y+40,44,22,'#7aa86a');gr(k.x+300,k.y+30,90,60,'#2a2a2a');   // cash bundles, a ledger
  drawSalim(t);   // Salim
- person(560,800,0,{shirt:'#3a4a5a',hair:'#17110d',v:0,ph:0},t,false);person(1880,1520,Math.PI,{shirt:'#4a3a2a',hair:'#17110d',v:0,ph:0},t,false);   // his boys
  const bo=g.booth;gr(bo.x,bo.y,bo.w,bo.h,'rgba(200,220,230,.35)');G.strokeStyle='#9ab';G.lineWidth=6;G.strokeRect(bo.x,bo.y,bo.w,bo.h);gd(bo.x+bo.w/2,bo.y+bo.h/2,90,'rgba(190,60,60,.35)');   // spray booth
  const pa=g.parts;for(let i=0;i<10;i++)gd(pa.x+rnd(i+1)*pa.w,pa.y+rnd(i+2)*pa.h,40,['#5a5d62','#3a3a3a','#7a3a2a'][i%3]);
  for(const ty of g.tyres){gd(ty.x,ty.y,ty.r,'#1a1a1a');gd(ty.x,ty.y,ty.r*.45,'#3a3a3a')}
@@ -69,8 +103,9 @@ function drawGarageInside(t){const g=GARAGE,wl=g.wall;
  for(let x=200;x<g.w;x+=600)gd(x,500,140,'rgba(255,240,190,.07)');   // bare bulbs
  gr(0,0,g.w,wl,'#2a2825');gr(0,0,wl,g.h,'#2a2825');gr(g.w-wl,0,wl,g.h,'#2a2825');gr(0,g.h-wl,g.door.l,wl,'#2a2825');gr(g.door.r,g.h-wl,g.w-g.door.r,wl,'#2a2825');
  gr(g.door.l,g.h-wl,g.door.r-g.door.l,wl,'#55595d');for(let x=g.door.l;x<g.door.r;x+=20)gr(x,g.h-wl,6,wl,'rgba(0,0,0,.3)');   // the shutter, rolled up
- if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(g.salim.x-170,g.salim.y+240,340,40,'rgba(0,0,0,.78)');gt(txt,g.salim.x,g.salim.y+268,20,'#7ff0ad')}
-  else gt('PARK ON THE MARKS',d.x+d.w/2,d.y+d.h/2+12,34,'rgba(232,184,32,.6)')}}
+ if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(driving.x-170,driving.y-driving.l/2-70,340,40,'rgba(0,0,0,.78)');gt(txt,driving.x,driving.y-driving.l/2-42,20,'#7ff0ad')}
+  else if(fb!=null){const d=g.bays[fb];gt('PARK HERE',d.x+d.w/2,d.y+d.h+50,30,'rgba(232,184,32,.75)')}
+  else gt('BOTH LIFTS ARE BUSY. COME BACK IN A BIT.',1300,1200,30,'rgba(232,184,32,.75)')}}
 function drawSalim(t){const g=GARAGE,s=salimAt||g.salim,moving=!!salimWalk&&Math.hypot(salimWalk.to.x-s.x,salimWalk.to.y-s.y)>4;
  const ang=moving?Math.atan2(salimWalk.to.y-s.y,salimWalk.to.x-s.x):salimCut?Math.atan2(P.y-s.y,P.x-s.x):Math.PI/2,step=moving?Math.sin(t*5)*.6:0,skin='#9a6a48';
  G.save();G.translate(s.x,s.y);G.rotate(ang);G.scale(SIZE,SIZE);ge(5,7,24,25,0,'rgba(0,0,0,.28)');

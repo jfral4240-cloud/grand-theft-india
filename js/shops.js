@@ -41,6 +41,9 @@ const STOCK={
   ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]]};
 const NO_MONEY=["You can't afford that.","Not enough money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
 const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
+// what a shop has on the shelf right now: Ramu only brings out the machine pistol once Bunty has asked you for one
+const LOCKED={'Machine pistol':()=>!save.buntyBriefed};
+const itemsOf=s=>STOCK[stallWord(s)][1].filter(([item])=>!(LOCKED[item]&&LOCKED[item]()));
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
 let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
@@ -55,26 +58,26 @@ const CANT={   // things the shopkeeper will not sell you (before any money chan
  'Sawn-off shotgun':()=>ownsGun('sawnoff')&&'You already have one.','Machine pistol':()=>ownsGun('smg')&&'You already have one.',
  'Second-hand smartphone':()=>save.phone&&'You already have a phone, bhai.',
  '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
-function buy(){const [item,price]=STOCK[stallWord(shop.s)][1][shop.pick];shop.saidAt=performance.now();
+function buy(){const row=itemsOf(shop.s)[shop.pick];if(!row)return;const [item,price]=row;shop.saidAt=performance.now();
  const no=CANT[item]&&CANT[item]();if(no){shop.ok=0;shop.said=no;shop.tried=`${item} · ₹${price}`;return}
  if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
  if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price}`+(phoneOn()?'':` · you have ₹${save.money}`);return}
  save.money-=price;writeSave();USE[item]();shop.ok=1;shop.said=BOUGHT[sales++%BOUGHT.length];shop.tried=`${item} · -₹${price}`+(phoneOn()?'':` · ₹${save.money} left`)}
 // ---------- the shop screen ----------
-function shopBox(){const n=STOCK[stallWord(shop.s)][1].length,w=640,h=176+n*72+70;return{a:640-w/2,b:(H-h)/2,w,h}}
+function shopBox(){const n=itemsOf(shop.s).length,w=640,h=176+n*72+70;return{a:640-w/2,b:(H-h)/2,w,h}}
 const shopRowY=i=>shopBox().b+156+i*72;
-function shopKey(k){const n=STOCK[stallWord(shop.s)][1].length;
+function shopKey(k){const n=itemsOf(shop.s).length;
  if(k==='escape'||k==='p'||k==='q')closeShop();
  else if(k==='arrowup'||k==='w')shop.pick=(shop.pick+n-1)%n;
  else if(k==='arrowdown'||k==='s')shop.pick=(shop.pick+1)%n;
  else if(k==='enter'||k===' '||k==='e')buy()}
-function shopTap(px,py){const m=shopBox(),n=STOCK[stallWord(shop.s)][1].length;
+function shopTap(px,py){const m=shopBox(),n=itemsOf(shop.s).length;
  const i=[...Array(n).keys()].find(i=>Math.abs(px-640)<m.w/2-GAP&&Math.abs(py-shopRowY(i))<34);
  if(i!==undefined){shop.pick=i;buy()}else if(px<m.a||px>m.a+m.w||py<m.b||py>m.b+m.h)closeShop()}
-function shopHover(px,py){const n=STOCK[stallWord(shop.s)][1].length,m=shopBox();
+function shopHover(px,py){const n=itemsOf(shop.s).length,m=shopBox();
  const i=[...Array(n).keys()].find(i=>Math.abs(px-640)<m.w/2-GAP&&Math.abs(py-shopRowY(i))<34);if(i!==undefined)shop.pick=i}
 function shopScreen(){
- const word=stallWord(shop.s),[name,items]=STOCK[word],m=shopBox();
+ const word=stallWord(shop.s),[name]=STOCK[word],items=itemsOf(shop.s),m=shopBox();
  rect(0,0,W,H,'rgba(8,5,2,.72)');panel(m.a,m.b,m.w,m.h);
  x.font='bold 40px system-ui,"Noto Sans Devanagari",sans-serif';x.textAlign='center';x.fillStyle='#d8c98f';x.fillText(word,640,m.b+56);
  label(name,640,m.b+92,18,'#f1d58a');if(!phoneOn())label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your money (once the phone is on, only the phone shows it)

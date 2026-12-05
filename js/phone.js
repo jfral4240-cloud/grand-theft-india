@@ -14,16 +14,42 @@ function phoneRecharged(){phoneTurnsOn()}
 function phoneTurnsOn(){   // the first time it switches on: the network, then Bunty
  if(!(save.sms||[]).length){sms(PH_NET,'Welcome! Your 1-month plan is active: unlimited calls and texts.');
   sms('BUNTY','Heard you finally got a phone. Worli Dock, ferry to Moti Tapu. Crew is waiting. Do not be late.')}
- setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400)}
+ setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400);ringFrom=performance.now()+7000}
+// ---------- Bunty's call: what you need before you leave for Worli Dock ----------
+// The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹20,000 in your
+// BuckMe and the machine pistol from Ramu's back room. The goal line tracks both.
+const NEED_CASH=20000,NEED_GUN='smg';
+let ringFrom=performance.now()+6000,ringRumbleAt=0;
+const ready=()=>(save.money||0)>=NEED_CASH&&ownsGun(NEED_GUN);
+const ringing=()=>phoneOn()&&!save.buntyBriefed&&performance.now()>ringFrom&&screen==='game'&&call.phase==='done'&&!inChapter();
+const BRIEFING=[['BUNTY','Finally, a phone that works. Listen carefully.'],
+ ['BUNTY','Before you come to Worli Dock, I want ₹20,000 in your BuckMe. The boatman, the crew, the job: it all costs.'],
+ ['YOU','Twenty thousand? Where am I supposed to get that?'],
+ ['BUNTY','You live in Dharavi. Figure it out.'],
+ ['BUNTY','And get yourself an automatic pistol. Ramu has a machine pistol in his back room. A Glock will not cut it for this job.'],
+ ['YOU','Twenty thousand and a machine pistol. Got it.'],
+ ['BUNTY','Do not show up without both.']];
+function goalText(){
+ if(!save.phone)return 'GOAL: GET A PHONE IN GOVANDI';
+ if(!phoneOn())return 'GOAL: BUY A PREPAID PLAN FOR THE PHONE';
+ if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
+ if(!ready())return `GOAL: ₹20,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
+ return 'GOAL: GET TO WORLI DOCK'}
+function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);
+ ringSound();if(now-ringRumbleAt>2600){ringRumbleAt=now;rumble(400,.25,.35)}
+ const txt=`BUNTY CALLING  ·  ${K('M')}: ANSWER`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
+ rect(640-w/2,GAP,w,40,'rgba(0,0,0,.8)');rect(640-w/2,GAP,w,3,`rgba(52,199,89,${.5+pulse*.5})`);
+ x.beginPath();x.arc(640-w/2+24,GAP+20,11,0,7);x.fillStyle='#34c759';x.fill();label('✆',640-w/2+24,GAP+25,14,'#fff');label(txt,640+14,GAP+26,18,'#fff4d6')}
 // ---------- calls ----------
 const CONTACTS=[['BUNTY','Crew']];
 for(const k of ['sms','txns'])if(save[k])save[k]=save[k].filter(m=>m.from!=='CUSTOMER CARE'&&m.to!=='CUSTOMER CARE');   // customer care is gone
 function callLines(who){
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
+ if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the twenty thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹20,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find the ferry?'],['BUNTY','Worli Dock. West side, past the fishing boats. Ask for the Moti Tapu boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
-function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
+function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹20,000 and a machine pistol. Then Worli Dock.',3200),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- BuckMe: sending money to your contacts ----------
 const PAY_MAX=999999;
 function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
@@ -40,7 +66,8 @@ const HOME_APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84f
 const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';   // the wallet app's icon
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
- if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]}}
+ if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]};
+ if(ringing()){ph.back='home';ph.view='call';ph.call={who:'BUNTY',lines:BRIEFING,i:0,at:performance.now(),briefing:true}}}   // answering Bunty's call
 function closePhone(){ph=null;page='main';resumeGame()}
 function phoneBack(){if(ph.view==='home')closePhone();else if(ph.view==='thread')ph.view='msgs';else if(ph.view==='call')callNext();
  else if(ph.view==='payTo'||ph.view==='paid'){ph.view='wallet';ph.sel=0}else if(ph.view==='payAmt'){ph.view='payTo';ph.err=''}

@@ -20,7 +20,7 @@ function statusBox(){
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');
  label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
  if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name
- const goal=save.phone?'GOAL: GET TO WORLI DOCK':'GOAL: GET A PHONE IN GOVANDI';x.font='bold 15px system-ui,sans-serif';
+ const goal=goalText();x.font='bold 15px system-ui,sans-serif';
  const gw=x.measureText(goal).width+GAP*2;rect(GAP,GAP+42,gw,30,'rgba(0,0,0,.55)');label(goal,GAP*2,GAP+63,15,'#fff4d6','left');
  if(phoneOn())return;   // once your phone is on, your money only shows in its Wallet
  const cash='₹'+(save.money??0);rect(GAP+gw+8,GAP+42,x.measureText(cash).width+GAP*2,30,'rgba(0,0,0,.55)');label(cash,GAP*2+gw+8,GAP+63,15,'#7ff0ad','left')}   // your money, next to the goal

@@ -71,7 +71,7 @@ for(const [id,w] of Object.entries(MELEE))WEAPONS[id]={name:w.name,icon:(a,b,k)=
  if(w.bent)line([[-w.len/2,0],[w.len*.05,0],[w.len/2,9]],w.col,w.w+1);else line([[-w.len/2,0],[w.len/2,0]],w.col,w.w+1);
  if(id==='knife')rect(-w.len/2-14,-4,14,8,'#5a3a22');x.restore()}};
 // ---------- the health bar under the goal (the only thing shown) ----------
-function fxHud(){
+function fxHud(){phoneRingHud();
  if(call.phase==='talk'||inChapter())return;
  let y=GAP+104;
  if(hp<100||performance.now()-hpShownAt<4000){const w=200;rect(GAP,y-14,w+GAP*2+60,28,'rgba(0,0,0,.6)');label('HEALTH',GAP+10,y+5,12,'#e8dcc0','left');

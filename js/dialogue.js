@@ -7,6 +7,7 @@ function pickupCard(){
  panel(a,b,cw,h);label('YOU GOT',640,b+GAP+13,17,'#7ff0ad');pistol(640,b+76,1.25);label('GLOCK 19',640,b+h-GAP+4,24,'#fff4d6');
  x.restore()}
 function advance(){
+ if(salimCut){salimNext();return}   // talking with Salim
  if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
  if(nearShop()){openShop(nearShop());return}   // E at a market stall opens the shop
  if(canOpenTrunk()){openTrunk();return}
@@ -17,7 +18,7 @@ function advance(){
   if(lineAge()*38<full)call.at=performance.now()-full/38*1000;           // finish typing first
   else if(++call.line>=script().length)finishCall()
   else call.at=performance.now()}}
-function skipCall(){if(call.phase==='talk')finishCall()}
+function skipCall(){if(salimCut){endSalimCut();return}if(call.phase==='talk')finishCall()}
 function wrap(txt,a,b,max,lh){let row='';for(const w of txt.split(' ')){
   if(row&&x.measureText(row+w).width>max){x.fillText(row,a,b);row='';b+=lh}row+=w+' '}x.fillText(row,a,b)}
 function playerFace(a,b){
@@ -34,7 +35,7 @@ function playerFace(a,b){
  line([[a+60,b+53],[a+56,b+66],[a+63,b+67]],'#7d4c30',2.5);
  poly([[a+43,b+76],[a+52,b+70],[a+60,b+73],[a+68,b+70],[a+77,b+76],[a+68,b+75],[a+60,b+77],[a+52,b+75]],hair);
  line([[a+52,b+81],[a+68,b+81]],'#6e3a2a',2.5)}
-function face(who,a,b){const mad=who==='BUNTY'&&angry();rect(a,b,120,120,mad?'#8a2418':who==='BUNTY'?'#3f5f7d':'#8a7348');
+function face(who,a,b){if(who==='SALIM'){salimFace(a,b);return}const mad=who==='BUNTY'&&angry();rect(a,b,120,120,mad?'#8a2418':who==='BUNTY'?'#3f5f7d':'#8a7348');
  if(who==='YOU'){playerFace(a,b);return}
  rect(a+25,b+88,70,32,'#a85a3c');disc(a+60,b+55,32,'#b57a52');x.beginPath();x.arc(a+60,b+48,33,Math.PI,0);x.fillStyle='#17100c';x.fill();
  rect(a+38,b+48,18,10,'#14120f');rect(a+64,b+48,18,10,'#14120f');rect(a+56,b+51,8,3,'#14120f');line([[a+45,b+72],[a+60,b+68],[a+75,b+72]],'#17100c',6);

@@ -100,6 +100,7 @@ c.addEventListener('pointerdown',e=>{
   else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
   else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
   else if(touchOn('tap')&&canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
+  else if(salimCut)salimNext();
   else attackAt(px,py);   // no more tap-to-walk: a click shoots or punches where you aim
   return}
  if(leaving)return;
@@ -139,7 +140,7 @@ addEventListener('keydown',e=>{
   else if(k==='n')openMap(true);
   else if(inChapter()){if(k==='x'||k===' '||k==='enter')skipChapter()}
   else if(k==='x')skipCall();
-  else if(k==='e'||(k===' '||k==='enter')&&!driving)advance();   // while driving, Space is the handbrake: only E gets you out
+  else if(k==='e'||(k===' '||k==='enter')&&(!driving||salimCut))advance();   // while driving, Space is the handbrake: only E gets you out
   return}
  if(k==='escape'){if(leaving)toMenu()}
  else if(k==='enter'){if(wasSilent&&screen==='intro'&&elapsed()<=5.6)start=performance.now();else press()}});

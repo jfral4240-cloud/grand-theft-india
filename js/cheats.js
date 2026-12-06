@@ -24,7 +24,16 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['BMC SCHOOL',()=>({area:'dharavi',...mid(GOV.school)}),'GOVANDI','BMC school'],
  ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society'],
  ['SALIM\'S YARD',()=>({area:'dharavi',...chopOutside()}),'OUTSKIRTS','Salim\'s yard'],
- ['COAST ROAD',()=>({area:'dharavi',x:33000,y:1780}),'OUTSKIRTS','Coast road']];
+ ['COAST ROAD',()=>({area:'dharavi',x:33000,y:1780}),'OUTSKIRTS','Coast road'],
+ ['JUHU BEACH',()=>({area:'dharavi',x:-19600,y:-16925}),'MAINLAND','Juhu Beach'],
+ ['APPA HEIGHTS',()=>({area:'dharavi',x:MAIN.appaGate.x-700,y:MAIN.appaGate.y}),'MAINLAND','Appa Heights'],
+ ['FILMI NAGAR',()=>({area:'dharavi',x:FILMI.x+5250,y:FILMI.y+5200}),'MAINLAND','Filmi Nagar'],
+ ['AIRPORT',()=>({area:'dharavi',x:MAIN.gates[0].x,y:MAIN.gates[0].y+500}),'MAINLAND','Airport'],
+ ['CHECKPOINT',()=>({area:'dharavi',x:CHECKPOINT.x-600,y:CHECKPOINT.y}),'MAINLAND','Checkpoint'],
+ ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
+ ['JARI MARI',()=>({area:'dharavi',x:32700,y:-16925}),'MAINLAND','Jari Mari'],
+ ['BEHRAMPADA',()=>({area:'dharavi',x:25850,y:-5500}),'MAINLAND','Behrampada'],
+ ['UDYOG YARD',()=>({area:'dharavi',x:-8000,y:-3500}),'MAINLAND','Udyog Yard']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
@@ -45,9 +54,9 @@ const swY=i=>CW.bar+CW.pad+26+i*44;                                             
 const tpTop=()=>swY(SWITCHES.length-1)+64;
 // teleport buttons: three to a row, in sections (DHARAVI, STATIONS, GOVANDI), each section under its own heading
 const TP_LAYOUT=(()=>{const bw=(CW.w-CW.pad*2-16)/3,rects=[],heads=[];let y=0,col=0,sec=null;
- TELEPORTS.forEach((tp,i)=>{if(tp[2]!==sec){if(col){y+=42;col=0}sec=tp[2];heads.push([sec,y+12]);y+=20}
-  rects.push({x:CW.pad+col*(bw+8),y,w:bw,h:34});if(++col===3){col=0;y+=42}});
- if(col)y+=42;return{rects,heads,h:y}})();
+ TELEPORTS.forEach((tp,i)=>{if(tp[2]!==sec){if(col){y+=36;col=0}sec=tp[2];heads.push([sec,y+12]);y+=18}
+  rects.push({x:CW.pad+col*(bw+8),y,w:bw,h:30});if(++col===3){col=0;y+=36}});
+ if(col)y+=36;return{rects,heads,h:y}})();
 const tpRect=i=>{const r=TP_LAYOUT.rects[i];return{...r,y:r.y+tpTop()}};
 const winH=()=>tpTop()+TP_LAYOUT.h+CW.pad-10;
 const LIGHTS=[['close','#ff5f57','#e0443e'],['min','#febc2e','#dea123'],['home','#28c840','#1aab29']];

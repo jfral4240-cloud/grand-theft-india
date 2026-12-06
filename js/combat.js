@@ -158,7 +158,7 @@ function pickTarget(){if(area==='house'||driving||paused||call.phase!=='done'||i
  for(const [p,q] of crowd()){if(p.mode||p.picked)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<bd){bd=d;best=[p,q]}}return best}
 function openPick(t){pauseGame();page='pick';pocket={p:t[0],q:t[1],t0:performance.now(),c:.15+Math.random()*.7}}
 const pickPos=()=>{const q=((performance.now()-pocket.t0)/1000*PICK.speed)%2;return q<1?q:2-q};
-function pickCash(q){if(area==='station')return 40+Math.floor(Math.random()*260);return inGovandi(q.x,q.y)?80+Math.floor(Math.random()*520):20+Math.floor(Math.random()*180)}
+function pickCash(q){if(area==='station')return 40+Math.floor(Math.random()*260);if(inMainland(q.x,q.y)&&inPoly(APPA,q.x,q.y))return 300+Math.floor(Math.random()*1200);return inGovandi(q.x,q.y)?80+Math.floor(Math.random()*520):20+Math.floor(Math.random()*180)}
 function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;page='main';resumeGame();p.picked=true;
  const zone=d<=PICK.green/2?'green':d<=PICK.green/2+PICK.yellow?'yellow':'red';
  if(zone!=='red'){const cash=pickCash(q);save.money+=cash;writeSave();think(zone==='green'?`Got ₹${cash}. Didn't feel a thing.`:`Got ₹${cash}... but he felt it!`,3000)}

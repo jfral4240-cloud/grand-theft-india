@@ -16,11 +16,11 @@ const FACADES=['#e8dcc0','#f0cfae','#cfe0c8','#d8d0e8','#f2e6a8','#e0c0b0','#c8d
 const SHOPFRONTS=[['MOBILE','NEW SAI MOBILE'],['MEDICAL','APNA MEDICAL'],['SWEETS','GUPTA SWEETS'],['XEROX','XEROX · PRINT'],['KIRANA','PATEL KIRANA'],['SALON','STYLE HAIR SALON']];
 function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];
  for(let i=0,k=poly.length-1;i<poly.length;k=i++){const [a,b]=poly[i],[d,e]=poly[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
- for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5)/CELL));if(b>=a)GRID.fill(v,j*GW+a,j*GW+b+1)}}}
+ for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5-GX0)/CELL));if(b>=a)GRID.fill(v,j*GW+a,j*GW+b+1)}}}
 function govandiBuild(){
  const r=prng(4513);
  const edge=[[1325,745],[1385,780],[1630,777],[1635,960],[1580,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
- const says=['The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',
+ const says=["Govandi's back wall. The mainland is on the other side.",'The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. The creek is past this wall.','The edge of Govandi. (More of Mumbai opens in later updates.)',
   'The edge of Govandi. (More of Mumbai opens in later updates.)','The edge of Govandi. (More of Mumbai opens in later updates.)',null];   // no wall between Dharavi and Govandi: the last edge is open
  // ---- 1. the street network comes first; every road runs out through a gate in the outer wall ----
@@ -206,7 +206,7 @@ function govandiTraffic(dt){if(!GOV)return;
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
   const me=driving||{l:R*2,w:R*2},forMe=area==='dharavi'&&ahead(P.x,P.y,(c.l+me.l)/2+160,(c.w+me.w)/2+10);   // stop for you, on foot or driving
   let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
-  if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
+  if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
    if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way
   c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked)c.s+=c.v*dt;if(c.s>c.len)c.s=0})}
@@ -358,7 +358,7 @@ function govandiMinimap(){
  G.restore()}
 // ---------- every frame ----------
 function govandiDraw(t,v){if(!GOV)return;
- for(const c of GOV.cars){const p=along(c.route,c.s);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ for(const c of GOV.cars){const p=along(c.route,c.s);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&(inGovandi(p.x,p.y)||inMainland(p.x,p.y)))drawCar(c)}
  for(const w of GOV.watchmen)if(w.x>v.l-100&&w.x<v.r+100&&w.y>v.t-100&&w.y<v.b+100)person(w.x,w.y,w.ang,{shirt:'#7a6a4a',hair:'#17110d',v:0,ph:0},t,false)}
 function govandiOverhead(){if(!GOV)return;   // tree canopies over the player, see-through when you stand under one
  for(const tr of GOV.trees){if(tr.x<camX-tr.r||tr.x>camX+W+tr.r||tr.y<camY-tr.r||tr.y>camY+H+tr.r)continue;

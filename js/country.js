@@ -1,5 +1,5 @@
 // The outskirts: open country north of Govandi along the harbour coast, as on the big Mumbai map. It reaches NORTH past
-// the old top of the world (the walk grid starts at GY0). Govandi's north roads run out through their gates to a dirt
+// the old top of the world, to CTOP, where the mainland begins. Govandi's north roads run out through their gates to a dirt
 // coast road; muddy tracks go on north past fields, a village and salt pans, with mangroves all along the shore.
 // At the far north end, in the mangroves, is Salim's compound: a tin-walled chop shop. Drive (or walk) in through its
 // roller shutter and you are inside (js/garage.js), where he buys stolen vehicles. Its map marker only appears once
@@ -11,16 +11,17 @@ const CHOP={walls:{x:36300,y:-9700,w:2600,h:1700},shed:{x:36700,y:-9600,w:1800,h
 const SMUG={x:CHOP.door.x+CHOP.door.w/2,y:CHOP.door.y+40,name:'SALIM'};   // where the map marker points: the roller shutter
 const chopOutside=()=>({x:SMUG.x,y:CHOP.door.y+(driving?driving.l/2+80:R+90),dir:Math.PI/2});   // where you come out
 const PRICE={car:4000,taxi:3000,bike:2500,auto:1800};
-function countryBuild(){const r=prng(4242),N=GY0;
+const CTOP=-10000;   // the outskirts' north edge: the mainland (js/mainland.js) starts there
+function countryBuild(){const r=prng(4242),N=CTOP;
  const edge=[[26400,4521],[26400,N],[WORLD.w,N],[WORLD.w,4980],[43445,4980],[27520,5175]];
  const tracks=[{x:26400,y:1500,w:13100,h:560,name:'COAST ROAD'},{x:39000,y:-3000,w:500,h:4560},{x:37200,y:-3500,w:2300,h:500},{x:37200,y:-8000,w:500,h:4500},
-  {x:28950,y:-4500,w:500,h:6060},{x:28950,y:-4500,w:8750,h:500,name:'VILLAGE ROAD'}];
+  {x:28950,y:CTOP,w:500,h:1560-CTOP,name:'CHECKPOINT ROAD'},{x:28950,y:-4500,w:8750,h:500,name:'VILLAGE ROAD'}];
  COUNTRY={edge,tracks,road:tracks[0],huts:[],fields:[],pans:[],trees:[],mangroves:[],junk:[],
-  says:['Only scrub and marshland that way. (More of Mumbai opens in later updates.)','Nothing up here but mangroves and mud. (More of Mumbai opens in later updates.)',null,null,null,null]};
+  says:[null,null,null,null,null,null]};
  const C=COUNTRY,onTrack=(x,y,m)=>tracks.some(t=>inside(x,y,t,m)),W2=CHOP.walls,S2=CHOP.shed;
  // the ground: open inside the outline, the sea solid; Govandi's wall stays a wall except where its north roads pass
  fillPoly(edge,0);
- for(let j=0;j<Math.ceil((5300-GY0)/CELL);j++){const py=j*CELL+5+GY0,sx=shoreX(py);fillRow(j,sx,WORLD.w)}
+ for(let j=Math.floor((CTOP-GY0)/CELL);j<Math.ceil((5300-GY0)/CELL);j++){const py=j*CELL+5+GY0,sx=shoreX(py);fillRow(j,sx,WORLD.w)}
  for(let i=3;i<edge.length;i++){const [a,b]=edge[i],[c,d]=edge[(i+1)%edge.length];fillCapsule(a,b,c,d,70,2)}
  for(const g of GOV.gates)if(g.y<6000){const q=g.road;fillRect({x:q.x+20,y:g.y-160,w:q.w-40,h:320},0)}
  for(const q of GOV.roads)if(q.v)fillRect({x:q.x+20,y:1500,w:q.w-40,h:2600},0);
@@ -37,14 +38,14 @@ function countryBuild(){const r=prng(4242),N=GY0;
  const hut=(x,y)=>{const h={x,y,w:380+r()*220,h:280+r()*140,seed:Math.floor(r()*1e6)};if(tracks.some(t=>hit(h,t,90))||GOV.roads.some(q=>hit(h,q,60))||C.huts.some(o=>hit(h,o,70)))return;C.huts.push(h);fillRect(h,2)};
  for(let x=27400;x<38600;x+=900+r()*900)if(!GOV.roads.some(q=>q.v&&x>q.x-500&&x<q.x+q.w+300))hut(x,520+r()*500);
  for(let x=29600;x<36700;x+=560+r()*260){hut(x,-4500-120-300-r()*160);hut(x,-4000+100+r()*140)}   // the village: a row of houses each side of the cross track
- for(let n=0;n<260;n++){const x=26700+r()*15000,y=GY0+300+r()*(4800-GY0);if(!inCountry(x,y)||onTrack(x,y,160)||inside(x,y,grow(W2,300))||
+ for(let n=0;n<260;n++){const x=26700+r()*15000,y=CTOP+300+r()*(4800-CTOP);if(!inCountry(x,y)||onTrack(x,y,160)||inside(x,y,grow(W2,300))||
   GOV.roads.some(q=>inside(x,y,q,120))||C.huts.some(h=>inside(x,y,h,160))||C.fields.some(o=>inside(x,y,o,40))||C.pans.some(o=>inside(x,y,o,60))||worldBlocked(x,y,60))continue;
   C.trees.push({x,y,r:90+r()*90,seed:n});fillCircle(x,y,28,2)}
- for(let y=GY0+150;y<5100;y+=150+r()*170){const x=shoreX(y)-120-r()*320;if(C.pans.some(o=>inside(x,y,o,120)))continue;const m={x,y,r:80+r()*80,seed:Math.floor(r()*1e6)};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}
+ for(let y=CTOP+150;y<5100;y+=150+r()*170){const x=shoreX(y)-120-r()*320;if(C.pans.some(o=>inside(x,y,o,120)))continue;const m={x,y,r:80+r()*80,seed:Math.floor(r()*1e6)};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}
  for(let n=0;n<26;n++){const x=W2.x+W2.w+60+r()*1400,y=W2.y+r()*W2.h;if(x<shoreX(y)-150){const m={x,y,r:90+r()*90,seed:n+900};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}}   // the compound is half hidden in them
  for(const t of tracks)fillRect({x:t.x+20,y:t.y+20,w:t.w-40,h:t.h-40},0);   // keep every track open
  // painting
- for(let cx=24000;cx<WORLD.w;cx+=2048)for(let cy=GY0;cy<WORLD.h;cy+=2048){if(cy>5400&&cx+2048<42000)continue;const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.4,draw:()=>drawCountryChunk(ch)})}
+ for(let cx=24000;cx<WORLD.w;cx+=2048)for(let cy=CTOP;cy<WORLD.h;cy+=2048){if(cy>5400&&cx+2048<42000)continue;const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.4,draw:()=>drawCountryChunk(ch)})}
  for(const t of tracks)add({...grow(t,40),layer:7.45,draw:()=>drawTrack2(t)});
  for(const fl of C.fields)add({...grow(fl,10),layer:7.46,draw:()=>drawField(fl)});
  for(const p of C.pans)add({...grow(p,20),layer:7.46,draw:()=>drawPan(p)});
@@ -57,7 +58,7 @@ function countryPeople(){const r=prng(4343),c=COUNTRY;   // villagers on the tra
   const p={a:{x:x0,y:y0},b:{x:along?x0+600+r()*700:x0,y:along?y0:y0+600+r()*700},...look()};if(!worldBlocked(p.a.x,p.a.y)&&!worldBlocked(p.b.x,p.b.y))PEOPLE.push(p)}
  for(const fl of c.fields)if(r()<.45){const y0=fl.y+fl.h/2;PEOPLE.push({a:{x:fl.x+100,y:y0},b:{x:fl.x+fl.w-100,y:y0},...look(),v:30})}}
 // the outskirts plus the harbour down Govandi's east side, as one outline (cut out of the dimmed 'rest of Mumbai')
-function countryOutline(){const pts=[[26400,4521],[26400,GY0],[WORLD.w,GY0],[WORLD.w,WORLD.h]];
+function countryOutline(){const pts=[[26400,4521],[26400,CTOP],[WORLD.w,CTOP],[WORLD.w,WORLD.h]];
  for(let y=WORLD.h;y>=4980;y-=200)pts.push([Math.max(43800,shoreX(y)-300),y]);pts.push([43445,4980],[27520,5175]);return pts}
 // ---------- painting ----------
 function shorePath(y0,y1,toX){G.beginPath();G.moveTo(toX,y0);for(let y=y0;y<=y1;y+=40)G.lineTo(shoreX(y),y);G.lineTo(shoreX(y1),y1);G.lineTo(toX,y1);G.closePath()}
@@ -106,10 +107,10 @@ function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(CHOP.walls,200)))
  if(P.y>-5600&&P.y<-3200&&P.x>29500&&P.x<36600)return 'OUTSKIRTS · VILLAGE';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}
 // ---------- the minimap and big map ----------
 function countryMinimap(){const c=COUNTRY;if(!c)return;
- G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,GY0,20000,5400-GY0,'#a39d78');G.restore();   // scrub
+ G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,CTOP,20000,5400-CTOP,'#a39d78');G.restore();   // scrub
  for(const f of c.fields)gr(f.x,f.y,f.w,f.h,f.crop?'#7f9a4c':'#9a7d53');for(const p of c.pans)gr(p.x,p.y,p.w,p.h,'#c3d3d6');
- G.beginPath();for(let y=GY0;y<=WORLD.h;y+=200)G[y>GY0?'lineTo':'moveTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();   // shore
- G.beginPath();G.moveTo(WORLD.w+100,GY0);for(let y=GY0;y<=WORLD.h;y+=200)G.lineTo(shoreX(y),y);G.lineTo(WORLD.w+100,WORLD.h);G.closePath();G.fillStyle='#2c5566';G.fill();   // the harbour
+ G.beginPath();for(let y=CTOP;y<=WORLD.h;y+=200)G[y>CTOP?'lineTo':'moveTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();   // shore
+ G.beginPath();G.moveTo(WORLD.w+100,CTOP);for(let y=CTOP;y<=WORLD.h;y+=200)G.lineTo(shoreX(y),y);G.lineTo(WORLD.w+100,WORLD.h);G.closePath();G.fillStyle='#2c5566';G.fill();   // the harbour
  for(const m of c.mangroves)gd(m.x,m.y,m.r,'#3a6a3c');for(const t of c.trees)gd(t.x,t.y,t.r*.8,'#6a8a44');
  for(const t of c.tracks)gr(t.x,t.y,t.w,t.h,'#d8d0b8');for(const q of GOV.roads)if(q.v)gr(q.x,1500,q.w,3700,'#d8d0b8');
  for(const h of c.huts)gr(h.x,h.y,h.w,h.h,'#5a4636');gr(CHOP.walls.x,CHOP.walls.y,CHOP.walls.w,CHOP.walls.h,'#6a655c');gr(CHOP.shed.x,CHOP.shed.y,CHOP.shed.w,CHOP.shed.h,'#3c3a36')}

@@ -20,7 +20,7 @@ const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='
 const vehicleBlocks=(a,b)=>roadArea()&&PARKED.some(c=>here(c)&&inCar(a,b,c,R-6));   // parked vehicles are solid when you walk
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
- for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k])continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
+ for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt)continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
   if(!inCar(P.x,P.y,c,R+45))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=c}}return best}
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
@@ -103,7 +103,8 @@ function unstick(c){   // nudge the vehicle to the nearest spot where it is clea
   if(!wallAt(x0,y0,c.ang+da,c)&&!carAt(x0,y0,c.ang+da,c)){c.x=x0;c.y=y0;c.ang+=da;c.v0=0;return true}}return false}
 function vehiclesTick(){const now=performance.now();   // wrecks in traffic get towed after a while and come back as new cars
  const seen=q=>Math.hypot(q.x-camX-W/2,q.y-camY-H/2)<1600;   // towed away (and back to the start of its route) only out of sight
- if(GOV)for(const c of GOV.cars)if(c.wrecked&&now-c.wreckAt>30000&&!seen(carPos(c))&&!seen(along(c.route,0))){c.wrecked=false;c.hp=100;c.s=0}
+ if(GOV)for(const c of GOV.cars)if(c.wrecked&&!c.fuse&&now-c.wreckAt>30000&&!seen(carPos(c))&&!seen(along(c.route,0))){c.wrecked=c.burnt=false;c.blastAt=0;c.hp=100;c.s=0}
+ for(const c of CARS)if(c.wrecked&&!c.fuse&&now-c.wreckAt>30000&&!seen(carPos(c))){c.wrecked=c.burnt=false;c.blastAt=0;c.hp=100;c.s=-1200}
  junkerTick()}
 // ---------- drawing ----------
 function drawVehicles(t){const now=performance.now();for(const [a,b,c2,d,at] of SKIDS){const k=1-(now-at)/8000;if(k<=0)continue;gl([[a,b],[c2,d]],`rgba(20,18,16,${.35*k})`,10,'round')}

@@ -135,7 +135,7 @@ function mainlandBuild(){const r=prng(9191);
  const counters=(m,words)=>{const d=doorOf(m,m.front),n=words.length,along=m.front==='n'||m.front==='s',span=(along?m.w:m.h)*.6;   // shop counters along a building's front
   return words.map((w,i)=>{const o=(i-(n-1)/2)*Math.min(420,span/Math.max(1,n-1));return shopAt(d.x+(along?o:0)+d.ox*70,d.y+(along?0:o)+d.oy*70,w)})};
  const mall=(m)=>{M.malls.push(m);fillRect(m,2);m.shops=counters(m,['FOOD COURT','PHARMACY','SPORTS']);const c=m.shops[1];M.blips.push([c,'mall',m.name,1]);
-  for(const car of m.cars)fillRect(car,2);return m};
+  for(const car of m.cars){propCar(car);fillRect(car,2)}return m};
  const lotCars=(lot,seed)=>{const rr=prng(seed),out=[];for(let y=lot.y+120;y<lot.y+lot.h-300;y+=520)for(let x=lot.x+120;x<lot.x+lot.w-200;x+=260)if(rr()<.45)out.push({x:x+20,y:y+40,w:170,h:380,col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#d4b106','#7a8a8f'][Math.floor(rr()*6)]});return out};
  const armsShop=(a,word,blipName)=>{M.arms.push(a);fillRect(a,2);const d=doorOf(a,a.front);a.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,word,'gun',blipName);return a};
  const clinic=(c)=>{M.clinics.push(c);fillRect(c,2);const d=doorOf(c,c.front);c.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,'CLINIC','medical',c.name);fillRect(c.amb,2);return c};
@@ -415,7 +415,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
   const cy=p.face==='up'?p.y+wall+30:p.y+p.h-wall-30-130;p.cabin={x:gx+gw+30,y:cy,w:130,h:130};fillRect(p.cabin,2);
   GOV.watchmen.push({x:gx+gw+95,y:p.face==='up'?cy+175:cy-45,ang:p.face==='up'?-Math.PI/2:Math.PI/2});
   p.cars=[];const backY=p.face==='up'?p.y+p.h-wall-20-165:p.y+wall+20;
-  for(let cx=p.x+wall+120;cx<p.x+p.w-wall-500;cx+=520)if(r2()<.55){const c={x:cx,y:backY,w:390,h:165,col:['#e8e2d8','#c0392b','#2f4f6f','#7a7a7a','#1d1d22'][Math.floor(r2()*5)]};p.cars.push(c);fillRect(c,2)}
+  for(let cx=p.x+wall+120;cx<p.x+p.w-wall-500;cx+=520)if(r2()<.55){const c={x:cx,y:backY,w:390,h:165,col:['#e8e2d8','#c0392b','#2f4f6f','#7a7a7a','#1d1d22'][Math.floor(r2()*5)]};p.cars.push(propCar(c));fillRect(c,2)}
   p.scooters=[];for(let i=0;i<2+r2()*3;i++){const sx=p.wings[0].x+60+i*200,sy=p.face==='up'?p.wings[0].y-75:p.wings[0].y+p.wings[0].h+15;if(sx<p.wings[0].x+p.wings[0].w-200)p.scooters.push({x:sx,y:sy})}
   for(const [tx,ty] of [[p.x+wall+80,p.y+wall+80],[p.x+p.w-wall-80,p.y+wall+80],[p.x+wall+80,p.y+p.h-wall-80],[p.x+p.w-wall-80,p.y+p.h-wall-80]])if(r2()<.35)M.trees.push({x:tx,y:ty,r:150+r2()*90,seed:Math.floor(r2()*1e6)});
   p.road=T.roads.find(q=>q.v&&!q.light&&(Math.abs(p.x+p.w-q.x)<5||Math.abs(p.x-(q.x+q.w))<5))}
@@ -432,7 +432,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
   if(pw>500&&ph>250){p.pool={x:left?gx-230-pw:gx+gw+230,y:(fy0+fy1)/2-ph/2,w:pw,h:ph};fillRect(p.pool,2)}
   const cy=face==='up'?p.y+wall+30:p.y+p.h-wall-30-130;p.cabin={x:gx+gw+30,y:cy,w:130,h:130};if(p.pool&&hit(p.cabin,p.pool,60))p.cabin.x=gx-160;fillRect(p.cabin,2);
   GOV.watchmen.push({x:p.cabin.x+65,y:face==='up'?cy+175:cy-45,ang:face==='up'?-Math.PI/2:Math.PI/2});
-  p.cars=[];const porchY=face==='up'?ty-230:ty+th+50;for(const [cx,k] of [[gx-420,0],[gx+gw+30,1]])if(s()<.8){const c={x:cx,y:porchY,w:390,h:180,col:['#111214','#e8e2d8','#7a1a1a','#2a3a5a','#c9c3b4'][Math.floor(s()*5)]};if(!p.pool||!hit(c,p.pool,40)){p.cars.push(c);fillRect(c,2)}}
+  p.cars=[];const porchY=face==='up'?ty-230:ty+th+50;for(const [cx,k] of [[gx-420,0],[gx+gw+30,1]])if(s()<.8){const c={x:cx,y:porchY,w:390,h:180,col:['#111214','#e8e2d8','#7a1a1a','#2a3a5a','#c9c3b4'][Math.floor(s()*5)]};if(!p.pool||!hit(c,p.pool,40)){p.cars.push(propCar(c));fillRect(c,2)}}
   for(let k=0;k<14;k++){const x=p.x+wall+120+s()*(p.w-wall*2-240),y=p.y+wall+120+s()*(p.h-wall*2-240),pl={x,y,r:150+s()*60,seed:Math.floor(s()*1e6)};
    if(p.towers.some(t=>inside(x,y,t,180))||inside(x,y,p.drive,120)||(p.pool&&inside(x,y,p.pool,140))||inside(x,y,p.cabin,160)||p.cars.some(c=>inside(x,y,c,140))||M.palms.some(o=>Math.hypot(o.x-x,o.y-y)<300))continue;M.palms.push(pl)}
   T.lux.push(p)}
@@ -453,7 +453,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
   const ix=p.x+280,iw=p.w-560,iy=p.y+280,ih=p.h-560,pd=Math.min(1240,ih*.34);p.park=up?{x:ix,y:iy,w:iw,h:pd}:{x:ix,y:iy+ih-pd,w:iw,h:pd};
   const zy=up?iy+pd+320:iy,zh=ih-pd-320,rows=zh>3600?2:1,n=Math.max(1,Math.min(3,Math.floor((iw+320)/1600))),bw=(iw-(n-1)*320)/n,bh=(zh-(rows-1)*320)/rows;
   for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const b={x:ix+i*(bw+320),y:zy+j*(bh+320),w:bw,h:bh,floors:6+Math.floor(s()*12),seed:Math.floor(s()*1e6),logo:COMPANIES[Math.floor(s()*COMPANIES.length)]};p.blocks.push(b);fillRect(b,2)}
-  for(const y of pd>=900?[p.park.y+40,p.park.y+p.park.h-420]:[p.park.y+(pd-380)/2])for(let x=p.park.x+40;x<p.park.x+p.park.w-200;x+=230)if(s()<.82){const car={x,y,w:170,h:380,col:['#e8e2d8','#c9c3b4','#3a3a3a','#2f4f6f','#7a1a1a','#d4d0c8'][Math.floor(s()*6)]};p.cars.push(car);fillRect(car,2)}
+  for(const y of pd>=900?[p.park.y+40,p.park.y+p.park.h-420]:[p.park.y+(pd-380)/2])for(let x=p.park.x+40;x<p.park.x+p.park.w-200;x+=230)if(s()<.82){const car={x,y,w:170,h:380,col:['#e8e2d8','#c9c3b4','#3a3a3a','#2f4f6f','#7a1a1a','#d4d0c8'][Math.floor(s()*6)]};p.cars.push(propCar(car));fillRect(car,2)}
   const cy=up?p.y+wall+30:p.y+p.h-wall-160;p.cabin={x:gx+gw+30,y:cy,w:130,h:130};fillRect(p.cabin,2);
   GOV.watchmen.push({x:gx+gw+95,y:up?cy+175:cy-45,ang:up?-Math.PI/2:Math.PI/2});T.techs.push(p)}
  function site(c,face){const s=prng(Math.floor(rr()*1e6)),wall=26,up=face==='up',p={...c,face,seed:Math.floor(s()*1e6),cols:[],ad:SITE_ADS[Math.floor(s()*SITE_ADS.length)]};   // a tower going up, years late
@@ -746,7 +746,7 @@ function drawTechPark(p){const {x:a,y:b,w,h}=p,up=p.face==='up',wall=30;
  gr(a,b,w,h,'#c9c4b8');for(let x=a;x<a+w;x+=120)gr(x,b,2,h,'rgba(0,0,0,.05)');for(let y=b;y<b+h;y+=120)gr(a,y,w,2,'rgba(0,0,0,.05)');   // paving
  G.strokeStyle='#5f8a46';G.lineWidth=140;G.strokeRect(a+wall+100,b+wall+100,w-wall*2-200,h-wall*2-200);   // a strip of lawn inside the wall
  const k=p.park;gr(k.x,k.y,k.w,k.h,'#4a4846');for(let x=k.x+10;x<k.x+k.w-150;x+=230){gr(x,k.y+30,6,Math.min(400,k.h-60),'#e8e2c8');if(k.h>=900)gr(x,k.y+k.h-430,6,400,'#e8e2c8')}
- for(const c of p.cars){G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+20,c.y+90,c.w-40,c.h-170,'rgba(0,0,0,.28)')}
+ for(const c of p.cars){if(c.v.burnt)continue;G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+20,c.y+90,c.w-40,c.h-170,'rgba(0,0,0,.28)')}
  for(const t of p.blocks){const sh=50+t.floors*10;gp([[t.x+t.w,t.y],[t.x+t.w+sh,t.y+sh],[t.x+t.w+sh,t.y+t.h+sh],[t.x+sh,t.y+t.h+sh],[t.x,t.y+t.h]],'rgba(0,0,0,.34)');
   gr(t.x,t.y,t.w,t.h,'#dfe4e8');gr(t.x+26,t.y+26,t.w-52,t.h-52,['#2f6f8f','#3a8fa8','#2a5a7a','#4a7f9a'][t.seed%4]);
   for(let x=t.x+26;x<t.x+t.w-26;x+=90)gr(x,t.y+26,3,t.h-52,'rgba(200,235,245,.3)');for(let y=t.y+26;y<t.y+t.h-26;y+=90)gr(t.x+26,y,t.w-52,3,'rgba(200,235,245,.3)');
@@ -794,7 +794,7 @@ function drawLuxPlot(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=30,up=p.face==='up';
  if(p.pool){const q=p.pool;gr(q.x-110,q.y-110,q.w+220,q.h+220,'#e8e0cc');gr(q.x,q.y,q.w,q.h,'#2fb5d6');gr(q.x+20,q.y+20,q.w-40,q.h-40,'#45c4e0');
   for(let i=0;i<q.w/90;i++)gl([[q.x+40+i*90,q.y+50],[q.x+80+i*90,q.y+70]],'rgba(255,255,255,.5)',6);
   for(let i=0;i<4;i++){const lx=q.x+60+i*(q.w-120)/3;gr(lx-30,q.y-95,60,70,'#f2f2e6')}gd(q.x+q.w+60,q.y+q.h/2,50,['#c0392b','#2f6f8f'][s%2])}   // loungers and a parasol
- for(const c of p.cars){gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+16,c.w-150,c.h-32,'rgba(0,0,0,.3)');gr(c.x+c.w-90,c.y+18,36,c.h-36,'#8fe0e8')}
+ for(const c of p.cars){if(c.v.burnt)continue;gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+16,c.w-150,c.h-32,'rgba(0,0,0,.3)');gr(c.x+c.w-90,c.y+18,36,c.h-36,'#8fe0e8')}
  for(const t of p.towers){const sh=60+t.floors*9;gp([[t.x+t.w,t.y],[t.x+t.w+sh,t.y+sh],[t.x+t.w+sh,t.y+t.h+sh],[t.x+sh,t.y+t.h+sh],[t.x,t.y+t.h]],'rgba(0,0,0,.34)');   // a long shadow
   gr(t.x,t.y,t.w,t.h,'#e8e4da');gr(t.x+30,t.y+30,t.w-60,t.h-60,'#2f4a5a');   // white frame, glass roof
   for(let x0=t.x+30;x0<t.x+t.w-30;x0+=120)gr(x0,t.y+30,4,t.h-60,'rgba(180,220,235,.25)');for(let y0=t.y+30;y0<t.y+t.h-30;y0+=120)gr(t.x+30,y0,t.w-60,4,'rgba(180,220,235,.25)');
@@ -846,7 +846,7 @@ function drawFilmiSchool(){const s=MAIN.filmiSchool;gr(s.x,s.y,s.w,s.h,'#8a7a5a'
  const b={x:s.x+120,y:s.y+120,w:s.w-240,h:520};gr(b.x+60,b.y+60,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#d8c89a');gr(b.x,b.y+b.h-60,b.w,60,'#b5653f');gt('BMC SCHOOL · FILMI NAGAR',b.x+b.w/2,b.y+b.h/2+20,60,'rgba(80,40,20,.6)');
  for(let i=0;i<4;i++){gr(s.x+300+i*500,s.y+s.h-500,20,300,'#e8e2d0')}gd(s.x+s.w/2,s.y+s.h-300,80,'rgba(255,255,255,.2)')}
 function drawMall(m){const L=m.lot;gr(L.x,L.y,L.w,L.h,'#4a4846');for(let y=L.y+120;y<L.y+L.h-300;y+=520)for(let x=L.x+100;x<L.x+L.w-180;x+=260){gr(x,y+20,10,420,'#e8e2c8')}   // the car park
- for(const c of m.cars){G.save();G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+20,c.y+90,c.w-40,c.h-170,'rgba(0,0,0,.28)');G.restore()}
+ for(const c of m.cars){if(c.v.burnt)continue;G.save();G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,40);G.fillStyle=c.col;G.fill();gr(c.x+20,c.y+90,c.w-40,c.h-170,'rgba(0,0,0,.28)');G.restore()}
  gr(m.x+90,m.y+110,m.w,m.h,'rgba(0,0,0,.35)');gr(m.x,m.y,m.w,m.h,'#cfd2d4');gr(m.x+40,m.y+40,m.w-80,m.h-80,'#bfc3c6');   // the roof
  for(let x=m.x+300;x<m.x+m.w-300;x+=500)gr(x,m.y+120,260,m.h-240,'#9cc4d4');   // skylights over the atrium
  for(let i=0;i<8;i++)gr(m.x+120+(i%4)*120,m.y+120+Math.floor(i/4)*120,90,90,'#8a8f94');   // AC plant

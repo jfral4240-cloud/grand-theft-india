@@ -229,7 +229,7 @@ function moveCars(dt){
   if(!stop)for(const o of CARS)if(o!==c&&o.r===r&&o.off===c.off){const q=carPos(o);if(ahead(q.x,q.y,(c.l+o.l)/2+60,20)){stop=true;break}}
   if(!stop){const fx2=p.x+fx*(c.l/2+40),fy2=p.y+fy*(c.l/2+40);   // wait at a junction while cross traffic is in it
    for(const j of CROSS)if(inside(fx2,fy2,j)&&!inside(p.x,p.y,j)&&CARS.some(o=>o.r!==r&&(q=>inside(q.x,q.y,j,o.l/2))(carPos(o)))){stop=true;break}}
-  c.honk=forMe;if(!stop)c.s+=c.v*c.dir*dt;
+  c.honk=forMe;if(!stop&&!c.wrecked)c.s+=c.v*c.dir*dt;
   if(c.s>len+1200)c.s=-1200;if(c.s<-1200)c.s=len+1200}}
 // ---------- what gets painted into the tiles, in order ----------
 for(const h of HOUSES)add({x:h.x-90,y:h.y-90,w:h.w+180,h:h.h+180,layer:2,draw:()=>drawHouse(h)});
@@ -409,6 +409,8 @@ function drawCow(c){G.save();G.translate(c.x,c.y);G.rotate(c.turn);const pale=rn
  ge(14,18,112,58,0,'rgba(0,0,0,.25)');ge(0,0,108,55,0,pale?'#e3ddd0':'#b9a78a');gd(-30+rnd(c.seed+1)*30,-14,24,'#4a3f36');gd(36,16,20,'#4a3f36');
  ge(126,-12,38,30,.4,pale?'#d8d0c0':'#a89878');gl([[136,-38],[160,-66]],'#b9ad90',10,'round');gl([[146,-6],[178,0]],'#b9ad90',10,'round');G.restore()}
 function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.ang);const l=c.l,w=c.w;
+ if(c.blastAt){const q=(performance.now()-c.blastAt)/700;if(q<1){const s=1+.32*Math.sin(Math.PI*q);G.scale(s,s);G.rotate(Math.sin(q*11)*.1*(1-q))}}   // thrown up by its own blast
+ if(c.burnt){drawBurnt(c,l,w);G.restore();return}
  ge(14,18,l/2,w/2,0,'rgba(0,0,0,.3)');
  if(c.k==='auto'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,40);G.fillStyle='#17161f';G.fill();G.beginPath();G.roundRect(-l/2+10,-w/2+6,l-70,w-12,34);G.fillStyle='#ffc41f';G.fill();gr(l/2-56,-w/2+16,30,w-32,'#8fe0e8');gd(l/2-10,0,14,'#fff4d6')}
  else if(c.k==='taxi'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,26);G.fillStyle='#17161f';G.fill();gr(-l/2+60,-w/2+12,l-130,w-24,'#ffc41f');gr(l/2-80,-w/2+16,34,w-32,'#8fe0e8');gr(-l/2+100,-12,60,24,'#17161f')}
@@ -417,7 +419,7 @@ function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.a
  else if(c.k==='bike'){gr(-l/2,-10,l,20,'#17161f');gd(-l/2+20,0,20,'#2a2a2a');gd(l/2-20,0,20,'#2a2a2a');if(!c.empty)person(0,0,0,{shirt:c.shirt||'#e8d6a8',hair:'#17110d',v:0,ph:0},0,false)}
  else{G.beginPath();G.roundRect(-l/2,-w/2,l,w,30);G.fillStyle=c.col;G.fill();gr(-l/2+70,-w/2+14,l-150,w-28,'rgba(0,0,0,.25)');gr(l/2-90,-w/2+16,36,w-32,'#8fe0e8')}
  const dmg=100-(c.hp??100);if(dmg>20){for(let i=0;i<Math.min(6,dmg/15);i++)gl([[-l/2+rnd(i+c.l)*l,-w/2+rnd(i+7)*w],[-l/2+rnd(i+3)*l,-w/2+rnd(i+11)*w]],'rgba(20,18,16,.55)',4)}   // dents and cracks
- if(c.wrecked){G.globalAlpha=.55;gr(-l/2,-w/2,l,w,'#17130f');G.globalAlpha=1}
+ if(c.wrecked){G.globalAlpha=c.fuse?.22+.12*Math.sin(performance.now()/45):.55;gr(-l/2,-w/2,l,w,'#17130f');G.globalAlpha=1}   // about to go: scorching, its paint still showing
  else if(c.braking&&c.k!=='bike'){gr(-l/2-2,-w/2+8,10,22,'#ff3020');gr(-l/2-2,w/2-30,10,22,'#ff3020');gd(-l/2,-w/2+19,26,'rgba(255,40,20,.25)');gd(-l/2,w/2-19,26,'rgba(255,40,20,.25)')}   // brake lights
  else if(c.braking)gd(-l/2+4,0,8,'#ff3020')
  G.restore();}
@@ -484,7 +486,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206e';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206g';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -580,13 +582,14 @@ function follow(snap){const lead=driving?Math.max(-120,Math.min(240,driving.v0*.
 let worldAt=0;
 function dharavi(t){
  walk();combatTick();vehiclesTick();const now=performance.now(),dt=paused?0:Math.min(.05,(now-(worldAt||now))/1000);worldAt=now;
- follow(false);moveCars(dt);govandiTraffic(dt);
+ unshake();follow(false);shakeCam();moveCars(dt);govandiTraffic(dt);
  base('#5f5444');
  for(let i=Math.floor(camX/TILE);i<=Math.floor((camX+W)/TILE);i++)for(let j=Math.floor(camY/TILE);j<=Math.floor((camY+H)/TILE);j++)
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
- drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);mainlandDraw(wt,v);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);mainlandDraw(wt,v);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawBlasts(wt);
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();

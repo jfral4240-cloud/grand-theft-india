@@ -52,12 +52,14 @@ function attack(){
  const id=equipped(),now=performance.now();
  const g=GUNS[id];
  if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
-  attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd();let first=null;
-  for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null;
-   for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;if(solidAt(a,b)){end=d;break}
+  attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd(),cars=carsNear(P.x,P.y,g.range+700);let first=null;
+  for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null,car=null;
+   for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;const v=cars.find(o=>inBox(a,b,o));if(v){end=d;car=v.c;break}   // vehicles stop bullets (and blow up: explosions.js); a parked one is solid, so it comes first
+    if(solidAt(a,b)){end=d;break}
     const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
    SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
-   if(hit){hitPerson(hit[0],hit[1],g.dmg,true);first=first||hit}}
+   if(hit){hitPerson(hit[0],hit[1],g.dmg,true);first=first||hit}
+   if(car)shootVehicle(car,x0+cx*end,y0+cy*end,g.dmg,ang)}
   if(now-witnessAt>300){witnessAt=now;witness(first?first[1].x:P.x,first?first[1].y:P.y,'shot',first&&first[0])}   // everyone who sees a gun go off reacts
   return}
  if(now-swingAt<350)return;

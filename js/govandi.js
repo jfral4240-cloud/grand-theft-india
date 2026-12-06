@@ -7,6 +7,10 @@
 // ground-floor shopping centre on the main road, where NEW SAI MOBILE sells the phone.
 // This file loads before dharavi.js; dharavi.js calls govandiBuild() and govandiPeople() while it builds the world.
 let GOV=null;
+// cars parked as scenery (society compounds, mall lots, tech parks, bungalow porches): painted into the map tiles,
+// but each one is also a vehicle a bullet can hit, so it burns and blows up like traffic does (js/explosions.js)
+const PROPCARS=[];
+function propCar(r){const across=r.w>=r.h;r.v={prop:r,free:1,x:r.x+r.w/2,y:r.y+r.h/2,ang:across?0:Math.PI/2,l:across?r.w:r.h,w:across?r.h:r.w,k:'car',col:r.col,hp:100};PROPCARS.push(r.v);return r}
 const TRANS=2100;   // width of the belt where the slum turns into the town (70 ft)
 function inPoly(poly,px,py){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [a,b]=poly[i],[d,e]=poly[j];if((b>py)!==(e>py)&&px<(d-a)*(py-b)/(e-b)+a)c=!c}return c}
 const inGovandi=(px,py)=>!!GOV&&inPoly(GOV.edge,px,py);
@@ -162,7 +166,7 @@ function govandiBuild(){
   const cy=p.face==='up'?p.y+wall+30:p.y+p.h-wall-30-130;p.cabin={x:gx+gw+30,y:cy,w:130,h:130};fillRect(p.cabin,2);
   GOV.watchmen.push({x:gx+gw+95,y:p.face==='up'?cy+175:cy-45,ang:p.face==='up'?-Math.PI/2:Math.PI/2});
   p.cars=[];const backY=p.face==='up'?p.y+p.h-wall-20-165:p.y+wall+20;
-  for(let cx=p.x+wall+120;cx<p.x+p.w-wall-500;cx+=520)if(rr()<.55){const c={x:cx,y:backY,w:390,h:165,col:['#e8e2d8','#c0392b','#2f4f6f','#7a7a7a','#1d1d22'][Math.floor(rr()*5)]};p.cars.push(c);fillRect(c,2)}
+  for(let cx=p.x+wall+120;cx<p.x+p.w-wall-500;cx+=520)if(rr()<.55){const c={x:cx,y:backY,w:390,h:165,col:['#e8e2d8','#c0392b','#2f4f6f','#7a7a7a','#1d1d22'][Math.floor(rr()*5)]};p.cars.push(propCar(c));fillRect(c,2)}
   p.scooters=[];for(let i=0;i<2+rr()*3;i++){const sx=p.wings[0].x+60+i*200,sy=p.face==='up'?p.wings[0].y-75:p.wings[0].y+p.wings[0].h+15;if(sx<p.wings[0].x+p.wings[0].w-200)p.scooters.push({x:sx,y:sy})}
   for(const [tx,ty] of [[p.x+wall+80,p.y+wall+80],[p.x+p.w-wall-80,p.y+wall+80],[p.x+wall+80,p.y+p.h-wall-80],[p.x+p.w-wall-80,p.y+p.h-wall-80]])
    if(rr()<.35){GOV.trees.push({x:tx,y:ty,r:150+rr()*90,seed:Math.floor(rr()*1e6)});fillCircle(tx,ty,22,2)}
@@ -273,7 +277,7 @@ function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
   gt(b2.l+' WING',b2.x+b2.w/2,b2.y+b2.h-60,80,'rgba(90,80,70,.35)');
   const fy=p.face==='up'?b2.y:b2.y+b2.h-50;gr(b2.x,fy,b2.w,50,p.col);for(let k=b2.x+80;k<b2.x+b2.w-60;k+=170)gr(k,fy+10,90,30,'#5a6a72');   // facade with windows, on the gate side
   const dx2=b2.x+b2.w/2-70,dy2=p.face==='up'?b2.y-10:b2.y+b2.h-30;gr(dx2,dy2,140,40,'#5d4030')}
- for(const c of p.cars){gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,30);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+14,c.w-150,c.h-28,'rgba(0,0,0,.25)');gr(c.x+c.w-90,c.y+16,36,c.h-32,'#8fe0e8')}
+ for(const c of p.cars){if(c.v.burnt)continue;gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,30);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+14,c.w-150,c.h-28,'rgba(0,0,0,.25)');gr(c.x+c.w-90,c.y+16,36,c.h-32,'#8fe0e8')}
  for(const sc of p.scooters){gr(sc.x,sc.y,170,60,['#2f4f6f','#c0392b','#e8e2d8'][Math.floor(sc.x)%3]);gd(sc.x+20,sc.y+30,22,'#17161f');gd(sc.x+150,sc.y+30,22,'#17161f')}
  // compound wall and gate
  const gy=p.face==='up'?b:b+h-wall,{x:gx,w:gw}=p.gate,wc='#cfc6b2';

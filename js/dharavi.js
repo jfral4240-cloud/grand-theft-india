@@ -5,7 +5,7 @@
 
 // ---------- where the player is ----------
 const FT=30;                                          // pixels per foot
-const WORLD={w:45500,h:20800},NORTH=40000,GY0=-NORTH,GX0=-26000,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=(WORLD.w-GX0)/CELL,GH=(WORLD.h-GY0)/CELL;   // the mainland reaches NORTH past y=0 and west past x=0: the grid starts at (GX0,GY0)
+const WORLD={w:45500,h:20800},NORTH=61500,GY0=-NORTH,GX0=-26000,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=(WORLD.w-GX0)/CELL,GH=(WORLD.h-GY0)/CELL;   // the mainland reaches NORTH past y=0 and west past x=0: the grid starts at (GX0,GY0)
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
 const room=()=>area==='dharavi'||area==='station'||area==='garage'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
@@ -457,8 +457,8 @@ const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
 // map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
 // the phone shop a white phone on blue, the stations a white train on slate
-const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
-const BLIP_COL={smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',phone:'#1d5fa8',train:'#33414e'};
+const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],...(MAIN?MAIN.blips:[]),[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
+const BLIP_COL={smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
@@ -468,6 +468,9 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  else if(kind==='smuggler'){x.roundRect(-7,-3.5,14,6,2.5);x.fill();x.beginPath();x.moveTo(-4,-3.5);x.lineTo(-2,-7);x.lineTo(3,-7);x.lineTo(5,-3.5);x.closePath();x.fill();x.fillStyle=BLIP_COL.smuggler;x.beginPath();x.arc(-4,3,2,0,7);x.arc(4,3,2,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(-4,3,1.2,0,7);x.fill();x.beginPath();x.arc(4,3,1.2,0,7);x.fill()}   // a car: he buys them
  else if(kind==='train'){x.roundRect(-5.5,-7,11,11.5,3);x.fill();x.fillStyle=BLIP_COL.train;x.fillRect(-3.8,-5.2,7.6,4);x.beginPath();x.arc(-2.6,2,1.2,0,7);x.arc(2.6,2,1.2,0,7);x.fill();   // a train, head on
   x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(-3,4.5);x.lineTo(-5,7.5);x.moveTo(3,4.5);x.lineTo(5,7.5);x.stroke()}
+ else if(kind==='mall'){x.fillRect(-5.5,-2.5,11,9.5);x.lineWidth=1.8;x.strokeStyle='#fff';x.beginPath();x.arc(0,-2.5,3.2,Math.PI,0);x.stroke()}   // a shopping bag
+ else if(kind==='medical'){x.fillRect(-2,-7,4,14);x.fillRect(-7,-2,14,4)}   // a cross
+ else if(kind==='food'){x.arc(0,1,6.5,0,Math.PI);x.closePath();x.fill();x.fillRect(-7.5,-.5,15,1.8);x.lineWidth=1.4;x.strokeStyle='#fff';x.beginPath();x.moveTo(-2,-2);x.quadraticCurveTo(-3,-4.5,-1.5,-7);x.moveTo(2,-2);x.quadraticCurveTo(1,-4.5,2.5,-7);x.stroke()}   // a steaming bowl
  else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
  else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
  x.restore()}
@@ -476,11 +479,12 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(mini,(sx-GX0)/MS,(sy-GY0)/MS,vw/MS,vh/MS,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a-1,b-1,MINI.w+2,MINI.h+2);
  const k=MINI.w/vw;
- for(const [s,kind] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
+ for(const [s,kind,,local] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
+  if(local&&!on)continue;   // the mainland's shops and stations only show when they are in view
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206b';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -496,10 +500,10 @@ function cityMap(){
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
   x.drawImage(mini,a,b,w,h);x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a,b,w,h);
-  for(const [s,kind] of BLIPS())blip(a+(s.x-GX0)/MS*k,b+(s.y-GY0)/MS*k,12,kind);   // just the badges, no names
+  for(const [s,kind,,local] of BLIPS())blip(a+(s.x-GX0)/MS*k,b+(s.y-GY0)/MS*k,local?8:12,kind);   // just the badges, no names
   pin(a+(wx-GX0)/MS*k,b+(wy-GY0)/MS*k)}
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;
-  x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(wy-2900)/65)*sy*k)}
+  x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;const uy=wy>=-10000?wy:-10000+(wy+10000)/STRETCH;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(uy-2900)/65)*sy*k)}
  else label('Loading map…',640,360,24,'#fff4d6');
  label('TAB OR N: SWITCH MAP   ·   ESC, ENTER OR TAP TO CLOSE',640,H-GAP,15,'#e8dcc0')}
 // ---------- the front door and the world's edges ----------
@@ -532,7 +536,7 @@ function doorShade(){
  if(!tr){shade(a<1?a:2-a);return}
  shade(a<1?a:a<3?1:4-a);   // changing lines: a loading screen while you walk the interchange passage
  const v=cl(Math.min(a-.5,3.5-a)*2);if(!v)return;const L=STATIONS[tr].cfg.line,col=DIRS[L].col;
- x.save();x.globalAlpha=v;label('DHARAVI METRO · INTERCHANGE',640,300,22,'#e8dcc0');label(`To the ${L} LINE`,640,352,44,'#fff4d6');
+ x.save();x.globalAlpha=v;label(`${STATIONS[tr].hub||'DHARAVI METRO'} · INTERCHANGE`,640,300,22,'#e8dcc0');label(`To the ${L} LINE`,640,352,44,'#fff4d6');
  rect(440,400,400,8,'rgba(255,255,255,.15)');rect(440,400,400*cl((a-.5)/2.5),8,col);
  for(let i=0;i<3;i++)disc(616+i*24,440,5,(Math.floor(a*4)%3)===i?'#fff4d6':'rgba(255,255,255,.25)');x.restore()}
 function doorCheck(){             // called after each step
@@ -550,6 +554,7 @@ function doorCheck(){             // called after each step
   if(P.y>HOUSE.h+8)goThrough('dharavi');return}
  if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){openLineChoice();return}          // into Dharavi Metro: pick a line first
  if(Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<110){save.station='govandi';goThrough('station');return}  // into Govandi station
+ if(MAIN){const st=MAIN.stations.find(s=>Math.hypot(P.x-s.door.x,P.y-s.door.y)<100);if(st){if(st.keys.length>1)openLineChoice({name:st.name,a:st.keys[0],b:st.keys[1]});else{save.station=st.keys[0];goThrough('station')}return}}   // the mainland's stations
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}
  const gov=inGovandi(P.x,P.y),out=!gov&&inCountry(P.x,P.y),ml=!gov&&!out&&inMainland(P.x,P.y),poly=gov?GOV.edge:out?COUNTRY.edge:ml?MAIN.edge:EDGE,says=gov?GOV.says:out?COUNTRY.says:ml?MAIN.says:EDGE_SAYS;   // the walls of whichever area you are in

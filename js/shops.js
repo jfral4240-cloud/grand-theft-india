@@ -38,7 +38,35 @@ const STOCK={
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
-  ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]]};
+  ['Iron rod',200,'Hits harder than a lathi','Rusty: bends the first time you swing it hard']]],
+ // The mainland (js/mainland.js). The malls, the licensed gun shops, the hospitals and the highway dhabas are proper shops:
+ // they cost more, and there is no catch. The slums' back-room gun shops are like Ramu's: cheap, and every gun has a catch.
+ 'FOOD COURT':['FOOD COURT',[
+  ['Veg thali',180,'Heals a lot of health',''],
+  ['Pizza slice',120,'Heals some health',''],
+  ['Cold coffee',90,'Stamina refills faster for a while','']]],
+ 'PHARMACY':['APOLLO PHARMACY',[
+  ['Medical kit',600,'Heals you fully',''],
+  ['Branded painkillers',150,'Take less damage for a while',''],
+  ['Energy drink',80,'Refills all your stamina','']]],
+ 'SPORTS':['SPORTS STORE',[
+  ['Running shoes',3500,'Sprint faster and for longer: they last',''],
+  ['Sports sandals',900,'Walk faster','']]],
+ 'ARMS':['ARMS & AMMUNITION (LICENSED)',[
+  ['.32 revolver',5500,'Reliable six-shooter: quick shots',''],
+  ['Body armour',5000,'Take half damage for five minutes',''],
+  ['Machine pistol',16000,'Fully automatic: hold to fire','']]],
+ 'KATTA':["BACK ROOM",[
+  ['Desi katta',1200,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
+  ['Sawn-off shotgun',6500,'A spray of pellets: brutal up close','Useless at range'],
+  ['Machine pistol',12000,'Fully automatic: hold to fire','Sprays everywhere']]],
+ 'CLINIC':['HOSPITAL',[
+  ["Doctor's check-up",500,'Heals you fully and cures anything you caught',''],
+  ['Tetanus shot',200,'Cures food poisoning and upset stomachs','']]],
+ 'DHABA':['DHABA',[
+  ['Dal tadka thali',90,'Heals a lot of health',''],
+  ['Aloo paratha',60,'Heals some health',''],
+  ['Lassi',40,'Stamina refills faster for a while','']]]};
 const NO_MONEY=["You can't afford that.","Not enough money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
 const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 // what a shop has on the shelf right now: Ramu only brings out the machine pistol once Bunty has asked you for one
@@ -49,7 +77,7 @@ let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, ev
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||driving||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
- for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable),...(GUN_SHOP?[GUN_SHOP]:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
+ for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable),...(GUN_SHOP?[GUN_SHOP]:[]),...(MAIN?MAIN.shops:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
@@ -77,7 +105,7 @@ function shopTap(px,py){const m=shopBox(),n=itemsOf(shop.s).length;
 function shopHover(px,py){const n=itemsOf(shop.s).length,m=shopBox();
  const i=[...Array(n).keys()].find(i=>Math.abs(px-640)<m.w/2-GAP&&Math.abs(py-shopRowY(i))<34);if(i!==undefined)shop.pick=i}
 function shopScreen(){
- const word=stallWord(shop.s),[name]=STOCK[word],items=itemsOf(shop.s),m=shopBox();
+ const word=stallWord(shop.s),name=shop.s.name||STOCK[word][0],items=itemsOf(shop.s),m=shopBox();
  rect(0,0,W,H,'rgba(8,5,2,.72)');panel(m.a,m.b,m.w,m.h);
  x.font='bold 40px system-ui,"Noto Sans Devanagari",sans-serif';x.textAlign='center';x.fillStyle='#d8c98f';x.fillText(word,640,m.b+56);
  label(name,640,m.b+92,18,'#f1d58a');if(!phoneOn())label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your money (once the phone is on, only the phone shows it)
@@ -88,7 +116,7 @@ function shopScreen(){
  if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
  else label('ENTER OR TAP: BUY   ·   ESC: LEAVE',640,foot,15,'#e8dcc0')}
 function shopPrompt(){                 // "E: SHOP" over the stall you are standing at
- const s=nearShop();if(!s||paused)return;const [name]=STOCK[stallWord(s)],txt=K('E')+': SHOP · '+name,px=s.x-camX,py=s.y-camY-80;
+ const s=nearShop();if(!s||paused)return;const name=s.name||STOCK[stallWord(s)][0],txt=K('E')+': SHOP · '+name,px=s.x-camX,py=s.y-camY-80;
  x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
 const shopTapAt=(px,py)=>{const s=nearShop();return s&&Math.hypot(px-(s.x-camX),py-(s.y-camY))<110?s:null};

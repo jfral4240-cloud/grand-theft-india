@@ -25,14 +25,14 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society'],
  ['SALIM\'S YARD',()=>({area:'dharavi',...chopOutside()}),'OUTSKIRTS','Salim\'s yard'],
  ['COAST ROAD',()=>({area:'dharavi',x:33000,y:1780}),'OUTSKIRTS','Coast road'],
- ['JUHU BEACH',()=>({area:'dharavi',x:-19600,y:-16925}),'MAINLAND','Juhu Beach'],
+ ['JUHU BEACH',()=>({area:'dharavi',...stationOutside('mlJuhu')}),'MAINLAND','Juhu Beach'],
  ['APPA HEIGHTS',()=>({area:'dharavi',x:MAIN.appaGate.x-700,y:MAIN.appaGate.y}),'MAINLAND','Appa Heights'],
- ['FILMI NAGAR',()=>({area:'dharavi',x:FILMI.x+5250,y:FILMI.y+5200}),'MAINLAND','Filmi Nagar'],
+ ['FILMI NAGAR',()=>({area:'dharavi',...MAIN.tp.filmi}),'MAINLAND','Filmi Nagar'],
  ['AIRPORT',()=>({area:'dharavi',x:MAIN.gates[0].x,y:MAIN.gates[0].y+500}),'MAINLAND','Airport'],
  ['CHECKPOINT',()=>({area:'dharavi',x:CHECKPOINT.x-600,y:CHECKPOINT.y}),'MAINLAND','Checkpoint'],
  ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
- ['JARI MARI',()=>({area:'dharavi',x:32700,y:-16925}),'MAINLAND','Jari Mari'],
- ['BEHRAMPADA',()=>({area:'dharavi',x:25850,y:-5500}),'MAINLAND','Behrampada'],
+ ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJariH')}),'MAINLAND','Jari Mari'],
+ ['BEHRAMPADA',()=>({area:'dharavi',...stationOutside('mlBehram')}),'MAINLAND','Behrampada'],
  ['UDYOG YARD',()=>({area:'dharavi',x:-8000,y:-3500}),'MAINLAND','Udyog Yard']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;

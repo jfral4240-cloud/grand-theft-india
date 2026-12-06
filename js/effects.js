@@ -44,6 +44,12 @@ const USE={
  'Second-hand smartphone':()=>getPhone('smart'),
  '1-month prepaid plan':()=>{save.recharged=true;writeSave();phoneRecharged()},
  'Desi katta':()=>giveGun('katta'),'.32 revolver':()=>giveGun('revolver'),'Sawn-off shotgun':()=>giveGun('sawnoff'),'Machine pistol':()=>giveGun('smg'),
+ 'Veg thali':()=>heal(55),'Pizza slice':()=>heal(30),'Cold coffee':()=>addFx({name:'COLD COFFEE',left:40,regen:2}),
+ 'Medical kit':()=>heal(100),'Branded painkillers':()=>addFx({name:'PAINKILLERS',left:90,dmg:.5}),'Energy drink':()=>{stamina=100;winded=false},
+ 'Running shoes':()=>wear({name:'RUNNING SHOES',speed:1.08,sprint:1.25,drain:.7,left:60000,broke:'The running shoes finally wore out.'}),'Sports sandals':()=>wear({name:'SPORTS SANDALS',speed:1.12,left:40000,broke:'The sandal strap gave way.'}),
+ 'Body armour':()=>{addFx({name:'BODY ARMOUR',left:300,dmg:.5,onEnd:()=>think('The armour plates are cracked through.')});think('Strapped on the vest.')},
+ "Doctor's check-up":()=>{heal(100);for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('The doctor patched me up.')},'Tetanus shot':()=>{for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('Ouch. Feeling better already.')},
+ 'Dal tadka thali':()=>heal(50),'Aloo paratha':()=>heal(30),'Lassi':()=>addFx({name:'LASSI',left:40,regen:1.8}),
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
 function getPhone(kind){save.phone=kind;writeSave();think('Got a smartphone. Now Bunty can reach me.',3200);phoneArrived()}
 // ---------- melee weapons: into the weapon wheel, swing with F, and they break ----------

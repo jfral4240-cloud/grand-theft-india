@@ -3,7 +3,7 @@
 // Mumbai suburban layout: two side platforms, a subway under the tracks, a booking hall. Every line has two tracks,
 // one northbound, one southbound. No trains are running.
 const ST_WALL=40;
-const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'}};
+const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'}};
 function newStation(o){return{solids:[],tracks:[],platforms:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],escalators:[],...o}}
 const STATIONS={
  metroW:newStation({name:'DHARAVI · WESTERN LINE',w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160}}),
@@ -31,16 +31,16 @@ function suburban(s,c){const L=c.line;s.cfg=c;
  s.benches=[];for(const [x0,y0] of [[300,120],[1100,120],[1900,120],[300,1220],[1100,1220],[1900,1220]]){const r={x:x0,y:y0,w:220,h:60};s.benches.push(r);s.solids.push(r)}
  s.lamps=[];for(let x0=200;x0<2900;x0+=500)for(const y0 of [90,1270]){s.lamps.push({x:x0,y:y0});s.solids.push({x:x0-14,y:y0-14,w:28,h:28})}
  s.teaStall={x:2600,y:1100,w:260,h:150};s.solids.push(s.teaStall);
- const N=DIRS[L].n,So=DIRS[L].s,nice=t=>t.length<5?t:t[0]+t.slice(1).toLowerCase();   // CSMT stays in capitals
+ const N=DIRS[L].n,So=DIRS[L].s,NB=DIRS[L].nb||'NORTHBOUND',SB=DIRS[L].sb||'SOUTHBOUND',nice=t=>t.length<5?t:t.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ');   // CSMT stays in capitals
  s.hanging.push([1300,330,640,[['2  '+N,'#ffb020'],['NO SERVICE','#ff4030']]],[1300,1010,640,[['1  '+So,'#ffb020'],['NO SERVICE','#ff4030']]],
   [1500,1640,760,[[L+' LINE','#ffb020'],['NO TRAINS RUNNING','#ff4030']]]);
- s.zones.push([{x:0,y:380,w:s.w,h:40},`Platform 2, northbound to ${nice(N)}. Empty track both ways.`],[{x:0,y:920,w:s.w,h:40},`Platform 1, southbound to ${nice(So)}. Nothing coming.`],
+ s.zones.push([{x:0,y:380,w:s.w,h:40},`Platform 2, ${NB.toLowerCase()} to ${nice(N)}. Empty track both ways.`],[{x:0,y:920,w:s.w,h:40},`Platform 1, ${SB.toLowerCase()} to ${nice(So)}. Nothing coming.`],
   [grow(s.office,90),'Booking clerk: "No trains running. Come back later."'],[grow(s.machines,90),'The ATVM screens are dark.'],[grow(s.teaStall,80),'Shutters down. Even the chaiwala went home.']);
- s.areas.push([{x:0,y:0,w:s.w,h:380},`PLATFORM 2 · NORTHBOUND (${N})`],[{x:2300,y:230,w:220,h:880},'SUBWAY'],[{x:0,y:960,w:s.w,h:340},`PLATFORM 1 · SOUTHBOUND (${So})`],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
+ s.areas.push([{x:0,y:0,w:s.w,h:380},`PLATFORM 2 · ${NB} (${N})`],[{x:2300,y:230,w:220,h:880},'SUBWAY'],[{x:0,y:960,w:s.w,h:340},`PLATFORM 1 · ${SB} (${So})`],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
  s.people.push({x:410,y:180,ang:Math.PI/2,shirt:c.shirts[0],sit:1},{x:1210,y:1200,ang:-Math.PI/2,shirt:c.shirts[1],saree:1},{x:1500,y:1780,ang:Math.PI/2,shirt:'#3a4a6a'});
  s.walkers.push({a:{x:400,y:2000},b:{x:2500,y:2000},shirt:c.shirts[2],v:45},{a:{x:600,y:300},b:{x:2200,y:300},shirt:c.shirts[3],v:35});
  if(c.transfer){s.transfer={to:c.transfer,y0:110,y1:300};   // an interchange passage out of the east end of platform 2, to the other line
-  s.areas.unshift([{x:s.w-420,y:60,w:420,h:290},'INTERCHANGE']);s.zones.push([{x:s.w-300,y:100,w:260,h:210},`Interchange for the ${c.transfer==='metroC'?'Central':'Western'} Line. No need to go back through the gates.`])}
+  s.areas.unshift([{x:s.w-420,y:60,w:420,h:290},'INTERCHANGE']);s.zones.push([{x:s.w-300,y:100,w:260,h:210},`Interchange for the ${nice(c.otherLine||(c.transfer==='metroC'?'CENTRAL':'WESTERN'))} Line. No need to go back through the gates.`])}
  s.draw=()=>drawSuburban(s)}
 // ---------- movement and doors ----------
 function stationBlocked(a,b,r=R){const s=stationOf();
@@ -53,7 +53,7 @@ function followStation(snap){const s=stationOf();
  const tx=s.w<=W?(s.w-W)/2:Math.max(0,Math.min(s.w-W,P.x-W/2)),ty=s.h<=H?(s.h-H)/2:Math.max(0,Math.min(s.h-H,P.y-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 function stationOutside(key){   // where you come out on the street
- const d=key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+220,y:STATION_DOOR.y,dir:0};   // metroW and metroC share Dharavi Metro's entrance
+ const st=STATIONS[key],d=st&&st.out?st.out:key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+220,y:STATION_DOOR.y,dir:0};   // metroW and metroC share Dharavi Metro's entrance
  for(let r=0;r<600;r+=20)for(let g=0;g<6.28;g+=.4){const px=d.x+Math.cos(g)*r,py=d.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:d.dir}}return d}
 function stationDoorCheck(){const s=stationOf();if(gateCheck(s))return;
  if(s.transfer&&P.x>s.w-ST_WALL+6){changeLines(s.transfer.to);return}
@@ -71,7 +71,7 @@ function drawTrack(t){
  const cy=t.y+t.h/2;for(let x0=t.x;x0<t.x+t.w;x0+=t.ballast?75:90)gr(x0,cy-110,t.ballast?30:24,220,t.ballast?'#5a4636':'#5d5a55');
  for(const o of [-82,72])gr(t.x,cy+o,t.w,10,'#a8a8a8');                                   // rails, 5.5 ft apart
  const d=DIRS[t.line];gr(t.x,t.y+(t.dir==='n'?8:t.h-18),t.w,10,d.col);                        // the line's colour along the trackside
- for(let x0=t.x+300;x0<t.x+t.w-200;x0+=900){G.save();G.translate(x0,cy);gt(t.dir==='n'?'◄ NORTHBOUND':'SOUTHBOUND ►',0,10,30,'rgba(240,235,220,.25)');G.restore()}}
+ for(let x0=t.x+300;x0<t.x+t.w-200;x0+=900){G.save();G.translate(x0,cy);gt(t.dir==='n'?'◄ '+(d.nb||'NORTHBOUND'):(d.sb||'SOUTHBOUND')+' ►',0,10,30,'rgba(240,235,220,.25)');G.restore()}}
 function platformEdge(p,side,style){const y0=side==='n'?p.y:p.y+p.h-46;   // the edge strip, and the words painted on it
  gr(p.x,y0,p.w,46,'#e8c020');for(let x0=p.x+10;x0<p.x+p.w;x0+=22)gd(x0,y0+23,4,'#b8960a');
  if(style!=='paris')for(let x0=p.x+300;x0<p.x+p.w-200;x0+=700){gt('MIND THE GAP',x0,(side==='n'?p.y+70:p.y+p.h-70)+12,34,'rgba(250,250,250,.85)')}}
@@ -142,16 +142,17 @@ function stationScene(t){
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
 
 // ---------- the choice at Dharavi Metro's entrance: left for the Western Line, right for the Central Line ----------
-function openLineChoice(){if(paused)return;pauseGame();page='lineChoice';held.clear();target=null}
+let lineOpts={name:'DHARAVI METRO',a:'metroW',b:'metroC'};   // the station whose lines you are choosing between
+function openLineChoice(o){if(paused)return;lineOpts=o||{name:'DHARAVI METRO',a:'metroW',b:'metroC'};pauseGame();page='lineChoice';held.clear();target=null}
 function chooseLine(key){page='main';resumeGame();save.station=key;goThrough('station')}
-function cancelLineChoice(){page='main';resumeGame();const o=stationOutside('metroW');P.x=o.x;P.y=o.y;dir=o.dir}
-const lineButtons=()=>[[640-300,'metroW'],[640+300,'metroC']];
-function lineKey(k){if(['arrowleft','a'].includes(k))chooseLine('metroW');else if(['arrowright','d'].includes(k))chooseLine('metroC');else if(['escape','p','q'].includes(k))cancelLineChoice()}
+function cancelLineChoice(){page='main';resumeGame();const o=stationOutside(lineOpts.a);P.x=o.x;P.y=o.y;dir=o.dir}
+const lineButtons=()=>[[640-300,lineOpts.a],[640+300,lineOpts.b]];
+function lineKey(k){if(['arrowleft','a'].includes(k))chooseLine(lineOpts.a);else if(['arrowright','d'].includes(k))chooseLine(lineOpts.b);else if(['escape','p','q'].includes(k))cancelLineChoice()}
 function lineTap(px,py){const b=lineButtons().find(([cx])=>Math.abs(px-cx)<260&&Math.abs(py-380)<140);if(b)chooseLine(b[1]);else cancelLineChoice()}
 function lineChoiceScreen(){rect(0,0,W,H,'rgba(8,5,2,.75)');panel(640-600,150,1200,440);
- label('DHARAVI METRO',640,215,40,'#d8c98f');label('Which line?',640,252,20,'#e8dcc0');
- for(const [cx,key] of lineButtons()){const w=key==='metroW',col=w?DIRS.WESTERN.col:DIRS.CENTRAL.col;rect(cx-260,280,520,200,col);rect(cx-250,290,500,180,'rgba(0,0,0,.18)');
-  label(w?'◄  WESTERN LINE':'CENTRAL LINE  ►',cx,360,34,'#fff');label(w?'Virar · Churchgate':'Kalyan · CSMT',cx,402,22,'#f2ecd8');label(w?'LEFT / A':'RIGHT / D',cx,448,18,'rgba(255,255,255,.8)')}
+ label(lineOpts.name,640,215,40,'#d8c98f');label('Which line?',640,252,20,'#e8dcc0');
+ for(const [cx,key] of lineButtons()){const w=key===lineOpts.a,L=STATIONS[key].cfg.line,D=DIRS[L],nice=t=>t.length<5?t:t.split(' ').map(q=>q[0]+q.slice(1).toLowerCase()).join(' ');rect(cx-260,280,520,200,D.col);rect(cx-250,290,500,180,'rgba(0,0,0,.18)');
+  label(w?`◄  ${L} LINE`:`${L} LINE  ►`,cx,360,34,'#fff');label(`${nice(D.n)} · ${nice(D.s)}`,cx,402,22,'#f2ecd8');label(w?'LEFT / A':'RIGHT / D',cx,448,18,'rgba(255,255,255,.8)')}
  label('ESC: STAY OUTSIDE',640,555,16,'#e8dcc0')}
 
 // ---------- the fare gates: ₹100 to go through towards the platforms, or jump them (a timing skill check) ----------
@@ -189,3 +190,4 @@ function fareScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,170,1120,400
  label('FARE GATES',640,235,40,'#d8c98f');if(!phoneOn())label(`You have ₹${save.money}`,640,272,20,'#e8dcc0');
  for(const [cx,t1,t2,col] of [[640-250,`◄  PAY ₹${FARE}`,'LEFT / E','#2f6f8f'],[640+250,'JUMP THE GATE  ►','RIGHT / F','#c0392b']]){rect(cx-220,300,440,160,col);rect(cx-210,310,420,140,'rgba(0,0,0,.18)');label(t1,cx,380,30,'#fff');label(t2,cx,425,18,'rgba(255,255,255,.8)')}
  if(fare.said&&performance.now()-fare.saidAt<2500)label(fare.said,640,500,20,'#ff9a7a');else label('ESC: GO BACK',640,535,16,'#e8dcc0')}
+mainlandStationAreas();   // the mainland's stations (js/mainland.js), built now that the helpers above exist

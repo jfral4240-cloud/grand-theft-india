@@ -49,6 +49,7 @@ const USE={
  'Running shoes':()=>wear({name:'RUNNING SHOES',speed:1.08,sprint:1.25,drain:.7,left:60000,broke:'The running shoes finally wore out.'}),'Sports sandals':()=>wear({name:'SPORTS SANDALS',speed:1.12,left:40000,broke:'The sandal strap gave way.'}),
  'Body armour':()=>{addFx({name:'BODY ARMOUR',left:300,dmg:.5,onEnd:()=>think('The armour plates are cracked through.')});think('Strapped on the vest.')},
  "Doctor's check-up":()=>{heal(100);for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('The doctor patched me up.')},'Tetanus shot':()=>{for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('Ouch. Feeling better already.')},
+ 'Masala dosa':()=>heal(45),'Idli vada':()=>heal(30),'Filter coffee':()=>addFx({name:'FILTER COFFEE',left:45,regen:2}),
  'Dal tadka thali':()=>heal(50),'Aloo paratha':()=>heal(30),'Lassi':()=>addFx({name:'LASSI',left:40,regen:1.8}),
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
 function getPhone(kind){save.phone=kind;writeSave();think('Got a smartphone. Now Bunty can reach me.',3200);phoneArrived()}

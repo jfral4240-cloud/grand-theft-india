@@ -63,6 +63,10 @@ const STOCK={
  'CLINIC':['HOSPITAL',[
   ["Doctor's check-up",500,'Heals you fully and cures anything you caught',''],
   ['Tetanus shot',200,'Cures food poisoning and upset stomachs','']]],
+ 'DARSHINI':['DARSHINI',[
+  ['Masala dosa',50,'Heals a lot of health',''],
+  ['Idli vada',40,'Heals some health',''],
+  ['Filter coffee',25,'Stamina refills faster for a while','']]],
  'DHABA':['DHABA',[
   ['Dal tadka thali',90,'Heals a lot of health',''],
   ['Aloo paratha',60,'Heals some health',''],

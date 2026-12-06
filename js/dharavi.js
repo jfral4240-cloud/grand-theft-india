@@ -412,7 +412,7 @@ function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.a
  ge(14,18,l/2,w/2,0,'rgba(0,0,0,.3)');
  if(c.k==='auto'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,40);G.fillStyle='#17161f';G.fill();G.beginPath();G.roundRect(-l/2+10,-w/2+6,l-70,w-12,34);G.fillStyle='#ffc41f';G.fill();gr(l/2-56,-w/2+16,30,w-32,'#8fe0e8');gd(l/2-10,0,14,'#fff4d6')}
  else if(c.k==='taxi'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,26);G.fillStyle='#17161f';G.fill();gr(-l/2+60,-w/2+12,l-130,w-24,'#ffc41f');gr(l/2-80,-w/2+16,34,w-32,'#8fe0e8');gr(-l/2+100,-12,60,24,'#17161f')}
- else if(c.k==='bus'){gr(-l/2,-w/2,l,w,'#b5322a');gr(-l/2+20,-w/2+20,l-40,w-40,'#d14a3a');gr(-l/2+40,-20,l-80,40,'#e8e2d8');gt('BEST',0,16,48,'#b5322a')}
+ else if(c.k==='bus'){const lv=c.livery||['#b5322a','#d14a3a','BEST'];gr(-l/2,-w/2,l,w,lv[0]);gr(-l/2+20,-w/2+20,l-40,w-40,lv[1]);gr(-l/2+40,-20,l-80,40,'#e8e2d8');gt(lv[2],0,16,48,lv[0])}
  else if(c.k==='truck'){gr(-l/2,-w/2,l-140,w,'#d98c2b');for(let i=0;i<8;i++)gr(-l/2+20+i*70,-w/2+14,36,w-28,i%2?'#2f6f8f':'#c0392b');gr(l/2-130,-w/2+6,130,w-12,'#2f6f8f');gr(l/2-40,-w/2+20,24,w-40,'#8fe0e8')}
  else if(c.k==='bike'){gr(-l/2,-10,l,20,'#17161f');gd(-l/2+20,0,20,'#2a2a2a');gd(l/2-20,0,20,'#2a2a2a');if(!c.empty)person(0,0,0,{shirt:c.shirt||'#e8d6a8',hair:'#17110d',v:0,ph:0},0,false)}
  else{G.beginPath();G.roundRect(-l/2,-w/2,l,w,30);G.fillStyle=c.col;G.fill();gr(-l/2+70,-w/2+14,l-150,w-28,'rgba(0,0,0,.25)');gr(l/2-90,-w/2+16,36,w-32,'#8fe0e8')}
@@ -484,7 +484,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206b';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261206c';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

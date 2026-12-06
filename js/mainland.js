@@ -224,8 +224,6 @@ function mainlandBuild(){const r=prng(9191);
   const roads=[vR(3000,800,'BANNERGHATTA ROAD',{jam:1}),vR(7400,600,'BRIGADE ROAD',{light:1}),vR(13000,1000,'HOSUR ROAD',{median:120,kerb:130,jam:1}),vR(17600,600,'CHURCH STREET',{light:1}),vR(21800,800,'100 FEET ROAD'),
    hR(-26000,700,'MARATHAHALLI ROAD',{light:1}),hR(-23500,900,'M.G. ROAD',{median:120,jam:1}),hR(-18500,1100,'OUTER RING ROAD',{median:160,kerb:140,jam:1}),hR(-14000,700,'RESIDENCY ROAD',{light:1}),hR(-10900,700,'80 FEET ROAD',{light:1})];
   town({key:'blr',style:'blr',seed:4141,poly:P,margin:80,roads,lanes:[],names:BLR_APTS,landmarks:[{x:sm.lot.x,y:sm.y,w:sm.lot.w,h:sm.lot.y+sm.lot.h-sm.y},M.lake.box,M.dump,st.hall],obstacles:[]})}
- {const T=M.towns.find(t=>t.key==='blr');for(let n=0;n<14;n++){const q=T.roads[n%T.roads.length],len=q.v?q.h:q.w,t=600+r()*(len-1200),o=q.kerb+120+r()*((q.v?q.w:q.h)-q.kerb*2-240),x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;   // cows, unbothered, in the middle of it all
-  if(!inPoly(BLR,x,y)||T.junctions.some(j=>inside(x,y,j,300))||(q.median&&Math.abs((q.v?x-q.x-q.w/2:y-q.y-q.h/2))<q.median/2+90))continue;const c={x,y,turn:r()*6.28,seed:n+900};M.cows.push(c);fillCircle(x,y,40,2)}}
  // --- Udyog Yard: a fenced industrial yard with sawtooth sheds, chimneys and stacked containers ---
  {const U=UDYOG,f=50;M.udyogFence=[[U.x,U.y,U.x+U.w,U.y],[U.x+U.w,U.y,U.x+U.w,U.y+U.h],[U.x+U.w,U.y+U.h,U.x,U.y+U.h],[U.x,U.y+U.h,U.x,U.y]];
   for(const [a,b,c,d] of M.udyogFence)fillCapsule(a,b,c,d,f,2);
@@ -283,10 +281,9 @@ function mainlandBuild(){const r=prng(9191);
  for(const p of M.palms)fillCircle(p.x,p.y,22,2);
  // --- keep every road and trail open, then cut the gates through Dharavi's north wall ---
  for(const rd of MROADS)for(let k=1;k<rd.pts.length;k++)fillCapsule(rd.pts[k-1][0],rd.pts[k-1][1],rd.pts[k][0],rd.pts[k][1],rd.w-20,0);
+ M.pillars=M.pillars.filter(p=>!M.towns.some(T=>T.roads.some(q=>hit({x:p.x-75,y:p.y-75,w:150,h:150},q,60))));   // no metro pillars standing in a town's road: the viaduct spans it
  for(const T of M.towns)for(const q of T.roads)fillRect(q,0);
  for(const p of M.pillars)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
- {const F=M.flyover;for(let x=F.x0+400;x<F.x1-300;x+=750){if(Math.abs(x-13000)<900)continue;fillRect({x:x-55,y:F.y-55,w:110,h:110},2);F.pillars.push([x,F.y])}}
- for(const c of M.cows)fillCircle(c.x,c.y,40,2);   // the cows in the road stay put   // the flyover's piers, down the middle of the Outer Ring Road
  for(const [k,t] of [[0,.15],[0,.5],[0,.82],[1,.5]]){const [a,b]=EDGE[k],[c,d]=EDGE[k+1],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=uy,ny=-ux;   // n points out of Dharavi
   const gx=a+(c-a)*t,gy=b+(d-b)*t;let best=null,bd=1e9;
   for(const g2 of GULLIES){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b);const dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
@@ -729,10 +726,6 @@ function drawTownRoads(T){G.save();polyPath(T.poly);G.clip();const lux=T.style==
    const r1=30+rnd(s+.2)*70;ge(x,y,r1,r1*.7,rnd(s+.3)*3,'#26231f');if(rnd(s+.4)<.5)ge(x-6,y-6,r1*.72,r1*.46,rnd(s+.3)*3,'rgba(120,140,150,.55)')}
   for(let n=0;n<len/800;n++){const s=q.x*1.3+q.y*.7+n*5.3,t=rnd(s)*len,o=rnd(s+.1)<.5?q.kerb*.5:(q.v?q.w:q.h)-q.kerb*.5,x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;if(nearJ({x:x-100,y:y-100,w:200,h:200},0))continue;
    ge(x,y,q.v?36:70,q.v?70:36,0,'#4a4236');for(let i=0;i<8;i++)gd(x+(rnd(s+i)-.5)*(q.v?60:120),y+(rnd(s+i+.5)-.5)*(q.v?120:60),10,['#e8e2d8','#2f6f8f','#c0392b','#1a1a1a'][i%4])}
-  for(let n=0;n<len/700;n++){const s=q.x*.3+q.y*2.1+n*3.9,t=rnd(s)*len,side=rnd(s+.1)<.5,k=Math.floor(3+rnd(s+.2)*6),o=side?q.kerb+70:(q.v?q.w:q.h)-q.kerb-70;   // two-wheelers parked in a row along the kerb
-   for(let i=0;i<k;i++){const tt=t+i*90,x=q.v?q.x+o:q.x+tt,y=q.v?q.y+tt:q.y+o;if(tt>len||nearJ({x:x-60,y:y-60,w:120,h:120},0))continue;G.save();G.translate(x,y);G.rotate(q.v?.35:Math.PI/2+.35);
-    ge(8,10,85,26,0,'rgba(0,0,0,.25)');ge(-62,0,24,11,0,'#1a1a1a');ge(62,0,24,11,0,'#1a1a1a');G.beginPath();G.roundRect(-52,-17,100,34,14);G.fillStyle=['#1a1a1a','#c0392b','#2f6f8f','#7a7a7a','#e8e2d8'][(i+n)%5];G.fill();
-    gr(-40,-11,44,22,'#26221f');gl([[46,-36],[46,36]],'#3a3a3a',8);gd(58,0,8,'#f4ecc8');G.restore()}}
   for(let n=0;n<len/2200;n++){const s=q.x*2.7+q.y*.9+n*6.1,t=rnd(s)*len,side=rnd(s+.1)<.5,o=side?q.kerb*.5:(q.v?q.w:q.h)-q.kerb*.5,x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;if(nearJ({x:x-150,y:y-150,w:300,h:300},0))continue;   // a pushcart
    G.save();G.translate(x,y);if(q.v)G.rotate(Math.PI/2);gr(-110,-50,220,100,'#7a5a3a');for(let i=0;i<6;i++)gd(-80+i*32,-10+(i%2)*24,16,['#e8861c','#3a9d44','#d4b106','#c0392b'][i%4]);gr(-130,-60,260,20,['#c0392b','#2f6f8f','#3a7d44'][n%3]);G.restore()}
   for(let n=0;n<len/1500;n++){const s=q.x*1.9+q.y*3.3+n*2.3,t=rnd(s)*len,y0=q.v?q.y+t:q.y,x0=q.v?q.x:q.x+t;if(nearJ({x:x0-50,y:y0-50,w:100,h:100},0))continue;G.strokeStyle='rgba(20,18,16,.55)';G.lineWidth=3;   // tangled cables strung across the road

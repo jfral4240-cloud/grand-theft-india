@@ -60,7 +60,6 @@ const SIGNS=['DARSHINI','DARSHINI','BIRYANI POINT','MOBILES','PG FOR GENTS','PG 
 const SIGN_COLS=[['#d32f2f','#fff'],['#f2c518','#1a1a1a'],['#1f5fa8','#fff'],['#2e8a4a','#fff'],['#ff6f00','#fff'],['#6a1b9a','#fff4d6'],['#e8e2d8','#b5322a']];
 const BOARDS=['2BHK FROM ₹1.2 CR*','LEARN JAVA IN 30 DAYS','NOW HIRING: 10,000 FRESHERS','STUCK IN TRAFFIC? ORDER BIRYANI','PG ₹9,000 ALL INCLUSIVE','WORK FROM HOME? NEVER.','NEW METRO LINE: COMING 2035','LAKE VIEW VILLA PLOTS','CRACK YOUR CODING INTERVIEW','FILTER COFFEE · SINCE 1952'];
 const SITE_ADS=['PHASE 3 · POSSESSION 2019','LUXURY 3BHK · BOOK NOW','SKYLINE TOWERS · COMING SOON','PRE-LAUNCH OFFER · 9% OFF'];
-const HONKS=['HONK!','PAAP PAAP!','POM POM!','BEEEEP!','HORN OK PLEASE'];
 const LUX_NAMES=['THE PALMS','APPA SKYLINE','OCEANIA TOWERS','SEA BREEZE RESIDENCY','IMPERIAL HEIGHTS','ORCHID ENCLAVE','KOHINOOR TOWERS','LODHA VISTA','EMERALD BAY','SAPPHIRE COURT','RAHEJA CREST','PALM BEACH VILLAS'];
 const rectPoly=r=>[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
 const ellPoly=(e,n=28)=>[...Array(n).keys()].map(i=>[e.x+Math.cos(i/n*Math.PI*2)*e.rx,e.y+Math.sin(i/n*Math.PI*2)*e.ry]);
@@ -385,13 +384,13 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
  const faceOf=(y0,y1)=>hs.some(q=>Math.abs(q.y+q.h-y0)<5)?'up':hs.some(q=>Math.abs(q.y-y1)<5)?'down':rr()<.5?'up':'down';
  const addHouses=(c,face)=>{if(c.h>1200){const h2=(c.h-80)/2;T.infill.push({x:c.x,y:c.y,w:c.w,h:h2,face:'up',seed:Math.floor(rr()*1e6)},{x:c.x,y:c.y+h2+80,w:c.w,h:h2,face:'down',seed:Math.floor(rr()*1e6)})}
   else T.infill.push({...c,face,seed:Math.floor(rr()*1e6)})};
+ const pk=T.style==='blr';   // Little Bengaluru: the same middle-class town, squeezed tighter
  const fillMid=(c,face)=>{if(c.h>2700&&c.w>=1500){const h2=(c.h-220)/2;fillMid({...c,h:h2},'up');fillMid({...c,y:c.y+h2+220,h:h2},'down');return}   // back to back, each facing its own road
-  if(c.w>=1500&&c.h>=1300&&rr()<.7){const n=Math.max(1,Math.round(c.w/2200)),w=c.w/n;for(let i=0;i<n;i++)T.plots.push({x:c.x+i*w,y:c.y,w,h:c.h,face,seed:Math.floor(rr()*1e6)})}   // housing societies, wall to wall
-  else if(c.w>=900&&c.h>=800){let y=c.y,k=0;while(c.y+c.h-y>=700){const d=Math.min(800+rr()*200,c.y+c.h-y);T.chawls.push({x:c.x,y,w:c.w,h:d,face:k++%2?'up':'down',seed:Math.floor(rr()*1e6)});y+=d+240}}   // old chawls
-  else{let x=c.x;while(x<c.x+c.w-300){let w=Math.min(450+rr()*350,c.x+c.w-x);if(c.x+c.w-x-w<400)w=c.x+c.w-x;addHouses({x,y:c.y,w,h:c.h},face);x+=w+120}}};
- const fillBlr=(c,face)=>{const z=rr();   // tech parks, gated towers, building sites, and shops and PGs packed into everything else
-  if(c.w>=2400&&c.h>=2200&&z<.62){if(z<.24)tech(c,face);else if(z<.46){const n=Math.max(1,Math.round(c.w/3600)),w=c.w/n;for(let i=0;i<n;i++)luxPlot({x:c.x+i*w,y:c.y,w,h:c.h,face,seed:Math.floor(rr()*1e6)})}else site(c,face);return}
-  if(c.w>=1500&&c.h>=1400&&z>.84){site(c,face);return}if(c.w>=500&&c.h>=420){strip(c);return}T.lots.push(c)};
+  if(c.w>=1500&&c.h>=1300&&rr()<(pk?.75:.7)){const n=Math.max(1,Math.round(c.w/(pk?1600:2200))),w=c.w/n;for(let i=0;i<n;i++)T.plots.push({x:c.x+i*w,y:c.y,w,h:c.h,face,seed:Math.floor(rr()*1e6)})}   // housing societies, wall to wall
+  else if(c.w>=900&&c.h>=800){let y=c.y,k=0;while(c.y+c.h-y>=700){const d=Math.min(800+rr()*200,c.y+c.h-y);T.chawls.push({x:c.x,y,w:c.w,h:d,face:k++%2?'up':'down',seed:Math.floor(rr()*1e6)});y+=d+(pk?150:240)}}   // old chawls
+  else{let x=c.x;while(x<c.x+c.w-300){let w=Math.min(450+rr()*350,c.x+c.w-x);if(c.x+c.w-x-w<400)w=c.x+c.w-x;addHouses({x,y:c.y,w,h:c.h},face);x+=w+(pk?50:120)}}};
+ const fillBlr=(c,face)=>{const z=rr();   // mostly housing societies, chawls and houses packed together; a bazaar block now and then, and the odd tech park
+  if(c.w>=2600&&c.h>=2300&&z<.1){tech(c,face);return}if(z<.2&&c.w>=500&&c.h>=420){strip(c);return}fillMid(c,face)};
  const fillLux=(c,face)=>{
   if(c.w>=2600&&c.h>=2300){const n=Math.max(1,Math.round(c.w/3800)),w=c.w/n;for(let i=0;i<n;i++)luxPlot({x:c.x+i*w,y:c.y,w,h:c.h,face,seed:Math.floor(rr()*1e6)})}
   else if(c.w>=1600&&c.h>=1500){const rows=c.h>=3600?[[c.y,c.h/2-60,'up'],[c.y+c.h/2+60,c.h/2-60,'down']]:[[c.y,c.h,face]];const n=Math.max(1,Math.round(c.w/2300)),w=c.w/n;
@@ -405,14 +404,17 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
   for(const [c0,c1] of cols)for(const part of splitAround({x:c0,y:a,w:c1-c0,h:b-a})){const cell=trim({...part});
    if(cell&&(cell.w*cell.h>part.w*part.h*.55||cell.w>=1500&&cell.h>=1000)){T.style==='lux'?fillLux(cell,face):T.style==='blr'?fillBlr(cell,face):fillMid(cell,face);continue}
    for(let sx=part.x;sx<part.x+part.w-300;sx+=700){const s2=trim({x:sx,y:part.y,w:Math.min(700,part.x+part.w-sx),h:part.h});if(s2)T.style==='lux'?T.gardens.push(s2):T.style==='blr'?fillBlr(s2,face):addHouses(s2,face)}}}
+ if(pk){const taken=[...T.roads,...T.lanes,...T.plots,...T.chawls,...T.infill,...T.blds,...T.techs,...T.lux,...T.sites,...T.lots,...obstacles],b=polyBox(P);   // every gap left over gets a small house
+  for(let y=b.y;y<b.y+b.h-380;y+=440)for(let x=b.x;x<b.x+b.w-380;x+=440){const c={x,y,w:380,h:380};
+   if(![[x,y],[x+380,y],[x,y+380],[x+380,y+380]].every(([u,v])=>ok(u,v))||taken.some(q=>hit(c,q,60)))continue;T.infill.push({...c,face:rr()<.5?'up':'down',seed:Math.floor(rr()*1e6)})}}
  // what is inside each compound: a middle-class society (Govandi's), or a rich one
- for(const p of T.plots){const s=p.seed,r2=prng(s),wall=24,ring=260;p.name=SOCIETIES[s%SOCIETIES.length];p.col=FACADES[s%FACADES.length];
+ for(const p of T.plots){const s=p.seed,r2=prng(s),wall=24,ring=T.style==='blr'?200:260;p.name=SOCIETIES[s%SOCIETIES.length];p.col=FACADES[s%FACADES.length];
   const gw=420,gx=p.x+wall+ring*.6+r2()*(p.w-gw-wall*2-ring*1.2);p.gate={x:gx,w:gw};
   const gy=p.face==='up'?p.y:p.y+p.h-wall,by=p.face==='up'?p.y+p.h-wall:p.y;
   fillRect({x:p.x,y:gy,w:gx-p.x,h:wall},2);fillRect({x:gx+gw,y:gy,w:p.x+p.w-gx-gw,h:wall},2);fillRect({x:p.x,y:by,w:p.w,h:wall},2);fillRect({x:p.x,y:p.y,w:wall,h:p.h},2);fillRect({x:p.x+p.w-wall,y:p.y,w:wall,h:p.h},2);
   const iw=p.w-ring*2,ih=p.h-ring*2;
   p.wings=iw>2500&&r2()<.6?[{x:p.x+ring,y:p.y+ring,w:(iw-ring)/2,h:ih,l:'A'},{x:p.x+ring+(iw+ring)/2,y:p.y+ring,w:(iw-ring)/2,h:ih,l:'B'}]:[{x:p.x+ring,y:p.y+ring,w:iw,h:ih,l:'A'}];
-  for(const b of p.wings){b.floors=4+Math.floor(r2()*4);fillRect(b,2)}
+  for(const b of p.wings){b.floors=T.style==='blr'?6+Math.floor(r2()*6):4+Math.floor(r2()*4);fillRect(b,2)}
   const cy=p.face==='up'?p.y+wall+30:p.y+p.h-wall-30-130;p.cabin={x:gx+gw+30,y:cy,w:130,h:130};fillRect(p.cabin,2);
   GOV.watchmen.push({x:gx+gw+95,y:p.face==='up'?cy+175:cy-45,ang:p.face==='up'?-Math.PI/2:Math.PI/2});
   p.cars=[];const backY=p.face==='up'?p.y+p.h-wall-20-165:p.y+wall+20;
@@ -568,8 +570,14 @@ function mainlandPeople(){const r=prng(9393),M=MAIN;if(!M)return;
  for(let n=0;n<70;n++){const y=-42000+r()*39000,a=M.juhuX(y),b=M.coastX(y);if(b<-1e8)continue;const x=b+300+r()*Math.max(100,a-b-600),p={a:{x,y},b:{x:x+(r()-.5)*600,y:y+(r()<.5?-1:1)*(500+r()*900)}};if(ok(p.a,p.b))PEOPLE.push({...p,...look(),v:30+r()*30})}
  for(let n=0;n<10;n++){const a=r()*Math.PI*2,q=r()*.6,x=BARFI.x+Math.cos(a)*BARFI.rx*q,y=BARFI.y+Math.sin(a)*BARFI.ry*q,p={a:{x,y},b:{x:x+(r()-.5)*1200,y:y+(r()-.5)*700}};if(ok(p.a,p.b))PEOPLE.push({...p,...look(),shirt:['#8a2f22','#6a4c93','#2f5f8f'][n%3],v:30})}
  for(const f of M.fields)if(r()<.12){const h=f.w>f.h,p={a:{x:f.x+(h?60:f.w/2),y:f.y+(h?f.h/2:60)},b:{x:f.x+(h?f.w-60:f.w/2),y:f.y+(h?f.h/2:f.h-60)}};if(ok(p.a,p.b))PEOPLE.push({...p,...look(),v:25+r()*15})}   // farmers working the rows
- for(const T of M.towns){for(const q of [...T.roads,...T.lanes])for(let s=400+r()*600;s<(q.v?q.h:q.w)-900;s+=(T.style==='lux'?2600:T.style==='blr'?500:1500)+r()*(T.style==='blr'?400:1200)){const side=r()<.5,off=q.kerb?(side?(q.v?q.w:q.h)-q.kerb/2:q.kerb/2):(q.v?q.w:q.h)/2;
+ for(const T of M.towns){for(const q of [...T.roads,...T.lanes])for(let s=400+r()*600;s<(q.v?q.h:q.w)-900;s+=(T.style==='lux'?2600:T.style==='blr'?160:1500)+r()*(T.style==='blr'?220:1200)){const side=r()<.5,off=q.kerb?(side?(q.v?q.w:q.h)-q.kerb/2:q.kerb/2):(q.v?q.w:q.h)/2;
    const p=q.v?{a:{x:q.x+off,y:q.y+s},b:{x:q.x+off,y:q.y+s+700+r()*500}}:{a:{x:q.x+s,y:q.y+off},b:{x:q.x+s+700+r()*500,y:q.y+off}};if(ok(p.a,p.b))PEOPLE.push({...p,...look()})}}
+ for(const T of M.towns){if(T.style!=='blr')continue;   // Little Bengaluru is crowded everywhere: the chawl lanes, the society compounds, round the station and the mall
+  for(const c of T.chawls)if(r()<.8){const y=c.face==='up'?c.y-75:c.y+c.h+75,p={a:{x:c.x+60,y},b:{x:c.x+c.w-60,y}};if(ok(p.a,p.b))PEOPLE.push({...p,...look()})}
+  for(const p0 of T.plots){const w=p0.wings[0],y=p0.face==='up'?w.y-110:w.y+w.h+110;for(let k=0;k<2;k++){const p={a:{x:w.x+r()*w.w*.3,y:y+(k?30:-30)},b:{x:w.x+w.w*(.7+r()*.3),y:y+(k?30:-30)}};if(ok(p.a,p.b))PEOPLE.push({...p,...look()})}}
+  for(const b of T.blds)if(b.front==='n'||b.front==='s'){const y=b.front==='n'?b.y-60:b.y+b.h+60,p={a:{x:b.x,y},b:{x:b.x+b.w,y}};if(r()<.6&&ok(p.a,p.b))PEOPLE.push({...p,...look(),v:30+r()*20})}
+  for(const q of [...M.stations.filter(s=>inPoly(T.poly,s.out.x,s.out.y)).map(s=>s.out),...M.malls.filter(m=>inPoly(T.poly,m.x,m.y)).map(m=>({x:m.x+m.w/2,y:m.y+m.h+90}))])
+   for(let n=0;n<16;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260},p={a,b:{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120}};if(ok(p.a,p.b))PEOPLE.push({...p,...look(),v:30+r()*25})}}
  for(const m of M.malls)for(let n=0;n<6;n++){const x=m.x+200+r()*(m.w-400),y=m.front==='s'?m.y+m.h+120+r()*200:m.y-120-r()*200,p={a:{x,y},b:{x:x+(r()-.5)*900,y}};if(ok(p.a,p.b))PEOPLE.push({...p,...look(),v:35})}
  // traffic: each main road is a loop, up one side and back down the other (Mumbai drives on the left)
  const offset=(pts,o)=>pts.map((p,i)=>{const nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l]};   // the left-hand normal
@@ -896,10 +904,7 @@ function mainlandStationAreas(){if(!MAIN)return;
   suburban(STATIONS[k],{line,transfer:other,otherLine:other?s.lines[1-n]:null,evade:s.evade,sign:s.sign,shirts:shirts[(i+n)%3]})}))}
 // ---------- every frame ----------
 function mainlandDraw(t,v){if(!MAIN)return;const M=MAIN;
- if(v.r>-1500&&v.l<25500&&v.b>-29500&&v.t<-8500){   // Little Bengaluru: horns, and foam blowing off the lake
-  G.font='bold 26px system-ui,sans-serif';
-  for(const c of GOV.cars){if(!c.blr||Math.sin(t*1.7+c.i*12.9)<.9)continue;const p=along(c.route,c.s);if(p.x<v.l||p.x>v.r||p.y<v.t||p.y>v.b)continue;
-   const w=HONKS[c.i%HONKS.length],tw=G.measureText(w).width+20;gr(p.x-tw/2,p.y-c.w/2-76,tw,38,'rgba(255,255,255,.85)');gt(w,p.x,p.y-c.w/2-48,26,'#c0392b')}
+ if(v.r>-1500&&v.l<25500&&v.b>-29500&&v.t<-8500){   // Little Bengaluru: foam blowing off the lake
   const L=M.lake.box;if(L.x<v.r+2500&&L.x+L.w>v.l-500&&L.y<v.b+500&&L.y+L.h>v.t-2500)for(let i=0;i<24;i++){const f=M.lake.foam[i%M.lake.foam.length],q=(t*.04+i/24)%1;
    gd(f.x+q*2600+Math.sin(t+i)*60,f.y-q*1500,20+f.r*.25*(1-q),`rgba(245,247,240,${.85*(1-q)})`)}}
  for(const c of M.smokes){if(c.x<v.l-600||c.x>v.r+600||c.y<v.t-1400||c.y>v.b+400)continue;for(let i=0;i<3;i++)gd(c.x+(rnd(i+Math.floor(t*8))-.5)*60,c.y+(rnd(i+.5+Math.floor(t*8))-.5)*40,26+i*10,['rgba(255,120,20,.8)','rgba(255,200,60,.7)','rgba(220,60,20,.6)'][i]);   // a rubbish fire

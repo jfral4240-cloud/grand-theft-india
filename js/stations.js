@@ -1,7 +1,7 @@
 // Inside the stations, each its own small area entered from the street (30 px per foot, like everything else).
 // Dharavi has one station per line (Western, Central), Govandi one on the Harbour line; all three share the same
 // Mumbai suburban layout: two side platforms, a subway under the tracks, a booking hall. Every line has two tracks,
-// one northbound, one southbound. No trains are running.
+// one northbound, one southbound. Trains run between the stations that exist (js/trains.js).
 const ST_WALL=40;
 const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'}};
 function newStation(o){return{solids:[],tracks:[],platforms:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],escalators:[],...o}}
@@ -43,25 +43,27 @@ function suburban(s,c){const L=c.line;s.cfg=c;
   s.areas.unshift([{x:s.w-420,y:60,w:420,h:290},'INTERCHANGE']);s.zones.push([{x:s.w-300,y:100,w:260,h:210},`Interchange for the ${nice(c.otherLine||(c.transfer==='metroC'?'CENTRAL':'WESTERN'))} Line. No need to go back through the gates.`])}
  s.draw=()=>drawSuburban(s)}
 // ---------- movement and doors ----------
-function stationBlocked(a,b,r=R){const s=stationOf();
+function stationBlocked(a,b,r=R){const s=stationOf();if(s.isTrain)return cabBlocked(a,b,r);   // inside a train (js/trains.js)
  const tr=s.transfer,inDoor=tr&&b>tr.y0+r&&b<tr.y1-r;   // the interchange passage through the east wall
  if(a<ST_WALL+r||(a>s.w-ST_WALL-r&&!inDoor)||a>s.w+60||b<r)return true;
  if(b>s.h-ST_WALL-r&&!(a>s.exit.l+r&&a<s.exit.r-r))return true;   // the bottom wall, except the entrance
  if(b>s.h+40)return true;
+ if(typeof doorGapAt==='function'&&doorGapAt(s,a,b,r))return false;   // the open door of a train at the platform
  return s.solids.some(q=>Math.hypot(a-Math.max(q.x,Math.min(a,q.x+q.w)),b-Math.max(q.y,Math.min(b,q.y+q.h)))<r)}
 function followStation(snap){const s=stationOf();
  const tx=s.w<=W?(s.w-W)/2:Math.max(0,Math.min(s.w-W,P.x-W/2)),ty=s.h<=H?(s.h-H)/2:Math.max(0,Math.min(s.h-H,P.y-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 function stationOutside(key){   // where you come out on the street
+ if(key==='train'){const st=typeof rideState==='function'&&rideState();key=st?(st.docked?st.c.k:st.nx.k):save.trainFrom||'metroW'}   // on a train: the stop it is at or heading for
  const st=STATIONS[key],d=st&&st.out?st.out:key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+220,y:STATION_DOOR.y,dir:0};   // metroW and metroC share Dharavi Metro's entrance
  for(let r=0;r<600;r+=20)for(let g=0;g<6.28;g+=.4){const px=d.x+Math.cos(g)*r,py=d.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:d.dir}}return d}
-function stationDoorCheck(){const s=stationOf();if(gateCheck(s))return;
+function stationDoorCheck(){const s=stationOf();if(s.isTrain){cabCheck();return}if(gateCheck(s))return;if(boardCheck(s))return;
  if(s.transfer&&P.x>s.w-ST_WALL+6){changeLines(s.transfer.to);return}
  if(P.y>s.h-ST_WALL-R+6&&P.x>s.exit.l&&P.x<s.exit.r){goThrough('dharavi');return}
  const z=s.zones.find(([q])=>inside(P.x,P.y,q));if(z&&!thought)think(z[1],3200)}
 function changeLines(key){if(doorFade)return;goThrough('station');doorFade.transfer=key}   // the loading screen runs in doorShade
 function arriveFromTransfer(){const s=stationOf(),t=s.transfer;P.x=s.w-ST_WALL-80;P.y=(t.y0+t.y1)/2;dir=Math.PI}
-function stationPlace(){const s=stationOf(),a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
+function stationPlace(){const s=stationOf();if(s.isTrain)return trainPlace();const a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
 // ---------- drawing ----------
 function tileWall(r,col,tw=60,th=30){gr(r.x,r.y,r.w,r.h,col);   // white bevelled tiles
  for(let y=r.y;y<r.y+r.h;y+=th)for(let x0=r.x+((y-r.y)/th%2?tw/2:0)-tw;x0<r.x+r.w;x0+=tw){gr(x0+2,y+2,tw-4,3,'rgba(255,255,255,.5)');gr(x0+2,y+th-5,tw-4,3,'rgba(0,0,0,.12)')}}
@@ -136,8 +138,8 @@ function stationScene(t){
  walk();combatTick();followStation(false);const s=stationOf(),wt=(paused||performance.now())/1000;
  base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);drawMob(wt);x.restore();G=null;
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;if(s.wells)subwayOverhead(s);drawHanging(s);x.restore();G=null;
- thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();
+ x.save();x.translate(-camX,-camY);G=x;if(s.wells)subwayOverhead(s);if(s.over)s.over(wt);drawHanging(s);x.restore();G=null;
+ thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
 

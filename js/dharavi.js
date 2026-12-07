@@ -429,7 +429,7 @@ function trainCars(n,at,colour){for(let i=0;i<n;i++){const p=at(i*2140);if(!p)co
 function drawMetro(t){
  for(const L of LINES){G.save();G.globalAlpha=pathDist(L.path,P.x,P.y)<VIADUCT/2+20?.35:1;   // see-through when you walk under it
   G.lineJoin='round';gl(L.path,L.col,VIADUCT);gl(L.path,'#a39f94',VIADUCT-80);gl(L.path,'#5d5952',260);gl(L.path,'#a39f94',236);gl(L.path,'#5d5952',12);
-  for(const [dir,ph] of L.trains){const d=((t*900+ph)%(L.len+14000))-7000;
+  if(!(typeof worldTrains==='function'&&worldTrains(L)))for(const [dir,ph] of L.trains){   // the timetable's trains (js/trains.js), or else the old loopconst d=((t*900+ph)%(L.len+14000))-7000;
    trainCars(6,o=>{const q=dir>0?d-o:L.len-d+o;if(q<0||q>L.len)return null;const p=along(L.path,q);return dir>0?p:{...p,ang:p.ang+Math.PI}},L.col)}
   G.restore()}}
 function drawOverhead(t){
@@ -486,7 +486,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207b';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -527,7 +527,8 @@ function enterArea(to){
   else if(from==='garage'){const o=chopOutside();if(driving){driving.x=o.x;driving.y=o.y;driving.ang=o.dir;driving.v0=0;driving.zone='dharavi'}P.x=o.x;P.y=o.y;dir=o.dir}   // out of Salim's, still in whatever you drove
   else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
  else if(to==='garage')garageArrive();
- else if(to==='station'){if(doorFade&&doorFade.transfer){save.station=doorFade.transfer;arriveFromTransfer()}   // changed lines inside Dharavi Metro
+ else if(to==='station'){if(doorFade&&doorFade.place){const q=doorFade.place;save.station=q.key;P.x=q.x;P.y=q.y;dir=q.dir}   // on or off a train (js/trains.js)
+  else if(doorFade&&doorFade.transfer){save.station=doorFade.transfer;arriveFromTransfer()}   // changed lines inside Dharavi Metro
   else{const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;dir=-Math.PI/2}gatePrevY=null;followStation(true)}
  else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
  save.area=area;save.pos=herePos();saveGame()}

@@ -21,6 +21,26 @@ function phoneTurnsOn(){   // the first time it switches on: the network, then B
 const NEED_CASH=20000,NEED_GUN='smg';
 let ringFrom=performance.now()+6000,ringRumbleAt=0;
 const ready=()=>(save.money||0)>=NEED_CASH&&ownsGun(NEED_GUN);
+// ---------- until you have ₹20,000: no trains, and Bunty keeps you in Dharavi, Govandi and the outskirts ----------
+// The first time you hold ₹20,000 both lift for good (spending it afterwards does not lock you in again).
+function freeRoam(){if(cheats.roam)return true;
+ if(!save.freeRoam&&(save.money||0)>=NEED_CASH&&screen==='game'){save.freeRoam=1;writeSave();
+  setTimeout(()=>think('₹20,000. Bunty cannot keep me in Dharavi now. And the trains are running again.',4400),600)}
+ return!!save.freeRoam}
+const BUNTY_BACK=['Where do you think you are going? You stay in Dharavi till I see my twenty thousand.','Did I say you could leave? Turn around. Twenty thousand first.',
+ 'I have boys on every road out. Back to Dharavi.','Out of town? With what money? Get back and earn it.'];
+let leashTrail=[],leashAt=-1e9,buntySays=null;   // leashTrail: where you were, a moment ago, still inside
+function buntyLeash(){if(area!=='dharavi'||paused||freeRoam()||inChapter()||auto)return;const now=performance.now();
+ if(!inMainland(P.x,P.y)){if(!leashTrail.length||now-leashTrail[leashTrail.length-1].at>250){leashTrail.push({x:P.x,y:P.y,at:now});if(leashTrail.length>12)leashTrail.shift()}return}
+ const back=leashTrail.find(q=>now-q.at>900)||leashTrail[0]||{...OUTSIDE};leashTrail=[];   // back where you were a second ago
+ if(driving){const c=driving;c.x=back.x;c.y=back.y;c.ang+=Math.PI;c.v0=0;P.x=c.x;P.y=c.y;dir=c.ang;if(typeof unstick==='function')unstick(c)}
+ else{P.x=back.x;P.y=back.y;dir+=Math.PI}
+ held.clear();target=null;follow(true);leashAt=now;
+ if(!buntySays||now-buntySays.at>6000)buntySays={at:now,text:BUNTY_BACK[Math.floor(Math.random()*BUNTY_BACK.length)]};rumble(300,.6,.4)}
+function buntyLeashHud(){const now=performance.now(),f=1-(now-leashAt)/600;if(f>0)rect(0,0,W,H,`rgba(0,0,0,${f})`);   // a quick blackout: dragged back
+ if(!buntySays||now-buntySays.at>5000)return;const a=cl(Math.min((now-buntySays.at)/250,(5000-(now-buntySays.at))/400));
+ x.save();x.globalAlpha=a;panel(GAP,540,W-GAP*2,160);face('BUNTY',GAP*2,560);label('BUNTY',180,576,22,'#ff6a4a','left');
+ x.font='bold 27px system-ui,sans-serif';x.fillStyle='#fff4d6';x.textAlign='left';wrap(buntySays.text,180,620,W-180-GAP*2,36);x.restore()}
 const ringing=()=>phoneOn()&&!save.buntyBriefed&&performance.now()>ringFrom&&screen==='game'&&call.phase==='done'&&!inChapter();
 const BRIEFING=[['BUNTY','Finally, a phone that works. Listen carefully.'],
  ['BUNTY','Before you come to Worli Dock, I want ₹20,000 in your BuckMe. The boatman, the crew, the job: it all costs.'],

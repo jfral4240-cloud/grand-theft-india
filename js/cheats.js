@@ -2,7 +2,7 @@
 // It is a little desktop-style window: drag it by its title bar; the red light closes it, yellow minimises it to a tab
 // under the pause button (click the tab to bring it back), green puts it back where it started.
 // Open or close it with the ` key, or from DEBUG in the pause menu. Number keys or clicks pick an option.
-const cheats={stamina:false};
+const cheats={stamina:false,roam:false};
 let cheatsOpen=false;   // true while the window is open (not minimised or closed)
 // where teleporting can take you
 function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}
@@ -41,7 +41,7 @@ function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(
  if(area==='dharavi')follow(true);else if(area==='station')followStation(true);
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
 // ---------- the options ----------
-const SWITCHES=[['Infinite stamina',()=>cheats.stamina,()=>{cheats.stamina=!cheats.stamina}],['Free shopping',()=>freeShop,()=>{freeShop=!freeShop}]];
+const SWITCHES=[['Infinite stamina',()=>cheats.stamina,()=>{cheats.stamina=!cheats.stamina}],['Free shopping',()=>freeShop,()=>{freeShop=!freeShop}],['Free roam (trains on, no Bunty)',()=>cheats.roam,()=>{cheats.roam=!cheats.roam}]];
 const cheatItems=()=>[...SWITCHES.map(s=>[s[0],s[2]]),...TELEPORTS.map((tp,i)=>[tp[3],()=>teleport(i)])];
 const CHEAT_KEYS='1234567890';
 function cheatKey(k){const i=CHEAT_KEYS.indexOf(k);if(i>=0&&cheatItems()[i])cheatItems()[i][1]()}
@@ -103,7 +103,7 @@ function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y
  TELEPORTS.forEach((_,i)=>{const r=tpRect(i),hov=over&&inR(mx,my,r);
   rr(r.x,r.y,r.w,r.h,8,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
   keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+8,r.y+r.h/2);label(TELEPORTS[i][3],r.x+(CHEAT_KEYS[i+SWITCHES.length]?34:12),r.y+r.h/2+5,13,hov?'#fff':'#e6e8ea','left')})}
-function cheatTab(){const any=cheats.stamina||freeShop,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
+function cheatTab(){const any=cheats.stamina||freeShop||cheats.roam,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
  x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
  rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');
  x.beginPath();x.arc(TAB.x+18,TAB.y+TAB.h/2,5,0,7);x.fillStyle=any?'#34c759':'#8a9096';x.fill();label('Cheats',TAB.x+32,TAB.y+TAB.h/2+5,14,'#e6e8ea','left')}

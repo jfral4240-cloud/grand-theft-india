@@ -164,7 +164,7 @@ function gateCheck(s){const g=s.gateLine,py=gatePrevY;gatePrevY=P.y;if(py===null
  const below=g.y+60+R;   // the player's centre is this far down when touching the gates from the hall side
  if(!(py>=below&&P.y<below))return false;                 // only when moving up into the gates from the hall
  if(!g.gaps.some(([l,r])=>P.x>l&&P.x<r))return false;
- P.y=below+2;gatePrevY=P.y;openFare(s);return true}
+ P.y=below+2;gatePrevY=P.y;if(!freeRoam()){if(!thought)think('The gates are chained shut. "ALL SERVICES SUSPENDED." No trains for me yet.',3200);return true}openFare(s);return true}
 function openFare(s){if(paused)return;pauseGame();page='fare';fare={s,x:P.x,stage:'choose'}}
 function throughGates(){const g=fare.s.gateLine;P.y=g.y-R-4;gatePrevY=P.y}
 function endFare(msg,ms){page='main';resumeGame();fare=null;if(msg)think(msg,ms||3000)}

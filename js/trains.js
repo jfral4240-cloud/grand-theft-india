@@ -42,7 +42,7 @@ const towards=(S,dir)=>stopName(dir==='n'?S.keys[S.keys.length-1]:S.keys[0]);
 const coachX=i=>COACH.x0+i*(COACH.len+COACH.gap);
 const doorX=(i,d)=>coachX(i)+COACH.doors[d]*COACH.len;
 const trackOf=(s,L,dir)=>s.tracks.find(t=>t.line===L&&t.dir===dir);
-function trainsHere(s){const out=[];if(!s.lines)return out;const k=s.key;
+function trainsHere(s){const out=[];if(!s.lines||!freeRoam())return out;const k=s.key;   // suspended until you have ₹20,000 (js/phone.js)
  for(const L of s.lines)for(let j=0;j<T_PER_LINE;j++){const st=trainState(L,j);
   if(st.docked&&st.c.k===k)out.push({L,st,dir:st.c.dir,off:0,open:true});
   else if(!st.docked&&st.nx.k===k&&st.left<T_SLIDE)out.push({L,st,dir:st.nx.dir,off:(st.nx.dir==='n'?1:-1)*3300*Math.pow(st.left/T_SLIDE,2),open:false});   // pulling in
@@ -58,6 +58,8 @@ function drawLocal(x0,cy,col,open,dir,label2){   // a Mumbai local, seen from ab
  G.save();G.translate(x0+coachX(dir==='n'?0:COACH.n-1)+(dir==='n'?60:COACH.len-60),cy);G.rotate(dir==='n'?-Math.PI/2:Math.PI/2);gt(label2,0,10,30,'#1d1b18','center',240);G.restore()}
 function drawStationTrains(s){
  for(const tr of trainsHere(s)){const t=trackOf(s,tr.L,tr.dir);if(t)drawLocal(tr.off,t.y+t.h/2,SCHED[tr.L].col,tr.open,tr.dir,towards(SCHED[tr.L],tr.dir))}
+ if(!freeRoam()){for(const t of s.faces)t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],['SERVICES SUSPENDED','#ff5040']];
+  s.hallBoard[3]=[['ALL SERVICES SUSPENDED','#ff5040'],['UNTIL FURTHER NOTICE','#ffb020']];return}
  let soon=1e9;for(const t of s.faces){const n=nextAt(t.line,s.key,t.dir);soon=Math.min(soon,n.wait);   // the board over each platform face
   t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],n.wait===0?['BOARD NOW · LEAVES '+mmss(n.left),'#40e070']:n.wait<T_SLIDE+2?['ARRIVING','#40e070']:['NEXT TRAIN '+mmss(n.wait),'#ffb020']]}
  s.hallBoard[3]=[[s.lines.join(' · ')+(s.lines.length>1?' LINES':' LINE'),'#ffb020'],['NEXT TRAIN '+(soon===0?'IN THE PLATFORM':mmss(soon)),'#40e070']]}
@@ -150,7 +152,7 @@ function trainHud(){const st=rideState();if(!st)return;const S=st.S,N=S.keys.len
  S.keys.forEach((k,i)=>{const px=sx+(ex-sx)*i/(N-1);disc(px,ly,8,'#fff4d6');disc(px,ly,5,S.col);label(nice(stopName(k)),px,ly+24,13,'#e8dcc0')});
  const pos=st.docked?st.c.i:st.c.i+(st.nx.i-st.c.i)*smooth(st.into/(st.into+st.left));disc(sx+(ex-sx)*pos/(N-1),ly,11,'#ffe14d')}
 // ---------- on the viaducts outside: the same trains, where the timetable says they are ----------
-function worldTrains(L){const S=L.sched;if(!S)return false;
+function worldTrains(L){const S=L.sched;if(!S)return false;if(!freeRoam())return true;   // suspended: empty viaducts
  for(let j=0;j<T_PER_LINE;j++){const st=trainState(S.L,j);let a,sg;
   if(st.docked){a=st.c.arc;sg=Math.sign(st.nx.arc-st.c.arc)||1}else{const u=smooth(st.into/(st.into+st.left));a=st.c.arc+(st.nx.arc-st.c.arc)*u;sg=Math.sign(st.nx.arc-st.c.arc)||1}
   const n=4,head=a+sg*n*2140/2;

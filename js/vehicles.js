@@ -17,7 +17,7 @@ function outline(x0,y0,ang,c,shrink=0){const out=[],ca=Math.cos(ang),sa=Math.sin
  const nl=Math.max(2,Math.ceil(hl*2/35)),nw=Math.max(1,Math.ceil(hw*2/35)),add=(f,s)=>out.push([x0+f*ca-s*sa,y0+f*sa+s*ca]);
  for(let i=0;i<=nl;i++){const f=-hl+2*hl*i/nl;add(f,hw);add(f,-hw);if(hw>40)add(f,0)}for(let i=1;i<nw;i++){const s=-hw+2*hw*i/nw;add(hl,s);add(-hl,s)}return out}
 const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='dharavi'||area==='garage';   // which area a vehicle is in
-const trafficNear=(a,b)=>area!=='dharavi'?[]:[...CARS,...(GOV?GOV.cars:[])].filter(c=>{const p=c._p||vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500});
+const trafficNear=(a,b)=>area!=='dharavi'?[]:[...CARS,...(GOV?GOV.cars:[])].filter(c=>{const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500});
 const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
  trafficNear(a,b).some(c=>inCar(a,b,c,R-6)&&!inCar(P.x,P.y,c,R-6)));                  // and so is the traffic (you can always step out of one that has run into you)
 // ---------- on foot in the traffic ----------
@@ -28,34 +28,6 @@ function stopsForYou(c,ahead){if(area!=='dharavi')return false;
  if(!ahead(P.x,P.y,c.l/2+R+170,c.w/2+R+10)){c.sawYou=0;return false}
  if(!c.sawYou&&!ahead(P.x,P.y,c.l/2+R+(c.v>350?110:60),c.w/2+R+10))c.sawYou=1;   // seen in time: brakes
  return!!c.sawYou}
-// ---------- traffic and pedestrians ----------
-// Drivers steer round people in the road (out and back into lane), and brake if there is no room. Like you,
-// someone who steps out right in front of a moving car is not seen in time: knocked flat, and a bad hit kills.
-let pedsCache={at:-1,list:[]};
-function trafficPeds(){if(area!=='dharavi')return[];const now=performance.now();if(now-pedsCache.at<5)return pedsCache.list;   // once a frame, shared by both traffic systems
- const cx=camX+W/2,cy=camY+H/2;pedsCache={at:now,list:crowd().filter(([p,q])=>p.mode!=='down'&&now-(p.carHitAt||0)>1500&&Math.abs(q.x-cx)<1700&&Math.abs(q.y-cy)<1300)};return pedsCache.list}
-function dodgePeople(c,peds,dt){if(c.wrecked||!peds.length){c.sw=(c.sw||0)*Math.max(0,1-dt*2);return false}
- const cx=camX+W/2,cy=camY+H/2,o=c._p;if(o&&!c.sw&&(Math.abs(o.x-cx)>2100||Math.abs(o.y-cy)>1700))return false;const p=carPos(c);if(Math.abs(p.x-cx)>1900||Math.abs(p.y-cy)>1500){c.sw=0;return false}   // far from you nobody is watching
- const sw=c.sw||0,fx=Math.cos(p.ang),fy=Math.sin(p.ang),bx=p.x+fy*sw,by=p.y-fx*sw,h=c.w/2+R+22,MAX=c.w*.55+80,close=c.l/2+R+(c.v>350?110:60);
- const seen=c.seen||(c.seen=new WeakSet());let want=0,brake=false;
- const rr=c.l/2+480;for(const [q,at] of peds){if(Math.abs(at.x-bx)>rr||Math.abs(at.y-by)>rr)continue;const dx=at.x-bx,dy=at.y-by,f=dx*fx+dy*fy,sd=-dx*fy+dy*fx;
-  if(f<-c.l/2-R||f>c.l/2+420||Math.abs(sd)>MAX+h)continue;
-  if(Math.abs(sd-sw)>=h){if(f>c.l/2)seen.add(q);const o=sw>sd?sd+h+6:sd-h-6;if(Math.abs(o)<=MAX&&Math.abs(o)>Math.abs(want))want=o;continue}   // clear of him: stay clear till he is behind
-  if(!seen.has(q)){if(f<close){const miss=c.missed||(c.missed=new WeakSet());if(miss.has(q))continue;
-   if(c.v>300&&Math.random()<.35){miss.add(q);continue}}seen.add(q)}   // stepped out right in front: a fast driver may not see him at all
-  if(f<c.l/2+130&&f>c.l/2-10)brake=true;                               // close: stand on the brakes as well
-  if(f<c.l/2-10){if(Math.abs(sw)>Math.abs(want))want=sw;continue}   // alongside already: too late to do more than hold the line
-  const opts=[sd-h-6,sd+h+6].filter(o=>Math.abs(o)<=MAX).sort((a,b)=>Math.abs(a-sw)-Math.abs(b-sw));
-  const ok=opts.find(o=>{const x=bx-fy*o,y=by+fx*o;return!worldBlocked(x+fx*c.l/2,y+fy*c.l/2,c.w/2)&&!worldBlocked(x,y,c.w/2)});
-  if(ok===undefined){if(f<c.l/2+260)brake=true}else if(Math.abs(ok)>Math.abs(want))want=ok}
- const step=170*dt;c.sw=sw+Math.max(-step,Math.min(step,want-sw));   // ease out and back
- return brake}
-function carHitsPeople(c,peds){if(c.wrecked||!peds.length)return;const o=c._p;if(o&&(Math.abs(o.x-camX-W/2)>1900||Math.abs(o.y-camY-H/2)>1500))return;const now=performance.now();
- const p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
- for(const [q,at] of peds){const dx=at.x-p.x,dy=at.y-p.y;if(Math.abs(dx)>c.l||Math.abs(dy)>c.l)continue;const f=dx*fx+dy*fy;
-  if(now-(q.carHitAt||0)<1500||f>c.l/2+4||f<c.l/2-70||Math.abs(-dx*fy+dy*fx)>c.w/2+4)continue;q.carHitAt=now;   // the front of it, not brushing its side
-  enlist(q,at);q.hp=(q.hp??100)-(c.v>350?70:45);q.mode='down';q.dead=false;q.fellAt=now;q.upAt=q.hp<=0?now+15000:now+3500;
-  q.pos.x+=Math.cos(p.ang)*70;q.pos.y+=Math.sin(p.ang)*70;q.pos.ang=Math.random()*7;SHOTS.push({x0:at.x,y0:at.y,at:now,kind:'pow'});c.honkAt=now}}
 let carHitAt=0;
 function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!inCar(P.x,P.y,c,R-8))return;const now=performance.now();c.sawYou=1;if(now-carHitAt<900)return;carHitAt=now;
  const p=vPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang),dx=P.x-p.x,dy=P.y-p.y,sd=-dx*fy+dy*fx>=0?1:-1;   // thrown off to the side you were on, and forward

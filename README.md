@@ -29,9 +29,9 @@ Then open http://localhost:8000.
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
-| Enter a station | Walk into Govandi station's entrance, or Dharavi Metro's steps and pick a line: LEFT / A for the Western Line (red), RIGHT / D for the Central Line (blue). Leave by the EXIT |
+| Enter a station | Walk into a station's entrance (Dharavi Metro's steps, Govandi, or any mainland station). Every station is one building, laid out like Dharavi Metro: booking hall, fare gates, then a platform face for each direction of each line that stops there (an end of the line gets one face, an interchange has both lines with island platforms). A subway under the tracks joins every platform. Leave by the WAY OUT |
 | Ride a train | Trains run between the stations that exist, and nowhere else: Western (Dharavi, Juhu, Appa Heights), Central (Dharavi, M.G. Road, Filmi Nagar), Harbour (Govandi, Behrampada, Jari Mari) and Northern (Appa Heights, Filmi Nagar, Jari Mari). Past the fare gates, the boards over each platform count down to the next train. When it stops, walk into an open door. Inside is a packed coach you can walk round: pickpocket passengers, fight, shoot, it is just another place. The banner along the bottom shows the stop you are at or the next one, with a map of the line. Get off through the doors on the platform side while it is stopped. Trains wait longer at the ends of the line, then go back. The trains on the viaducts outside are the same ones |
-| Change lines at Dharavi Metro | Walk into the INTERCHANGE passage at the east end of platform 2 (a short loading screen takes you to the other line's platform 2, no gates or fare) |
+| Change lines | At an interchange (Dharavi, Appa Heights, Filmi Nagar, Jari Mari) both lines are in the same building: take the subway to the other line's platform |
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
 | Shoot or punch | Click or tap where to aim (F punches or swings straight ahead). Anyone you hit fights back. Shoot a vehicle (traffic, or a car parked in a lot, compound or porch) and it catches fire and blows up: a Glock takes 3 shots. The blast throws wreckage, knocks people down and can set off the cars next to it |
 | Pickpocket | E next to someone, then press Space in the tiny green zone (yellow: you get the cash but he fights you; red: nothing, and he fights you) |
@@ -86,7 +86,7 @@ js/phone.js       your smartphone: messages, calls and the BuckMe wallet (M)
 js/guns.js        every gun (damage, fire rate, spread), Ramu's gun shop and the storage trunk at home
 js/vehicles.js    stealing, driving and crashing cars and motorbikes
 js/combat.js      fights, guns, people fighting back and pickpocketing
-js/stations.js    inside the stations: Dharavi's Western Line and Central Line stations as separate areas, and Govandi, all on the same suburban layout with a subway under the tracks
+js/stations.js    inside the stations: one building per station, Dharavi Metro's layout everywhere, with a platform face for each line and direction that stops there and a subway under all the tracks
 js/trains.js      the trains: one timetable for every line (between the existing stations only), trains pulling into the platforms, the walkable coach you ride in, the stop banner, and the trains on the viaducts
 js/gamepad.js     PS5 / standard controller support
 js/main.js        main loop, music, input (must load last)

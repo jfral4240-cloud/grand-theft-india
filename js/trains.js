@@ -6,20 +6,19 @@
 // it waits longer and turns back. You board by walking through an open door from the platform, ride in a walkable
 // coach full of passengers (pickpocket them, fight, shoot: it is just another place), and get off through the
 // doors on the platform side while it is stopped. The game always shows the stop you are at, or the next one.
-const RIDE_LINES={WESTERN:['metroW','mlJuhu','mlAppaW'],CENTRAL:['metroC','mlAirport','mlFilmiC'],HARBOUR:['govandi','mlBehram','mlJariH'],NORTHERN:['mlAppaN','mlFilmiN','mlJariN']};
 const T_DWELL=16,T_TURN=24,T_PER_LINE=3,T_SPEED=1100,T_SLIDE=7;   // seconds at a stop, at the end of the line; trains a line; px/s on the viaduct; seconds to pull in or out
 const COACH={n:4,x0:70,len:700,gap:20,doors:[.17,.5,.83],dw:100};   // the train standing at a platform, in a station's own coordinates
 const CAB={w:2600,h:460,wall:22,door:140,aisle:[172,288]};           // inside one coach
 let trainT=37,trainLast=0,ride=null,trainScroll=0;                    // ride: {L, j, coach, ci, docked, said}
 (function tick(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused)trainT+=Math.min(.1,(now-(trainLast||now))/1000);trainLast=now;requestAnimationFrame(tick)})(performance.now());
-if(save.station==='train'){save.station=save.trainFrom&&STATIONS[save.trainFrom]?save.trainFrom:'metroW';save.pos=null}   // saved on a train: wake up on the platform
-const stopName=k=>STATIONS[k].hub||(k==='govandi'?'GOVANDI':'DHARAVI');
+if(save.station==='train'){save.station=save.trainFrom&&STATIONS[save.trainFrom]?save.trainFrom:'metro';save.pos=null}   // saved on a train: wake up on the platform
+const stopName=k=>STATIONS[k].hub;
 const nice=t=>t.split(' ').map(w=>w.includes('.')?w:w[0]+w.slice(1).toLowerCase()).join(' ');   // JUHU -> Juhu, M.G. ROAD -> M.G. Road
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const smooth=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
 // ---------- the timetable ----------
 function arcOn(path,x,y){let best=1e9,bs=0,acc=0;for(let i=1;i<path.length;i++){const [a,b]=path[i-1],[c,d]=path[i],L=Math.hypot(c-a,d-b),t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/(L*L))),dd=Math.hypot(a+(c-a)*t-x,b+(d-b)*t-y);if(dd<best){best=dd;bs=acc+t*L}acc+=L}return bs}
-function stopPoint(k){if(k==='govandi')return{x:GOV.station.x+GOV.station.w/2,y:GOV.station.y+GOV.station.h/2};if(k==='metroW'||k==='metroC')return STATION_DOOR;const s=MAIN.stations.find(q=>q.keys.includes(k));return{x:s.x,y:s.y}}
+function stopPoint(k){if(k==='govandi')return{x:GOV.station.x+GOV.station.w/2,y:GOV.station.y+GOV.station.h/2};if(k==='metro')return STATION_DOOR;const s=MAIN.stations.find(q=>q.key===k);return{x:s.x,y:s.y}}
 const SCHED={};
 for(const [L,keys] of Object.entries(RIDE_LINES)){const wl=LINES.find(q=>q.col===DIRS[L].col),N=keys.length,calls=[];
  const arcs=keys.map(k=>{const p=stopPoint(k);return arcOn(wl.path,p.x,p.y)});
@@ -42,12 +41,12 @@ const towards=(S,dir)=>stopName(dir==='n'?S.keys[S.keys.length-1]:S.keys[0]);
 // ---------- at the station: the trains on the tracks, the boards, getting on ----------
 const coachX=i=>COACH.x0+i*(COACH.len+COACH.gap);
 const doorX=(i,d)=>coachX(i)+COACH.doors[d]*COACH.len;
-const trackOf=(s,dir)=>s.tracks.find(t=>t.dir===dir);
-function trainsHere(s){const L=s.cfg&&s.cfg.line,S=SCHED[L],k=s.key;if(!S||!S.keys.includes(k))return[];const out=[];
- for(let j=0;j<T_PER_LINE;j++){const st=trainState(L,j);
-  if(st.docked&&st.c.k===k)out.push({st,dir:st.c.dir,off:0,open:true});
-  else if(!st.docked&&st.nx.k===k&&st.left<T_SLIDE)out.push({st,dir:st.nx.dir,off:(st.nx.dir==='n'?1:-1)*3300*Math.pow(st.left/T_SLIDE,2),open:false});   // pulling in
-  else if(!st.docked&&st.c.k===k&&st.into<T_SLIDE)out.push({st,dir:st.c.dir,off:(st.c.dir==='n'?-1:1)*3300*Math.pow(st.into/T_SLIDE,2),open:false})}   // pulling out
+const trackOf=(s,L,dir)=>s.tracks.find(t=>t.line===L&&t.dir===dir);
+function trainsHere(s){const out=[];if(!s.lines)return out;const k=s.key;
+ for(const L of s.lines)for(let j=0;j<T_PER_LINE;j++){const st=trainState(L,j);
+  if(st.docked&&st.c.k===k)out.push({L,st,dir:st.c.dir,off:0,open:true});
+  else if(!st.docked&&st.nx.k===k&&st.left<T_SLIDE)out.push({L,st,dir:st.nx.dir,off:(st.nx.dir==='n'?1:-1)*3300*Math.pow(st.left/T_SLIDE,2),open:false});   // pulling in
+  else if(!st.docked&&st.c.k===k&&st.into<T_SLIDE)out.push({L,st,dir:st.c.dir,off:(st.c.dir==='n'?-1:1)*3300*Math.pow(st.into/T_SLIDE,2),open:false})}   // pulling out
  return out}
 function drawLocal(x0,cy,col,open,dir,label2){   // a Mumbai local, seen from above: four coaches, roof vents, the line's stripe, open doorways
  for(let i=0;i<COACH.n;i++){const a=x0+coachX(i),y0=cy-140;
@@ -58,23 +57,20 @@ function drawLocal(x0,cy,col,open,dir,label2){   // a Mumbai local, seen from ab
   if(i<COACH.n-1)gr(a+COACH.len,cy-40,COACH.gap,80,'#3a3836')}
  G.save();G.translate(x0+coachX(dir==='n'?0:COACH.n-1)+(dir==='n'?60:COACH.len-60),cy);G.rotate(dir==='n'?-Math.PI/2:Math.PI/2);gt(label2,0,10,30,'#1d1b18','center',240);G.restore()}
 function drawStationTrains(s){
- for(const tr of trainsHere(s)){const t=trackOf(s,tr.dir);drawLocal(tr.off,t.y+t.h/2,SCHED[s.cfg.line].col,tr.open,tr.dir,towards(SCHED[s.cfg.line],tr.dir))}
- const L=s.cfg.line,S=SCHED[L],idx=S.keys.indexOf(s.key),N=S.keys.length;   // the boards hung over each platform
- const line=(dir,num)=>{if(dir==='n'?idx>=N-1:idx<=0)return[[num+'  END OF THE LINE','#ffb020'],[`TRAINS FROM PLATFORM ${dir==='n'?1:2}`,'#ff4030']];
-  const n=nextAt(L,s.key,dir),dest=towards(S,dir);
-  return[[num+'  '+dest,'#ffb020'],n.wait===0?['BOARD NOW · LEAVES '+mmss(n.left),'#40e070']:n.wait<T_SLIDE+2?['ARRIVING','#40e070']:['NEXT TRAIN '+mmss(n.wait),'#ffb020']]};
- if(s.hanging[0])s.hanging[0][3]=line('n','2');if(s.hanging[1])s.hanging[1][3]=line('s','1');
- if(s.hanging[2]){const a=idx<N-1?nextAt(L,s.key,'n').wait:1e9,b=idx>0?nextAt(L,s.key,'s').wait:1e9;s.hanging[2][3]=[[L+' LINE','#ffb020'],[`NEXT TRAIN ${a===0||b===0?'IN THE PLATFORM':mmss(Math.min(a,b))}`,'#40e070']]}}
-function doorGapAt(s,a,b,r){if(!s.cfg||s.isTrain)return null;   // an open door of a train standing at the platform: you can step into it
- for(const tr of trainsHere(s)){if(!tr.open)continue;const t=trackOf(s,tr.dir);if(b<t.y-r-2||b>t.y+t.h+r+2)continue;
+ for(const tr of trainsHere(s)){const t=trackOf(s,tr.L,tr.dir);if(t)drawLocal(tr.off,t.y+t.h/2,SCHED[tr.L].col,tr.open,tr.dir,towards(SCHED[tr.L],tr.dir))}
+ let soon=1e9;for(const t of s.faces){const n=nextAt(t.line,s.key,t.dir);soon=Math.min(soon,n.wait);   // the board over each platform face
+  t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],n.wait===0?['BOARD NOW · LEAVES '+mmss(n.left),'#40e070']:n.wait<T_SLIDE+2?['ARRIVING','#40e070']:['NEXT TRAIN '+mmss(n.wait),'#ffb020']]}
+ s.hallBoard[3]=[[s.lines.join(' · ')+(s.lines.length>1?' LINES':' LINE'),'#ffb020'],['NEXT TRAIN '+(soon===0?'IN THE PLATFORM':mmss(soon)),'#40e070']]}
+function doorGapAt(s,a,b,r){if(!s.lines||s.isTrain)return null;   // an open door of a train standing at the platform: you can step into it
+ for(const tr of trainsHere(s)){if(!tr.open)continue;const t=trackOf(s,tr.L,tr.dir);if(!t)continue;if(b<t.y-r-2||b>t.y+t.h+r+2)continue;
   for(let i=0;i<COACH.n;i++)for(let d=0;d<COACH.doors.length;d++){const dx=doorX(i,d);if(Math.abs(a-dx)<COACH.dw/2-r+2)return{tr,i,d,t}}}
  return null}
 function boardCheck(s){const g=doorGapAt(s,P.x,P.y,R);
- if(!g){if(!s.bridges.some(q=>P.x>q.x-10&&P.x<q.x+q.w+10))for(const t of s.tracks)if(P.y>t.y&&P.y<t.y+t.h){P.y=t.dir==='n'?t.y-R-4:t.y+t.h+R+4}return false}   // the train left while you stood in its doorway (not the subway under the tracks)
- const deep=g.tr.dir==='n'?P.y-g.t.y:g.t.y+g.t.h-P.y;if(deep<45)return false;
+ if(!g){if(!s.bridges.some(q=>P.x>q.x-10&&P.x<q.x+q.w+10))for(const t of s.tracks)if(P.y>t.y&&P.y<t.y+t.h){P.y=t.side==='up'?t.y-R-4:t.y+t.h+R+4}return false}   // the train left while you stood in its doorway (not the subway under the tracks)
+ const up=g.t.side==='up',deep=up?P.y-g.t.y:g.t.y+g.t.h-P.y;if(deep<45)return false;
  const st=g.tr.st;ride={L:st.L,j:st.j,coach:g.i,ci:-1,said:-1};save.trainFrom=s.key;fillCoach(st);
  for(const p of [...MOB])if(p.zone==='st:train')MOB.delete(p);
- goThrough('station');doorFade.place={key:'train',x:CAB.w*COACH.doors[g.d],y:g.tr.dir==='n'?CAB.wall+R+40:CAB.h-CAB.wall-R-40,dir:g.tr.dir==='n'?Math.PI/2:-Math.PI/2};return true}
+ goThrough('station');doorFade.place={key:'train',x:CAB.w*COACH.doors[g.d],y:up?CAB.wall+R+6:CAB.h-CAB.wall-R-6,dir:up?Math.PI/2:-Math.PI/2};return true}
 // ---------- inside the coach ----------
 STATIONS.train=newStation({name:'TRAIN',w:CAB.w,h:CAB.h,exit:{l:-99,r:-99},spawn:{x:CAB.w/2,y:CAB.h/2},isTrain:1});
 {const s=STATIONS.train,W2=CAB.wall;s.cabDoors=COACH.doors.map(f=>f*CAB.w);s.benches=[];s.poles=[];
@@ -94,7 +90,7 @@ function fillCoach(st){const s=STATIONS.train;let k=Math.floor(Math.random()*1e6
 function newPassengers(){const s=STATIONS.train;let k=Math.floor(Math.random()*1e6);   // at each stop some get off and others get on
  for(const p of s.people){if(p.mode||rnd(k++)>.35)continue;p.shirt=SHIRTS[Math.floor(rnd(k++)*SHIRTS.length)];p.picked=false;p.saree=p.sit&&rnd(k++)<.25}}
 function rideState(){return ride?trainState(ride.L,ride.j):null}
-function platformSide(st){return st&&st.docked?(st.c.dir==='n'?'top':'bottom'):null}
+function platformSide(st){if(!st||!st.docked)return null;const t=trackOf(STATIONS[st.c.k],st.L,st.c.dir);return t&&t.side==='down'?'bottom':'top'}   // which side the platform is on
 function cabBlocked(a,b,r){const s=STATIONS.train,st=rideState(),side=platformSide(st);
  if(a<CAB.wall+r||a>CAB.w-CAB.wall-r)return true;
  const inDoor=s.cabDoors.some(dx=>Math.abs(a-dx)<CAB.door/2-r);
@@ -104,8 +100,8 @@ function cabBlocked(a,b,r){const s=STATIONS.train,st=rideState(),side=platformSi
  return s.solids.some(q=>Math.hypot(a-Math.max(q.x,Math.min(a,q.x+q.w)),b-Math.max(q.y,Math.min(b,q.y+q.h)))<r)}
 function cabCheck(){const st=rideState();if(!st)return;const side=platformSide(st);
  if((P.y<-30&&side==='top')||(P.y>CAB.h+30&&side==='bottom')){   // off, onto the platform
-  const s=STATIONS[st.c.k],t=trackOf(s,st.c.dir),d=COACH.doors.map(f=>f*CAB.w).reduce((m,dx,i,arr)=>Math.abs(P.x-dx)<Math.abs(P.x-arr[m])?i:m,0);
-  goThrough('station');doorFade.place={key:st.c.k,x:doorX(ride.coach,d),y:st.c.dir==='n'?t.y-R-24:t.y+t.h+R+24,dir:st.c.dir==='n'?-Math.PI/2:Math.PI/2};
+  const s=STATIONS[st.c.k],t=trackOf(s,st.L,st.c.dir),d=COACH.doors.map(f=>f*CAB.w).reduce((m,dx,i,arr)=>Math.abs(P.x-dx)<Math.abs(P.x-arr[m])?i:m,0);
+  goThrough('station');doorFade.place={key:st.c.k,x:doorX(ride.coach,d),y:t.side==='up'?t.y-R-24:t.y+t.h+R+24,dir:t.side==='up'?-Math.PI/2:Math.PI/2};
   think(`${nice(stopName(st.c.k))}.`,2200);ride=null;return}
  const atDoor=STATIONS.train.cabDoors.some(dx=>Math.abs(P.x-dx)<CAB.door/2)&&(P.y<CAB.wall+R+4||P.y>CAB.h-CAB.wall-R-4);
  if(atDoor&&!thought){const top=P.y<CAB.h/2;think(!st.docked?"Not while it's moving. I'd go under the wheels.":(top?'top':'bottom')!==side?'That side is the tracks. The platform is the other side.':'',2200)}}
@@ -121,7 +117,7 @@ function drawCab(s,t){const st=rideState(),now=performance.now(),dt=Math.min(.1,
  gr(-3000,-3000,CAB.w+6000,CAB.h+6000,'#3b3a36');
  const band=(top)=>{const y0=top?-700:CAB.h,h=700,plat=st&&st.docked&&platformSide(st)===(top?'top':'bottom');
   if(plat){gr(-3000,y0,CAB.w+6000,h,'#8f8a80');const ey=top?CAB.h*0-46-20:CAB.h+20;gr(-3000,ey,CAB.w+6000,46,'#e8c020');   // the platform, standing still
-   for(let x0=-200;x0<CAB.w+200;x0+=900){const sy=top?-260:CAB.h+170;gr(x0,sy,520,90,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(x0,sy,520,90);gt(STATIONS[st.c.k].cfg.sign,x0+260,sy+60,38,'#111','center',500)}
+   for(let x0=-200;x0<CAB.w+200;x0+=900){const sy=top?-260:CAB.h+170;gr(x0,sy,520,90,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(x0,sy,520,90);gt(STATIONS[st.c.k].sign,x0+260,sy+60,38,'#111','center',500)}
    for(let i=0;i<14;i++){const px=rnd(i+st.ci*7)*CAB.w,py=top?-90-rnd(i+3)*120:CAB.h+90+rnd(i+3)*120;person(px,py,top?Math.PI/2:-Math.PI/2,{v:0,ph:0,shirt:SHIRTS[i%SHIRTS.length],hair:'#17110d'},t,false)}}
   else{gr(-3000,y0,CAB.w+6000,h,'#55524c');   // the viaduct deck, its parapet, and the city going past below
    const py=top?-70:CAB.h+50;gr(-3000,py,CAB.w+6000,20,'#a39f94');
@@ -161,12 +157,9 @@ function worldTrains(L){const S=L.sched;if(!S)return false;
   trainCars(n,o=>{const q=head-sg*(o+1070);if(q<0||q>L.len)return null;const p=along(L.path,q);return sg>0?p:{...p,ang:p.ang+Math.PI}},L.col)}
  return true}
 // ---------- hook the stations up ----------
-for(const [L,keys] of Object.entries(RIDE_LINES))for(const k of keys){const s=STATIONS[k];s.key=k;const d0=s.draw;s.draw=t=>{d0(t);drawStationTrains(s)};
- const S=SCHED[L],idx=keys.indexOf(k),N=keys.length,NB=DIRS[L].nb||'NORTHBOUND',SB=DIRS[L].sb||'SOUTHBOUND';   // what you think standing at each spot
- for(const z of s.zones){
-  if(z[0].y===380)z[1]=idx<N-1?`Platform 2, ${NB.toLowerCase()}: trains to ${nice(towards(S,'n'))}. Walk into an open door to get on.`:`Platform 2. End of the line: trains back leave from platform 1.`;
-  else if(z[0].y===920)z[1]=idx>0?`Platform 1, ${SB.toLowerCase()}: trains to ${nice(towards(S,'s'))}. Walk into an open door to get on.`:`Platform 1. End of the line: trains back leave from platform 2.`;
-  else if(z[1].startsWith('Booking clerk'))z[1]=`Booking clerk: "${nice(keys.filter(q=>q!==k).map(stopName).join(' and '))}, that's all this line goes to. ₹100 at the gates."`;
-  else if(z[1].startsWith('The ATVM'))z[1]='The ATVM is working, for once.';
-  else if(z[1].startsWith('Shutters'))z[1]='Shutters down. The chaiwala is out on the platforms, selling from a kettle.'}
- for(const a of s.areas){if(a[1].startsWith('PLATFORM 2'))a[1]=idx<N-1?'PLATFORM 2 · TO '+towards(S,'n'):'PLATFORM 2 · END OF THE LINE';if(a[1].startsWith('PLATFORM 1'))a[1]=idx>0?'PLATFORM 1 · TO '+towards(S,'s'):'PLATFORM 1 · END OF THE LINE'}}
+for(const s of Object.values(STATIONS)){if(!s.lines)continue;const d0=s.draw;s.draw=t=>{d0(t);drawStationTrains(s)};
+ for(const t of s.faces){const S=SCHED[t.line],dest=towards(S,t.dir),bound=(t.dir==='n'?DIRS[t.line].nb||'NORTHBOUND':DIRS[t.line].sb||'SOUTHBOUND').toLowerCase();
+  t.zone[1]=`Platform ${t.num}: ${nice(t.line)} Line, ${bound} to ${nice(dest)}. Walk into an open door to get on.`;
+  t.area[1]=`PLATFORM ${t.num} · ${t.line} TO ${dest}`}
+ const z=s.zones.find(q=>q[1].startsWith('Booking clerk'));if(z){const to=[...new Set(s.lines.flatMap(L=>RIDE_LINES[L]).filter(k=>k!==s.key))].map(k=>nice(stopName(k)));
+  z[1]=`Booking clerk: "From here: ${to.slice(0,-1).join(', ')}${to.length>1?' and ':''}${to[to.length-1]}. ₹100 at the gates."`}}

@@ -82,7 +82,6 @@ c.addEventListener('pointerdown',e=>{
  if(screen==='game'){
   if(paused&&page==='map')mapTap(px,py);
   else if(paused&&page==='shop')shopTap(px,py);
-  else if(paused&&page==='lineChoice')lineTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
   else if(paused&&page==='pick')pickGo();
   else if(paused&&page==='phone')phoneTap(px,py);
@@ -120,7 +119,6 @@ addEventListener('keydown',e=>{
  if(screen==='game'){
   if(paused&&page==='map')mapKey(k);
   else if(paused&&page==='shop')shopKey(k);
-  else if(paused&&page==='lineChoice')lineKey(k);
   else if(paused&&page==='fare')fareKey(k);
   else if(paused&&page==='pick')pickKey(k);
   else if(paused&&page==='phone')phoneKey(k);

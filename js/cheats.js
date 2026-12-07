@@ -11,11 +11,10 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['YOUR HOUSE',()=>({area:'house',x:250,y:225}),'DHARAVI','Your house'],
  ['OUTSIDE HOME',()=>({area:'dharavi',...OUTSIDE}),'DHARAVI','Outside home'],
  ['BAZAAR',()=>{const m=MARKET[Math.floor(MARKET.length/2)];return{area:'dharavi',x:m[0],y:m[1]}},'DHARAVI','Bazaar'],
- ['DHARAVI METRO',()=>({area:'dharavi',...stationOutside('metroW')}),'DHARAVI','Dharavi Metro'],
+ ['DHARAVI METRO',()=>({area:'dharavi',...stationOutside('metro')}),'DHARAVI','Dharavi Metro'],
  ['GUN SHOP',()=>({area:'dharavi',x:GUN_SHOP.x-GUN_SHOP.ux*60,y:GUN_SHOP.y-GUN_SHOP.uy*60}),'DHARAVI','Gun shop'],
  ['MASJID',()=>({area:'dharavi',x:MOSQUE.x+MOSQUE.w/2,y:MOSQUE.y+MOSQUE.h+60}),'DHARAVI','Masjid'],
- ['WESTERN LINE PLATFORM',()=>({area:'station',station:'metroW',x:1300,y:250}),'STATIONS','Western Line'],
- ['CENTRAL LINE PLATFORM',()=>({area:'station',station:'metroC',x:1300,y:250}),'STATIONS','Central Line'],
+ ['DHARAVI PLATFORMS',()=>({area:'station',station:'metro',x:1300,y:250}),'STATIONS','Dharavi Metro'],
  ['GOVANDI PLATFORM',()=>({area:'station',station:'govandi',x:1300,y:250}),'STATIONS','Govandi platform'],
  ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')}),'GOVANDI','Station (street)'],
  ['GOVANDI PHONE SHOP',()=>{const s=GOV.shops.find(s=>s.sellable);return{area:'dharavi',x:s.x+80,y:s.y}},'GOVANDI','Phone shop'],
@@ -31,7 +30,7 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['LITTLE BENGALURU',()=>({area:'dharavi',...MAIN.tp.blr}),'MAINLAND','Bengaluru'],
  ['CHECKPOINT',()=>({area:'dharavi',x:CHECKPOINT.x-600,y:CHECKPOINT.y}),'MAINLAND','Checkpoint'],
  ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
- ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJariH')}),'MAINLAND','Jari Mari'],
+ ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJari')}),'MAINLAND','Jari Mari'],
  ['BEHRAMPADA',()=>({area:'dharavi',...stationOutside('mlBehram')}),'MAINLAND','Behrampada'],
  ['UDYOG YARD',()=>({area:'dharavi',x:-8000,y:-3500}),'MAINLAND','Udyog Yard']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();

@@ -27,7 +27,6 @@ function pauseScreen(){
  if(page==='wheel'){weaponWheel();return}
  if(page==='map'){cityMap();return}
  if(page==='shop'){shopScreen();return}
- if(page==='lineChoice'){lineChoiceScreen();return}
  if(page==='fare'){fareScreen();return}
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}

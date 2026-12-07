@@ -47,12 +47,12 @@ const UDYOG={x:-13400,y:-3000,w:10100,h:4200};
 const CHECKPOINT={x:35700,y:SY(-23170)};
 // the stations: where the line stops overhead, the booking hall at street level, which side its door is on
 const MSTATIONS=[
- {name:'APPA HEIGHTS',x:-11805,y:SY(-32005),lines:['WESTERN','NORTHERN'],keys:['mlAppaW','mlAppaN'],hall:{x:-12305,y:-46640,w:1000,h:560},door:'n',sign:'अप्पा APPA HEIGHTS',evade:{zone:.08,speed:2.1}},
- {name:'JUHU',x:-20580,y:SY(-19850),lines:['WESTERN'],keys:['mlJuhu'],hall:{x:-20080,y:-27045,w:1000,h:600},door:'e',sign:'जुहू JUHU',evade:{zone:.18,speed:1.3}},
- {name:'FILMI NAGAR',x:10295,y:SY(-29925),lines:['CENTRAL','NORTHERN'],keys:['mlFilmiC','mlFilmiN'],hall:{x:8900,y:-43340,w:1100,h:560},door:'n',sign:'फ़िल्मी नगर FILMI NAGAR',evade:{zone:.14,speed:1.5}},
- {name:'M.G. ROAD',x:10945,y:SY(-18550),lines:['CENTRAL'],keys:['mlAirport'],hall:{x:11450,y:-24850,w:1000,h:600},door:'s',sign:'M.G. ROAD',evade:{zone:.14,speed:1.5}},
- {name:'JARI MARI',x:35320,y:SY(-14325),lines:['HARBOUR','NORTHERN'],keys:['mlJariH','mlJariN'],hall:{x:35820,y:-17652,w:1000,h:600},door:'s',sign:'जरी मरी JARI MARI',evade:{zone:.26,speed:1}},
- {name:'BEHRAMPADA',x:23620,y:-6850,lines:['HARBOUR'],keys:['mlBehram'],hall:{x:24120,y:-7150,w:1000,h:600},door:'s',sign:'बेहरामपाडा BEHRAMPADA',evade:{zone:.26,speed:1}}];
+ {name:'APPA HEIGHTS',x:-11805,y:SY(-32005),lines:['WESTERN','NORTHERN'],key:'mlAppa',hall:{x:-12305,y:-46640,w:1000,h:560},door:'n',sign:'अप्पा APPA HEIGHTS',evade:{zone:.08,speed:2.1}},
+ {name:'JUHU',x:-20580,y:SY(-19850),lines:['WESTERN'],key:'mlJuhu',hall:{x:-20080,y:-27045,w:1000,h:600},door:'e',sign:'जुहू JUHU',evade:{zone:.18,speed:1.3}},
+ {name:'FILMI NAGAR',x:10295,y:SY(-29925),lines:['CENTRAL','NORTHERN'],key:'mlFilmi',hall:{x:8900,y:-43340,w:1100,h:560},door:'n',sign:'फ़िल्मी नगर FILMI NAGAR',evade:{zone:.14,speed:1.5}},
+ {name:'M.G. ROAD',x:10945,y:SY(-18550),lines:['CENTRAL'],key:'mlAirport',hall:{x:11450,y:-24850,w:1000,h:600},door:'s',sign:'M.G. ROAD',evade:{zone:.14,speed:1.5}},
+ {name:'JARI MARI',x:35320,y:SY(-14325),lines:['HARBOUR','NORTHERN'],key:'mlJari',hall:{x:35820,y:-17652,w:1000,h:600},door:'s',sign:'जरी मरी JARI MARI',evade:{zone:.26,speed:1}},
+ {name:'BEHRAMPADA',x:23620,y:-6850,lines:['HARBOUR'],key:'mlBehram',hall:{x:24120,y:-7150,w:1000,h:600},door:'s',sign:'बेहरामपाडा BEHRAMPADA',evade:{zone:.26,speed:1}}];
 const BLR_APTS=['SKYLINE SYMPHONY','PALM MEADOWS','LAKE VISTA APTS','ORCHID GREENS','SUNRISE ENCLAVE','SILVER OAK RESIDENCY','GREEN GLEN','MAPLE HEIGHTS'];
 const TECH_NAMES=['TECHNOVA SEZ','CYBERGREEN TECH PARK','INFOSPIRE CAMPUS','BYTEWOOD IT PARK','CLOUDNINE BUSINESS BAY','SILICON SPIRES'];
 const COMPANIES=['INFOBYTE','CODEMAX','NEXGEN','QUANTSOFT','TECHMIND','DATAVERSE','CLOUDLY','BYTECRAFT','SYNERGIX','PIXELWORKS'];
@@ -892,9 +892,8 @@ function drawDGate(g){G.save();G.translate(g.x,g.y);G.rotate(Math.atan2(g.uy,g.u
 // ---------- the stations' insides (js/stations.js builds them once its helpers exist) ----------
 function mainlandStationAreas(){if(!MAIN)return;
  const shirts=[['#2f6f8f','#c0392b','#7a8a5a','#6a4c93'],['#c0392b','#d98c2b','#3a4a6a','#e8d6a8'],['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']];
- MAIN.stations.forEach((s,i)=>s.keys.forEach((k,n)=>{const line=s.lines[n],other=s.keys[1-n];
-  STATIONS[k]=newStation({name:s.name+' · '+line+' LINE',hub:s.name,w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160},out:s.out});
-  suburban(STATIONS[k],{line,transfer:other,otherLine:other?s.lines[1-n]:null,evade:s.evade,sign:s.sign,shirts:shirts[(i+n)%3]})}))}
+ MAIN.stations.forEach((s,i)=>{STATIONS[s.key]=newStation({name:s.name,hub:s.name,w:3000,exit:{l:1350,r:1650},out:s.out});   // one building per station, Dharavi's layout
+  buildStation(STATIONS[s.key],{key:s.key,evade:s.evade,sign:s.sign,shirts:shirts[i%3]})})}
 // ---------- every frame ----------
 function mainlandDraw(t,v){if(!MAIN)return;const M=MAIN;
  if(v.r>-1500&&v.l<25500&&v.b>-29500&&v.t<-8500){   // Little Bengaluru: foam blowing off the lake

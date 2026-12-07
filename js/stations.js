@@ -1,51 +1,71 @@
 // Inside the stations, each its own small area entered from the street (30 px per foot, like everything else).
-// Dharavi has one station per line (Western, Central), Govandi one on the Harbour line; all three share the same
-// Mumbai suburban layout: two side platforms, a subway under the tracks, a booking hall. Every line has two tracks,
-// one northbound, one southbound. Trains run between the stations that exist (js/trains.js).
+// Every station is one building on Dharavi's Mumbai suburban layout: platforms, a subway under the tracks, fare gates
+// and a booking hall. It has a track (and a numbered platform face) for each direction its lines actually run in:
+// an interchange like Dharavi (Western and Central) has four, with an island platform between the lines; a station
+// at the end of a line has only the track its trains turn round on. Trains: js/trains.js.
 const ST_WALL=40;
 const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'}};
-function newStation(o){return{solids:[],tracks:[],platforms:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],escalators:[],...o}}
+// which stations each line stops at, in its 'n' direction; trains only run between these (js/trains.js)
+const RIDE_LINES={WESTERN:['metro','mlJuhu','mlAppa'],CENTRAL:['metro','mlAirport','mlFilmi'],HARBOUR:['govandi','mlBehram','mlJari'],NORTHERN:['mlAppa','mlFilmi','mlJari']};
+const PLAT_H=330,TRK_H=290;
+function newStation(o){return{solids:[],tracks:[],platforms:[],faces:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],wells:[],escalators:[],...o}}
 const STATIONS={
- metroW:newStation({name:'DHARAVI · WESTERN LINE',w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160}}),
- metroC:newStation({name:'DHARAVI · CENTRAL LINE',w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160}}),
- govandi:newStation({name:'GOVANDI',w:3000,h:2300,exit:{l:1350,r:1650},spawn:{x:1500,y:2160}})};
-if(save.station==='metro')save.station='metroW';   // saves from when Dharavi Metro was one station
-const stationOf=()=>STATIONS[save.station]||STATIONS.metroW;
+ metro:newStation({name:'DHARAVI METRO',hub:'DHARAVI',w:3000,exit:{l:1350,r:1650}}),
+ govandi:newStation({name:'GOVANDI',hub:'GOVANDI',w:3000,exit:{l:1350,r:1650}})};
+{const OLD={metro:'metro',metroW:'metro',metroC:'metro',mlAppaW:'mlAppa',mlAppaN:'mlAppa',mlFilmiC:'mlFilmi',mlFilmiN:'mlFilmi',mlJariH:'mlJari',mlJariN:'mlJari'};   // saves from when each line had its own building
+ if(OLD[save.station])save.station=OLD[save.station];if(OLD[save.trainFrom])save.trainFrom=OLD[save.trainFrom]}
+const stationOf=()=>STATIONS[save.station]||STATIONS.metro;
 const solidsOutside=(s,full,keep)=>{   // everything in `full` is solid except the walkable rects in `keep` (cut in x only)
  let a=full.x;for(const k of [...keep].sort((p,q)=>p.x-q.x)){if(k.x>a)s.solids.push({x:a,y:full.y,w:k.x-a,h:full.h});a=Math.max(a,k.x+k.w)}
  if(a<full.x+full.w)s.solids.push({x:a,y:full.y,w:full.x+full.w-a,h:full.h})};
 function addTrack(s,t){s.tracks.push(t);solidsOutside(s,t,s.bridges.filter(b=>b.y<=t.y&&b.y+b.h>=t.y+t.h))}
 function addGates(s,y0,x0,x1,gaps){let a=ST_WALL;for(const [l,r] of gaps){s.solids.push({x:a,y:y0,w:l-a,h:60});a=r}s.solids.push({x:a,y:y0,w:s.w-ST_WALL-a,h:60});s.gateLine={y:y0,gaps}}
-// ---------- a suburban station: two side platforms, a pedestrian subway under the tracks, a booking hall ----------
-// Govandi (Harbour) and Dharavi's two line stations (Western, Central) are all built from this.
-function suburban(s,c){const L=c.line;s.cfg=c;
- s.bridges.push({x:2300,y:380,w:220,h:580,line:L,subway:1});   // a pedestrian subway under the tracks, not a footbridge
- s.wells=[{x:2300,y:230,w:220,h:150,open:'n'},{x:2300,y:960,w:220,h:150,open:'s'}];   // the stairs down on each platform
- for(const w of s.wells)s.solids.push({x:w.x-20,y:w.y,w:20,h:w.h},{x:w.x+w.w,y:w.y,w:20,h:w.h});   // railings either side
- s.platforms.push({x:ST_WALL,y:60,w:2920,h:320,line:L,dir:'n',edge:'s',style:'rail',num:2},{x:ST_WALL,y:960,w:2920,h:340,line:L,dir:'s',edge:'n',style:'rail',num:1});
- addTrack(s,{x:ST_WALL,y:380,w:2920,h:290,line:L,dir:'n',ballast:1});addTrack(s,{x:ST_WALL,y:670,w:2920,h:290,line:L,dir:'s',ballast:1});
+// ---------- a station: Dharavi's layout, with as many tracks and platforms as its lines need ----------
+// From the top: for each line, a platform, its northbound track, its southbound track, a platform; a line that ends
+// here only has the one track its trains use. Where two lines meet, the platform between them is an island serving
+// both. Under all the tracks, a pedestrian subway; below the platforms, a wall with a passage, the fare gates and
+// the booking hall. Every platform face (one per track) has a number, a board and a destination.
+function buildStation(s,c){s.cfg=c;s.sign=c.sign;s.key=c.key;
+ s.lines=Object.keys(RIDE_LINES).filter(L=>RIDE_LINES[L].includes(c.key));
+ const items=[],last=()=>items[items.length-1];   // side: which side of the track its platform is on ('up' or 'down')
+ for(const L of s.lines){const ks=RIDE_LINES[L],i=ks.indexOf(c.key),n=i<ks.length-1,so=i>0;
+  if(n&&so){if(last()!=='P')items.push('P');items.push({line:L,dir:'n',side:'up'},{line:L,dir:'s',side:'down'},'P')}   // through: a platform each side of its two tracks
+  else if(last()==='P')items.push({line:L,dir:n?'n':'s',side:'up'});                                            // the end of a line: one track, sharing the platform above it
+  else items.push({line:L,dir:n?'n':'s',side:'down'},'P')}
+ if(last()!=='P'){last().side='down';items.push('P')}   // the booking hall needs a platform at the bottom: use it
+ let y=60;const placed=items.map(q=>{const r=q==='P'?{x:ST_WALL,y,w:s.w-ST_WALL*2,h:PLAT_H}:{x:ST_WALL,y,w:s.w-ST_WALL*2,h:TRK_H,line:q.line,dir:q.dir,ballast:1};if(q!=='P')r.side=q.side;y+=r.h;return[q==='P',r]});
+ const wallY=y,gatesY=wallY+400;s.h=wallY+1000;s.spawn={x:1500,y:s.h-140};s.wallY=wallY;s.gatesY=gatesY;
+ const tr=placed.filter(q=>!q[0]).map(q=>q[1]);
+ const fp=placed.findIndex(q=>q[0]),tu=tr.filter(t=>t.y>placed[fp][1].y);   // an outer track with no platform beyond it needs no subway
+ if(tu.length)s.bridges.push({x:2300,y:tu[0].y,w:220,h:tu[tu.length-1].y+TRK_H-tu[0].y,subway:1});   // one subway under every track between platforms
+ for(const t of tr)addTrack(s,t);
+ placed.forEach(([isP,r],i)=>{if(!isP)return;r.above=placed[i-1]&&!placed[i-1][0]?placed[i-1][1]:null;r.below=placed[i+1]&&!placed[i+1][0]?placed[i+1][1]:null;s.platforms.push(r);
+  if((r.above&&i-1>fp)||r.below)s.wells.push({x:2300,y:r.y,w:220,h:r.h,up:!!r.above&&i-1>fp,down:!!r.below})});
+ tr.slice().reverse().forEach((t,i)=>{t.num=i+1;   // number the faces from the booking-hall end, as the platforms are numbered
+  const p=t.side==='up'?s.platforms.find(q=>q.below===t):s.platforms.find(q=>q.above===t);t.plat=p;s.faces.push(t)});
  s.solids.push({x:0,y:0,w:s.w,h:60});
- solidsOutside(s,{x:ST_WALL,y:1300,w:s.w-ST_WALL*2,h:300},[{x:1350,w:300}]);   // the wall between platform 1 and the booking hall, with a passage
- addGates(s,1700,ST_WALL,s.w-ST_WALL,[[1260,1350],[1420,1510],[1580,1740]]);
- s.office={x:ST_WALL,y:1780,w:360,h:380};s.machines={x:s.w-ST_WALL-260,y:1800,w:260,h:340};s.solids.push(s.office,s.machines);
- s.benches=[];for(const [x0,y0] of [[300,120],[1100,120],[1900,120],[300,1220],[1100,1220],[1900,1220]]){const r={x:x0,y:y0,w:220,h:60};s.benches.push(r);s.solids.push(r)}
- s.lamps=[];for(let x0=200;x0<2900;x0+=500)for(const y0 of [90,1270]){s.lamps.push({x:x0,y:y0});s.solids.push({x:x0-14,y:y0-14,w:28,h:28})}
- s.teaStall={x:2600,y:1100,w:260,h:150};s.solids.push(s.teaStall);
- const N=DIRS[L].n,So=DIRS[L].s,NB=DIRS[L].nb||'NORTHBOUND',SB=DIRS[L].sb||'SOUTHBOUND',nice=t=>t.length<5?t:t.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ');   // CSMT stays in capitals
- s.hanging.push([1300,330,640,[['2  '+N,'#ffb020'],['NO SERVICE','#ff4030']]],[1300,1010,640,[['1  '+So,'#ffb020'],['NO SERVICE','#ff4030']]],
-  [1500,1640,760,[[L+' LINE','#ffb020'],['NO TRAINS RUNNING','#ff4030']]]);
- s.zones.push([{x:0,y:380,w:s.w,h:40},`Platform 2, ${NB.toLowerCase()} to ${nice(N)}. Empty track both ways.`],[{x:0,y:920,w:s.w,h:40},`Platform 1, ${SB.toLowerCase()} to ${nice(So)}. Nothing coming.`],
-  [grow(s.office,90),'Booking clerk: "No trains running. Come back later."'],[grow(s.machines,90),'The ATVM screens are dark.'],[grow(s.teaStall,80),'Shutters down. Even the chaiwala went home.']);
- s.areas.push([{x:0,y:0,w:s.w,h:380},`PLATFORM 2 · ${NB} (${N})`],[{x:2300,y:230,w:220,h:880},'SUBWAY'],[{x:0,y:960,w:s.w,h:340},`PLATFORM 1 · ${SB} (${So})`],[{x:0,y:1300,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:1700,w:s.w,h:600},'BOOKING HALL']);
- s.people.push({x:410,y:180,ang:Math.PI/2,shirt:c.shirts[0],sit:1},{x:1210,y:1200,ang:-Math.PI/2,shirt:c.shirts[1],saree:1},{x:1500,y:1780,ang:Math.PI/2,shirt:'#3a4a6a'});
- s.walkers.push({a:{x:400,y:2000},b:{x:2500,y:2000},shirt:c.shirts[2],v:45},{a:{x:600,y:300},b:{x:2200,y:300},shirt:c.shirts[3],v:35});
- if(c.transfer){s.transfer={to:c.transfer,y0:110,y1:300};   // an interchange passage out of the east end of platform 2, to the other line
-  s.areas.unshift([{x:s.w-420,y:60,w:420,h:290},'INTERCHANGE']);s.zones.push([{x:s.w-300,y:100,w:260,h:210},`Interchange for the ${nice(c.otherLine||(c.transfer==='metroC'?'CENTRAL':'WESTERN'))} Line. No need to go back through the gates.`])}
- s.draw=()=>drawSuburban(s)}
+ solidsOutside(s,{x:ST_WALL,y:wallY,w:s.w-ST_WALL*2,h:300},[{x:1350,w:300}]);   // the wall between the platforms and the booking hall, with a passage
+ addGates(s,gatesY,ST_WALL,s.w-ST_WALL,[[1260,1350],[1420,1510],[1580,1740]]);
+ s.office={x:ST_WALL,y:gatesY+80,w:360,h:380};s.machines={x:s.w-ST_WALL-260,y:gatesY+100,w:260,h:340};s.solids.push(s.office,s.machines);
+ s.benches=[];s.lamps=[];
+ for(const p of s.platforms){const cy=p.y+p.h/2;
+  for(const x0 of [250,1100,1500]){const r={x:x0,y:cy-30,w:220,h:60};s.benches.push(r);s.solids.push(r)}
+  for(let x0=200;x0<2900;x0+=500){if(x0>2250&&x0<2560)continue;const l={x:x0,y:cy};s.lamps.push(l);s.solids.push({x:x0-14,y:cy-14,w:28,h:28})}}
+ const bot=s.platforms[s.platforms.length-1];s.teaStall={x:2600,y:bot.y+bot.h/2-75,w:260,h:150};s.solids.push(s.teaStall);
+ for(const t of s.faces){const p=t.plat,up=t.side==='up',by=up?t.y-60:t.y+t.h+60;
+  t.hang=[1300,by,640,[[t.num+'  '+t.line+' LINE','#ffb020'],['','#ff4030']]];s.hanging.push(t.hang);
+  t.zone=[{x:0,y:up?t.y-40:t.y+t.h,w:s.w,h:40},''];s.zones.push(t.zone);
+  const two=p.above&&p.below&&p.above.plat===p&&p.below.plat===p,half=two?(up?{x:0,y:p.y+p.h/2,w:s.w,h:p.h/2}:{x:0,y:p.y,w:s.w,h:p.h/2}):{x:0,y:p.y,w:s.w,h:p.h};t.area=[half,'PLATFORM '+t.num];s.areas.push(t.area)}
+ s.hallBoard=[1500,gatesY-60,760,[['TRAINS','#ffb020'],['','#40e070']]];s.hanging.push(s.hallBoard);
+ s.zones.push([grow(s.office,90),'Booking clerk: "₹100 at the gates."'],[grow(s.machines,90),'The ATVM is working, for once.'],[grow(s.teaStall,80),'Shutters down. The chaiwala is out on the platforms, selling from a kettle.']);
+ s.areas.push([{x:2300,y:tr[0].y,w:220,h:tr[tr.length-1].y+TRK_H-tr[0].y},'SUBWAY'],[{x:0,y:wallY,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:gatesY,w:s.w,h:s.h-gatesY},'BOOKING HALL']);
+ for(const p of s.platforms){s.people.push({x:400+((p.y*7)%1800),y:p.y+p.h/2+70,ang:Math.PI/2,shirt:c.shirts[(p.y/10)%4|0],saree:p.y%3===0});
+  s.walkers.push({a:{x:600,y:p.y+p.h/2-80},b:{x:2150,y:p.y+p.h/2-80},shirt:c.shirts[((p.y/10)+1)%4|0],v:35+(p.y%20)})}
+ s.people.push({x:1500,y:gatesY+80,ang:Math.PI/2,shirt:'#3a4a6a'});s.walkers.push({a:{x:400,y:gatesY+300},b:{x:2500,y:gatesY+300},shirt:c.shirts[2],v:45});
+ s.draw=()=>drawStation(s)}
 // ---------- movement and doors ----------
 function stationBlocked(a,b,r=R){const s=stationOf();if(s.isTrain)return cabBlocked(a,b,r);   // inside a train (js/trains.js)
- const tr=s.transfer,inDoor=tr&&b>tr.y0+r&&b<tr.y1-r;   // the interchange passage through the east wall
- if(a<ST_WALL+r||(a>s.w-ST_WALL-r&&!inDoor)||a>s.w+60||b<r)return true;
+ if(a<ST_WALL+r||a>s.w-ST_WALL-r||b<r)return true;
  if(b>s.h-ST_WALL-r&&!(a>s.exit.l+r&&a<s.exit.r-r))return true;   // the bottom wall, except the entrance
  if(b>s.h+40)return true;
  if(typeof doorGapAt==='function'&&doorGapAt(s,a,b,r))return false;   // the open door of a train at the platform
@@ -54,15 +74,12 @@ function followStation(snap){const s=stationOf();
  const tx=s.w<=W?(s.w-W)/2:Math.max(0,Math.min(s.w-W,P.x-W/2)),ty=s.h<=H?(s.h-H)/2:Math.max(0,Math.min(s.h-H,P.y-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 function stationOutside(key){   // where you come out on the street
- if(key==='train'){const st=typeof rideState==='function'&&rideState();key=st?(st.docked?st.c.k:st.nx.k):save.trainFrom||'metroW'}   // on a train: the stop it is at or heading for
- const st=STATIONS[key],d=st&&st.out?st.out:key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+220,y:STATION_DOOR.y,dir:0};   // metroW and metroC share Dharavi Metro's entrance
+ if(key==='train'){const st=typeof rideState==='function'&&rideState();key=st?(st.docked?st.c.k:st.nx.k):save.trainFrom||'metro'}   // on a train: the stop it is at or heading for
+ const st=STATIONS[key],d=st&&st.out?st.out:key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+120,y:STATION_DOOR.y,dir:0};   // just outside Dharavi Metro, clear of the pillar
  for(let r=0;r<600;r+=20)for(let g=0;g<6.28;g+=.4){const px=d.x+Math.cos(g)*r,py=d.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:d.dir}}return d}
 function stationDoorCheck(){const s=stationOf();if(s.isTrain){cabCheck();return}if(gateCheck(s))return;if(boardCheck(s))return;
- if(s.transfer&&P.x>s.w-ST_WALL+6){changeLines(s.transfer.to);return}
  if(P.y>s.h-ST_WALL-R+6&&P.x>s.exit.l&&P.x<s.exit.r){goThrough('dharavi');return}
  const z=s.zones.find(([q])=>inside(P.x,P.y,q));if(z&&!thought)think(z[1],3200)}
-function changeLines(key){if(doorFade)return;goThrough('station');doorFade.transfer=key}   // the loading screen runs in doorShade
-function arriveFromTransfer(){const s=stationOf(),t=s.transfer;P.x=s.w-ST_WALL-80;P.y=(t.y0+t.y1)/2;dir=Math.PI}
 function stationPlace(){const s=stationOf();if(s.isTrain)return trainPlace();const a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
 // ---------- drawing ----------
 function tileWall(r,col,tw=60,th=30){gr(r.x,r.y,r.w,r.h,col);   // white bevelled tiles
@@ -84,48 +101,43 @@ function drawOffice(o,txt){gr(o.x,o.y,o.w,o.h,'#4a4038');gr(o.x+o.w-30,o.y,30,o.
  G.save();G.translate(o.x+o.w/2-20,o.y+o.h/2);G.rotate(-Math.PI/2);gt(txt,0,12,30,'#ffd08a','center',o.h-40);G.restore()}
 function drawMachines(m,txt){for(let y=m.y;y<m.y+m.h;y+=95){gr(m.x,y,m.w,85,'#2f3a4a');gr(m.x+14,y+14,60,50,'#0e0e0e');gt(txt,m.x+m.w/2+30,y+52,18,'#ff7050','center',m.w-90)}}
 function drawBench(b){gr(b.x,b.y,b.w,b.h,'#7a5a3a');for(let k=0;k<b.w;k+=36)gr(b.x+k,b.y,5,b.h,'#5a3a22');gr(b.x,b.y,8,b.h,'#2b2b2b');gr(b.x+b.w-8,b.y,8,b.h,'#2b2b2b')}
-const inSubway=s=>s.bridges[0].subway&&P.x>s.bridges[0].x-10&&P.x<s.bridges[0].x+s.bridges[0].w+10&&P.y>s.wells[0].y+40&&P.y<s.wells[1].y+s.wells[1].h-40;
-function drawSubway(s){const b=s.bridges[0];
- for(const w of s.wells){const down=w.open==='n'?1:-1;   // stairwells: steps getting darker as they go down
-  for(let i=0;i<w.h;i+=25){const f=down>0?i/w.h:1-i/w.h;gr(w.x,w.y+i,w.w,25,`rgb(${120-f*70},${116-f*68},${108-f*64})`);gr(w.x,w.y+i,w.w,4,'rgba(0,0,0,.3)')}
-  gr(w.x-20,w.y,20,w.h,'#3a3a3a');gr(w.x+w.w,w.y,20,w.h,'#3a3a3a');
-  dirSign(w.x-60,w.open==='n'?w.y-70:w.y+w.h+10,w.w+120,w.open==='n'?'⇣ SUBWAY · PLATFORM 1':'⇣ SUBWAY · PLATFORM 2','#1c2f6a')}
+const inSubway=s=>{const b=s.bridges[0];return!!b&&P.x>b.x-10&&P.x<b.x+b.w+10&&s.tracks.some(t=>P.y>t.y-30&&P.y<t.y+t.h+30)};   // under the tracks
+function drawSubway(s){const b=s.bridges[0];if(!b)return;
+ for(const w of s.wells){const n=Math.floor(w.h/25);   // the stairs down, on every platform the subway passes under
+  for(let i=0;i<n;i++){const y=w.y+i*25,u=i/(n-1),f=w.up&&w.down?Math.abs(u-.5)*2:w.up?1-u:u;gr(w.x,y,w.w,25,`rgb(${120-f*70},${116-f*68},${108-f*64})`);gr(w.x,y,w.w,4,'rgba(0,0,0,.3)')}
+  gr(w.x-20,w.y+w.h*.3,20,w.h*.4,'#3a3a3a');gr(w.x+w.w,w.y+w.h*.3,20,w.h*.4,'#3a3a3a');   // a railing down the middle of each side
+  dirSign(w.x-60,w.y+w.h/2-30,w.w+120,'⇅ SUBWAY · ALL PLATFORMS','#1c2f6a')}
  if(inSubway(s)){   // down in the tunnel: tiled walls, tube lights, puddles
   gr(b.x-30,b.y-40,b.w+60,b.h+80,'#2a2a28');gr(b.x,b.y-40,b.w,b.h+80,'#7d7a72');
   tileWall({x:b.x-30,y:b.y-40,w:30,h:b.h+80},'#d8d4c8',30,30);tileWall({x:b.x+b.w,y:b.y-40,w:30,h:b.h+80},'#d8d4c8',30,30);
   for(let y=b.y;y<b.y+b.h;y+=140){gr(b.x+b.w/2-50,y,100,12,'#f8f4d0');gd(b.x+b.w/2,y+6,60,'rgba(255,250,200,.08)')}
-  for(const [px,py,r] of [[b.x+60,b.y+180,40],[b.x+150,b.y+420,30]])ge(px,py,r,r*.6,0,'rgba(40,60,70,.5)');
-  gr(b.x+20,b.y+260,b.w-40,50,'#c0392b');gt('NO SPITTING · थुंकू नका',b.x+b.w/2,b.y+293,20,'#fff','center',b.w-50)}
+  for(let y=b.y+180;y<b.y+b.h;y+=520)ge(b.x+60+(y%3)*40,y,38,22,0,'rgba(40,60,70,.5)');
+  for(const t of s.tracks){gr(b.x+20,t.y+t.h/2-25,b.w-40,50,'#c0392b');gt('NO SPITTING · थुंकू नका',b.x+b.w/2,t.y+t.h/2+8,20,'#fff','center',b.w-50)}}
  else{G.save();G.setLineDash([24,18]);G.strokeStyle='rgba(240,230,200,.35)';G.lineWidth=6;G.strokeRect(b.x,b.y,b.w,b.h);G.restore()}}   // from above: just a hint of where it runs
 function subwayOverhead(s){if(!inSubway(s))return;const b=s.bridges[0];   // the tracks over your head, see-through
  G.save();G.beginPath();G.rect(b.x-30,b.y,b.w+60,b.h);G.clip();G.globalAlpha=.3;for(const tr of s.tracks)drawTrack(tr);G.restore()}
-function drawSuburban(s){const c=s.cfg,col=DIRS[c.line].col;
+function drawStation(s){const c=s.cfg;
  gr(-2000,-2000,s.w+4000,s.h+4000,'#1d1b18');
- gr(0,0,s.w,60,'#7a6a52');for(let x0=0;x0<s.w;x0+=80)gr(x0,0,40,60,'#8a7a62');   // boundary fence behind platform 2
+ gr(0,0,s.w,60,'#7a6a52');for(let x0=0;x0<s.w;x0+=80)gr(x0,0,40,60,'#8a7a62');   // boundary fence behind the top platform
  for(const tr of s.tracks)drawTrack(tr);
  for(const p of s.platforms){gr(p.x,p.y,p.w,p.h,'#8f8a80');for(let i=0;i<p.w*p.h/3000;i++){const q=p.x+p.y+i*1.7;gr(p.x+rnd(q)*p.w,p.y+rnd(q+.5)*p.h,8,5,i%3?'rgba(0,0,0,.12)':'rgba(110,52,20,.2)')}
-  platformEdge(p,p.edge,'rail');
-  const nx=p.x+120,ny=p.y+p.h/2;gr(nx-60,ny-60,120,120,'#1c2f6a');gt(String(p.num),nx,ny+30,90,'#fff');   // big platform number
-  for(const bx of [700,2000]){gr(bx-180,ny-40,360,80,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(bx-180,ny-40,360,80);gt(c.sign,bx,ny+14,34,'#111','center',340)}}
+  for(const [t,side] of [[p.above,'n'],[p.below,'s']]){if(!t)continue;if(t.plat===p)platformEdge(p,side,'rail');else{const fy=side==='n'?p.y:p.y+p.h-24;gr(p.x,fy,p.w,24,'#6a665e');for(let x0=p.x;x0<p.x+p.w;x0+=60)gr(x0,fy-6,8,36,'#3a3a38')}}   // no trains stop on this side: a fence
+  const cy=p.y+p.h/2;for(const bx of [700,2000]){gr(bx-180,cy-40,360,80,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(bx-180,cy-40,360,80);gt(c.sign,bx,cy+14,34,'#111','center',340)}}
+ for(const t of s.faces){const p=t.plat,up=t.side==='up',ny=up?p.y+p.h-85:p.y+85,col=DIRS[t.line].col;   // the platform number, in the line's colour, by its edge
+  gr(60,ny-50,110,100,'#1c2f6a');gr(60,up?ny+42:ny-50,110,8,col);gt(String(t.num),115,ny+28,80,'#fff')}
  for(const b of s.benches)drawBench(b);
  for(const l of s.lamps){gd(l.x,l.y,14,'#2b2b2b');gd(l.x,l.y,22,'rgba(255,230,150,.15)')}
  const ts=s.teaStall;gr(ts.x,ts.y,ts.w,ts.h,'#8a8a8a');for(let y=ts.y;y<ts.y+ts.h;y+=18)gr(ts.x,y,ts.w,6,'#6a6a6a');gr(ts.x,ts.y-36,ts.w,36,'#c0392b');gt('चाय · TEA',ts.x+ts.w/2,ts.y-10,24,'#f2ecd8');
  drawSubway(s);
- for(const q of s.solids.filter(q=>q.y===1300))gr(q.x,q.y,q.w,q.h,'#5d5952');
- gr(1350,1300,300,400,'#a8a296');dirSign(1360,1320,280,'↑ PLATFORMS 1 & 2',col);
- gr(ST_WALL,1600,s.w-ST_WALL*2,s.h-1600-ST_WALL,'#9c968a');for(let i=0;i<160;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),1620+rnd(q+.4)*600,10,6,'rgba(110,52,20,.22)')}
- drawGatesLine(s);drawOffice(s.office,'BOOKING OFFICE · तिकीट घर');drawMachines(s.machines,'ATVM · OFF');
- stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030');
- if(s.transfer){const t=s.transfer,o=STATIONS[t.to].cfg.line,oc=DIRS[o].col;   // the interchange: a lit passage in the other line's colour
-  gr(s.w-ST_WALL,t.y0,ST_WALL+60,t.y1-t.y0,'#c9c3b4');for(let y=t.y0;y<t.y1;y+=30)gr(s.w-ST_WALL,y,ST_WALL+60,3,'rgba(0,0,0,.08)');
-  gr(s.w-ST_WALL-10,t.y0-14,ST_WALL+70,14,oc);gr(s.w-ST_WALL-10,t.y1,ST_WALL+70,14,oc);
-  gr(s.w-560,4,520,52,oc);gt(`INTERCHANGE · ${o} LINE ➜`,s.w-300,40,26,'#fff','center',500);
-  for(const y of [t.y0+60,t.y1-60])gt('➜',s.w-ST_WALL-120,y+12,40,oc)}}
+ for(const q of s.solids.filter(q=>q.y===s.wallY))gr(q.x,q.y,q.w,q.h,'#5d5952');
+ gr(1350,s.wallY,300,400,'#a8a296');dirSign(1360,s.wallY+20,280,'↑ PLATFORMS '+(s.faces.length>2?'1–'+s.faces.length:'1 & 2'),'#1c2f6a');
+ gr(ST_WALL,s.wallY+300,s.w-ST_WALL*2,s.h-s.wallY-300-ST_WALL,'#9c968a');for(let i=0;i<160;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),s.wallY+320+rnd(q+.4)*600,10,6,'rgba(110,52,20,.22)')}
+ drawGatesLine(s);drawOffice(s.office,'BOOKING OFFICE · तिकीट घर');drawMachines(s.machines,'ATVM');
+ stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
 function stationWalls(s){gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478')}
-// all three are built once the drawing helpers above exist
-suburban(STATIONS.govandi,{line:'HARBOUR',evade:{zone:.09,speed:1.9},sign:'गोवंडी GOVANDI',shirts:['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']});
-suburban(STATIONS.metroW,{line:'WESTERN',transfer:'metroC',evade:{zone:.24,speed:1},sign:'धारावी DHARAVI',shirts:['#2f6f8f','#c0392b','#7a8a5a','#6a4c93']});
-suburban(STATIONS.metroC,{line:'CENTRAL',transfer:'metroW',evade:{zone:.24,speed:1},sign:'धारावी DHARAVI',shirts:['#c0392b','#d98c2b','#3a4a6a','#e8d6a8']});
+// built once the drawing helpers above exist; the mainland's at the bottom of this file
+buildStation(STATIONS.govandi,{key:'govandi',evade:{zone:.09,speed:1.9},sign:'गोवंडी GOVANDI',shirts:['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']});
+buildStation(STATIONS.metro,{key:'metro',evade:{zone:.24,speed:1},sign:'धारावी DHARAVI',shirts:['#2f6f8f','#c0392b','#7a8a5a','#6a4c93']});
 function board(cx,cy,w,lines){gr(cx-w/2,cy-60,w,120,'#111');G.strokeStyle='#444';G.lineWidth=6;G.strokeRect(cx-w/2,cy-60,w,120);   // dot-matrix display
  lines.forEach(([txt,col],i)=>gt(txt,cx,cy-14+i*44,34,col,'center',w-30))}
 function drawHanging(s){for(const [cx,cy,w,lines] of s.hanging){const under=Math.abs(P.x-cx)<w/2+30&&Math.abs(P.y-cy)<90;   // hung from the ceiling: see-through underneath
@@ -142,20 +154,6 @@ function stationScene(t){
  thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
-
-// ---------- the choice at Dharavi Metro's entrance: left for the Western Line, right for the Central Line ----------
-let lineOpts={name:'DHARAVI METRO',a:'metroW',b:'metroC'};   // the station whose lines you are choosing between
-function openLineChoice(o){if(paused)return;lineOpts=o||{name:'DHARAVI METRO',a:'metroW',b:'metroC'};pauseGame();page='lineChoice';held.clear();target=null}
-function chooseLine(key){page='main';resumeGame();save.station=key;goThrough('station')}
-function cancelLineChoice(){page='main';resumeGame();const o=stationOutside(lineOpts.a);P.x=o.x;P.y=o.y;dir=o.dir}
-const lineButtons=()=>[[640-300,lineOpts.a],[640+300,lineOpts.b]];
-function lineKey(k){if(['arrowleft','a'].includes(k))chooseLine(lineOpts.a);else if(['arrowright','d'].includes(k))chooseLine(lineOpts.b);else if(['escape','p','q'].includes(k))cancelLineChoice()}
-function lineTap(px,py){const b=lineButtons().find(([cx])=>Math.abs(px-cx)<260&&Math.abs(py-380)<140);if(b)chooseLine(b[1]);else cancelLineChoice()}
-function lineChoiceScreen(){rect(0,0,W,H,'rgba(8,5,2,.75)');panel(640-600,150,1200,440);
- label(lineOpts.name,640,215,40,'#d8c98f');label('Which line?',640,252,20,'#e8dcc0');
- for(const [cx,key] of lineButtons()){const w=key===lineOpts.a,L=STATIONS[key].cfg.line,D=DIRS[L],nice=t=>t.length<5?t:t.split(' ').map(q=>q[0]+q.slice(1).toLowerCase()).join(' ');rect(cx-260,280,520,200,D.col);rect(cx-250,290,500,180,'rgba(0,0,0,.18)');
-  label(w?`◄  ${L} LINE`:`${L} LINE  ►`,cx,360,34,'#fff');label(`${nice(D.n)} · ${nice(D.s)}`,cx,402,22,'#f2ecd8');label(w?'LEFT / A':'RIGHT / D',cx,448,18,'rgba(255,255,255,.8)')}
- label('ESC: STAY OUTSIDE',640,555,16,'#e8dcc0')}
 
 // ---------- the fare gates: ₹100 to go through towards the platforms, or jump them (a timing skill check) ----------
 // Coming out is free. Jumping is easy in Dharavi (nobody's watching) and hard in Govandi (the RPF is).

@@ -3,8 +3,8 @@
 const SAVE_KEY='grandTheftIndia.save';
 function loadSave(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))||{}}catch(e){return{}}}
 const save=loadSave();
-let saveAt=-1e9,saveOk=true;
-function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));saveOk=true}catch(e){saveOk=false}}
+let saveAt=-1e9,saveOk=true,wiping=false;   // wiping: the game is being reset, so nothing may save any more
+function writeSave(){if(wiping)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));saveOk=true}catch(e){saveOk=false}}
 function saveGame(){saveAt=performance.now();writeSave()}   // if blocked, progress lasts until the page closes
 function finishCall(){call.phase='done';call.at=performance.now();save.chapter1CallDone=true;save.pos=herePos();saveGame()}
 const START={x:250,y:225};   // where a new player wakes up

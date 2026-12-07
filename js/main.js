@@ -1,5 +1,5 @@
 // Main loop, title screen frame, music and input. Loaded last.
-function frame(now){
+function frame(now){perfWatch(now);
  if(screen==='game'){house(paused?(paused-sceneStart)/1000:since());requestAnimationFrame(frame);return}
  const t=(now-start)/1000;
  x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0618';x.fillRect(0,0,c.width,c.height);
@@ -76,7 +76,7 @@ function press(){
  if(elapsed()<=5.6)start=performance.now()-5800;else leaving=performance.now()}
 function toMenu(){screen='intro';leaving=0;setVolume(1);start=performance.now()-5800}
 c.addEventListener('pointerdown',e=>{
- const d=devicePixelRatio||1,px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
+ const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
   if(paused&&page==='map')mapTap(px,py);
@@ -106,7 +106,7 @@ c.addEventListener('pointerdown',e=>{
  // the very first tap during the intro only turns the music on, from the beginning
  if(wasSilent&&elapsed()<=5.6){start=performance.now();return}
  press()});
-c.addEventListener('pointermove',e=>{if(screen==='game'&&paused&&page==='shop'){const d=devicePixelRatio||1;shopHover((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);return}if(screen==='game'&&paused){const d=devicePixelRatio||1,i=(page==='wheel'?wheelAt:itemAt)((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);if(i>=0)pick=i}});
+c.addEventListener('pointermove',e=>{if(screen==='game'&&paused&&page==='shop'){const d=pxr();shopHover((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);return}if(screen==='game'&&paused){const d=pxr(),i=(page==='wheel'?wheelAt:itemAt)((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);if(i>=0)pick=i}});
 addEventListener('keydown',e=>{
  if(e.key==='Tab'&&screen==='game')e.preventDefault();
  if(e.repeat)return;

@@ -1,9 +1,22 @@
 // Canvas, screen scaling, math helpers and drawing primitives shared by every scene.
 const c=document.getElementById('c'),x=c.getContext('2d'),W=1280,H=720;
 let start=performance.now(),S=1,ox=0,oy=0;
-function size(){const d=devicePixelRatio||1;c.width=innerWidth*d;c.height=innerHeight*d;
+// Render resolution adapts to the machine: RQ is the share of the screen's real pixels we draw (never more than
+// about 1080p's worth). If frames are being dropped it steps down, to half at the lowest; with room to spare it
+// steps back up, but not to a level that already dropped frames.
+let RQ=1,RQ_MAX=1;
+const pxr=()=>c.width/innerWidth;   // canvas pixels per CSS pixel, for turning pointer positions into game positions
+function size(){const d0=devicePixelRatio||1,cap=Math.min(1,Math.sqrt(1920*1080/(innerWidth*d0*innerHeight*d0))),d=d0*Math.min(RQ,cap);
+ c.width=Math.max(320,Math.round(innerWidth*d));c.height=Math.max(180,Math.round(innerHeight*d));
  S=Math.min(c.width/W,c.height/H);ox=(c.width-W*S)/2;oy=(c.height-H*S)/2}
 addEventListener('resize',size);size();
+const fw={n:0,at:0,slow:0,good:0,calm:0,last:0};
+function perfWatch(now){   // called every frame; judges one second at a time
+ if(document.hidden||now-fw.last>250||(typeof doorFade!=='undefined'&&doorFade)){fw.n=0;fw.at=now;fw.last=now;return}   // after a stall (tab hidden, loading): start over
+ fw.last=now;fw.n++;if(now-fw.at<1000)return;const fps=fw.n*1000/(now-fw.at);fw.n=0;fw.at=now;
+ if(fps<52){fw.good=0;fw.calm=0;if(++fw.slow>=2&&RQ>.5){fw.slow=0;RQ_MAX=Math.min(RQ_MAX,RQ-.05);RQ=Math.max(.5,+(RQ*.85).toFixed(2));size()}}   // dropping frames: draw fewer pixels
+ else{fw.slow=0;if(fps<57)return;if(++fw.calm>=45){fw.calm=0;RQ_MAX=Math.min(1,RQ_MAX+.1)}   // a long calm spell: allow a sharper picture again
+  if(++fw.good>=5&&RQ<RQ_MAX){fw.good=0;RQ=Math.min(RQ_MAX,+(RQ/.9).toFixed(2));size()}}}   // plenty of room: try a little sharper
 const cl=v=>Math.max(0,Math.min(1,v)),prog=(t,a,d)=>cl((t-a)/d),
  ease=p=>1-Math.pow(1-p,3),back=p=>1+2.7*Math.pow(p-1,3)+1.7*Math.pow(p-1,2);
 const rnd=k=>{const v=Math.sin(k*127.1)*43758.5453;return v-Math.floor(v)};

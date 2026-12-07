@@ -693,12 +693,12 @@ function drawTownGround(T){const A=TILE_AT;G.save();polyPath(T.poly);G.clip();
  else{gr(A.x,A.y,TILE,TILE,'#5e594f');for(let i=0;i<60;i++){const s=A.x*7+A.y*3+i*1.3;gr(A.x+rnd(s)*TILE,A.y+rnd(s+.4)*TILE,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
   if(rnd(A.x*.13+A.y*.07)<.25)ge(A.x+rnd(A.x+1)*TILE,A.y+rnd(A.y+2)*TILE,40+rnd(A.x)*60,24+rnd(A.y)*20,0,'rgba(30,28,24,.35)')}
  G.restore()}
-function drawTownLanes(T){G.save();polyPath(T.poly);G.clip();
+function drawTownLanes(T){T={...T,lanes:tileSel(T.lanes,60)};G.save();polyPath(T.poly);G.clip();
  for(const l of T.lanes){gr(l.x,l.y,l.w,l.h,'#86817a');const v=l.v;
   if(v){gr(l.x,l.y,14,l.h,'#3f3b34');gr(l.x+l.w-14,l.y,14,l.h,'#3f3b34');for(let y=l.y;y<l.y+l.h;y+=300)gr(l.x+14,y,l.w-28,4,'rgba(0,0,0,.12)')}
   else{gr(l.x,l.y,l.w,14,'#3f3b34');gr(l.x,l.y+l.h-14,l.w,14,'#3f3b34');for(let x=l.x;x<l.x+l.w;x+=300)gr(x,l.y+14,4,l.h-28,'rgba(0,0,0,.12)')}}
  G.restore()}
-function drawTownRoads(T){G.save();polyPath(T.poly);G.clip();const lux=T.style==='lux',blr=T.style==='blr';   // a town's roads all at once, so junctions are proper junctions
+function drawTownRoads(T){T={...T,roads:tileSel(T.roads,400),junctions:tileSel(T.junctions,2600),lanes:tileSel(T.lanes,400)};G.save();polyPath(T.poly);G.clip();const lux=T.style==='lux',blr=T.style==='blr';   // a town's roads all at once, so junctions are proper junctions
  const fp=lux?'#b3ab9a':blr?'#837c70':'#7d766a',edgeC=lux?'#d6cfbe':blr?'#968f80':'#a39c8c',tar=lux?'#3a3937':blr?'#3e3b37':'#46433f';
  for(const q of T.roads)gr(q.x,q.y,q.w,q.h,tar);
  for(const q of T.roads){const k=q.kerb;if(!k)continue;

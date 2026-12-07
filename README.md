@@ -66,7 +66,7 @@ Then open http://localhost:8000.
 index.html        page shell; loads the scripts in order
 css/style.css     full-screen canvas
 assets/           music.mp3, favicon.svg and mumbai-map.webp (the city map)
-js/engine.js      canvas, scaling, shared drawing helpers
+js/engine.js      canvas, scaling (the render resolution drops automatically, down to half, if a slow machine cannot keep 60 fps), shared drawing helpers
 js/title.js       title screen artwork
 js/house.js       the player's house in Dharavi
 js/phone-call.js  Chapter 1 phone call script

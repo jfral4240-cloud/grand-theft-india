@@ -15,8 +15,9 @@ function savePos(min=2){     // saves only if you have moved further than min si
  save.pos=herePos();saveGame()}
 addEventListener('pagehide',()=>{savePos();writeSave()});   // writeSave also keeps health and gear
 document.addEventListener('visibilitychange',()=>{if(document.hidden){savePos();writeSave()}});
+let placeAt=-1e9,placeArea=null,placeNow='';   // the place name, worked out four times a second
 function statusBox(){
- const talk=call.phase==='talk',txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:placeName();
+ const talk=call.phase==='talk',now=performance.now();if(now-placeAt>250||area!==placeArea){placeAt=now;placeArea=area;placeNow=placeName()}const txt=talk?'ON CALL · '+(call.line+1)+'/'+script().length:placeNow;
  x.font='bold 17px system-ui,sans-serif';rect(GAP,GAP,x.measureText(txt).width+GAP*2,36,'rgba(0,0,0,.65)');
  label(txt,GAP*2,GAP+24,17,talk?'#7ff0ad':'#f1d58a','left');
  if(call.phase!=='done'||inChapter())return;    // the current goal, under the place name

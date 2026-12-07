@@ -204,16 +204,25 @@ function govandiPeople(){   // people on the footpaths, in the lanes and in Baig
  const kinds=KINDS,light=KINDS.filter(k=>k.k==='auto'||k.k==='bike');
  for(const rt of GOV.routes)for(let s=r()*1500;s<rt.len-800;s+=2200+r()*2400){const K=(rt.light?light:kinds)[Math.floor(r()*(rt.light?light:kinds).length)];
   GOV.cars.push({route:rt.pts,len:rt.len,s,...K,v:K.v*(.85+r()*.3)*(rt.light?.8:1),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(r()*5)],i:GOV.cars.length})}}
+let trafficTick=0;
+const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k){c._shk=k;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)}return c._sh};   // in Govandi or the mainland: worked out again every 300 px
 function govandiTraffic(dt){if(!GOV)return;
- const pos=GOV.cars.map(c=>along(c.route,c.s));
- GOV.cars.forEach((c,n)=>{const p=pos[n],fx=Math.cos(p.ang),fy=Math.sin(p.ang);
+ const pos=GOV.cars.map(c=>carPos(c)),CELL2=1500,grid=new Map();   // a grid of who is where, so each car only looks at the cars near it
+ pos.forEach((q,m)=>{const k=Math.floor(q.x/CELL2)+','+Math.floor(q.y/CELL2);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(m)});
+ trafficTick++;const cx=camX+W/2,cy=camY+H/2;
+ GOV.cars.forEach((c,n)=>{const p=pos[n];let dt1=dt;
+  const fx0=Math.abs(p.x-cx),fy0=Math.abs(p.y-cy);
+  if(fx0>9000||fy0>8000){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>3500||fy0>3000){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
+  const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
   const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
   let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
-  if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
-   const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
-   if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt;carHits(c)}if(c.s>c.len)c.s=0})}
+  if(!stop){const ci=Math.floor(p.x/CELL2),cj=Math.floor(p.y/CELL2);
+   for(let i=ci-1;i<=ci+1&&!stop;i++)for(let j=cj-1;j<=cj+1&&!stop;j++)for(const m of grid.get(i+','+j)||[]){if(m===n)continue;const o=GOV.cars[m],q=pos[m];
+    if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
+    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
+    if(turn<.8||c.i>o.i){stop=true;break}}}   // queue behind cars going your way; at a crossing the later car gives way
+  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt1;if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed
@@ -362,7 +371,7 @@ function govandiMinimap(){
  G.restore()}
 // ---------- every frame ----------
 function govandiDraw(t,v){if(!GOV)return;
- for(const c of GOV.cars){const p=along(c.route,c.s);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&(inGovandi(p.x,p.y)||inMainland(p.x,p.y)))drawCar(c)}
+ for(const c of GOV.cars){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&carShown(c,p))drawCar(c)}
  for(const w of GOV.watchmen)if(w.x>v.l-100&&w.x<v.r+100&&w.y>v.t-100&&w.y<v.b+100)person(w.x,w.y,w.ang,{shirt:'#7a6a4a',hair:'#17110d',v:0,ph:0},t,false)}
 function govandiOverhead(){if(!GOV)return;   // tree canopies over the player, see-through when you stand under one
  for(const tr of GOV.trees){if(tr.x<camX-tr.r||tr.x>camX+W+tr.r||tr.y<camY-tr.r||tr.y>camY+H+tr.r)continue;

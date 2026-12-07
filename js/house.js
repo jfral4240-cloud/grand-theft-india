@@ -2,8 +2,9 @@
 // ---------- opening animation and the player's house ----------
 let sceneStart=0,leaving=0;
 const since=()=>(performance.now()-sceneStart)/1000;
-function base(col){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
- x.setTransform(S,0,0,S,ox,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();rect(0,0,W,H,col)}
+function base(col){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';   // black bars round the 16:9 picture (only the bars: the picture covers the rest)
+ if(ox>0){x.fillRect(0,0,Math.ceil(ox),c.height);x.fillRect(Math.floor(c.width-ox),0,Math.ceil(ox),c.height)}if(oy>0){x.fillRect(0,0,c.width,Math.ceil(oy));x.fillRect(0,Math.floor(c.height-oy),c.width,Math.ceil(oy))}
+ x.setTransform(S,0,0,S,ox,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();if(col)rect(0,0,W,H,col)}
 function shade(a){if(a>0){x.fillStyle=`rgba(0,0,0,${cl(a)})`;x.fillRect(0,0,W,H)}}
 // the house: one room-and-a-bit, 35 ft x 20 ft (about 700 sq ft), 30 px per foot
 const HOUSE={x:115,y:75,w:1050,h:600};

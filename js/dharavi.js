@@ -219,7 +219,7 @@ for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.m
  for(const [off,dir] of lanes)for(let s=rand()*800;s<len;s+=1300+rand()*1800){const K=KINDS[Math.floor(rand()*KINDS.length)];
   CARS.push({r,off,dir,s,...K,v:K.v*(.85+rand()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(rand()*5)]})}}
 const CROSS=[];for(const a of ROADS)for(const b of ROADS)if(!a.v&&b.v&&hit(a,b)){const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);CROSS.push({x:x0,y:y0,w:Math.min(a.x+a.w,b.x+b.w)-x0,h:Math.min(a.y+a.h,b.y+b.h)-y0})}
-function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route)return along(c.route,c.s);   // Govandi's cars follow routes between gates
+function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route){if(c._s!==c.s||c._r!==c.route){c._s=c.s;c._r=c.route;c._q=along(c.route,c.s)}const q=c._q;return{x:q.x,y:q.y,ang:q.ang}}   // Govandi's cars follow routes between gates (worked out once per move)
 const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
 function moveCars(dt){
  for(const c of CARS){const r=c.r,len=r.v?r.h:r.w,p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
@@ -264,21 +264,29 @@ function nearCam(m){const out=[];for(let i=Math.floor((camX-BIG)/BIG);i<=Math.fl
 // ---------- tiles ----------
 const tiles=new Map(),TILE_AT={x:0,y:0};let tileK=0,G=null;   // TILE_AT: the tile being painted
 function tileCanvas(i,j){
- const k=Math.min(2,Math.max(1,Math.round(S*2)/2));if(k!==tileK){tiles.clear();tileK=k}
+ const k=Math.min(2,Math.max(.5,Math.round(S*2)/2));if(k!==tileK){tiles.clear();tileK=k}
  const id=i+','+j;let t=tiles.get(id);
  if(t){tiles.delete(id);tiles.set(id,t);return t}
  t=document.createElement('canvas');t.width=t.height=Math.ceil(TILE*k);
- G=t.getContext('2d');G.scale(k,k);G.translate(-i*TILE,-j*TILE);TILE_AT.x=i*TILE;TILE_AT.y=j*TILE;
- G.fillStyle='#5f5444';G.fillRect(i*TILE,j*TILE,TILE,TILE);
+ G=t.getContext('2d');G.scale(k,k);G.translate(-i*TILE,-j*TILE);TILE_AT.x=i*TILE;TILE_AT.y=j*TILE;cullable(G);G._mv=0;
+ G.fillStyle='#5f5444';G.fillRect(i*TILE,j*TILE,TILE,TILE);CULL=TILE_AT;
  for(const o of TILE_OBJ.get(id)||[])o.draw();
- G=null;tiles.set(id,t);if(tiles.size>60)tiles.delete(tiles.keys().next().value);
+ CULL=null;G=null;tiles.set(id,t);if(tiles.size>60)tiles.delete(tiles.keys().next().value);
  return t}
 // drawing helpers for the current target (a tile while painting, the screen otherwise)
-const gr=(a,b,w,h,c)=>{G.fillStyle=c;G.fillRect(a,b,w,h)};
-const gd=(a,b,r,c)=>{G.fillStyle=c;G.beginPath();G.arc(a,b,Math.max(0,r),0,7);G.fill()};
-const ge=(a,b,rx,ry,rot,c)=>{G.fillStyle=c;G.beginPath();G.ellipse(a,b,rx,ry,rot,0,7);G.fill()};
-const gp=(pts,c)=>{G.fillStyle=c;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.fill()};
-const gl=(pts,c,w,cap='butt')=>{G.strokeStyle=c;G.lineWidth=w;G.lineCap=cap;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke()};
+// While a tile is being painted, shapes that fall wholly outside it are skipped (big things like a town's roads are
+// painted once per tile). Only while nothing has moved or turned the canvas: then coordinates are world coordinates.
+let CULL=null;   // the tile being painted, while shapes may be skipped
+const off=(l,t,r,b)=>CULL&&!G._mv&&(r<CULL.x-4||l>CULL.x+TILE+4||b<CULL.y-4||t>CULL.y+TILE+4);
+const tileSel=(list,m)=>CULL?list.filter(r=>!(r.x+r.w<CULL.x-m||r.x>CULL.x+TILE+m||r.y+r.h<CULL.y-m||r.y>CULL.y+TILE+m)):list;   // just the ones near the tile
+function cullable(g){g._mv=0;const st=[],sv=g.save,rs=g.restore;g.save=function(){st.push(this._mv);sv.call(this)};g.restore=function(){this._mv=st.length?st.pop():0;rs.call(this)};
+ for(const m of ['translate','rotate','scale','transform','setTransform']){const f=g[m];g[m]=function(...a){this._mv=1;return f.apply(this,a)}}return g}
+const gr=(a,b,w,h,c)=>{if(off(Math.min(a,a+w),Math.min(b,b+h),Math.max(a,a+w),Math.max(b,b+h)))return;G.fillStyle=c;G.fillRect(a,b,w,h)};
+const gd=(a,b,r,c)=>{if(off(a-r,b-r,a+r,b+r))return;G.fillStyle=c;G.beginPath();G.arc(a,b,Math.max(0,r),0,7);G.fill()};
+const ge=(a,b,rx,ry,rot,c)=>{const m=Math.max(rx,ry);if(off(a-m,b-m,a+m,b+m))return;G.fillStyle=c;G.beginPath();G.ellipse(a,b,rx,ry,rot,0,7);G.fill()};
+const ptsOff=(pts,m)=>{if(!CULL||G._mv)return false;let l=1e9,t=1e9,r=-1e9,bt=-1e9;for(const p of pts){if(p[0]<l)l=p[0];if(p[0]>r)r=p[0];if(p[1]<t)t=p[1];if(p[1]>bt)bt=p[1]}return off(l-m,t-m,r+m,bt+m)};
+const gp=(pts,c)=>{if(ptsOff(pts,0))return;G.fillStyle=c;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.fill()};
+const gl=(pts,c,w,cap='butt')=>{if(ptsOff(pts,w))return;G.strokeStyle=c;G.lineWidth=w;G.lineCap=cap;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke()};
 const gt=(s,a,b,size,c,align='center',max)=>{G.font=`bold ${size}px system-ui,"Noto Sans Devanagari",sans-serif`;G.textAlign=align;G.fillStyle=c;G.fillText(s,a,b,max)};
 const speck=(r,n,cols,seed,size=[4,10])=>{for(let i=0;i<n;i++){const s=seed+i;gr(r.x+rnd(s)*r.w,r.y+rnd(s+.3)*r.h,size[0]+rnd(s+.6)*size[1],size[0]*.6,cols[i%cols.length])}};
 // ---------- painting the static world ----------
@@ -476,9 +484,15 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
  else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
  x.restore()}
+// The full map is far too big to draw from every frame (slow GPUs cannot even hold it as one texture), so the
+// minimap draws from a small piece of it, cut out again only when you get near that piece's edge.
+const miniPiece=document.createElement('canvas'),PIECE={w:640,h:480,x:-1e9,y:-1e9};miniPiece.width=PIECE.w;miniPiece.height=PIECE.h;
 function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w*MS*.9,vh=MINI.h*MS*.9;   // shows about 4 by 3 screens around you
  const sx=Math.max(GX0,Math.min(WORLD.w-vw,P.x-vw/2)),sy=Math.max(GY0,Math.min(WORLD.h-vh,P.y-vh/2));
- rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(mini,(sx-GX0)/MS,(sy-GY0)/MS,vw/MS,vh/MS,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
+ const mx=(sx-GX0)/MS,my=(sy-GY0)/MS,mw=vw/MS,mh=vh/MS;
+ if(mx<PIECE.x||my<PIECE.y||mx+mw>PIECE.x+PIECE.w||my+mh>PIECE.y+PIECE.h){PIECE.x=Math.max(0,Math.round(mx+mw/2-PIECE.w/2));PIECE.y=Math.max(0,Math.round(my+mh/2-PIECE.h/2));
+  const g=miniPiece.getContext('2d');g.fillStyle='#2f3439';g.fillRect(0,0,PIECE.w,PIECE.h);g.drawImage(mini,PIECE.x,PIECE.y,PIECE.w,PIECE.h,0,0,PIECE.w,PIECE.h)}
+ rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(miniPiece,mx-PIECE.x,my-PIECE.y,mw,mh,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a-1,b-1,MINI.w+2,MINI.h+2);
  const k=MINI.w/vw;
  for(const [s,kind,,local] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
@@ -486,7 +500,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207j';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207k';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -536,6 +550,7 @@ function doorShade(){
  if(a>=1&&!doorFade.swapped){doorFade.swapped=true;enterArea(doorFade.to)}
  if(a>=2){doorFade=null;return}
  shade(a<1?a:2-a)}
+let edgeTick=0;
 function doorCheck(){             // called after each step
  if(area==='station'){stationDoorCheck();return}
  if(area==='garage'){garageDoorCheck();return}
@@ -554,6 +569,7 @@ function doorCheck(){             // called after each step
  if(MAIN){const st=MAIN.stations.find(s=>Math.hypot(P.x-s.door.x,P.y-s.door.y)<100);if(st){save.station=st.key;goThrough('station');return}}   // the mainland's stations
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}
+ if(thought||++edgeTick%8)return;   // the wall you are up against: checked every eighth step is plenty
  const gov=inGovandi(P.x,P.y),out=!gov&&inCountry(P.x,P.y),ml=!gov&&!out&&inMainland(P.x,P.y),poly=gov?GOV.edge:out?COUNTRY.edge:ml?MAIN.edge:EDGE,says=gov?GOV.says:out?COUNTRY.says:ml?MAIN.says:EDGE_SAYS;   // the walls of whichever area you are in
  const d=poly.map((p,i)=>segDist(P.x,P.y,p[0],p[1],poly[(i+1)%poly.length][0],poly[(i+1)%poly.length][1])),near=d.indexOf(Math.min(...d));
  const edge=d[near]<R+40?says[near]:
@@ -575,10 +591,15 @@ function follow(snap){const lead=driving?Math.max(-120,Math.min(240,driving.v0*.
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}
  camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 let worldAt=0;
+function prefetchTile(){const i0=Math.floor(camX/TILE)-1,i1=Math.floor((camX+W)/TILE)+1,j0=Math.floor(camY/TILE)-1,j1=Math.floor((camY+H)/TILE)+1;
+ const vx=driving?Math.cos(driving.ang):Math.cos(dir),vy=driving?Math.sin(driving.ang):Math.sin(dir);let best=null,bs=-1e9;   // the ring round the screen, ahead of you first
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){if(i>i0&&i<i1&&j>j0&&j<j1)continue;if(tiles.has(i+','+j))continue;
+  const s=(i-(i0+i1)/2)*vx+(j-(j0+j1)/2)*vy;if(s>bs){bs=s;best=[i,j]}}
+ if(best)tileCanvas(best[0],best[1])}
 function dharavi(t){
  walk();combatTick();vehiclesTick();const now=performance.now(),dt=paused?0:Math.min(.05,(now-(worldAt||now))/1000);worldAt=now;
  buntyLeash();unshake();follow(false);shakeCam();moveCars(dt);govandiTraffic(dt);
- base('#5f5444');
+ base(null);   // the ground tiles cover the whole picture
  for(let i=Math.floor(camX/TILE);i<=Math.floor((camX+W)/TILE);i++)for(let j=Math.floor(camY/TILE);j<=Math.floor((camY+H)/TILE);j++)
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
@@ -592,4 +613,5 @@ function dharavi(t){
  const sun=x.createLinearGradient(0,0,W,H);sun.addColorStop(0,'rgba(255,215,140,.12)');sun.addColorStop(1,'rgba(40,20,10,.18)');x.fillStyle=sun;x.fillRect(0,0,W,H);
  shopPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw();
  buntyLeashHud();story(t);
- doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
+ doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore();
+ if(!paused&&performance.now()-now<9)prefetchTile()}   // time to spare this frame: paint a tile just off screen, ready for when you get there

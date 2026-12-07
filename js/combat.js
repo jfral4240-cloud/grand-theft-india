@@ -44,7 +44,7 @@ function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack()}
 let shotAt=-1e9,witnessAt=-1e9,triggerHeld=false;
 // automatic guns keep firing while the mouse button (or F) is held; the aim follows the pointer
-c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=devicePixelRatio||1;dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
+c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=pxr();dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
 function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld||held.has('f')))attack()}
 function attack(){

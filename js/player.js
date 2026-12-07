@@ -39,7 +39,7 @@ function drawPlayer(){if(driving)return;   // inside the vehicle
 addEventListener('keydown',e=>{if(e.key.startsWith('Arrow'))e.preventDefault();held.add(e.key.toLowerCase())});
 addEventListener('keyup',e=>held.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>{held.clear();target=null});
-const spot=e=>{const d=devicePixelRatio||1;return{x:(e.clientX*d-ox)/S-room().x,y:(e.clientY*d-oy)/S-room().y}};
+const spot=e=>{const d=pxr();return{x:(e.clientX*d-ox)/S-room().x,y:(e.clientY*d-oy)/S-room().y}};
 c.addEventListener('pointermove',e=>{if(target)target=spot(e)});
 for(const k of ['pointerup','pointercancel','pointerleave'])c.addEventListener(k,()=>target=null);
 c.style.touchAction='none';
@@ -61,6 +61,6 @@ const joyFull=()=>joy&&Math.hypot(joy.dx,joy.dy)>.95;
 function joyDraw(){if(!joyOn()||screen!=='game')return;x.save();x.globalAlpha=joy?.55:.3;
  disc(JOY.x,JOY.y,JOY.r,'rgba(0,0,0,.6)');x.beginPath();x.arc(JOY.x,JOY.y,JOY.r,0,7);x.strokeStyle='#e8dcc0';x.lineWidth=3;x.stroke();
  disc(JOY.x+(joy?joy.dx:0)*JOY.r,JOY.y+(joy?joy.dy:0)*JOY.r,38,joyFull()?'#ffe14d':'#e8dcc0');x.restore()}
-c.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const d=devicePixelRatio||1;joyMove((e.clientX*d-ox)/S,(e.clientY*d-oy)/S)}});
+c.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const d=pxr();joyMove((e.clientX*d-ox)/S,(e.clientY*d-oy)/S)}});
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,e=>{if(joy&&e.pointerId===joy.id)joy=null});
 addEventListener('blur',()=>joy=null);

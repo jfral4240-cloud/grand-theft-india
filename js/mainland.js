@@ -234,12 +234,12 @@ function mainlandBuild(){const r=prng(9191);
   for(const s of M.sheds){const c={x:s.x+s.w-150,y:s.y-120,r:90};M.chimneys.push(c);fillCircle(c.x,c.y,c.r,2)}
   for(let n=0;n<14;n++){const c={x:-9300+(n%4)*620,y:-2500+Math.floor(n/4)*330,w:560,h:260,col:['#a8402f','#2f5f8f','#3a6a4a','#c58a2a','#7a6a8a'][n%5]};
    if(M.sheds.some(s=>hit(c,s,120))||LINES.some(L=>pathDist(L.path,c.x+c.w/2,c.y+c.h/2)<VIADUCT/2+200))continue;M.containers.push(c);fillRect(c,2)}}
- // --- the slums: Jari Mari and Behrampada, gully mazes like Dharavi's with a bazaar lane through each ---
+ // --- the slums: Jari Mari and Behrampada, gully mazes like Dharavi's right up to the station door, with a bazaar lane through each ---
  {const jst=M.stations.find(s=>s.name==='JARI MARI'),bst=M.stations.find(s=>s.name==='BEHRAMPADA');
-  M.slums.push(mazeSlum(M,{name:'JARI MARI',poly:rectPoly(JARI),box:JARI,seed:5151,onRoad,keep:[{x:34600,y:-18600,w:3000,h:2400}],solid:[jst.hall],
-   market:[[[36400,-29700],[36700,-26000],[36300,-22000],[36700,-18700]],[[36600,-16300],[36200,-13000],[36600,-10050]],[[32550,-21772],[34500,-21900],[36350,-21950]]],katta:'MUNNA KEY MAKER'}));
-  M.slums.push(mazeSlum(M,{name:'BEHRAMPADA',poly:BEHRAM,box:polyBox(BEHRAM),seed:6262,onRoad,keep:[{x:22900,y:-7900,w:2700,h:2300}],solid:[bst.hall],
-   market:[[[15550,-6300],[18000,-6100],[20500,-6400],[22900,-6650]],[[19400,-8800],[19700,-6200],[19500,-3700]]],katta:'KHAN LOCKSMITH'}))}
+  M.slums.push(mazeSlum(M,{name:'JARI MARI',poly:rectPoly(JARI),box:JARI,seed:5151,onRoad,keep:[{x:35500,y:-17950,w:1640,h:1500}],solid:[jst.hall],
+   market:[[[36400,-29700],[36700,-26000],[36300,-22000],[36700,-18000]],[[36600,-16500],[36200,-13000],[36600,-10050]],[[32550,-21772],[34500,-21900],[36350,-21950]]],katta:'MUNNA KEY MAKER'}));
+  M.slums.push(mazeSlum(M,{name:'BEHRAMPADA',poly:BEHRAM,box:polyBox(BEHRAM),seed:6262,onRoad,keep:[{x:23820,y:-7450,w:1600,h:1500}],solid:[bst.hall],
+   market:[[[15550,-6300],[18000,-6100],[20500,-6400],[22900,-6650],[23850,-6650]],[[19400,-8800],[19700,-6200],[19500,-3700]]],katta:'KHAN LOCKSMITH'}))}
  // --- the checkpoint at the foot of the trail: a police booth and a boom across the road ---
  M.booth={x:CHECKPOINT.x-160,y:CHECKPOINT.y-900,w:320,h:280};fillRect(M.booth,2);
  GOV.watchmen.push({x:CHECKPOINT.x+260,y:CHECKPOINT.y-560,ang:Math.PI/2},{x:CHECKPOINT.x-330,y:CHECKPOINT.y-600,ang:Math.PI/2+.4});
@@ -524,7 +524,7 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
  const fit=h=>{for(let n=0;n<6;n++){const b=blocks.find(([q,m])=>hit(h,q,m));if(!b)break;const [q,m]=b;
    const cutL=q.x-m-h.x,cutR=h.x+h.w-(q.x+q.w+m),cutT=q.y-m-h.y,cutB=h.y+h.h-(q.y+q.h+m),best=Math.max(cutL,cutR,cutT,cutB);if(best<100)return false;
    if(best===cutL)h.w=cutL;else if(best===cutR){h.x=q.x+q.w+m;h.w=cutR}else if(best===cutT)h.h=cutT;else{h.y=q.y+q.h+m;h.h=cutB}}
-  if(h.w<100||h.h<100)return false;if(![[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]].every(([a,b])=>within(a,b)))return false;
+  if(h.w<100||h.h<100)return false;if(!within(h.x+h.w/2,h.y+h.h/2)||[[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]].filter(([a,b])=>within(a,b)).length<3)return false;   // packed right out to the edge
   return !o.onRoad(h.x+h.w/2,h.y+h.h/2,Math.max(h.w,h.h)/2+40)&&!blocks.some(([q,m])=>hit(h,q,m))};
  const split=(q,depth)=>{if(depth>1||q.w*q.h<230*230||rr()<(depth?.55:.2))return[q];const k=.35+rr()*.3;
   return q.w>q.h?[...split({x:q.x,y:q.y,w:q.w*k,h:q.h},depth+1),...split({x:q.x+q.w*k,y:q.y,w:q.w*(1-k),h:q.h},depth+1)]:[...split({x:q.x,y:q.y,w:q.w,h:q.h*k},depth+1),...split({x:q.x,y:q.y+q.h*k,w:q.w,h:q.h*(1-k)},depth+1)]};

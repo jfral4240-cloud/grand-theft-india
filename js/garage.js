@@ -144,6 +144,6 @@ function garageScene(t){
  walk();followGarage(false);const wt=(paused||performance.now())/1000;
  base('#141210');x.save();x.translate(-camX,-camY);G=x;drawGarageInside(wt);drawVehicles(wt);x.restore();G=null;
  drawPlayer();
- if(salimCut)salimCutHud();else{thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();vehicleHud();combatHud();joyDraw()}cheatsDraw();
+ if(salimCut)salimCutHud();else{thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();vehicleHud();combatHud();joyDraw()}
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

@@ -30,7 +30,7 @@ Then open http://localhost:8000.
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
 | Enter a station | Walk into a station's entrance (Dharavi Metro's steps, Govandi, or any mainland station). Every station is one building, laid out like Dharavi Metro: booking hall, fare gates, then a platform face for each direction of each line that stops there (an end of the line gets one face, an interchange has both lines with island platforms). A subway under the tracks joins every platform. Leave by the WAY OUT |
-| Bunty's ₹20,000 | Until you have ₹20,000 the trains are suspended (gates chained, boards say SERVICES SUSPENDED, no trains on the viaducts) and Bunty will not let you leave Dharavi, Govandi and the outskirts: head into the mainland and he drags you back. The first time you hold ₹20,000 both lift for good. (Cheats: Free roam turns both off) |
+| Bunty's ₹20,000 | Until you have ₹20,000 the trains are suspended (gates chained, boards say SERVICES SUSPENDED, no trains on the viaducts) and Bunty will not let you leave Dharavi, Govandi and the outskirts: head into the mainland and he drags you back. The first time you hold ₹20,000 both lift for good. |
 | Ride a train | Trains run between the stations that exist, and nowhere else: Western (Dharavi, Juhu, Appa Heights), Central (Dharavi, M.G. Road, Filmi Nagar), Harbour (Govandi, Behrampada, Jari Mari) and Northern (Appa Heights, Filmi Nagar, Jari Mari). Past the fare gates, the boards over each platform count down to the next train. When it stops, walk into an open door. Inside is a packed coach you can walk round: pickpocket passengers, fight, shoot, it is just another place. The banner along the bottom shows the stop you are at or the next one, with a map of the line. Get off through the doors on the platform side while it is stopped. Trains wait longer at the ends of the line, then go back. The trains on the viaducts outside are the same ones |
 | Change lines | At an interchange (Dharavi, Appa Heights, Filmi Nagar, Jari Mari) both lines are in the same building: take the subway to the other line's platform |
 | Fare gates | Walk into the gates towards the platforms: LEFT / E pays ₹100, RIGHT / F tries to jump them (press Space when the marker is in the green; easier in Dharavi than Govandi, and getting caught costs a ₹250 fine). Walking out is free |
@@ -58,7 +58,6 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and 17 teleports in four sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (Western Line, Central Line and Govandi platforms) and Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society) and the outskirts (Salim's yard, the coast road). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
 
 ## Project layout
 
@@ -76,7 +75,7 @@ js/dialogue.js    dialogue box, portraits, story triggers
 js/chapter.js     Chapter 1 banner cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
-js/pause.js       pause, controls and debug menus
+js/pause.js       pause and controls menus
 js/country.js     the outskirts north of Govandi, the harbour coast and the outside of Salim's compound
 js/mainland.js   the mainland north of Dharavi (following the city map's coast, stretched north): Juhu Beach, Appa Heights, Filmi Nagar, Little Bengaluru, Himshikhar and Barfi Gaon, the Jari Mari and Behrampada slums, Udyog Yard, farmland and scrub, malls, gun shops, hospitals and dhabas, the highways and their traffic, the metro lines carried north and their stations
 js/garage.js      inside Salim's chop shop, where he buys stolen vehicles

@@ -42,7 +42,6 @@ function frame(now){
  if(!music||t>5.6){x.globalAlpha=.55+.45*Math.sin(t*5);x.textAlign='center';x.font='bold 28px system-ui,sans-serif';
   x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);
   x.fillStyle='#fff4d6';x.fillText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);x.globalAlpha=1}
- if(debug)label('DEBUG MODE ON',GAP,t<5?75:GAP+17,17,'#7ff0ad','left');
  label(soundText(),W-GAP,t<5?H-75:H-GAP,17,'#e8dcc0','right');
  const fade=1-prog(t,0,1);if(fade){x.fillStyle=`rgba(11,6,24,${fade})`;x.fillRect(0,0,W,H)}
  if(leaving){const a=(performance.now()-leaving)/900;shade(a);setVolume(1-a);   // fade picture and music out
@@ -90,7 +89,6 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
-  else if(cheatHit(px,py))cheatTap(px,py);
   else if(joyHit(px,py))joyStart(e,px,py);
   else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
   else if(touchOn('tap')&&shopTapAt(px,py))openShop(shopTapAt(px,py));
@@ -113,7 +111,6 @@ addEventListener('keydown',e=>{
  if(e.key==='Tab'&&screen==='game')e.preventDefault();
  if(e.repeat)return;
  const k=e.key.toLowerCase(),wasSilent=silent();wake();
- if(screen==='intro'){if(k==='/')e.preventDefault();typed=(typed+k).slice(-5);if(typed==='//dev')debug=true}
  if(k==='m'){if(screen==='game'&&save.phone&&(!paused||page==='phone')){page==='phone'&&paused?closePhone():openPhone();return}   // M: your phone, once you have one
   if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
@@ -130,8 +127,6 @@ addEventListener('keydown',e=>{
    else if(k==='arrowup'||k==='w')pick=(pick+n-1)%n;
    else if(k==='arrowdown'||k==='s')pick=(pick+1)%n;
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
-  else if(k==='`'&&debug)toggleCheats();
-  else if(cheatsOpen&&CHEAT_KEYS.includes(k))cheatKey(k);
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
   else if(k==='f')attack();

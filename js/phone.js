@@ -23,7 +23,7 @@ let ringFrom=performance.now()+6000,ringRumbleAt=0;
 const ready=()=>(save.money||0)>=NEED_CASH&&ownsGun(NEED_GUN);
 // ---------- until you have ₹20,000: no trains, and Bunty keeps you in Dharavi, Govandi and the outskirts ----------
 // The first time you hold ₹20,000 both lift for good (spending it afterwards does not lock you in again).
-function freeRoam(){if(cheats.roam)return true;
+function freeRoam(){
  if(!save.freeRoam&&(save.money||0)>=NEED_CASH&&screen==='game'){save.freeRoam=1;writeSave();
   setTimeout(()=>think('₹20,000. Bunty cannot keep me in Dharavi now. And the trains are running again.',4400),600)}
  return!!save.freeRoam}

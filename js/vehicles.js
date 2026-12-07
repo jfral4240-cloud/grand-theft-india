@@ -11,6 +11,7 @@ const canSteal=c=>DRIVE[c.k]&&!c.wrecked;
 const PARKED=[];        // vehicles standing still: ones you got out of, and ones whose driver jumped out
 let driving=null,steal=null;   // driving: the vehicle you are in. steal: the skill check while it is open
 // ---------- vehicles as rectangles ----------
+function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}   // the nearest open spot
 const vPos=c=>c.free?{x:c.x,y:c.y,ang:c.ang}:carPos(c);
 function inCar(px,py,c,pad=0){const p=vPos(c),dx=px-p.x,dy=py-p.y,f=dx*Math.cos(p.ang)+dy*Math.sin(p.ang),s=-dx*Math.sin(p.ang)+dy*Math.cos(p.ang);return Math.abs(f)<c.l/2+pad&&Math.abs(s)<c.w/2+pad}
 function outline(x0,y0,ang,c,shrink=0){const out=[],ca=Math.cos(ang),sa=Math.sin(ang),hl=c.l/2-shrink,hw=c.w/2-shrink;   // points all round the edge, no more than 35 apart

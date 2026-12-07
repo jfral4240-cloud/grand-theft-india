@@ -32,7 +32,7 @@ function walk(){
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
  if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*fxRegen()*dt);if(stamina>=RECOVER)winded=false}
  if(!paused){fxTick(dt);regenTick(dt)}
- if(cheats.stamina){stamina=100;winded=false}   // cheat   // chai, food poisoning and the rest of what you bought
+ // chai, food poisoning and the rest of what you bought
  if(paused||call.phase==='talk'||inChapter()||doorFade||salimCut){target=null;return}
  if(driving){driveTick(dt);return}   // in a vehicle: the keys drive it
  const on=(...k)=>k.some(v=>held.has(v))?1:0;

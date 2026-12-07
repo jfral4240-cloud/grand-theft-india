@@ -151,7 +151,7 @@ function stationScene(t){
  base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);drawMob(wt);x.restore();G=null;
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;if(s.wells)subwayOverhead(s);if(s.over)s.over(wt);drawHanging(s);x.restore();G=null;
- thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();
+ thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
 

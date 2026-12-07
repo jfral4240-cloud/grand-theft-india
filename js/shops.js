@@ -77,7 +77,7 @@ const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 const LOCKED={'Machine pistol':()=>!save.buntyBriefed};
 const itemsOf=s=>STOCK[stallWord(s)][1].filter(([item])=>!(LOCKED[item]&&LOCKED[item]()));
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
-let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
+let shop=null,refusals=0,sales=0;              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||driving||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
@@ -92,7 +92,6 @@ const CANT={   // things the shopkeeper will not sell you (before any money chan
  '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
 function buy(){const row=itemsOf(shop.s)[shop.pick];if(!row)return;const [item,price]=row;shop.saidAt=performance.now();
  const no=CANT[item]&&CANT[item]();if(no){shop.ok=0;shop.said=no;shop.tried=`${item} · ₹${price}`;return}
- if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
  if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price}`+(phoneOn()?'':` · you have ₹${save.money}`);return}
  save.money-=price;writeSave();USE[item]();shop.ok=1;shop.said=BOUGHT[sales++%BOUGHT.length];shop.tried=`${item} · -₹${price}`+(phoneOn()?'':` · ₹${save.money} left`)}
 // ---------- the shop screen ----------
@@ -115,7 +114,7 @@ function shopScreen(){
  label(name,640,m.b+92,18,'#f1d58a');if(!phoneOn())label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your money (once the phone is on, only the phone shows it)
  items.forEach(([item,price,buff],i)=>{const y=shopRowY(i),on=i===shop.pick;rect(m.a+GAP,y-32,m.w-GAP*2,64,on?'#b8903f':'#3a2c18');
   label(item,m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
-  label('₹'+price,m.a+m.w-GAP*2,y+8,24,price>save.money&&!freeShop?(on?'#7a1a0a':'#ff6a4a'):on?'#17120d':'#7ff0ad','right')});
+  label('₹'+price,m.a+m.w-GAP*2,y+8,24,price>save.money?(on?'#7a1a0a':'#ff6a4a'):on?'#17120d':'#7ff0ad','right')});
  const age=(performance.now()-shop.saidAt)/1000,foot=m.b+m.h-30;
  if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
  else label('ENTER OR TAP: BUY   ·   ESC: LEAVE',640,foot,15,'#e8dcc0')}

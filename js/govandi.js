@@ -204,16 +204,16 @@ function govandiPeople(){   // people on the footpaths, in the lanes and in Baig
  const kinds=KINDS,light=KINDS.filter(k=>k.k==='auto'||k.k==='bike');
  for(const rt of GOV.routes)for(let s=r()*1500;s<rt.len-800;s+=2200+r()*2400){const K=(rt.light?light:kinds)[Math.floor(r()*(rt.light?light:kinds).length)];
   GOV.cars.push({route:rt.pts,len:rt.len,s,...K,v:K.v*(.85+r()*.3)*(rt.light?.8:1),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(r()*5)],i:GOV.cars.length})}}
-function govandiTraffic(dt){if(!GOV)return;
+function govandiTraffic(dt){if(!GOV)return;const peds=trafficPeds();
  const pos=GOV.cars.map(c=>along(c.route,c.s));
  GOV.cars.forEach((c,n)=>{const p=pos[n],fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
   const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
-  let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
+  let stop=forMe||dodgePeople(c,peds,dt)||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
   if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
    if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt;carHits(c)}if(c.s>c.len)c.s=0})}
+  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt;carHits(c);carHitsPeople(c,peds)}if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed

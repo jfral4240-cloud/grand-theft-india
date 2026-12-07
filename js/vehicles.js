@@ -28,6 +28,31 @@ function stopsForYou(c,ahead){if(area!=='dharavi')return false;
  if(!ahead(P.x,P.y,c.l/2+R+170,c.w/2+R+10)){c.sawYou=0;return false}
  if(!c.sawYou&&!ahead(P.x,P.y,c.l/2+R+(c.v>350?110:60),c.w/2+R+10))c.sawYou=1;   // seen in time: brakes
  return!!c.sawYou}
+// ---------- traffic and pedestrians ----------
+// Drivers steer round people in the road (out and back into lane), and brake if there is no room. Like you,
+// someone who steps out right in front of a moving car is not seen in time: knocked flat, and a bad hit kills.
+function trafficPeds(){if(area!=='dharavi')return[];const now=performance.now();return crowd().filter(([p])=>p.mode!=='down'&&now-(p.carHitAt||0)>1500)}
+function dodgePeople(c,peds,dt){if(c.wrecked||!peds.length){c.sw=(c.sw||0)*Math.max(0,1-dt*2);return false}
+ const p=carPos(c),cx=camX+W/2,cy=camY+H/2;if(Math.abs(p.x-cx)>2600||Math.abs(p.y-cy)>2200){c.sw=0;return false}   // far from you nobody is watching
+ const sw=c.sw||0,fx=Math.cos(p.ang),fy=Math.sin(p.ang),bx=p.x+fy*sw,by=p.y-fx*sw,h=c.w/2+R+22,MAX=c.w*.55+80,close=c.l/2+R+(c.v>350?110:60);
+ const seen=c.seen||(c.seen=new WeakSet());let want=0,brake=false;
+ for(const [q,at] of peds){const dx=at.x-bx,dy=at.y-by,f=dx*fx+dy*fy,sd=-dx*fy+dy*fx;
+  if(f<-c.l/2-R||f>c.l/2+420||Math.abs(sd)>MAX+h)continue;
+  if(Math.abs(sd-sw)>=h){if(f>c.l/2)seen.add(q);const o=sw>sd?sd+h+6:sd-h-6;if(Math.abs(o)<=MAX&&Math.abs(o)>Math.abs(want))want=o;continue}   // clear of him: stay clear till he is behind
+  if(!seen.has(q)){if(f<close){const miss=c.missed||(c.missed=new WeakSet());if(miss.has(q))continue;
+   if(c.v>300&&Math.random()<.35){miss.add(q);continue}}seen.add(q)}   // stepped out right in front: a fast driver may not see him at all
+  if(f<c.l/2+130&&f>c.l/2-10)brake=true;                               // close: stand on the brakes as well
+  if(f<c.l/2-10){if(Math.abs(sw)>Math.abs(want))want=sw;continue}   // alongside already: too late to do more than hold the line
+  const opts=[sd-h-6,sd+h+6].filter(o=>Math.abs(o)<=MAX).sort((a,b)=>Math.abs(a-sw)-Math.abs(b-sw));
+  const ok=opts.find(o=>{const x=bx-fy*o,y=by+fx*o;return!worldBlocked(x+fx*c.l/2,y+fy*c.l/2,c.w/2)&&!worldBlocked(x,y,c.w/2)});
+  if(ok===undefined){if(f<c.l/2+260)brake=true}else if(Math.abs(ok)>Math.abs(want))want=ok}
+ const step=170*dt;c.sw=sw+Math.max(-step,Math.min(step,want-sw));   // ease out and back
+ return brake}
+function carHitsPeople(c,peds){if(c.wrecked)return;const now=performance.now();
+ const p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
+ for(const [q,at] of peds){if(now-(q.carHitAt||0)<1500||!inCar(at.x,at.y,c,4)||(at.x-p.x)*fx+(at.y-p.y)*fy<c.l/2-70)continue;q.carHitAt=now;   // the front of it, not brushing its side
+  enlist(q,at);q.hp=(q.hp??100)-(c.v>350?70:45);q.mode='down';q.dead=false;q.fellAt=now;q.upAt=q.hp<=0?now+15000:now+3500;
+  q.pos.x+=Math.cos(p.ang)*70;q.pos.y+=Math.sin(p.ang)*70;q.pos.ang=Math.random()*7;SHOTS.push({x0:at.x,y0:at.y,at:now,kind:'pow'});c.honkAt=now}}
 let carHitAt=0;
 function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!inCar(P.x,P.y,c,R-8))return;const now=performance.now();c.sawYou=1;if(now-carHitAt<900)return;carHitAt=now;
  const p=vPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang),dx=P.x-p.x,dy=P.y-p.y,sd=-dx*fy+dy*fx>=0?1:-1;   // thrown off to the side you were on, and forward

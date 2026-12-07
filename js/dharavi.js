@@ -224,12 +224,12 @@ const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:
 function moveCars(dt){
  for(const c of CARS){const r=c.r,len=r.v?r.h:r.w,p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
-  const forMe=area==='dharavi'&&ahead(P.x,P.y,c.l/2+R+160,c.w/2+R+10);   // stop for the player
+  const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
   let stop=forMe;
   if(!stop)for(const o of CARS)if(o!==c&&o.r===r&&o.off===c.off){const q=carPos(o);if(ahead(q.x,q.y,(c.l+o.l)/2+60,20)){stop=true;break}}
   if(!stop){const fx2=p.x+fx*(c.l/2+40),fy2=p.y+fy*(c.l/2+40);   // wait at a junction while cross traffic is in it
    for(const j of CROSS)if(inside(fx2,fy2,j)&&!inside(p.x,p.y,j)&&CARS.some(o=>o.r!==r&&(q=>inside(q.x,q.y,j,o.l/2))(carPos(o)))){stop=true;break}}
-  c.honk=forMe;if(!stop&&!c.wrecked)c.s+=c.v*c.dir*dt;
+  c.honk=forMe;if(!stop&&!c.wrecked){c.s+=c.v*c.dir*dt;carHits(c)}
   if(c.s>len+1200)c.s=-1200;if(c.s<-1200)c.s=len+1200}}
 // ---------- what gets painted into the tiles, in order ----------
 for(const h of HOUSES)add({x:h.x-90,y:h.y-90,w:h.w+180,h:h.h+180,layer:2,draw:()=>drawHouse(h)});
@@ -486,7 +486,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207d';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207e';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}

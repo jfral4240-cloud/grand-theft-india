@@ -17,7 +17,24 @@ function outline(x0,y0,ang,c,shrink=0){const out=[],ca=Math.cos(ang),sa=Math.sin
  const nl=Math.max(2,Math.ceil(hl*2/35)),nw=Math.max(1,Math.ceil(hw*2/35)),add=(f,s)=>out.push([x0+f*ca-s*sa,y0+f*sa+s*ca]);
  for(let i=0;i<=nl;i++){const f=-hl+2*hl*i/nl;add(f,hw);add(f,-hw);if(hw>40)add(f,0)}for(let i=1;i<nw;i++){const s=-hw+2*hw*i/nw;add(hl,s);add(-hl,s)}return out}
 const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='dharavi'||area==='garage';   // which area a vehicle is in
-const vehicleBlocks=(a,b)=>roadArea()&&PARKED.some(c=>here(c)&&inCar(a,b,c,R-6));   // parked vehicles are solid when you walk
+const trafficNear=(a,b)=>area!=='dharavi'?[]:[...CARS,...(GOV?GOV.cars:[])].filter(c=>{const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500});
+const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
+ trafficNear(a,b).some(c=>inCar(a,b,c,R-6)&&!inCar(P.x,P.y,c,R-6)));                  // and so is the traffic (you can always step out of one that has run into you)
+// ---------- on foot in the traffic ----------
+// A driver stops for you only if he sees you in time: stand in the road and the cars stop well short of you,
+// but step out right in front of a moving one and it hits you.
+function stopsForYou(c,ahead){if(area!=='dharavi')return false;
+ if(driving)return ahead(P.x,P.y,(c.l+driving.l)/2+160,(c.w+driving.w)/2+10);
+ if(!ahead(P.x,P.y,c.l/2+R+170,c.w/2+R+10)){c.sawYou=0;return false}
+ if(!c.sawYou&&!ahead(P.x,P.y,c.l/2+R+(c.v>350?110:60),c.w/2+R+10))c.sawYou=1;   // seen in time: brakes
+ return!!c.sawYou}
+let carHitAt=0;
+function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!inCar(P.x,P.y,c,R-8))return;const now=performance.now();c.sawYou=1;if(now-carHitAt<900)return;carHitAt=now;
+ const p=vPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang),dx=P.x-p.x,dy=P.y-p.y,sd=-dx*fy+dy*fx>=0?1:-1;   // thrown off to the side you were on, and forward
+ for(const [k,f] of [[sd,60],[-sd,60],[0,c.l/2+R+70]]){const nx=p.x+(-fy)*k*(c.w/2+R+40)+fx*f,ny=p.y+fx*k*(c.w/2+R+40)+fy*f;
+  if(!worldBlocked(nx,ny)){P.x=nx;P.y=ny;break}}
+ hurtPlayer(c.v>350?30:20);shake=Math.max(shake,14);
+ think(['Arre! Watch where you are driving!','Ow. He did not even slow down.','That was a car. Look both ways, idiot.'][Math.floor(Math.random()*3)],2600)}
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
  for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt)continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;

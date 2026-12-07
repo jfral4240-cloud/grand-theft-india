@@ -208,12 +208,12 @@ function govandiTraffic(dt){if(!GOV)return;
  const pos=GOV.cars.map(c=>along(c.route,c.s));
  GOV.cars.forEach((c,n)=>{const p=pos[n],fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
-  const me=driving||{l:R*2,w:R*2},forMe=area==='dharavi'&&ahead(P.x,P.y,(c.l+me.l)/2+160,(c.w+me.w)/2+10);   // stop for you, on foot or driving
+  const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
   let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
   if(!stop)GOV.cars.forEach((o,m)=>{if(m===n||stop)return;const q=pos[m];if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))return;
    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
    if(turn<.8||c.i>o.i)stop=true});   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked)c.s+=c.v*dt;if(c.s>c.len)c.s=0})}
+  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt;carHits(c)}if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed

@@ -155,12 +155,14 @@ function combatHud(){const a=(performance.now()-koAt)/1000;if(a>3)return;
  rect(0,0,W,H,`rgba(0,0,0,${a<.3?a/.3*.85:a>2.4?(3-a)/.6*.85:.85})`);if(a<2.6)label('KNOCKED OUT',640,370,64,'#ff5a3c')}
 // ---------- pickpocketing: an extremely hard skill check ----------
 // GREEN: you get the money and nobody notices. YELLOW: you get it, but he felt it and fights you. RED: nothing, and he fights you.
-const PICK={green:.022,yellow:.075,speed:2.4};   // zone widths (fractions of the bar) and sweeps per second
+const PICK_STREET={green:.022,yellow:.075,speed:2.4},PICK_TRAIN={green:.075,yellow:.12,speed:1.5};   // zone widths (fractions of the bar) and sweeps per second
+const onTrain=()=>area==='station'&&save.station==='train';
+let PICK=PICK_STREET;   // in a packed train everyone is pressed together and swaying: much easier
 function pickTarget(){if(area==='house'||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=75;
  for(const [p,q] of crowd()){if(p.mode||p.picked)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<bd){bd=d;best=[p,q]}}return best}
-function openPick(t){pauseGame();page='pick';pocket={p:t[0],q:t[1],t0:performance.now(),c:.15+Math.random()*.7}}
+function openPick(t){PICK=onTrain()?PICK_TRAIN:PICK_STREET;pauseGame();page='pick';pocket={p:t[0],q:t[1],t0:performance.now(),c:.15+Math.random()*.7}}
 const pickPos=()=>{const q=((performance.now()-pocket.t0)/1000*PICK.speed)%2;return q<1?q:2-q};
-function pickCash(q){if(area==='station')return 40+Math.floor(Math.random()*260);if(inMainland(q.x,q.y)&&inPoly(APPA,q.x,q.y))return 300+Math.floor(Math.random()*1200);return inGovandi(q.x,q.y)?80+Math.floor(Math.random()*520):20+Math.floor(Math.random()*180)}
+function pickCash(q){if(onTrain())return 60+Math.floor(Math.random()*340);if(area==='station')return 40+Math.floor(Math.random()*260);if(inMainland(q.x,q.y)&&inPoly(APPA,q.x,q.y))return 300+Math.floor(Math.random()*1200);return inGovandi(q.x,q.y)?80+Math.floor(Math.random()*520):20+Math.floor(Math.random()*180)}
 function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;page='main';resumeGame();p.picked=true;
  const zone=d<=PICK.green/2?'green':d<=PICK.green/2+PICK.yellow?'yellow':'red';
  if(zone!=='red'){const cash=pickCash(q);save.money+=cash;writeSave();think(zone==='green'?`Got ₹${cash}. Didn't feel a thing.`:`Got ₹${cash}... but he felt it!`,3000)}
@@ -168,7 +170,7 @@ function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;
  if(zone!=='green')provoke(p,q)}
 function pickKey(k){if([' ','enter','e','f'].includes(k))pickGo();else if(['escape','p','q'].includes(k)){pocket=null;page='main';resumeGame()}}
 function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
- label('PICKPOCKET',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
+ label(PICK===PICK_TRAIN?'PICKPOCKET · PACKED TRAIN':'PICKPOCKET',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
  const bx=240,bw=800,by=380,g=PICK.green,y=PICK.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(pocket.c-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(pocket.c-g/2)*bw,by-30,g*bw,60,'#3fae5a');
  rect(bx+pickPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE HIM',640,465,16,'#e8dcc0')}

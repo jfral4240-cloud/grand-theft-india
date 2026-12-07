@@ -219,7 +219,7 @@ for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.m
  for(const [off,dir] of lanes)for(let s=rand()*800;s<len;s+=1300+rand()*1800){const K=KINDS[Math.floor(rand()*KINDS.length)];
   CARS.push({r,off,dir,s,...K,v:K.v*(.85+rand()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(rand()*5)]})}}
 const CROSS=[];for(const a of ROADS)for(const b of ROADS)if(!a.v&&b.v&&hit(a,b)){const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);CROSS.push({x:x0,y:y0,w:Math.min(a.x+a.w,b.x+b.w)-x0,h:Math.min(a.y+a.h,b.y+b.h)-y0})}
-function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};const q=laneP(c);if(c.sw){q.x-=Math.sin(q.ang)*c.sw;q.y+=Math.cos(q.ang)*c.sw}return q}   // sw: steering round someone in the road
+function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};const q=laneP(c);if(c.sw){q.x-=Math.sin(q.ang)*c.sw;q.y+=Math.cos(q.ang)*c.sw}c._p=q;return q}   // sw: steering round someone in the road
 function laneP(c){if(c.route)return along(c.route,c.s);   // Govandi's cars follow routes between gates
 const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
 function moveCars(dt){const peds=trafficPeds();

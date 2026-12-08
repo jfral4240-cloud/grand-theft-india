@@ -64,6 +64,7 @@ function fillOutside(){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];   // s
 function fillRow(j,x0,x1){const a=Math.max(0,Math.ceil((x0-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((x1-5-GX0)/CELL));if(b>=a)GRID.fill(2,j*GW+a,j*GW+b+1)}
 function worldBlocked(a,b,r=R){
  if(a<BOUNDS.l+r||a>BOUNDS.r-r||b<BOUNDS.t+r||b>BOUNDS.b-r)return true;
+ if(typeof lodgeGateShut==='function'&&lodgeGateShut(a,b,r))return true;   // the gate on the Himshikhar Trail (js/lodge.js)
  if(GRID[Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)])return true;   // the cell the point is in (tiny radii would otherwise slip between cell centres)
  const i0=Math.floor((a-r-GX0)/CELL),i1=Math.floor((a+r-GX0)/CELL),j0=Math.floor((b-r-GY0)/CELL),j1=Math.floor((b+r-GY0)/CELL);
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]&&Math.hypot(i*CELL+5+GX0-a,j*CELL+5+GY0-b)<r)return true;
@@ -501,7 +502,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207t';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207u';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -611,13 +612,14 @@ function dharavi(t){
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
  drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);mainlandDraw(wt,v);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ if(typeof drawLodgeLive==='function')drawLodgeLive(wt);
  drawBlasts(wt);
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
  const sun=x.createLinearGradient(0,0,W,H);sun.addColorStop(0,'rgba(255,215,140,.12)');sun.addColorStop(1,'rgba(40,20,10,.18)');x.fillStyle=sun;x.fillRect(0,0,W,H);
- shopPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw();cheatsDraw();
+ shopPrompt();lodgePrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw();cheatsDraw();
  buntyLeashHud();story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore();
  if(!paused&&performance.now()-now<9)prefetchTile()}   // time to spare this frame: paint a tile just off screen, ready for when you get there

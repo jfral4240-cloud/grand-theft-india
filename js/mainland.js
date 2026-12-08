@@ -240,9 +240,8 @@ function mainlandBuild(){const r=prng(9191);
    market:[[[36400,-29700],[36700,-26000],[36300,-22000],[36700,-18000]],[[36600,-16500],[36200,-13000],[36600,-10050]],[[32550,-21772],[34500,-21900],[36350,-21950]]],katta:'MUNNA KEY MAKER'}));
   M.slums.push(mazeSlum(M,{name:'BEHRAMPADA',poly:BEHRAM,box:polyBox(BEHRAM),seed:6262,onRoad,keep:[{x:23820,y:-7450,w:1600,h:1500}],solid:[bst.hall],
    market:[[[15550,-6300],[18000,-6100],[20500,-6400],[22900,-6650],[23850,-6650]],[[19400,-8800],[19700,-6200],[19500,-3700]]],katta:'KHAN LOCKSMITH'}))}
- // --- the checkpoint at the foot of the trail: a police booth and a boom across the road ---
- M.booth={x:CHECKPOINT.x-160,y:CHECKPOINT.y-900,w:320,h:280};fillRect(M.booth,2);
- GOV.watchmen.push({x:CHECKPOINT.x+260,y:CHECKPOINT.y-560,ang:Math.PI/2},{x:CHECKPOINT.x-330,y:CHECKPOINT.y-600,ang:Math.PI/2+.4});
+ // --- at the foot of the trail: the Himshikhar Lodge, where trekkers check in (js/lodge.js) ---
+ M.booth={x:CHECKPOINT.x+90,y:CHECKPOINT.y-1000,w:780,h:340};fillRect(M.booth,2);
  // --- out in the city: a mall at Saki Naka, a gun shop on Link Road, a hospital, dhabas on the highways ---
  {const nm={x:2600,y:-4700,w:3000,h:1600,front:'s',name:'NAKA CITY MALL',seed:91};nm.lot={x:2400,y:-3050,w:3400,h:1300};nm.cars=lotCars(nm.lot,91);mall(nm);resRect({x:2400,y:-4800,w:3400,h:3150},200);
   const va={x:-5300,y:-21000,w:900,h:520,front:'w',name:'PARLE ARMS'};armsShop(va,'ARMS','PARLE ARMS');resRect(va,300);
@@ -353,7 +352,7 @@ function mainlandBuild(){const r=prng(9191);
  for(const d of M.dhabas)add({...grow({x:d.x,y:Math.min(d.y,d.truck.y),w:d.truck.x+d.truck.w-d.x,h:Math.max(d.y+d.h,d.truck.y+d.truck.h)-Math.min(d.y,d.truck.y)},300),layer:7.6,draw:()=>drawDhaba(d)});
  add({...grow(UDYOG,80),layer:7.36,draw:drawUdyogGrounds});for(const s of M.sheds)add({...grow(s,80),layer:7.6,draw:()=>drawShed(s)});for(const c of M.containers)add({...grow(c,40),layer:7.6,draw:()=>drawContainer(c)});
  for(const c of M.chimneys)add({x:c.x-150,y:c.y-150,w:300,h:300,layer:7.62,draw:()=>{gd(c.x+30,c.y+30,c.r,'rgba(0,0,0,.3)');gd(c.x,c.y,c.r,'#8a4a3a');gd(c.x,c.y,c.r-26,'#2a2420')}});
- add({...grow(M.booth,700),layer:7.62,draw:drawCheckpoint});
+ add({...grow(M.booth,900),layer:7.62,draw:()=>drawLodge()});
  for(const g of M.dGates)add({x:g.x-400,y:g.y-400,w:800,h:800,layer:9.1,draw:()=>drawDGate(g)})}
 function nearestOn(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,q=l?Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/l)):0;return{x:a.x+dx*q,y:a.y+dy*q}}
 // ---------- a town: roads first, then every block between them filled (Govandi's way), plain or rich ----------
@@ -883,10 +882,6 @@ function drawUdyogGrounds(){const U=UDYOG;G.save();G.strokeStyle='#9aa3a8';G.lin
 function drawShed(s){gr(s.x+50,s.y+60,s.w,s.h,'rgba(0,0,0,.32)');for(let x=s.x,i=0;x<s.x+s.w;x+=120,i++){gr(x,s.y,80,s.h,'#8a9094');gr(x+80,s.y,40,s.h,'#5f7a8a')}   // sawtooth roof: sheet and skylight
  G.strokeStyle='#4a4f52';G.lineWidth=16;G.strokeRect(s.x,s.y,s.w,s.h)}
 function drawContainer(c){gr(c.x+20,c.y+24,c.w,c.h,'rgba(0,0,0,.3)');gr(c.x,c.y,c.w,c.h,c.col);for(let x=c.x+10;x<c.x+c.w;x+=30)gr(x,c.y,8,c.h,'rgba(0,0,0,.16)')}
-function drawCheckpoint(){const b=MAIN.booth,c=CHECKPOINT;gr(b.x+20,b.y+24,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#d8d0bc');gr(b.x,b.y,b.w,60,'#2f4f8f');gr(b.x+40,b.y+90,b.w-80,70,'#7fa8c0');
- gt('POLICE',b.x+b.w/2,b.y+46,40,'#fff4d6');gr(c.x-40,c.y-520,80,80,'#3a3a3a');
- for(let s=0;s<900;s+=90)gr(c.x-40-s-90,c.y-500,90,40,(s/90)%2?'#f2f2e6':'#c0392b');   // the boom, swung up out of the way
- G.save();G.translate(c.x,c.y-640);gr(-330,-60,660,110,'#c0392b');gt('CHECKPOINT',0,20,60,'#fff4d6');G.restore()}
 function drawDGate(g){G.save();G.translate(g.x,g.y);G.rotate(Math.atan2(g.uy,g.ux));gr(-120,-60,240,120,'#2a231b');   // a gap in the compound wall
  for(const s of [-1,1]){gr(s*130-40,-80,80,160,'#a39a86');gr(s*130-40,-80,80,20,'#c2b9a4')}
  gr(-200,-150,400,70,'#2f5a3a');gr(-200,-150,400,8,'#d9b21c');gt('धारावी',0,-100,40,'#fff4d6');G.restore()}   // the arch's signboard
@@ -928,7 +923,7 @@ function mainlandPlace(){const x=P.x,y=P.y,M=MAIN;
   if(T.sites.some(q=>inside(x,y,q)))return B+' · BUILDING SITE';const rd=T.roads.find(q=>inside(x,y,q));return B+(rd?' · '+rd.name:'')}
  if(((x-BARFI.x)/BARFI.rx)**2+((y-BARFI.y)/BARFI.ry)**2<1)return 'BARFI GAON';if(inPoly(HIMSHIKHAR,x,y))return 'HIMSHIKHAR RANGE';
  if(inPoly(JUHU,x,y))return 'JUHU BEACH';if(inside(x,y,JARI))return 'JARI MARI';if(inPoly(BEHRAM,x,y))return 'BEHRAMPADA';if(inside(x,y,UDYOG))return 'UDYOG YARD';
- if(Math.hypot(x-CHECKPOINT.x,y-CHECKPOINT.y)<900)return 'CHECKPOINT';
+ if(Math.hypot(x-CHECKPOINT.x,y-CHECKPOINT.y)<900||(MAIN.booth&&x>MAIN.booth.x-300&&x<MAIN.booth.x+MAIN.booth.w+300&&y>MAIN.booth.y-300&&y<MAIN.booth.y+MAIN.booth.h+300))return 'HIMSHIKHAR LODGE';
  for(const m of M.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  for(const d of M.dhabas)if(inside(x,y,d,500))return d.name;
  const rd=MROADS.find(q=>pathDist(q.pts,x,y)<q.w/2+40);if(rd)return 'MUMBAI · '+rd.name;

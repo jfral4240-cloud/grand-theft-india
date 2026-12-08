@@ -30,6 +30,7 @@ function pauseScreen(){
  if(page==='map'){cityMap();return}
  if(page==='shop'){shopScreen();return}
  if(page==='fare'){fareScreen();return}
+ if(page==='checkin'){checkinScreen();return}
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}
  if(page==='stash'){stashScreen();return}

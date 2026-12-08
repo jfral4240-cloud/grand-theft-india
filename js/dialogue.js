@@ -9,6 +9,7 @@ function pickupCard(){
 function advance(){
  if(salimCut){salimNext();return}   // talking with Salim
  if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
+ if(nearDesk()){openCheckin();return}   // the trail lodge's front desk (js/lodge.js)
  if(atCounter()){openShop(inShop);return}   // inside a gun or explosives shop: talk to whoever is behind the counter (js/interiors.js)
  if(nearShop()){useShop(nearShop());return}   // E at a market stall opens the shop (or takes you inside)
  if(canOpenTrunk()){openTrunk();return}

@@ -83,6 +83,7 @@ c.addEventListener('pointerdown',e=>{
   if(paused&&page==='map')mapTap(px,py);
   else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
+  else if(paused&&page==='checkin')checkinTap(px,py);
   else if(paused&&page==='pick')pickGo();
   else if(paused&&page==='phone')phoneTap(px,py);
   else if(paused&&page==='stash')stashTap(px,py);
@@ -120,6 +121,7 @@ addEventListener('keydown',e=>{
   if(paused&&page==='map')mapKey(k);
   else if(paused&&page==='shop')shopKey(k);
   else if(paused&&page==='fare')fareKey(k);
+  else if(paused&&page==='checkin')checkinKey(k);
   else if(paused&&page==='pick')pickKey(k);
   else if(paused&&page==='phone')phoneKey(k);
   else if(paused&&page==='stash')stashKey(k);

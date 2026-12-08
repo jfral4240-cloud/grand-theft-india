@@ -137,7 +137,7 @@ function mainlandBuild(){const r=prng(9191);
  const mall=(m)=>{M.malls.push(m);fillRect(m,2);m.shops=counters(m,['FOOD COURT','PHARMACY','SPORTS']);const c=m.shops[1];M.blips.push([c,'mall',m.name,1]);
   for(const car of m.cars){propCar(car);fillRect(car,2)}return m};
  const lotCars=(lot,seed)=>{const rr=prng(seed),out=[];for(let y=lot.y+120;y<lot.y+lot.h-300;y+=520)for(let x=lot.x+120;x<lot.x+lot.w-200;x+=260)if(rr()<.45)out.push({x:x+20,y:y+40,w:170,h:380,col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#d4b106','#7a8a8f'][Math.floor(rr()*6)]});return out};
- const armsShop=(a,word,blipName)=>{M.arms.push(a);fillRect(a,2);const d=doorOf(a,a.front);a.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,word,'gun',blipName);return a};
+ const armsShop=(a,word,blipName,kind='gun')=>{M.arms.push(a);fillRect(a,2);const d=doorOf(a,a.front);a.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,word,kind,blipName);return a};
  const clinic=(c)=>{M.clinics.push(c);fillRect(c,2);const d=doorOf(c,c.front);c.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,'CLINIC','medical',c.name);fillRect(c.amb,2);return c};
  const dhaba=(d0)=>{M.dhabas.push(d0);fillRect(d0,2);fillRect(d0.truck,2);const d=doorOf(d0,d0.front);d0.shop=shopAt(d.x+d.ox*70,d.y+d.oy*70,'DHABA','food',d0.name);return d0};
  // --- the Himshikhar Range: solid rock, except the trail up to Barfi Gaon and the village's clearing ---
@@ -199,7 +199,7 @@ function mainlandBuild(){const r=prng(9191);
   const club={x:-19300,y:-55500,w:4300,h:3000};M.club=club;M.club.house={x:club.x+200,y:club.y+200,w:1500,h:900};M.club.courts=[{x:club.x+2000,y:club.y+250,w:1000,h:1900},{x:club.x+3150,y:club.y+250,w:1000,h:1900}];
   M.club.pool={x:club.x+300,y:club.y+1500,w:1300,h:700};fillRect(M.club.house,2);fillRect(M.club.pool,2);
   for(const c of M.club.courts){fillRect({x:c.x,y:c.y,w:c.w,h:20},2);fillRect({x:c.x,y:c.y+c.h-20,w:c.w,h:20},2)}
-  const arms={x:-10300,y:-46640,w:900,h:520,front:'n',name:'SHARMA ARMS'};armsShop(arms,'ARMS','SHARMA ARMS');
+  const arms={x:-10300,y:-46640,w:900,h:520,front:'n',name:'SHARMA EXPLOSIVES',boom:1};armsShop(arms,'EXPLOSIVES','SHARMA EXPLOSIVES','bomb');   // explosives, not guns (js/bombs.js)
   const garden={x:-17800,y:-44700,w:2400,h:1800};M.appaGarden=garden;for(let k=0;k<10;k++){const t={x:garden.x+200+r()*(garden.w-400),y:garden.y+200+r()*(garden.h-400),r:160+r()*90,seed:k+270};if(Math.hypot(t.x-garden.x-garden.w/2,t.y-garden.y-garden.h/2)<520)continue;M.trees.push(t)}
   M.appaGate={x:-8546,y:-47188};M.appaGates=[{x:-8546,y:-47188,w:900},{x:-14400,y:spanAt(P,false,-14400)[1],w:900}];
   town({key:'appa',style:'lux',seed:7171,poly:P,margin:wall+20,
@@ -859,7 +859,8 @@ function drawArms(a){const d=doorOf(a,a.front);gr(a.x+40,a.y+50,a.w,a.h,'rgba(0,
  for(let x=a.x+30;x<a.x+a.w-30;x+=40)gr(x,a.y+30,6,a.h-60,'rgba(0,0,0,.15)');
  G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-a.w*.4,-4,a.w*.8,60,'#16161a');gt(a.name,0,40,36,'#e8c87a','center',a.w*.75);
  gr(-90,70,180,40,'#3a6a3a');G.restore();
- gd(a.x+a.w/2,a.y+a.h/2,70,'#2a2a2a');G.save();G.translate(a.x+a.w/2,a.y+a.h/2);G.fillStyle='#e8c87a';G.beginPath();G.moveTo(-40,-12);G.lineTo(44,-12);G.lineTo(44,4);G.lineTo(-6,4);G.lineTo(-12,30);G.lineTo(-34,30);G.lineTo(-26,4);G.lineTo(-40,4);G.fill();G.restore()}   // a pistol painted on the roof
+ gd(a.x+a.w/2,a.y+a.h/2,70,'#2a2a2a');if(a.boom){gd(a.x+a.w/2-6,a.y+a.h/2+6,34,'#e8c87a');gl([[a.x+a.w/2+16,a.y+a.h/2-16],[a.x+a.w/2+36,a.y+a.h/2-38]],'#e8c87a',7,'round');gd(a.x+a.w/2+40,a.y+a.h/2-42,9,'#ff7a30');return}   // a bomb painted on the roof
+ G.save();G.translate(a.x+a.w/2,a.y+a.h/2);G.fillStyle='#e8c87a';G.beginPath();G.moveTo(-40,-12);G.lineTo(44,-12);G.lineTo(44,4);G.lineTo(-6,4);G.lineTo(-12,30);G.lineTo(-34,30);G.lineTo(-26,4);G.lineTo(-40,4);G.fill();G.restore()}   // a pistol painted on the roof
 function drawHospital(c){const d=doorOf(c,c.front);gr(c.x+60,c.y+70,c.w,c.h,'rgba(0,0,0,.32)');gr(c.x,c.y,c.w,c.h,'#eef0ee');gr(c.x+40,c.y+40,c.w-80,c.h-80,'#dfe3e0');
  const cx=c.x+c.w*.35,cy=c.y+c.h/2;gr(cx-50,cy-160,100,320,'#d32f2f');gr(cx-160,cy-50,320,100,'#d32f2f');   // the red cross
  const hx=c.x+c.w*.75;gd(hx,cy,Math.min(c.w,c.h)*.2,'#3a3a3a');gt('H',hx,cy+45,120,'#f2f2e6');

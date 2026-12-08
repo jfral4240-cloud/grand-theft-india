@@ -45,6 +45,7 @@ Then open http://localhost:8000.
 | Health | Comes back on its own (2 per second) once you are out of combat: nobody chasing you, not hit for 8 seconds, not attacking for 5. Food poisoning has to wear off first |
 | Shop at a market stall (chai, vada pav, chemist, juice, chappals, hardware) | E, Enter, or tap the stall (prices in ₹; your cash shows next to the goal until your phone is on, then in its BuckMe app) |
 | Gun shop | Ramu's back room, behind a key-cutting counter at a dead end in the gullies north-east of home. Sells a desi katta, a .32 revolver and a sawn-off shotgun, plus a machine pistol (hold the mouse or F to keep firing) once you have answered Bunty's call. Slum quality: each has a hidden catch, but none of them jam. Marked on the minimap and the map with a red pistol blip |
+| Explosives | SHARMA EXPLOSIVES in Appa Heights (it used to sell guns) sells sutli bombs, pipe bombs, hand grenades, gelatin sticks and plastic explosive. You can carry 16 of each. Pick one in the weapon wheel, then click or tap where to throw it (F throws it ahead of you). Each has its own blast radius and colour (pink, orange, red, green, blue) on the same explosion as a vehicle's; the big ones reach you if you don't throw them far or run |
 | Storing guns | E at the trunk at home opens storage: Enter or tap moves a gun between you and the trunk. Stored guns leave the weapon wheel. You cannot leave the house without at least one gun on you: if all are stored, you walk back and take the Glock out |
 | Your phone | M, once you have bought the smartphone at NEW SAI MOBILE in Govandi (a blue phone blip on the minimap and map; home has a gold house blip, the stations a train blip). It will not turn on until you also buy the 1-month prepaid plan there. Apps: Messages, Phone, BuckMe (your wallet: see your cash and send money to your contacts). Once it is on, your money only shows in BuckMe (no more counter on screen). Arrows or click to move, Enter to open, Esc to go back, M to put it away. (Before your phone is on, M mutes the sound.) |
 | Bunty's call | The first time your phone is on, Bunty rings (M to answer). Before you head to Worli Dock he wants ₹20,000 in your BuckMe and the machine pistol from Ramu's back room; the goal line ticks off each one |
@@ -88,6 +89,8 @@ js/effects.js     what bought items do in play: health, timed effects, footwear 
 js/phone.js       your smartphone: messages, calls and the BuckMe wallet (M)
 js/guns.js        every gun (damage, fire rate, spread), Ramu's gun shop and the storage trunk at home
 js/vehicles.js    stealing, driving and crashing cars and motorbikes
+js/explosions.js  vehicles catching fire and blowing up, and the explosion itself (radius and colour per blast)
+js/bombs.js       explosives from Sharma's in Appa Heights: stack 16 of each, throw them, each with its own blast
 js/combat.js      fights, guns, people fighting back and pickpocketing
 js/stations.js    inside the stations: one building per station, Dharavi Metro's layout everywhere, with a platform face for each line and direction that stops there and a subway under all the tracks
 js/trains.js      the trains: one timetable for every line (between the existing stations only), trains pulling into the platforms, the walkable coach you ride in, the stop banner, and the trains on the viaducts

@@ -56,6 +56,13 @@ const STOCK={
   ['.32 revolver',5500,'Reliable six-shooter: quick shots',''],
   ['Body armour',5000,'Take half damage for five minutes',''],
   ['Machine pistol',7000,'Fully automatic: hold to fire','']]],
+ // Appa Heights' licensed explosives dealer (quarry and fireworks trade): stackable, 16 of each (js/bombs.js)
+ 'EXPLOSIVES':['SHARMA EXPLOSIVES',[
+  ['Sutli bomb',250,'Diwali cracker: a small pink blast',''],
+  ['Pipe bomb',600,'A solid orange bang: enough for a car',''],
+  ['Hand grenade',1200,'A wide red blast',''],
+  ['Gelatin sticks',2000,'Quarry explosive: a huge green blast',''],
+  ['Plastic explosive',3500,'An enormous blue blast: throw it far','']]],
  'KATTA':["BACK ROOM",[
   ['Desi katta',1200,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
   ['Sawn-off shotgun',6500,'A spray of pellets: brutal up close','Useless at range'],
@@ -114,7 +121,7 @@ function shopScreen(){
  x.font='bold 40px system-ui,"Noto Sans Devanagari",sans-serif';x.textAlign='center';x.fillStyle='#d8c98f';x.fillText(word,640,m.b+56);
  label(name,640,m.b+92,18,'#f1d58a');if(!phoneOn())label('₹'+save.money,m.a+m.w-GAP*2,m.b+56,24,'#7ff0ad','right');   // your money (once the phone is on, only the phone shows it)
  items.forEach(([item,price,buff],i)=>{const y=shopRowY(i),on=i===shop.pick;rect(m.a+GAP,y-32,m.w-GAP*2,64,on?'#b8903f':'#3a2c18');
-  label(item,m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
+  label(item+shopNote(item),m.a+GAP*2,y-3,22,on?'#17120d':'#fff4d6','left');label('+ '+buff,m.a+GAP*2,y+21,14,on?'#2a3a10':'#a8d8b0','left');
   label('₹'+price,m.a+m.w-GAP*2,y+8,24,price>save.money&&!freeShop?(on?'#7a1a0a':'#ff6a4a'):on?'#17120d':'#7ff0ad','right')});
  const age=(performance.now()-shop.saidAt)/1000,foot=m.b+m.h-30;
  if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}

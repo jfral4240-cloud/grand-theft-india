@@ -32,9 +32,11 @@ function trunk(t){
   if(near){x.strokeStyle='#ffe14d';x.lineWidth=3;x.strokeRect(X-3,Y-3,106,61)}x.restore()}}
 // ---------- weapons and the weapon wheel ----------
 const WEAPONS={fists:{name:'UNARMED',icon:fist},glock19:{name:'GLOCK 19',icon:pistol}};
-const SLOTS=8,WIN=84,WOUT=240;       // wheel segments, inner and outer radius
-const wheelSlots=()=>{const have=['fists'];for(const g of ownedGuns())if(carried(g))have.push(g);for(const m of save.melee||[])have.push(m.id);while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
-const equipped=()=>GUNS[save.equipped]&&carried(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)?save.equipped:'fists';
+let SLOTS=8,WOUT=240;const WIN=84;   // wheel segments (more when you carry a lot), inner and outer radius
+const wheelSlots=()=>{const have=['fists'];for(const g of ownedGuns())if(carried(g))have.push(g);for(const m of save.melee||[])have.push(m.id);
+ for(const b of Object.keys(save.bombs||{}))if(save.bombs[b]>0&&WEAPONS[b])have.push(b);   // explosives (js/bombs.js)
+ SLOTS=have.length<=8?8:have.length<=12?12:16;WOUT=SLOTS===8?240:300;while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
+const equipped=()=>GUNS[save.equipped]&&carried(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)||(save.bombs||{})[save.equipped]>0?save.equipped:'fists';
 function openWheel(){if(screen!=='game'||paused||call.phase==='talk'||inChapter())return;
  paused=performance.now();page='wheel';pick=wheelSlots().indexOf(equipped());held.clear();target=null}
 function closeWheel(i){          // pass a slot to equip it, or nothing to leave things as they were
@@ -60,9 +62,9 @@ function weaponWheel(){
  slots.forEach((w,i)=>{const mid=-Math.PI/2+i*step,on=i===pick,out=on?WOUT+12:WOUT;
   x.beginPath();x.arc(640,360,out,mid-step/2+.02,mid+step/2-.02);x.arc(640,360,WIN,mid+step/2-.05,mid-step/2+.05,true);x.closePath();
   x.fillStyle=on?'#b98f3f':w?'rgba(45,30,18,.94)':'rgba(20,13,8,.8)';x.fill();x.strokeStyle=on?'#ffe7a8':'#6a5228';x.lineWidth=on?4:2;x.stroke();
-  const a=640+Math.cos(mid)*163,b=360+Math.sin(mid)*163;
-  if(w){WEAPONS[w].icon(a,b-6,1.35);label(WEAPONS[w].name,a,b+40,15,on?'#17100a':'#f1d58a');
+  const ir=(WIN+WOUT)/2+3,a=640+Math.cos(mid)*ir,b=360+Math.sin(mid)*ir,big=SLOTS===8,n=(save.bombs||{})[w];
+  if(w){WEAPONS[w].icon(a,b-6,big?1.35:.95);label(WEAPONS[w].name,a,b+(big?40:30),big?15:SLOTS===12?11:10,on?'#17100a':'#f1d58a');if(n)label('×'+n,a,b+(big?58:44),big?15:12,on?'#17100a':'#7ff0ad');
    if(w===equipped())disc(640+Math.cos(mid)*(WIN+16),360+Math.sin(mid)*(WIN+16),6,'#7ff0ad')}
   else rect(a-14,b-2,28,4,on?'#6a4f20':'#4a3a22')});
  disc(640,360,WIN-GAP/2,'rgba(10,6,3,.92)');
- const w=slots[pick];label(w?WEAPONS[w].name:'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a')}
+ const w=slots[pick];label(w?WEAPONS[w].name+((save.bombs||{})[w]?' ×'+save.bombs[w]:''):'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a')}

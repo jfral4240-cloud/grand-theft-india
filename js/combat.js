@@ -41,7 +41,7 @@ function hitPerson(p,at,dmg,shot){
  provoke(p,at)}
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
- dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack()}
+ dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);aimDist=Math.hypot(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack();aimDist=null}
 let shotAt=-1e9,witnessAt=-1e9,triggerHeld=false;
 // automatic guns keep firing while the mouse button (or F) is held; the aim follows the pointer
 c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=pxr();dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
@@ -50,6 +50,7 @@ function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld
 function attack(){
  if(area==='house'||paused||driving||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
+ if(BOMBS[id]){throwBomb(id);return}   // explosives get thrown (js/bombs.js)
  const g=GUNS[id];
  if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
   attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd(),cars=carsNear(P.x,P.y,g.range+700);let first=null;

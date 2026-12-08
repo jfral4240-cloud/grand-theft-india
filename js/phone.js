@@ -50,6 +50,9 @@ function buntyLeash(){if(area!=='dharavi'||paused||freeRoam()||inChapter()||auto
  else{P.x=back.x;P.y=back.y;dir+=Math.PI}
  held.clear();target=null;follow(true);leashAt=now;
  const lines=haveBoth()?BUNTY_SAVE:BUNTY_BACK;if(!buntySays||now-buntySays.at>6000)buntySays={at:now,text:lines[Math.floor(Math.random()*lines.length)]};rumble(300,.6,.4)}
+const BUNTY_NOT_GOVANDI=['Not Govandi. I said the Dharavi metro. Turn around.','What are you doing in Govandi station? Dharavi metro. Go.',
+ 'Every RPF man in Govandi knows your face. Take the Dharavi metro.'];
+function buntyNo(){const now=performance.now();if(!buntySays||now-buntySays.at>5000)buntySays={at:now,text:BUNTY_NOT_GOVANDI[Math.floor(Math.random()*BUNTY_NOT_GOVANDI.length)]};rumble(200,.4,.3)}
 function buntyLeashHud(){const now=performance.now(),f=1-(now-leashAt)/600;if(f>0)rect(0,0,W,H,`rgba(0,0,0,${f})`);   // a quick blackout: dragged back
  if(!buntySays||now-buntySays.at>5000)return;const a=cl(Math.min((now-buntySays.at)/250,(5000-(now-buntySays.at))/400));
  x.save();x.globalAlpha=a;panel(GAP,540,W-GAP*2,160);face('BUNTY',GAP*2,560);label('BUNTY',180,576,22,'#ff6a4a','left');
@@ -72,7 +75,8 @@ const SAVINGS_CALL=[['BUNTY','Twenty thousand and Ramu\'s machine pistol. Not ba
  ['BUNTY','Open BuckMe and move the twenty thousand into a savings account. Separate from your spending money. That is the job money.'],
  ['YOU','And then?'],
  ['BUNTY','Then the trains are yours. Take the metro to Moti Tapu. The crew is waiting for you there.'],
- ['YOU','Savings, then the metro to Moti Tapu. Got it.'],
+ ['BUNTY','The Dharavi metro. Not Govandi: the RPF there know your face, and I have told the boys to turn you back.'],
+ ['YOU','Savings, then the Dharavi metro to Moti Tapu. Got it.'],
  ['BUNTY','Not before the money is in. I will know.']];
 function goalText(){
  if(!save.phone)return 'GOAL: GET A PHONE IN GOVANDI';

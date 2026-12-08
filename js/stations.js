@@ -151,7 +151,7 @@ function stationScene(t){
  base('#1d1b18');x.save();x.translate(-camX,-camY);G=x;s.draw(wt);drawStationPeople(s,wt);drawMob(wt);x.restore();G=null;
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;if(s.wells)subwayOverhead(s);if(s.over)s.over(wt);drawHanging(s);x.restore();G=null;
- thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();
+ thoughtBubble();statusBox();if(s.isTrain)trainHud();fxHud();staminaBar();pickupCard();combatHud();joyDraw();cheatsDraw();buntyLeashHud();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
 
@@ -164,7 +164,9 @@ function gateCheck(s){const g=s.gateLine,py=gatePrevY;gatePrevY=P.y;if(py===null
  const below=g.y+60+R;   // the player's centre is this far down when touching the gates from the hall side
  if(!(py>=below&&P.y<below))return false;                 // only when moving up into the gates from the hall
  if(!g.gaps.some(([l,r])=>P.x>l&&P.x<r))return false;
- P.y=below+2;gatePrevY=P.y;if(!freeRoam()){if(!thought)think('The gates are chained shut. "ALL SERVICES SUSPENDED." No trains for me yet.',3200);return true}openFare(s);return true}
+ P.y=below+2;gatePrevY=P.y;if(!freeRoam()){if(!thought)think('The gates are chained shut. "ALL SERVICES SUSPENDED." No trains for me yet.',3200);return true}
+ if(s.key==='govandi'&&!cheats.roam){buntyNo();return true}   // Bunty wants you on the Dharavi metro, not here
+ openFare(s);return true}
 function openFare(s){if(paused)return;pauseGame();page='fare';fare={s,x:P.x,stage:'choose'}}
 function throughGates(){const g=fare.s.gateLine;P.y=g.y-R-4;gatePrevY=P.y}
 function endFare(msg,ms){page='main';resumeGame();fare=null;if(msg)think(msg,ms||3000)}

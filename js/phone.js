@@ -71,7 +71,9 @@ const SAVINGS_CALL=[['BUNTY','Twenty thousand and Ramu\'s machine pistol. Not ba
  ['BUNTY','Now listen. Cash in your pocket gets spent. Chai, cars, chappals, gone.'],
  ['BUNTY','Open BuckMe and move the twenty thousand into a savings account. Separate from your spending money. That is the job money.'],
  ['YOU','And then?'],
- ['BUNTY','Then you can go wherever you want. Trains, the city, all of it. Not before.']];
+ ['BUNTY','Then the trains are yours. Take the metro to Moti Tapu. The crew is waiting for you there.'],
+ ['YOU','Savings, then the metro to Moti Tapu. Got it.'],
+ ['BUNTY','Not before the money is in. I will know.']];
 function goalText(){
  if(!save.phone)return 'GOAL: GET A PHONE IN GOVANDI';
  if(!phoneOn())return 'GOAL: BUY A PREPAID PLAN FOR THE PHONE';

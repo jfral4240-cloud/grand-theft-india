@@ -64,8 +64,9 @@ function drawStationTrains(s){
   t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],n.wait===0?['BOARD NOW · LEAVES '+mmss(n.left),'#40e070']:n.wait<T_SLIDE+2?['ARRIVING','#40e070']:['NEXT TRAIN '+mmss(n.wait),'#ffb020']]}
  s.hallBoard[3]=[[s.lines.join(' · ')+(s.lines.length>1?' LINES':' LINE'),'#ffb020'],['NEXT TRAIN '+(soon===0?'IN THE PLATFORM':mmss(soon)),'#40e070']]}
 function doorGapAt(s,a,b,r){if(!s.lines||s.isTrain)return null;   // an open door of a train standing at the platform: you can step into it
+ // (never from the subway: under the tracks, a door overhead is out of reach)
  for(const tr of trainsHere(s)){if(!tr.open)continue;const t=trackOf(s,tr.L,tr.dir);if(!t)continue;if(b<t.y-r-2||b>t.y+t.h+r+2)continue;
-  for(let i=0;i<COACH.n;i++)for(let d=0;d<COACH.doors.length;d++){const dx=doorX(i,d);if(Math.abs(a-dx)<COACH.dw/2-r+2)return{tr,i,d,t}}}
+  for(let i=0;i<COACH.n;i++)for(let d=0;d<COACH.doors.length;d++){const dx=doorX(i,d);if(Math.abs(a-dx)<COACH.dw/2-r+2&&!s.bridges.some(q=>a>q.x-r-10&&a<q.x+q.w+r+10))return{tr,i,d,t}}}
  return null}
 function boardCheck(s){const g=doorGapAt(s,P.x,P.y,R);
  if(!g){if(!s.bridges.some(q=>P.x>q.x-10&&P.x<q.x+q.w+10))for(const t of s.tracks)if(P.y>t.y&&P.y<t.y+t.h){P.y=t.side==='up'?t.y-R-4:t.y+t.h+R+4}return false}   // the train left while you stood in its doorway (not the subway under the tracks)

@@ -16,6 +16,7 @@ const bombCount=id=>(save.bombs||{})[id]||0;
 const bombOf=item=>Object.keys(BOMBS).find(id=>BOMBS[id].shop===item);
 function giveBomb(id){save.bombs=save.bombs||{};save.bombs[id]=Math.min(BOMB_MAX,bombCount(id)+1);save.equipped=id;writeSave()}
 function throwBomb(id){const now=performance.now();if(now-throwAt<700)return;
+ if(area==='station'&&stationOf().isTrain&&ride){trainBomb(id);return}   // on a train: the big ones derail it
  if(area!=='dharavi'){if(!thought)think('Not in here. Too many people, and no way out.',2600);return}
  throwAt=now;save.bombs[id]--;if(!save.bombs[id]){delete save.bombs[id];save.equipped='fists'}writeSave();
  const d=Math.max(120,Math.min(560,aimDist??420)),cx=Math.cos(dir),cy=Math.sin(dir);aimDist=null;
@@ -50,3 +51,42 @@ for(const id of Object.keys(BOMBS))WEAPONS[id]={name:BOMBS[id].name,icon:(a,b,k)
 // ---------- the shop ----------
 for(const [id,b] of Object.entries(BOMBS)){USE[b.shop]=()=>giveBomb(id);CANT[b.shop]=()=>bombCount(id)>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`}
 const shopNote=item=>{const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB_MAX}`:''};   // how many you have, next to the name
+// ---------- derailing a train ----------
+// A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train. You are thrown out
+// wherever the train had got to on the line (between stops, or at a platform), next to the wreck, and the line is closed
+// for a while: no trains on the viaduct, and the station boards say so.
+const DERAILERS=['grenade','gelatin','c4'],CLOSE_S=180;   // the line stays closed this many seconds of play
+const WRECKS=[];   // {L, x, y, ang, col}: the coaches lying off the viaduct while the line is closed
+let derailing=null;
+function trainBomb(id){if(derailing)return;
+ if(!DERAILERS.includes(id)){if(!thought)think('That would only scare the aunties. It takes something bigger to stop a train.',3000);return}
+ const now=performance.now();throwAt=now;save.bombs[id]--;if(!save.bombs[id]){delete save.bombs[id];save.equipped='fists'}writeSave();
+ derailing={id,at:now+1400};rumble(300,.6,.4);   // no time for anyone to come for you: it goes off first
+ for(const p of STATIONS.train.people||[])if(!p.mode&&!p.sit)p.ang+=Math.PI;   // everyone turns to look
+ think(`${BOMBS[id].name.toLowerCase().replace(/^./,c=>c.toUpperCase())}, rolling down the aisle. Hold on to something!`,1600)}
+function derailTick(){if(!derailing||paused||doorFade)return;const now=performance.now();
+ if(now<derailing.at){if(Math.random()<.3)rumble(80,.3,.3);return}
+ const id=derailing.id;derailing=null;derail(id)}
+function clearSpot(x0,y0,d0,ang){   // somewhere you can stand, at least d0 from (x0, y0), off to the side of the track first
+ for(let d=d0;d<d0+2500;d+=40)for(const k of [Math.PI/2,-Math.PI/2,Math.PI/3,-Math.PI/3,2*Math.PI/3,-2*Math.PI/3,0,Math.PI]){
+  const x=x0+Math.cos(ang+k)*d,y=y0+Math.sin(ang+k)*d;if(!worldBlocked(x,y,R+6))return{x,y}}
+ return stationOutside(save.trainFrom||'metro')}
+function derail(id){const st=rideState();if(!st){ride=null;return}const S=st.S,b=BOMBS[id];
+ const u=st.docked?0:smooth(st.into/(st.into+st.left)),a=st.c.arc+(st.nx.arc-st.c.arc)*u;   // where the train has got to on the line
+ const p=along(S.wl.path,Math.max(0,Math.min(S.wl.len,a))),off=VIADUCT/2+260,at=sd=>({x:p.x+Math.cos(p.ang+sd*Math.PI/2)*off,y:p.y+Math.sin(p.ang+sd*Math.PI/2)*off});
+ let side=Math.random()<.5?1:-1;if(worldBlocked(at(side).x,at(side).y,40)&&!worldBlocked(at(-side).x,at(-side).y,40))side=-side;   // it comes off the viaduct onto the ground beside it (not into the sea)
+ const wx=at(side).x,wy=at(side).y,br=Math.round(b.r*.6);   // the coach's own blast, as it lands
+ save.closed=save.closed||{};save.closed[S.L]=CLOSE_S;
+ WRECKS.splice(0,WRECKS.length,...WRECKS.filter(w=>w.L!==S.L));WRECKS.push({L:S.L,x:wx,y:wy,ang:p.ang+side*(.25+Math.random()*.3),col:S.col,seed:Math.random()*1e4});
+ const spot=clearSpot(wx,wy,Math.max(380,br*1.15),p.ang),near=st.docked?st.c.k:(st.into<st.left?st.c.k:st.nx.k);
+ save.station=near;ride=null;writeSave();
+ goThrough('dharavi');doorFade.out={x:spot.x,y:spot.y,dir:Math.atan2(wy-spot.y,wx-spot.x),after:()=>{
+  blastAt(wx,wy,br,{pal:b.pal,pops:b.pops+2,shakeK:1.4});hurtPlayer(15);
+  setTimeout(()=>think(`The train came off the rails${st.docked?' at '+nice(stopName(st.c.k)):' between '+nice(stopName(st.c.k))+' and '+nice(stopName(st.nx.k))}. The ${nice(S.L)} Line won't be running for a while.`,4600),900)}}}
+function drawWrecks(t){for(const w of WRECKS){if(!lineClosed(w.L)||!inView(w.x,w.y,2600))continue;
+ for(const [o,da] of [[-1,.35],[0,0],[1,-.45]]){G.save();G.translate(w.x,w.y);G.rotate(w.ang);G.translate(o*1900,o*260);G.rotate(da);   // three coaches, jack-knifed
+  gr(-1060+30,-150+40,2120,300,'rgba(0,0,0,.35)');G.beginPath();G.roundRect(-1060,-150,2120,300,40);G.fillStyle=o?'#9a978e':'#4a4642';G.fill();
+  gr(-1060,-150,2120,30,o?w.col:'#2a2622');gr(-1060,120,2120,30,o?w.col:'#2a2622');for(let k=-1000;k<1000;k+=160)gr(k,-90,110,180,o?'#6a6e72':'#1e1c1a');G.restore()}
+ glow(w.x,w.y,700,.25*(.8+.2*Math.sin(t*9+w.seed)));
+ for(let i=0;i<8;i++){const q=(t*.3+i/8)%1;G.globalAlpha=(1-q)*.5;gd(w.x+Math.sin(i*2.3+w.seed)*120+q*200,w.y-q*900,90+q*240,'#1e1a17')}G.globalAlpha=1;   // black smoke
+ for(const f of [-.4,-.1,.2,.45])flame(w.x+Math.cos(w.ang)*2000*f,w.y+Math.sin(w.ang)*2000*f,60,t,w.seed+f*10)}}

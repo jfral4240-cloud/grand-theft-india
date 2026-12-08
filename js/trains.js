@@ -10,7 +10,10 @@ const T_DWELL=16,T_TURN=24,T_PER_LINE=3,T_SPEED=1100,T_SLIDE=7;   // seconds at 
 const COACH={n:4,x0:70,len:700,gap:20,doors:[.17,.5,.83],dw:100};   // the train standing at a platform, in a station's own coordinates
 const CAB={w:2600,h:460,wall:22,door:140,aisle:[172,288]};           // inside one coach
 let trainT=37,trainLast=0,ride=null,trainScroll=0;                    // ride: {L, j, coach, ci, docked, said}
-(function tick(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused)trainT+=Math.min(.1,(now-(trainLast||now))/1000);trainLast=now;requestAnimationFrame(tick)})(performance.now());
+(function tick(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){const dt=Math.min(.1,(now-(trainLast||now))/1000);trainT+=dt;
+  for(const L in save.closed||{}){const was=save.closed[L];save.closed[L]-=dt;if(save.closed[L]<=0){delete save.closed[L];writeSave()}else if(Math.floor(was/10)!==Math.floor(save.closed[L]/10))writeSave()}}   // a derailed line reopens (js/bombs.js)
+ trainLast=now;requestAnimationFrame(tick)})(performance.now());
+const lineClosed=L=>(save.closed||{})[L]>0;
 if(save.station==='train'){save.station=save.trainFrom&&STATIONS[save.trainFrom]?save.trainFrom:'metro';save.pos=null}   // saved on a train: wake up on the platform
 const stopName=k=>STATIONS[k].hub;
 const nice=t=>t.split(' ').map(w=>w.includes('.')?w:w[0]+w.slice(1).toLowerCase()).join(' ');   // JUHU -> Juhu, M.G. ROAD -> M.G. Road
@@ -43,7 +46,7 @@ const coachX=i=>COACH.x0+i*(COACH.len+COACH.gap);
 const doorX=(i,d)=>coachX(i)+COACH.doors[d]*COACH.len;
 const trackOf=(s,L,dir)=>s.tracks.find(t=>t.line===L&&t.dir===dir);
 function trainsHere(s){const out=[];if(!s.lines||!freeRoam())return out;const k=s.key;   // suspended until you have ₹20,000 (js/phone.js)
- for(const L of s.lines)for(let j=0;j<T_PER_LINE;j++){const st=trainState(L,j);
+ for(const L of s.lines)for(let j=0;j<T_PER_LINE;j++){if(lineClosed(L))break;const st=trainState(L,j);
   if(st.docked&&st.c.k===k)out.push({L,st,dir:st.c.dir,off:0,open:true});
   else if(!st.docked&&st.nx.k===k&&st.left<T_SLIDE)out.push({L,st,dir:st.nx.dir,off:(st.nx.dir==='n'?1:-1)*3300*Math.pow(st.left/T_SLIDE,2),open:false});   // pulling in
   else if(!st.docked&&st.c.k===k&&st.into<T_SLIDE)out.push({L,st,dir:st.c.dir,off:(st.c.dir==='n'?-1:1)*3300*Math.pow(st.into/T_SLIDE,2),open:false})}   // pulling out
@@ -60,9 +63,12 @@ function drawStationTrains(s){
  for(const tr of trainsHere(s)){const t=trackOf(s,tr.L,tr.dir);if(t)drawLocal(tr.off,t.y+t.h/2,SCHED[tr.L].col,tr.open,tr.dir,towards(SCHED[tr.L],tr.dir))}
  if(!freeRoam()){for(const t of s.faces)t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],['SERVICES SUSPENDED','#ff5040']];
   s.hallBoard[3]=[['ALL SERVICES SUSPENDED','#ff5040'],['UNTIL FURTHER NOTICE','#ffb020']];return}
- let soon=1e9;for(const t of s.faces){const n=nextAt(t.line,s.key,t.dir);soon=Math.min(soon,n.wait);   // the board over each platform face
+ let soon=1e9;for(const t of s.faces){if(lineClosed(t.line)){t.hang[3]=[[t.num+'  '+t.line+' · LINE CLOSED','#ff5040'],['DERAILMENT · REOPENS IN '+mmss(save.closed[t.line]),'#ffb020']];continue}
+  const n=nextAt(t.line,s.key,t.dir);soon=Math.min(soon,n.wait);   // the board over each platform face
   t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],n.wait===0?['BOARD NOW · LEAVES '+mmss(n.left),'#40e070']:n.wait<T_SLIDE+2?['ARRIVING','#40e070']:['NEXT TRAIN '+mmss(n.wait),'#ffb020']]}
- s.hallBoard[3]=[[s.lines.join(' · ')+(s.lines.length>1?' LINES':' LINE'),'#ffb020'],['NEXT TRAIN '+(soon===0?'IN THE PLATFORM':mmss(soon)),'#40e070']]}
+ const shut=s.lines.filter(lineClosed);
+ s.hallBoard[3]=shut.length===s.lines.length?[[shut.join(' · ')+' CLOSED','#ff5040'],['DERAILMENT · REOPENS IN '+mmss(Math.max(...shut.map(L=>save.closed[L]))),'#ffb020']]
+  :[[s.lines.join(' · ')+(s.lines.length>1?' LINES':' LINE')+(shut.length?' · '+shut.join(' · ')+' CLOSED':''),'#ffb020'],['NEXT TRAIN '+(soon===0?'IN THE PLATFORM':mmss(soon)),'#40e070']]}
 function doorGapAt(s,a,b,r){if(!s.lines||s.isTrain)return null;   // an open door of a train standing at the platform: you can step into it
  // (never from the subway: under the tracks, a door overhead is out of reach)
  for(const tr of trainsHere(s)){if(!tr.open)continue;const t=trackOf(s,tr.L,tr.dir);if(!t)continue;if(b<t.y-r-2||b>t.y+t.h+r+2)continue;
@@ -108,7 +114,7 @@ function cabCheck(){const st=rideState();if(!st)return;const side=platformSide(s
   think(`${nice(stopName(st.c.k))}.`,2200);ride=null;return}
  const atDoor=STATIONS.train.cabDoors.some(dx=>Math.abs(P.x-dx)<CAB.door/2)&&(P.y<CAB.wall+R+4||P.y>CAB.h-CAB.wall-R-4);
  if(atDoor&&!thought){const top=P.y<CAB.h/2;think(!st.docked?"Not while it's moving. I'd go under the wheels.":(top?'top':'bottom')!==side?'That side is the tracks. The platform is the other side.':'',2200)}}
-function cabTick(){const st=rideState();if(!st||!ride)return;   // announcements, and people getting on and off
+function cabTick(){if(typeof derailTick==='function')derailTick();const st=rideState();if(!st||!ride)return;   // announcements, and people getting on and off
  const key=st.ci+(st.docked?'d':'r');
  if(st.docked&&ride.said!==key){ride.said=key;if(ride.ci!==-1)newPassengers();ride.ci=st.ci;
   think(st.c.term?`${nice(stopName(st.c.k))}. Last stop. This train goes back to ${nice(towards(st.S,st.c.dir))}.`:`${nice(stopName(st.c.k))}. Platform on this side. Doors open.`,3600)}
@@ -153,7 +159,7 @@ function trainHud(){const st=rideState();if(!st)return;const S=st.S,N=S.keys.len
  S.keys.forEach((k,i)=>{const px=sx+(ex-sx)*i/(N-1);disc(px,ly,8,'#fff4d6');disc(px,ly,5,S.col);label(nice(stopName(k)),px,ly+24,13,'#e8dcc0')});
  const pos=st.docked?st.c.i:st.c.i+(st.nx.i-st.c.i)*smooth(st.into/(st.into+st.left));disc(sx+(ex-sx)*pos/(N-1),ly,11,'#ffe14d')}
 // ---------- on the viaducts outside: the same trains, where the timetable says they are ----------
-function worldTrains(L){const S=L.sched;if(!S)return false;if(!freeRoam())return true;   // suspended: empty viaducts
+function worldTrains(L){const S=L.sched;if(!S)return false;if(!freeRoam()||lineClosed(S.L))return true;   // suspended: empty viaducts
  for(let j=0;j<T_PER_LINE;j++){const st=trainState(S.L,j);let a,sg;
   if(st.docked){a=st.c.arc;sg=Math.sign(st.nx.arc-st.c.arc)||1}else{const u=smooth(st.into/(st.into+st.left));a=st.c.arc+(st.nx.arc-st.c.arc)*u;sg=Math.sign(st.nx.arc-st.c.arc)||1}
   const n=4,head=a+sg*n*2140/2;

@@ -501,7 +501,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207r';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207s';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -538,7 +538,8 @@ let doorFade=null;                // {at, to, swapped} while the screen fades be
 function goThrough(to){if(doorFade)return;doorFade={at:performance.now(),to,swapped:false};held.clear();target=null}
 function enterArea(to){
  const from=area;area=to;held.clear();target=null;lastStep=performance.now();
- if(to==='dharavi'){if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}
+ if(to==='dharavi'){if(doorFade&&doorFade.out){const o=doorFade.out;P.x=o.x;P.y=o.y;dir=o.dir;if(o.after)setTimeout(o.after,60)}   // thrown out of a derailed train (js/bombs.js)
+  else if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}
   else if(from==='garage'){const o=chopOutside();if(driving){driving.x=o.x;driving.y=o.y;driving.ang=o.dir;driving.v0=0;driving.zone='dharavi'}P.x=o.x;P.y=o.y;dir=o.dir}   // out of Salim's, still in whatever you drove
   else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
  else if(to==='garage')garageArrive();

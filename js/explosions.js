@@ -120,7 +120,7 @@ function drawBlasts(t){if(area!=='dharavi')return;fxTick();const now=performance
   else{const big=!!c.fuse,fx=p.x+ca*c.l*.32,fy=p.y+sa*c.l*.32;   // the engine end
    if(big){glow(fx,fy,220,.45);flame(fx,fy,36+Math.sin(t*30)*6,t,seed);flame(p.x,p.y,24,t,seed+3)}
    else flame(fx,fy,14+(35-h)*.5,t,seed)}}
- if(typeof drawThrown==='function')drawThrown(t);   // explosives in the air or burning down (js/bombs.js)
+ if(typeof drawThrown==='function'){drawWrecks(t);drawThrown(t)}   // explosives in the air or burning down (js/bombs.js)
  // the explosions: light thrown on everything round it, black smoke behind, the fireball, the fuel tank going after
  for(const b of BLASTS){const e=now-b.at;if(!inView(b.x,b.y,b.r*3))continue;const r=b.r;
   if(e<1400)glow(b.x,b.y,r*3,.5*Math.pow(1-e/1400,1.5),b.pal);   // orange light on the road and the buildings

@@ -45,3 +45,5 @@ function rect(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h)}
 function line(pts,col,w){x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.stroke()}
 function label(txt,a,b,size,col,align){x.textAlign=align||'center';x.font=`bold ${size}px system-ui,sans-serif`;x.fillStyle=col;x.fillText(txt,a,b)}
 const GAP=20;   // the one spacing value: screen edges, padding and space between UI pieces
+// rounded rectangle, used by the phone and the cheats panel
+function rr(a,b,w,h,r,fill,stroke,lw){x.beginPath();x.roundRect(a,b,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw||1;x.stroke()}}

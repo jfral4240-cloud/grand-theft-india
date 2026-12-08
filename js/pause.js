@@ -1,13 +1,16 @@
-// Pause menu and controls page.
+// Pause menu, controls page and debug menu.
 // ---------- pause menu ----------
 let paused=0,page='main',pick=0;   // paused holds the time the game was paused at
 function pauseGame(){if(screen!=='game'||paused)return;joy=null;paused=performance.now();page='main';pick=0;held.clear();target=null;savePos()}
 function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at+=gap;gotAt+=gap;if(thought)thought.at+=gap;if(doorFade)doorFade.at+=gap;lastRing=0;paused=0;lastStep=performance.now();held.clear();target=null}
+// debug mode: type //dev on the start screen, then open DEBUG in the pause menu
+let debug=false,typed='';
 const KEEP_ON_RESET=['touch','joystick'];   // settings, not progress
 function resetGame(){   // wipe all progress (keeping your settings) and start again from the title screen
  for(const k of Object.keys(save))if(!KEEP_ON_RESET.includes(k))delete save[k];writeSave();wiping=true;paused=0;location.reload()}
 function pauseItems(){
  if(page==='reset')return[['YES, ERASE MY GAME',resetGame],['NO, GO BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='RESET GAME')}]];
+ if(page==='debug')return[['CHEATS (` KEY)',()=>{resumeGame();openCheats()}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  if(page==='pad')return[['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='CONTROLLER')}]];
  if(page==='touch'){const all=TOUCH.every(([k])=>touchOn(k));return[...TOUCH.map(([k,n])=>[n+': '+(touchOn(k)?'ON':'OFF'),()=>toggleTouch(k)]),
@@ -16,9 +19,11 @@ function pauseItems(){
  if(call.phase==='talk')list.push(['SKIP CALL',()=>{resumeGame();skipCall()}]);
  if(inChapter()&&lineAge()>1.2&&lineAge()<5.8)list.push(['SKIP CUTSCENE',()=>{resumeGame();skipChapter()}]);
  list.push(['RESET GAME',()=>{page='reset';pick=1}]);
+ if(debug)list.push(['DEBUG',()=>{page='debug';pick=0}]);
  list.push(['MAIN MENU',()=>{paused=0;toMenu()}]);return list}
-function menuBox(){const h=page==='controls'?710:page==='pad'?560:72+76*pauseItems().length;return{y:(H-h)/2,h}}
-const itemY=i=>{const m=menuBox();return page==='controls'||page==='pad'?m.y+m.h-GAP-28:m.y+100+76*i};
+const rowStep=()=>Math.min(76,(H-2*GAP-72)/pauseItems().length);   // squeeze the rows when a long menu would run off screen
+function menuBox(){const h=page==='controls'?710:page==='pad'?560:72+rowStep()*pauseItems().length;return{y:(H-h)/2,h}}
+const itemY=i=>{const m=menuBox();return page==='controls'||page==='pad'?m.y+m.h-GAP-28:m.y+64+rowStep()*(i+.5)};
 function pauseButton(){const a=W-GAP-36;rect(a,GAP,36,36,'rgba(0,0,0,.65)');rect(a+9,GAP+8,6,20,'#e8dcc0');rect(a+21,GAP+8,6,20,'#e8dcc0')}
 function pauseScreen(){
  if(page==='wheel'){weaponWheel();return}
@@ -30,7 +35,7 @@ function pauseScreen(){
  if(page==='stash'){stashScreen();return}
  if(page==='steal'){stealScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'||page==='pad'?600:page==='touch'?460:380;panel(640-pw/2,m.y,pw,m.h);
- label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='touch'?'TOUCH':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
+ label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='debug'?'DEBUG':page==='touch'?'TOUCH':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='controls')[['Walk','WASD or arrow keys'],['Shoot or punch','Click or tap where to aim'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],
    ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N, the pause menu or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Steal a vehicle / drive','E beside it · W/S gas, A/D steer, Space brake'],['Touch screens','Joystick and taps: TOUCH CONTROLS'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Pause','Esc, P or the pause button']]
   .forEach(([a,b],i)=>{const y=m.y+86+i*34;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<16)rect(360,y+10,560,1,'#4a3a22')});

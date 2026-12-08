@@ -7,7 +7,7 @@
 const FT=30;                                          // pixels per foot
 const WORLD={w:45500,h:20800},NORTH=61500,GY0=-NORTH,GX0=-26000,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=(WORLD.w-GX0)/CELL,GH=(WORLD.h-GY0)/CELL;   // the mainland reaches NORTH past y=0 and west past x=0: the grid starts at (GX0,GY0)
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
-const room=()=>area==='dharavi'||area==='station'||area==='garage'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
+const room=()=>area==='dharavi'||area==='station'||area==='garage'||area==='shop'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
 const BOUNDS={l:GX0,r:WORLD.w,t:GY0,b:WORLD.h};
 // Dharavi's outline, traced from area 12 on the city map at 65 world px per map px (the map's 2000 px wide image).
@@ -501,7 +501,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207s';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261207t';
 let mapFromHud=false,mapView='dharavi';
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
@@ -512,7 +512,7 @@ function cityMap(){
  rect(0,0,W,H,'rgba(8,5,2,.95)');
  for(const [name,v,cx] of mapTabs()){const on=mapView===v;rect(cx-140,GAP,280,44,on?'#b8903f':'#3a2c18');label(name,cx,GAP+30,20,on?'#17120d':'#fff4d6')}
  const top=GAP*2+44,box={w:W-GAP*2,h:H-top-GAP*2-20};
- const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
+ const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():area==='shop'?shopOutside():null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
  const pin=(px,py)=>{x.beginPath();x.arc(px,py,7+pulse*20,0,7);x.strokeStyle=`rgba(127,240,173,${1-pulse})`;x.lineWidth=3;x.stroke();disc(px,py,6,'#7ff0ad');
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
@@ -540,9 +540,11 @@ function enterArea(to){
  const from=area;area=to;held.clear();target=null;lastStep=performance.now();
  if(to==='dharavi'){if(doorFade&&doorFade.out){const o=doorFade.out;P.x=o.x;P.y=o.y;dir=o.dir;if(o.after)setTimeout(o.after,60)}   // thrown out of a derailed train (js/bombs.js)
   else if(from==='station'){const o=stationOutside(save.station);P.x=o.x;P.y=o.y;dir=o.dir}
+  else if(from==='shop'){const o=shopOutside();P.x=o.x;P.y=o.y;dir=o.dir}   // out of a gun or explosives shop
   else if(from==='garage'){const o=chopOutside();if(driving){driving.x=o.x;driving.y=o.y;driving.ang=o.dir;driving.v0=0;driving.zone='dharavi'}P.x=o.x;P.y=o.y;dir=o.dir}   // out of Salim's, still in whatever you drove
   else{Object.assign(P,OUTSIDE);dir=Math.PI/2}follow(true)}
  else if(to==='garage')garageArrive();
+ else if(to==='shop')shopArrive();
  else if(to==='station'){if(doorFade&&doorFade.place){const q=doorFade.place;save.station=q.key;P.x=q.x;P.y=q.y;dir=q.dir}   // on or off a train (js/trains.js)
   else{const st=stationOf();P.x=st.spawn.x;P.y=st.spawn.y;dir=-Math.PI/2}gatePrevY=null;followStation(true)}
  else{P.x=595;P.y=HOUSE.h-R-12;dir=-Math.PI/2}
@@ -556,6 +558,7 @@ let edgeTick=0;
 function doorCheck(){             // called after each step
  if(area==='station'){stationDoorCheck();return}
  if(area==='garage'){garageDoorCheck();return}
+ if(area==='shop'){shopDoorCheck();return}
  if(area==='dharavi'&&COUNTRY&&chopDoorCheck())return;   // Salim's shutter
  if(area==='house'){
   if(P.y<=HOUSE.h-R+4)return;                          // not in the doorway yet
@@ -580,6 +583,7 @@ null;
 function placeName(){
  if(area==='station')return stationPlace();
  if(area==='garage')return "OUTSKIRTS · SALIM'S CHOP SHOP";
+ if(area==='shop')return shopPlace();
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
  if(inCountry(P.x,P.y))return countryPlace();

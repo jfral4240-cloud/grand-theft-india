@@ -93,7 +93,7 @@ c.addEventListener('pointerdown',e=>{
   else if(cheatHit(px,py))cheatTap(px,py);
   else if(joyHit(px,py))joyStart(e,px,py);
   else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
-  else if(touchOn('tap')&&shopTapAt(px,py))openShop(shopTapAt(px,py));
+  else if(touchOn('tap')&&shopTapAt(px,py))useShop(shopTapAt(px,py));
   else if(touchOn('tap')&&call.phase==='talk')advance();
   else if(touchOn('tap')&&inChapter())skipChapter();
   else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();

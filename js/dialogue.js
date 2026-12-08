@@ -9,7 +9,8 @@ function pickupCard(){
 function advance(){
  if(salimCut){salimNext();return}   // talking with Salim
  if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
- if(nearShop()){openShop(nearShop());return}   // E at a market stall opens the shop
+ if(atCounter()){openShop(inShop);return}   // inside a gun or explosives shop: talk to whoever is behind the counter (js/interiors.js)
+ if(nearShop()){useShop(nearShop());return}   // E at a market stall opens the shop (or takes you inside)
  if(canOpenTrunk()){openTrunk();return}
  const car=vehicleTarget();if(car){tryVehicle(car);return}   // E next to a car or bike: steal it, or get in
  const mark=pickTarget();if(mark){openPick(mark);return}   // E next to someone: try their pocket
@@ -35,7 +36,7 @@ function playerFace(a,b){
  line([[a+60,b+53],[a+56,b+66],[a+63,b+67]],'#7d4c30',2.5);
  poly([[a+43,b+76],[a+52,b+70],[a+60,b+73],[a+68,b+70],[a+77,b+76],[a+68,b+75],[a+60,b+77],[a+52,b+75]],hair);
  line([[a+52,b+81],[a+68,b+81]],'#6e3a2a',2.5)}
-function face(who,a,b){if(who==='SALIM'){salimFace(a,b);return}const mad=who==='BUNTY'&&angry();rect(a,b,120,120,mad?'#8a2418':who==='BUNTY'?'#3f5f7d':'#8a7348');
+function face(who,a,b){if(who==='SALIM'){salimFace(a,b);return}if(who==='RAMU'){ramuFace(a,b);return}const mad=who==='BUNTY'&&angry();rect(a,b,120,120,mad?'#8a2418':who==='BUNTY'?'#3f5f7d':'#8a7348');
  if(who==='YOU'){playerFace(a,b);return}
  rect(a+25,b+88,70,32,'#a85a3c');disc(a+60,b+55,32,'#b57a52');x.beginPath();x.arc(a+60,b+48,33,Math.PI,0);x.fillStyle='#17100c';x.fill();
  rect(a+38,b+48,18,10,'#14120f');rect(a+64,b+48,18,10,'#14120f');rect(a+56,b+51,8,3,'#14120f');line([[a+45,b+72],[a+60,b+68],[a+75,b+72]],'#17100c',6);

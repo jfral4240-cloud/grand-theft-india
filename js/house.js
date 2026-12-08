@@ -14,6 +14,7 @@ function house(t){
  if(area==='dharavi'){dharavi(t);return}
  if(area==='station'){stationScene(t);return}
  if(area==='garage'){garageScene(t);return}
+ if(area==='shop'){shopScene(t);return}   // inside a gun or explosives shop (js/interiors.js)
  walk();base('#17120d');
  for(let i=0;i<700;i++)rect(rnd(i+5)*W,rnd(i+11)*H,3+rnd(i)*5,3,i%2?'#2a2118':'#0f0b08');
  const {x:X,y:Y,w,h}=HOUSE;

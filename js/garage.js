@@ -19,7 +19,8 @@ function startSalimCut(){const g=GARAGE;salimAt={...g.salim};held.clear();salimC
 function salimNext(){const c=salimCut;if(!c)return;const n=Math.floor((performance.now()-c.at)/1000*38),full=c.lines[c.i][1].length;
  if(n<full){c.at=performance.now()-full/38*1000;return}   // finish typing first
  if(++c.i>=c.lines.length)endSalimCut();else c.at=performance.now()}
-function endSalimCut(){salimCut=null;save.metSalim=1;writeSave();salimWalk={to:{...GARAGE.salim}};think(driving?'Put it on the empty lift.':'Bring him a car.',2600)}
+function endSalimCut(){if(salimCut&&salimCut.end){const e=salimCut.end;salimCut=null;e();return}   // someone else's cutscene (Ramu: js/interiors.js)
+ salimCut=null;save.metSalim=1;writeSave();salimWalk={to:{...GARAGE.salim}};think(driving?'Put it on the empty lift.':'Bring him a car.',2600)}
 const GARAGE={w:2600,h:1900,wall:40,door:{l:1100,r:1500},spawn:{x:1300,y:1640},salim:{x:2260,y:230},solids:[],tyres:[],bays:[]};
 {const G2=GARAGE;
  G2.bench={x:260,y:40,w:1400,h:120};G2.desk={x:2050,y:300,w:420,h:150};

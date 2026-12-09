@@ -45,7 +45,7 @@ const towards=(S,dir)=>stopName(dir==='n'?S.keys[S.keys.length-1]:S.keys[0]);
 const coachX=i=>COACH.x0+i*(COACH.len+COACH.gap);
 const doorX=(i,d)=>coachX(i)+COACH.doors[d]*COACH.len;
 const trackOf=(s,L,dir)=>s.tracks.find(t=>t.line===L&&t.dir===dir);
-function trainsHere(s){const out=[];if(!s.lines||!freeRoam())return out;const k=s.key;   // suspended until you have ₹20,000 (js/phone.js)
+function trainsHere(s){const out=[];if(!s.lines||!freeRoam())return out;const k=s.key;   // suspended until you have ₹10,000 (js/phone.js)
  for(const L of s.lines)for(let j=0;j<T_PER_LINE;j++){if(lineClosed(L))break;const st=trainState(L,j);
   if(st.docked&&st.c.k===k)out.push({L,st,dir:st.c.dir,off:0,open:true});
   else if(!st.docked&&st.nx.k===k&&st.left<T_SLIDE)out.push({L,st,dir:st.nx.dir,off:(st.nx.dir==='n'?1:-1)*3300*Math.pow(st.left/T_SLIDE,2),open:false});   // pulling in

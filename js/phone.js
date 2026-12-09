@@ -16,12 +16,12 @@ function phoneTurnsOn(){   // the first time it switches on: the network, then B
   sms('BUNTY','Heard you finally got a phone. Worli Dock, ferry to Moti Tapu. Crew is waiting. Do not be late.')}
  setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400);ringFrom=performance.now()+7000}
 // ---------- Bunty's call: what you need before you leave for Worli Dock ----------
-// The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹20,000 in your
+// The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹10,000 in your
 // BuckMe and the machine pistol from Ramu's back room. The goal line tracks both.
-const NEED_CASH=20000,NEED_GUN='smg';
+const NEED_CASH=10000,NEED_GUN='smg';
 let ringFrom=performance.now()+6000,ringRumbleAt=0;
 // ---------- the savings account ----------
-// Once you have ₹20,000 and the machine pistol, Bunty rings again: he wants the ₹20,000 moved into a BuckMe savings
+// Once you have ₹10,000 and the machine pistol, Bunty rings again: he wants the ₹10,000 moved into a BuckMe savings
 // account, kept apart from your spending money (and locked there until the job). Only then does the city open up.
 const haveBoth=()=>(save.money||0)>=NEED_CASH&&ownsGun(NEED_GUN);
 const saved=()=>(save.savings||0)>=NEED_CASH;
@@ -30,17 +30,17 @@ const savingsDue=()=>!!save.buntyBriefed&&!saved()&&haveBoth();    // Bunty's se
 const canSave=()=>!!save.savingsCall&&!saved();                     // the "move to savings" button shows in BuckMe
 function moveToSavings(){if((save.money||0)<NEED_CASH){ph.err=`You need ₹${NEED_CASH} to move`;return}
  save.money-=NEED_CASH;save.savings=(save.savings||0)+NEED_CASH;save.txns=save.txns||[];save.txns.push({to:'SAVINGS',amt:NEED_CASH,at:Date.now()});ph.err='';ph.sel=0;writeSave();
- setTimeout(()=>sms('BUNTY','Saw it. Twenty thousand, put away. Good boy. Now it stays there till the job. Worli Dock.'),2500)}
+ setTimeout(()=>sms('BUNTY','Saw it. Ten thousand, put away. Good boy. Now it stays there till the job. Worli Dock.'),2500)}
 if(save.freeRoam&&!saved())delete save.freeRoam;   // saves from before the savings account: the city opens once the money is in savings
-// ---------- until the ₹20,000 is in savings: no trains, and Bunty keeps you in Dharavi, Govandi and the outskirts ----------
+// ---------- until the ₹10,000 is in savings: no trains, and Bunty keeps you in Dharavi, Govandi and the outskirts ----------
 // Once it is in, both lift for good.
 function freeRoam(){if(cheats.roam)return true;
  if(!save.freeRoam&&saved()&&screen==='game'){save.freeRoam=1;writeSave();
-  setTimeout(()=>think('Twenty thousand in savings. Bunty is off my back, the trains are running, and the whole city is open.',4400),600)}
+  setTimeout(()=>think('Ten thousand in savings. Bunty is off my back, the trains are running, and the whole city is open.',4400),600)}
  return!!save.freeRoam}
-const BUNTY_BACK=['Where do you think you are going? You stay in Dharavi till I see my twenty thousand.','Did I say you could leave? Turn around. Twenty thousand first.',
+const BUNTY_BACK=['Where do you think you are going? You stay in Dharavi till I see my ten thousand.','Did I say you could leave? Turn around. Ten thousand first.',
  'I have boys on every road out. Back to Dharavi.','Out of town? With what money? Get back and earn it.'];
-const BUNTY_SAVE=['You have the money and you are already running? Savings first. BuckMe. Now.','Turn around. That twenty thousand goes into savings before you go anywhere.',
+const BUNTY_SAVE=['You have the money and you are already running? Savings first. BuckMe. Now.','Turn around. That ten thousand goes into savings before you go anywhere.',
  'Cash in your pocket gets spent. Put it in savings, then we talk.'];
 let leashTrail=[],leashAt=-1e9,buntySays=null;   // leashTrail: where you were, a moment ago, still inside
 function buntyLeash(){if(area!=='dharavi'||paused||freeRoam()||inChapter()||auto)return;const now=performance.now();
@@ -62,17 +62,17 @@ function callDue(){if(!save.buntyBriefed)return true;const d=savingsDue()&&!save
  if(d&&!dueSeen)ringFrom=Math.max(ringFrom,performance.now()+4000);dueSeen=d;return d}   // he rings a few seconds after you have both
 const ringing=()=>phoneOn()&&callDue()&&performance.now()>ringFrom&&screen==='game'&&call.phase==='done'&&!inChapter();
 const BRIEFING=[['BUNTY','Finally, a phone that works. Listen carefully.'],
- ['BUNTY','Before you come to Worli Dock, I want ₹20,000 in your BuckMe. The boatman, the crew, the job: it all costs.'],
- ['YOU','Twenty thousand? Where am I supposed to get that?'],
+ ['BUNTY','Before you come to Worli Dock, I want ₹10,000 in your BuckMe. The boatman, the crew, the job: it all costs.'],
+ ['YOU','Ten thousand? Where am I supposed to get that?'],
  ['BUNTY','You live in Dharavi. Figure it out.'],
  ['BUNTY','Quickest way? Steal cars. There is a smuggler, Salim, way up the coast north of Govandi, hidden in the mangroves. He pays cash for anything with wheels.'],
  ['BUNTY','Take the north roads out of town, then the mud tracks all the way up. Drive it straight into his shed. I am putting his place on your map.'],
  ['BUNTY','And get yourself an automatic pistol. Ramu has a machine pistol in his back room. A Glock will not cut it for this job.'],
- ['YOU','Twenty thousand and a machine pistol. Got it.'],
+ ['YOU','Ten thousand and a machine pistol. Got it.'],
  ['BUNTY','Do not show up without both.']];
-const SAVINGS_CALL=[['BUNTY','Twenty thousand and Ramu\'s machine pistol. Not bad, for a Dharavi boy.'],
+const SAVINGS_CALL=[['BUNTY','Ten thousand and Ramu\'s machine pistol. Not bad, for a Dharavi boy.'],
  ['BUNTY','Now listen. Cash in your pocket gets spent. Chai, cars, chappals, gone.'],
- ['BUNTY','Open BuckMe and move the twenty thousand into a savings account. Separate from your spending money. That is the job money.'],
+ ['BUNTY','Open BuckMe and move the ten thousand into a savings account. Separate from your spending money. That is the job money.'],
  ['YOU','And then?'],
  ['BUNTY','Then the trains are yours. Take the metro to Moti Tapu. The crew is waiting for you there.'],
  ['BUNTY','The Dharavi metro. Not Govandi: the RPF there know your face, and I have told the boys to turn you back.'],
@@ -82,8 +82,8 @@ function goalText(){
  if(!save.phone)return 'GOAL: GET A PHONE IN GOVANDI';
  if(!phoneOn())return 'GOAL: BUY A PREPAID PLAN FOR THE PHONE';
  if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
- if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹20,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
- if(!ready())return `GOAL: ₹20,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
+ if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹10,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
+ if(!ready())return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
  return 'GOAL: GET TO WORLI DOCK'}
 function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);
  ringSound();if(now-ringRumbleAt>2600){ringRumbleAt=now;rumble(400,.25,.35)}
@@ -95,13 +95,13 @@ const CONTACTS=[['BUNTY','Crew']];
 for(const k of ['sms','txns'])if(save[k])save[k]=save[k].filter(m=>m.from!=='CUSTOMER CARE'&&m.to!=='CUSTOMER CARE');   // customer care is gone
 function callLines(who){
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
- if(save.buntyBriefed&&!saved()&&haveBoth())return [['BUNTY','Why are you calling me? Open BuckMe and put the twenty thousand in savings.']];
- if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the twenty thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹20,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
+ if(save.buntyBriefed&&!saved()&&haveBoth())return [['BUNTY','Why are you calling me? Open BuckMe and put the ten thousand in savings.']];
+ if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the ten thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹10,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find the ferry?'],['BUNTY','Worli Dock. West side, past the fishing boats. Ask for the Moti Tapu boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
-function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹20,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
-  if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹20,000 into savings: the BuckMe app on my phone.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
+function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
+  if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- BuckMe: sending money to your contacts ----------
 const PAY_MAX=999999;
 function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
@@ -182,7 +182,7 @@ function phoneScreenUI(){
  else if(ph.view==='contacts'){list(CONTACTS,title('Phone'))}
  else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Spending',s.x+14,y+20,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+54,34,'#1a8f3c','left');
-  // the savings account, apart from your spending money: a button to move the ₹20,000 in, once Bunty has asked
+  // the savings account, apart from your spending money: a button to move the ₹10,000 in, once Bunty has asked
   const sv={x:s.x+8,y:y+68,w:s.w-16,h:46},cs=canSave(),hot=cs&&ph.sel===0;
   rr(sv.x,sv.y,sv.w,sv.h,10,hot?'#6a2f9a':'#fff',cs?'#6a2f9a':null,2);
   if(cs){label(`Move ₹${NEED_CASH} to savings`,sv.x+sv.w/2,sv.y+20,15,hot?'#fff':'#6a2f9a');label(ph.err||'Savings: ₹'+(save.savings||0),sv.x+sv.w/2,sv.y+38,12,ph.err?(hot?'#ffd0d0':'#c0392b'):hot?'#e6d6f2':T.sub);phHit(sv,()=>{ph.sel=0;moveToSavings()})}

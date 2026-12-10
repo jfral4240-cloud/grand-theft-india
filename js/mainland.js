@@ -305,8 +305,13 @@ function mainlandBuild(){const r=prng(9191);
    [p.pts[0],p.pts[p.pts.length-1]].forEach((e,n)=>{if(pathDist(q.pts,e[0],e[1])>=q.w/2+60)return;
     if([q.pts[0],q.pts[q.pts.length-1]].some(f=>Math.hypot(f[0]-e[0],f[1]-e[1])<60))M.junctions.push({x:e[0],y:e[1],r:Math.min(p.w,q.w)/2-75});else p.trim[n]=q.w/2});
    for(let a=1;a<p.pts.length-1;a++){const v=p.pts[a];if(pathDist(q.pts,v[0],v[1])<60)M.junctions.push({x:v[0],y:v[1],r:Math.max(p.w,q.w)/2-75})}
-   for(let a=1;a<p.pts.length;a++)for(let b=1;b<q.pts.length;b++){const x=segHits(p.pts[a-1],p.pts[a],q.pts[b-1],q.pts[b]);if(x)M.junctions.push({x:x[0],y:x[1],r:Math.max(p.w,q.w)/2-75})}}}
- for(const j of M.junctions)add({x:j.x-j.r,y:j.y-j.r,w:j.r*2,h:j.r*2,layer:7.345,draw:()=>gd(j.x,j.y,j.r,'#3d3b38')});
+   for(let a=1;a<p.pts.length;a++)for(let b=1;b<q.pts.length;b++){const x=segHits(p.pts[a-1],p.pts[a],q.pts[b-1],q.pts[b]);if(!x)continue;
+    // where two carriageways cross, the asphalt they share is a diamond, not a circle: patch all of it so no kerb line or dash runs across
+    const dir=(s0,s1)=>{const l=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]);return[(s1[0]-s0[0])/l,(s1[1]-s0[1])/l]},u=dir(p.pts[a-1],p.pts[a]),v=dir(q.pts[b-1],q.pts[b]);
+    const sn=Math.max(.3,Math.abs(u[0]*v[1]-u[1]*v[0])),hu=((q.w-150)/2+6)/sn,hv=((p.w-150)/2+6)/sn;
+    const poly=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,k])=>[x[0]+u[0]*hu*i+v[0]*hv*k,x[1]+u[1]*hu*i+v[1]*hv*k]);
+    M.junctions.push({x:x[0],y:x[1],r:Math.max(p.w,q.w)/2-75,poly})}}}
+ for(const j of M.junctions){const bx=j.poly?polyBox(j.poly):{x:j.x-j.r,y:j.y-j.r,w:j.r*2,h:j.r*2};add({...grow(bx,10),layer:7.345,draw:()=>j.poly?gp(j.poly,'#3d3b38'):gd(j.x,j.y,j.r,'#3d3b38')})}
  for(const T of M.towns){const b=polyBox(T.poly);add({...grow(b,60),layer:7.36,draw:()=>drawTownGround(T)});add({...grow(b,60),layer:7.37,draw:()=>drawTownLanes(T)});add({...grow(b,60),layer:7.38,draw:()=>drawTownRoads(T)});
   for(const p of T.plots)add({x:p.x-200,y:p.y-200,w:p.w+400,h:p.h+400,layer:7.6,draw:()=>drawSociety(p)});
   for(const p of T.lux)add({x:p.x-300,y:p.y-300,w:p.w+600,h:p.h+600,layer:7.6,draw:()=>drawLuxPlot(p)});
@@ -867,7 +872,8 @@ function drawHospital(c){const d=doorOf(c,c.front);gr(c.x+60,c.y+70,c.w,c.h,'rgb
  const a=c.amb;gr(a.x+14,a.y+16,a.w,a.h,'rgba(0,0,0,.3)');gr(a.x,a.y,a.w,a.h,'#f4f4f0');const v=a.h>a.w;v?gr(a.x,a.y+a.h*.45,a.w,30,'#d32f2f'):gr(a.x+a.w*.45,a.y,30,a.h,'#d32f2f');gd(a.x+a.w/2,a.y+a.h/2,16,'#3a7ad0')}
 function drawDhaba(d0){const d=doorOf(d0,d0.front);gr(d0.x+40,d0.y+50,d0.w,d0.h,'rgba(0,0,0,.3)');gr(d0.x,d0.y,d0.w,d0.h,'#8a8f94');for(let x=d0.x;x<d0.x+d0.w;x+=40)gr(x,d0.y,12,d0.h,'rgba(0,0,0,.14)');
  for(let i=0;i<5;i++)ge(d0.x+rnd(i+d0.x)*d0.w,d0.y+rnd(i+d0.y)*d0.h,60,30,0,'rgba(140,70,30,.35)');   // rust
- const ox=d.ox?d.x+d.ox*260:d.x,oy=d.oy?d.y+d.oy*260:d.y;for(let i=-1;i<=1;i++){const cx=ox+(d.ox?0:i*300),cy=oy+(d.oy?0:i*300);gr(cx-90,cy-50,180,100,'#7a5a3a');G.strokeStyle='#d8c89a';G.lineWidth=4;for(let k=-80;k<90;k+=20){gl([[cx+k,cy-46],[cx+k,cy+46]],'#d8c89a',3)}}   // charpais out front
+ const ox=d.ox?d.x+d.ox*110:d.x,oy=d.oy?d.y+d.oy*110:d.y;for(let i=-1;i<=1;i++){const cx=ox+(d.ox?0:i*300),cy=oy+(d.oy?0:i*300),hx=d.ox?50:90,hy=d.ox?90:50;   // charpais out front, end-on to the road so they stay off the kerb
+  gr(cx-hx,cy-hy,hx*2,hy*2,'#7a5a3a');for(let k=-80;k<90;k+=20)d.ox?gl([[cx-hx+4,cy+k],[cx+hx-4,cy+k]],'#d8c89a',3):gl([[cx+k,cy-46],[cx+k,cy+46]],'#d8c89a',3)}
  G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-d0.w*.45,-10,d0.w*.9,70,'#d98c2b');gt(d0.name,0,38,30,'#2a1a10','center',d0.w*.85);G.restore();
  const t=d0.truck;gr(t.x+20,t.y+24,t.w,t.h,'rgba(0,0,0,.3)');gr(t.x,t.y,t.w,t.h*.25,'#d14a3a');gr(t.x,t.y+t.h*.25,t.w,t.h*.75,'#e8a82c');for(let y=t.y+t.h*.3;y<t.y+t.h;y+=60)gr(t.x+20,y,t.w-40,12,'#2f6fd0')}   // a painted lorry
 function drawKatta(s){const wx=s.x+s.ux*42,wy=s.y+s.uy*42;G.save();G.translate(wx,wy);G.rotate(Math.atan2(s.uy,s.ux)+Math.PI/2);

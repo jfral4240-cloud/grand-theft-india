@@ -28,11 +28,11 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['APPA HEIGHTS',()=>({area:'dharavi',x:MAIN.appaGate.x-700,y:MAIN.appaGate.y}),'MAINLAND','Appa Heights'],
  ['FILMI NAGAR',()=>({area:'dharavi',...MAIN.tp.filmi}),'MAINLAND','Filmi Nagar'],
  ['LITTLE BENGALURU',()=>({area:'dharavi',...MAIN.tp.blr}),'MAINLAND','Bengaluru'],
- ['CHECKPOINT',()=>({area:'dharavi',x:CHECKPOINT.x-600,y:CHECKPOINT.y}),'MAINLAND','Trail lodge'],
+ ['HIMSHIKHAR LODGE',()=>{const d=lodgeDesk();return{area:'dharavi',x:d.x,y:d.y+40}},'MAINLAND','Trail lodge'],
  ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
  ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJari')}),'MAINLAND','Jari Mari'],
  ['BEHRAMPADA',()=>({area:'dharavi',...stationOutside('mlBehram')}),'MAINLAND','Behrampada'],
- ['UDYOG YARD',()=>({area:'dharavi',x:-8000,y:-3500}),'MAINLAND','Udyog Yard']];
+ ['UDYOG YARD',()=>({area:'dharavi',x:UDYOG.x+UDYOG.w/2,y:UDYOG.y+UDYOG.h-500}),'MAINLAND','Udyog Yard']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);

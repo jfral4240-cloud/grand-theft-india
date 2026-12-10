@@ -1,6 +1,6 @@
 // Insides of the shops you walk into: the gun and explosives shops (Ramu's back room in Dharavi, Munna's and Khan's on the
 // mainland, Parle Arms, Sharma Explosives in Appa Heights) and the mainland's proper stores in real buildings (each mall's
-// food court, pharmacy and sports store, the hospitals, Little Bengaluru's darshinis). E at the door takes you in (its own
+// food court, pharmacy and sports store, the hospitals, Little Bengaluru's darshinis) and New Sai Mobile in Govandi. E at the door takes you in (its own
 // area, 'shop'); walk up to the counter and E opens the shop menu (js/shops.js). Out through the door at the bottom.
 // Anything in Appa Heights, and any shop selling high-value goods, is premium inside: marble, gold trim, a red runner to the
 // counter, a chandelier, plants and a guard on the door.
@@ -10,8 +10,8 @@ let inShop=null,keeperAt=null,keeperWalk=null;   // inShop: the outdoor shop you
 const INSIDE_WORDS=['GUNS','KATTA','ARMS','EXPLOSIVES'];
 // The mainland's proper stores, in real buildings: the malls' food courts, pharmacies and sports stores, the hospitals and
 // Little Bengaluru's darshinis. (Not the dhabas, which are roadside sheds, nor the slum and bazaar stalls.)
-const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI'];
-const hasInside=s=>!!s&&(INSIDE_WORDS.includes(stallWord(s))||BUILDING_WORDS.includes(stallWord(s))&&!!MAIN&&MAIN.shops.includes(s));
+const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE'];   // MOBILE: New Sai Mobile, in Govandi's shopping centre
+const hasInside=s=>!!s&&(INSIDE_WORDS.includes(stallWord(s))||BUILDING_WORDS.includes(stallWord(s))&&(!!MAIN&&MAIN.shops.includes(s)||!!GOV&&GOV.shops.includes(s)));
 // Premium: anything in Appa Heights, and the shops selling high-value goods (running shoes, guns, explosives)
 const PRICEY=['SPORTS','ARMS','EXPLOSIVES'];
 const shopTown=s=>{const T=MAIN&&MAIN.towns.find(T=>inPoly(T.poly,s.x,s.y));return T?T.style:null};
@@ -43,7 +43,7 @@ function roomOf(s){const prem=premiumShop(s),k=stallWord(s)+(s.name||'')+(prem?'
    r.plants.push({x:px,y:py});r.solids.push(q)}}
  return ROOMS[k]=r}
 // the stores in the towns: [keeper, their shirt] (premium staff wear black)
-const STAFF={'FOOD COURT':['RAJU','#c0392b','ROHAN'],PHARMACY:['MEERA','#f2f2ee','MEERA'],SPORTS:['VIKRAM','#1d5fa8','KABIR'],CLINIC:['DR. MEHTA','#f2f2ee','DR. MEHTA'],DARSHINI:['ANNA','#e8e2d0','ANNA']};
+const STAFF={'FOOD COURT':['RAJU','#c0392b','ROHAN'],PHARMACY:['MEERA','#f2f2ee','MEERA'],SPORTS:['VIKRAM','#1d5fa8','KABIR'],CLINIC:['DR. MEHTA','#f2f2ee','DR. MEHTA'],DARSHINI:['ANNA','#e8e2d0','ANNA'],MOBILE:['PINTU','#2f8a4a','PINTU']};
 function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:prem&&w0!=='PHARMACY'&&w0!=='CLINIC'?'#1a1a1e':st[1],props:[],walls:[]};
  const table=(cx,cy,rad,kind)=>r.props.push({kind,cx,cy,rad,box:{x:cx-rad,y:cy-rad,w:rad*2,h:rad*2}});
  if(w0==='FOOD COURT'){Object.assign(r,{w:1800,h:1200,door:{l:800,r:1000},counter:{x:300,y:300,w:1200,h:80},home:{x:900,y:220}});
@@ -56,6 +56,8 @@ function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:
  else if(w0==='CLINIC'){Object.assign(r,{w:1800,h:1200,door:{l:800,r:1000},counter:{x:650,y:330,w:500,h:90},home:{x:900,y:250}});
   for(const y of [650,840])r.props.push({kind:'chairs',box:{x:180,y,w:460,h:60}});for(const y of [110,330,550])r.props.push({kind:'bed',box:{x:1420,y,w:320,h:150}});
   r.props.push({kind:'cooler',box:{x:1180,y:900,w:70,h:70}})}
+ else if(w0==='MOBILE'){Object.assign(r,{w:1300,h:950,door:{l:550,r:750},counter:{x:300,y:300,w:700,h:90},home:{x:650,y:220}});   // a glass counter of phones, a repair bench
+  r.props.push({kind:'phonecase',box:{x:70,y:400,w:130,h:360}},{kind:'bench',box:{x:1080,y:380,w:160,h:280}},{kind:'stool',box:{x:1010,y:490,w:50,h:50}})}
  else{Object.assign(r,{w:1300,h:1000,door:{l:550,r:750},counter:{x:330,y:280,w:640,h:80},home:{x:650,y:200}});   // DARSHINI
   for(const cx of [250,1050])for(const cy of [600,820])table(cx,cy,56,'steel')}
  return r}
@@ -74,7 +76,7 @@ function shopArrive(){inShop=inShopNext||inShop;inShopNext=null;const m=roomOf(i
 const GREET_PREM={'FOOD COURT':k=>`${nice(k)}, in a black waistcoat: "Welcome to Appa Heights, sir. A table for one?"`,PHARMACY:k=>'"Good evening. Our wellness range is on the left. Imported, of course."',
  SPORTS:k=>shopTown(inShop)==='lux'?'"Members get ten percent off. You are... not a member."':'"Welcome. New season stock just came in. Feel free to try anything."'};
 const GREET={'FOOD COURT':k=>`${nice(k)} at the counter: "Token number? ...Just order, sir."`,PHARMACY:k=>'"Prescription? No? Okay, okay. What do you need?"',
- SPORTS:k=>'"Welcome. New season stock just came in."',CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
+ SPORTS:k=>'"Welcome. New season stock just came in."',MOBILE:k=>`${nice(k)}, not looking up from a cracked screen: "Phone? Recharge? Cover? Tempered glass?"`,CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
  GUNS:k=>'Ramu looks up from his newspaper. "Back again?"',KATTA:k=>`${nice(k)} pulls the curtain shut behind me. "Jaldi bolo. Quick."`,
  ARMS:k=>'"Good afternoon. Licence and Aadhaar, please. ...Never mind. Cash is fine."',EXPLOSIVES:k=>'Sharma ji, in a hard hat: "No smoking. No phones. No questions."'};
 function shopOutside(){const s=inShop;if(!s)return{...OUTSIDE,dir:Math.PI/2};
@@ -127,7 +129,7 @@ function premFloor(m){if(m.word==='SPORTS'){gr(0,0,m.w,m.h,'#5a3f2a');for(let a=
  gr(0,0,m.w,m.h,'#ece6da');for(let a=0;a<m.w;a+=200)gr(a,0,2,m.h,'rgba(150,140,120,.28)');for(let b=0;b<m.h;b+=200)gr(0,b,m.w,2,'rgba(150,140,120,.28)');   // marble, in big slabs
  for(let i=0;i<70;i++){const x0=rnd(i+1.3)*m.w,y0=rnd(i+2.7)*m.h,pts=[[x0,y0]];for(let k=0;k<4;k++){const q=pts[pts.length-1];pts.push([q[0]+(rnd(i*5+k)-.5)*160,q[1]+(rnd(i*7+k+.5)-.3)*120])}
   G.lineJoin='round';gl(pts,i%3?'rgba(120,112,100,.16)':'rgba(190,160,90,.18)',i%4?2:3)}}   // the veins
-function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98'}[m.word];gr(0,0,m.w,m.h,col);
+function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98',MOBILE:'#d9d4c8'}[m.word];gr(0,0,m.w,m.h,col);
  if(m.word==='DARSHINI'){for(let i=0;i<900;i++)gr(rnd(i+.1)*m.w,rnd(i+.6)*m.h,6,5,['#8a7f6a','#e8e0cc','#6a5f4a','#c9a27a'][i%4]);return}   // terrazzo
  const t=m.word==='FOOD COURT'?120:100;for(let a=0;a<m.w;a+=t)for(let b=0;b<m.h;b+=t)if((a+b)/t%2)gr(a,b,t,t,'rgba(0,0,0,.05)');
  for(let a=0;a<m.w;a+=t)gr(a,0,2,m.h,'rgba(0,0,0,.08)');for(let b=0;b<m.h;b+=t)gr(0,b,m.w,2,'rgba(0,0,0,.08)')}
@@ -160,6 +162,9 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   gr(c.x-20,wl,c.w+40,150,'#111');gt(shopTown(inShop)==='lux'?'SPRINT ELITE':'SPORTS STORE',c.x+c.w/2,wl+90,40,shopTown(inShop)==='lux'?GOLD:'#f4f4f4');gr(c.x+20,wl+108,c.w-40,6,shopTown(inShop)==='lux'?GOLD:'#e74c3c')}
  else if(m.word==='CLINIC'){gr(c.x-60,wl,c.w+120,190,'#e8f0f0');gr(c.x+c.w/2-18,wl+24,36,100,'#c0392b');gr(c.x+c.w/2-50,wl+56,100,36,'#c0392b');
   gt('RECEPTION · स्वागत कक्ष',c.x+c.w/2,wl+164,22,'#2a5a6a')}
+ else if(m.word==='MOBILE'){gr(c.x-140,wl,c.w+280,190,'#3a3f48');   // posters, and shelves of phone boxes
+  [['NEW SAI MOBILE','#ffe14d','#2a1a10'],['EMI ₹0 DOWN','#c0392b','#fff'],['RECHARGE HERE','#1d5fa8','#fff'],['REPAIR · 1 HOUR','#2e7d32','#fff']].forEach(([t2,bg,fg],i)=>{const x0=c.x-120+i*(c.w+240)/4;gr(x0+8,wl+14,(c.w+240)/4-16,70,bg);gt(t2,x0+(c.w+240)/8,wl+60,24,fg,'center',(c.w+240)/4-30)});
+  for(let k=0;k<16;k++){const bx=c.x-110+k*((c.w+220)/16);gr(bx,wl+104,(c.w+220)/16-10,70,['#f4f4f4','#1a1a1a','#d4d8db','#2f6fa8'][k%4]);gr(bx+8,wl+116,(c.w+220)/16-26,40,k%4===1?'#3a3a3a':'#c8ccd0')}}
  else{   // DARSHINI: the kitchen behind the counter
   gr(c.x-40,wl,c.w+80,c.y-wl-14,'#8a8478');gd(c.x+140,wl+110,78,'#1e1e1e');ge(c.x+140,wl+110,58,26,.3,'#d9a54a');ge(c.x+140,wl+110,40,14,.3,'#c08a30');   // the tawa, with a dosa on it
   for(const [px,py,r2] of [[c.x+330,wl+90,46],[c.x+440,wl+120,40],[c.x+530,wl+80,34]]){gd(px,py,r2,'#c4c9cc');gd(px,py,r2-8,'#9aa0a4')}   // sambar and chutney pots
@@ -167,12 +172,14 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   gt('SELF SERVICE',m.w-200,wl+60,22,'#3a2a1a')}}
 function storeCounter(m){const c=m.counter,p=m.prem;gr(c.x+10,c.y+12,c.w,c.h,'rgba(0,0,0,.3)');
  if(p){gr(c.x,c.y,c.w,c.h,'#15151a');gr(c.x,c.y,c.w,14,'#ece6da');gr(c.x,c.y+14,c.w,4,GOLD)}   // black lacquer, a marble top, a gold edge
- else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
+ else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2',MOBILE:'#6a7a8a'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
   if(m.word==='PHARMACY')gr(c.x,c.y+c.h-16,c.w,8,'#1fa64a');if(m.word==='CLINIC')gr(c.x,c.y+c.h-16,c.w,8,'#2a8a9a')}
  const it=m.word;   // what is on it
  if(it==='FOOD COURT'){for(let i=0;i<5;i++){const a=c.x+80+i*(c.w-160)/4;gr(a-36,c.y+22,72,46,p?'#f7f4ee':'#e8b04a');if(p){gd(a,c.y+45,16,'#b04a2a');gd(a+18,c.y+40,6,'#4a8a3a')}else{gd(a-12,c.y+45,12,'#c0392b');gd(a+14,c.y+45,12,'#f1c40f')}}}
  else if(it==='PHARMACY'||it==='SPORTS'){gr(c.x+c.w-120,c.y+20,70,44,'#2a2b2e');gr(c.x+c.w-112,c.y+26,54,22,'#7fd0e0');if(it==='SPORTS')gr(c.x+40,c.y+22,110,46,'#d35400');else for(let i=0;i<5;i++)gr(c.x+40+i*40,c.y+28,28,36,['#e74c3c','#3498db','#f1c40f','#9b59b6','#2ecc71'][i])}
  else if(it==='CLINIC'){gr(c.x+60,c.y+16,90,58,'#2a2b2e');gr(c.x+66,c.y+22,78,40,'#7fb8d0');for(let i=0;i<4;i++)gr(c.x+220+i*44,c.y+20,36,50,'#f4e9c8');gd(c.x+c.w-70,c.y+45,16,'#c0392b')}
+ else if(it==='MOBILE'){gr(c.x+10,c.y+10,c.w-20,c.h-20,'rgba(190,225,235,.55)');for(let i=0;i<10;i++){const a=c.x+40+i*(c.w-80)/10;gr(a,c.y+24,30,50,'#1a1a1a');gr(a+3,c.y+28,24,40,['#5ab0e0','#8a5ae0','#e07a5a','#5ae0a0'][i%4])}   // phones under the glass
+  gr(c.x+c.w-110,c.y-6,60,34,'#2a2b2e');gr(c.x+c.w-102,c.y,44,10,'#7fd0e0')}   // the card machine
  else if(it==='DARSHINI'){for(let i=0;i<6;i++){const a=c.x+60+i*96;gd(a,c.y+40,22,'#d4d8db');ge(a,c.y+40,16,7,.3,'#d9a54a')}}}
 function storeProps(m){const p=m.prem;
  for(const q of m.props){const b=q.box;
@@ -190,6 +197,10 @@ function storeProps(m){const p=m.prem;
   else if(q.kind==='chairs'){gr(b.x,b.y,b.w,b.h,'#6a7a8a');for(let a=b.x+8;a<b.x+b.w-40;a+=66)gr(a,b.y+6,56,b.h-12,'#2f6fa8')}
   else if(q.kind==='bed'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#c8ccd0');gr(b.x+10,b.y+10,b.w-20,b.h-20,'#f6f6f4');gr(b.x+b.w-80,b.y+24,56,b.h-48,'#ffffff');gr(b.x+20,b.y+20,b.w-110,b.h-40,'#a9d0dc');
    gr(b.x-40,b.y-4,10,b.h+8,'#6fa8c0')}   // a bed behind a curtain
+ else if(q.kind==='phonecase'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#6a7a8a');gr(b.x+8,b.y+8,b.w-16,b.h-16,'rgba(190,225,235,.55)');for(let i=0;i<7;i++){gr(b.x+20,b.y+24+i*48,b.w-40,30,'#2a2b2e');gr(b.x+26,b.y+28+i*48,b.w-52,22,['#e8e2d8','#c0392b','#1d5fa8','#111'][i%4])}}   // covers and earphones
+  else if(q.kind==='bench'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#7a5a3a');gr(b.x+30,b.y+40,60,100,'#1a1a1a');gr(b.x+36,b.y+46,48,88,'#3a4a5a');gl([[b.x+36,b.y+50],[b.x+80,b.y+120]],'#9ad0e0',2);   // a phone with a cracked screen, opened up
+   gd(b.x+120,b.y+180,16,'#c0c4c8');gl([[b.x+120,b.y+180],[b.x+60,b.y+230]],'#e8c040',5);for(let i=0;i<5;i++)gd(b.x+30+i*24,b.y+250,5,['#c0392b','#f1c40f','#2ecc71','#3498db','#ecf0f1'][i])}   // a soldering iron, screws
+  else if(q.kind==='stool'){gd(b.x+b.w/2,b.y+b.h/2,24,'#3a3a3e');gd(b.x+b.w/2,b.y+b.h/2,16,'#5a5d64')}
   else if(q.kind==='cooler'){gr(b.x,b.y,b.w,b.h,'#e8ecee');gd(b.x+b.w/2,b.y+b.h/2,24,'rgba(90,170,230,.8)')}}}
 function drawShopInside(t){const m=roomOf(inShop),wl=m.wall,c=m.counter;
  gr(-2000,-2000,m.w+4000,m.h+4000,'#100d0b');

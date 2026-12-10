@@ -205,7 +205,8 @@ function govandiPeople(){   // people on the footpaths, in the lanes and in Baig
  for(const rt of GOV.routes)for(let s=r()*1500;s<rt.len-800;s+=2200+r()*2400){const K=(rt.light?light:kinds)[Math.floor(r()*(rt.light?light:kinds).length)];
   GOV.cars.push({route:rt.pts,len:rt.len,s,...K,v:K.v*(.85+r()*.3)*(rt.light?.8:1),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(r()*5)],i:GOV.cars.length})}}
 let trafficTick=0;
-const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k){c._shk=k;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)}return c._sh};   // in Govandi or the mainland: worked out again every 300 px
+const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k){c._shk=k;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)||inCountry(p.x,p.y)}return c._sh};   // in Govandi, the outskirts or the mainland
+const carSolid=c=>!c.route||carShown(c,carPos(c));   // a car driving on past a gate is not drawn, so it must not hit or block you either
 function govandiTraffic(dt){if(!GOV)return;
  const pos=GOV.cars.map(c=>carPos(c)),CELL2=1500,grid=new Map();   // a grid of who is where, so each car only looks at the cars near it
  pos.forEach((q,m)=>{const k=Math.floor(q.x/CELL2)+','+Math.floor(q.y/CELL2);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(m)});

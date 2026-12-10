@@ -350,7 +350,7 @@ function drawCentre(){const c=GOV.centre;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3
  G.save();G.translate(c.x+c.w/2,c.y+c.h/2+200);G.rotate(-Math.PI/2);gt('SAI SHOPPING CENTRE',0,20,60,'rgba(90,80,70,.4)');G.restore();
  for(const sh of GOV.shops){const y0=sh.y-((c.h-120)/SHOPFRONTS.length)/2+10,hh=(c.h-120)/SHOPFRONTS.length-20;
   gr(c.x+c.w,y0,90,hh,['#c0392b','#2f6f8f','#d98c2b','#3a7d44','#6a4c93','#b5322a'][sh.seed]);for(let k=0;k<hh;k+=48)gr(c.x+c.w,y0+k,90,24,'rgba(255,255,255,.3)');
-  G.save();G.translate(c.x+c.w-50,sh.y);G.rotate(-Math.PI/2);gr(-hh/2+10,-30,hh-20,60,sh.sellable?'#ffe14d':'#e8d6a0');gt(sh.name,0,14,30,'#4a1c14','center',hh-40);G.restore()}}
+  G.save();G.translate(c.x+c.w-50,sh.y);G.rotate(-Math.PI/2);gr(-hh/2+10,-30,hh-20,60,'#ffe14d');gt(sh.name,0,14,30,'#4a1c14','center',hh-40);G.restore()}}
 function drawGovWall(){G.save();G.strokeStyle='#8c8172';G.lineWidth=60;G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke();G.restore();   // outer wall only: nothing between Dharavi and Govandi
  for(const g of GOV.gates){const q=g.road,v=q.v;G.save();G.translate(g.x,g.y);if(!v)G.rotate(Math.PI/2);   // a gate where each road leaves town
   const W2=v?q.w:q.h;gr(-W2/2,-60,W2,120,'#46433f');gr(-W2/2-30,-80,40,160,'#a39a86');gr(W2/2-10,-80,40,160,'#a39a86');G.restore()}}

@@ -29,6 +29,27 @@ const STOCK={
  'MOBILE':['NEW SAI MOBILE',[
   ['Second-hand smartphone',6500,'Calls and texts: the crew can reach you anywhere',''],
   ['1-month prepaid plan',239,'Needed to turn the phone on: a month of calls and texts','']]],
+ // The rest of Govandi's shopping centre: proper little shops like the mobile shop, no catches (insides: js/interiors.js)
+ 'MEDICAL':['APNA MEDICAL',[
+  ['Crepe bandage',80,'Heals a wound over a few seconds',''],
+  ['Glucose powder',40,'Refills all your stamina',''],
+  ['Antacid',30,'Settles an upset stomach or food poisoning','']]],
+ 'SWEETS':['GUPTA SWEETS',[
+  ['Hot jalebi',30,'Sugar rush: walk faster for a while',''],
+  ['Gulab jamun',40,'Heals a little',''],
+  ['Kaju katli box',250,'Heals a lot of health','']]],
+ 'XEROX':['XEROX · PRINT',[
+  ['Photocopy',2,'One copy. Of nothing.',''],
+  ['Lamination',20,'Laminates... something',''],
+  ['Passport photos',60,'Six tiny photos of you','']]],
+ 'KIRANA':['PATEL KIRANA',[
+  ['Glucose biscuits',10,'Heals a little',''],
+  ['Bottle of water',20,'Refills some stamina',''],
+  ['Banana',6,'Heals a tiny bit','']]],
+ 'SALON':['STYLE HAIR SALON',[
+  ['Haircut',150,'Looking sharp',''],
+  ['Head massage',200,'Stamina refills faster for a long while',''],
+  ['Shave',80,'A clean shave','']]],
  // Ramu's back room, behind the key-cutting counter at the end of a gully. Slum quality: every gun has a hidden catch.
  'GUNS':["RAMU'S BACK ROOM",[
   ['Desi katta',1800,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
@@ -88,7 +109,7 @@ let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, ev
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one
  if(area!=='dharavi'||driving||screen!=='game'||call.phase==='talk'||inChapter()||doorFade||auto)return null;
  let best=null,bd=150;
- for(const s of [...STALLS,...GOV.shops.filter(s=>s.sellable),...(GUN_SHOP?[GUN_SHOP]:[]),...(MAIN?MAIN.shops:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
+ for(const s of [...STALLS,...GOV.shops,...(GUN_SHOP?[GUN_SHOP]:[]),...(MAIN?MAIN.shops:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
 function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}

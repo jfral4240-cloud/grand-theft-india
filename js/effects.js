@@ -51,6 +51,13 @@ const USE={
  "Doctor's check-up":()=>{heal(100);for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('The doctor patched me up.')},'Tetanus shot':()=>{for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);think('Ouch. Feeling better already.')},
  'Masala dosa':()=>heal(45),'Idli vada':()=>heal(30),'Filter coffee':()=>addFx({name:'FILTER COFFEE',left:45,regen:2}),
  'Dal tadka thali':()=>heal(50),'Aloo paratha':()=>heal(30),'Lassi':()=>addFx({name:'LASSI',left:40,regen:1.8}),
+ 'Crepe bandage':()=>addFx({name:'BANDAGED',left:12,hpPerSec:2.5}),'Glucose powder':()=>{stamina=100;winded=false},
+ 'Antacid':()=>{for(const f of [...FX])if(f.bad&&f.name!=='SUGAR CRASH')FX.splice(FX.indexOf(f),1);think('Stomach settled.')},
+ 'Hot jalebi':()=>addFx({name:'SUGAR RUSH',left:20,speed:1.08}),'Gulab jamun':()=>heal(15),'Kaju katli box':()=>heal(45),
+ 'Photocopy':()=>think('One photocopy of nothing. Money well spent.'),'Lamination':()=>think('He laminated my bus ticket. Very professional.'),
+ 'Passport photos':()=>think('Six tiny photos of me, looking guilty.'),
+ 'Glucose biscuits':()=>heal(8),'Bottle of water':()=>{stamina=Math.min(100,stamina+40);winded=false},'Banana':()=>heal(5),
+ 'Haircut':()=>think('Fresh cut. Looking sharp.'),'Head massage':()=>addFx({name:'HEAD MASSAGE',left:90,regen:1.6}),'Shave':()=>think('Smooth. Like a film star.'),
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
 function getPhone(kind){save.phone=kind;writeSave();think('Got a smartphone. Now Bunty can reach me.',3200);phoneArrived()}
 // ---------- melee weapons: into the weapon wheel, swing with F, and they break ----------

@@ -34,7 +34,7 @@ const STOCK={
   ['Desi katta',1800,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
   ['.32 revolver',4500,'Reliable six-shooter: quick shots','Less punch than it looks'],
   ['Sawn-off shotgun',7500,'A spray of pellets: brutal up close','Useless at range'],
-  ['Machine pistol',7000,'Fully automatic: hold to fire','Sprays everywhere']]],
+  ['Machine pistol',5000,'Fully automatic: hold to fire','Sprays everywhere']]],
  'HARDWARE':['HARDWARE STALL',[
   ['Bamboo lathi',120,'A stick to fight with: hits harder than fists','Cracks after a few hits'],
   ['Kitchen knife',150,'Quick, close-up weapon','The blade is loose in the handle'],
@@ -55,7 +55,7 @@ const STOCK={
  'ARMS':['ARMS & AMMUNITION (LICENSED)',[
   ['.32 revolver',5500,'Reliable six-shooter: quick shots',''],
   ['Body armour',5000,'Take half damage for five minutes',''],
-  ['Machine pistol',7000,'Fully automatic: hold to fire','']]],
+  ['Machine pistol',5000,'Fully automatic: hold to fire','']]],
  // Appa Heights' licensed explosives dealer (quarry and fireworks trade): stackable, 16 of each (js/bombs.js)
  'EXPLOSIVES':['SHARMA EXPLOSIVES',[
   ['Sutli bomb',250,'Diwali cracker: a small pink blast',''],
@@ -66,7 +66,7 @@ const STOCK={
  'KATTA':["BACK ROOM",[
   ['Desi katta',1200,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
   ['Sawn-off shotgun',6500,'A spray of pellets: brutal up close','Useless at range'],
-  ['Machine pistol',7000,'Fully automatic: hold to fire','Sprays everywhere']]],
+  ['Machine pistol',5000,'Fully automatic: hold to fire','Sprays everywhere']]],
  'CLINIC':['HOSPITAL',[
   ["Doctor's check-up",500,'Heals you fully and cures anything you caught',''],
   ['Tetanus shot',200,'Cures food poisoning and upset stomachs','']]],

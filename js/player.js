@@ -25,9 +25,9 @@ function drawPlayer(){if(driving)return;   // inside the vehicle
  const eq=equipped();if(armed&&eq==='glock19')heldGlock(19,2);else if(armed&&GUNS[eq])heldGun(eq);else if(armed&&BOMBS[eq])heldBomb(eq);else if(armed)heldMelee(eq);
  for(const k of [-1,1]){const up=talk&&k===1,h=up?{x:8,y:23}:!armed&&k===1&&performance.now()-swingAt<200?{x:40,y:4}:armed?{x:k===1?23:21,y:k===1?5:1}:{x:3-k*step*15,y:27};   // arms swing opposite the legs
   line([[0,k*20],[h.x,h.y*k]],edge,11);line([[0,k*20],[h.x,h.y*k]],skin,8);disc(h.x,h.y*k,5,skin)}
- oval(-2,0,14,25,'#4f7f78',edge);                                     // faded green shirt
+ const shirt=save.shirt||'#4f7f78';oval(-2,0,14,25,shirt,edge);   // faded green shirt, unless you bought another (js/effects.js)
  for(const k of [-17,-9,9,17])line([[-12,k],[8,k]],'rgba(225,230,200,.25)',2);
- oval(0,-21,8,7,'#5b8c84');oval(0,21,8,7,'#5b8c84');
+ oval(0,-21,8,7,shirt);oval(0,21,8,7,shirt);oval(0,-21,8,7,'rgba(255,255,255,.1)');oval(0,21,8,7,'rgba(255,255,255,.1)');
  x.save();x.scale(.87,.87);
  oval(1,-14,3.5,4,skin,edge);oval(1,14,3.5,4,skin,edge);              // ears
  oval(2,0,15,14,skin,edge);

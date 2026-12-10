@@ -10,10 +10,10 @@ let inShop=null,keeperAt=null,keeperWalk=null;   // inShop: the outdoor shop you
 const INSIDE_WORDS=['GUNS','KATTA','ARMS','EXPLOSIVES'];
 // The mainland's proper stores, in real buildings: the malls' food courts, pharmacies and sports stores, the hospitals and
 // Little Bengaluru's darshinis. (Not the dhabas, which are roadside sheds, nor the slum and bazaar stalls.)
-const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE','MEDICAL','SWEETS','XEROX','KIRANA','SALON','DHABA'];   // MOBILE..SALON: Govandi's shopping centre; DHABA: the highway dhabas
+const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE','MEDICAL','SWEETS','XEROX','KIRANA','SALON','DHABA','BAKERY','CAFE','JUICE','BOUTIQUE'];   // BAKERY..BOUTIQUE: the corner shops (js/corners.js)   // MOBILE..SALON: Govandi's shopping centre; DHABA: the highway dhabas
 const hasInside=s=>!!s&&(INSIDE_WORDS.includes(stallWord(s))||BUILDING_WORDS.includes(stallWord(s))&&(!!MAIN&&MAIN.shops.includes(s)||!!GOV&&GOV.shops.includes(s)));
 // Premium: anything in Appa Heights, and the shops selling high-value goods (running shoes, guns, explosives)
-const PRICEY=['SPORTS','ARMS','EXPLOSIVES'];
+const PRICEY=['SPORTS','ARMS','EXPLOSIVES','BOUTIQUE'];
 const shopTown=s=>{const T=MAIN&&MAIN.towns.find(T=>inPoly(T.poly,s.x,s.y));return T?T.style:null};
 const premiumShop=s=>PRICEY.includes(stallWord(s))||shopTown(s)==='lux';
 function useShop(s){if(!s)return;if(area==='shop'){openShop(s);return}if(hasInside(s)){dir=Math.atan2(s.y-P.y,s.x-P.x);inShopNext=s;goThrough('shop')}else openShop(s)}
@@ -21,7 +21,7 @@ let inShopNext=null;   // the shop you are on your way into, during the fade
 // ---------- the rooms ----------
 const ROOMS={};
 function roomOf(s){const prem=premiumShop(s),k=stallWord(s)+(s.name||'')+(prem?'*':'');if(ROOMS[k])return ROOMS[k];const w0=stallWord(s);let r;
- if(BUILDING_WORDS.includes(w0))r=storeRoom(w0,prem);
+ if(BUILDING_WORDS.includes(w0)){r=storeRoom(w0,prem);if(s.keeper)r.keeper=s.keeper}   // the corner shops each have their own
  else if(w0==='GUNS'){   // a key shop in front, a curtain, and the back room
   r={w:1600,h:1200,door:{l:700,r:900},counter:{x:560,y:330,w:480,h:70},home:{x:800,y:250},keeper:'RAMU',shirt:'#6a3a2a',
    walls:[{x:40,y:660,w:660,h:34},{x:900,y:660,w:660,h:34}],keys:{x:110,y:820,w:380,h:90},
@@ -44,7 +44,8 @@ function roomOf(s){const prem=premiumShop(s),k=stallWord(s)+(s.name||'')+(prem?'
  return ROOMS[k]=r}
 // the stores in the towns: [keeper, their shirt] (premium staff wear black)
 const STAFF={'FOOD COURT':['RAJU','#c0392b','ROHAN'],PHARMACY:['MEERA','#f2f2ee','MEERA'],SPORTS:['VIKRAM','#1d5fa8','KABIR'],CLINIC:['DR. MEHTA','#f2f2ee','DR. MEHTA'],DARSHINI:['ANNA','#e8e2d0','ANNA'],MOBILE:['PINTU','#2f8a4a','PINTU'],
- MEDICAL:['KAMLESH','#f2f2ee','KAMLESH'],SWEETS:['GUPTA JI','#e8a33a','GUPTA JI'],XEROX:['SUNIL','#6a7a8a','SUNIL'],KIRANA:['PATEL BHAI','#d8cfa8','PATEL BHAI'],SALON:['SALMAN','#1a1a1e','SALMAN'],DHABA:['PAAJI','#e07a2a','PAAJI']};
+ MEDICAL:['KAMLESH','#f2f2ee','KAMLESH'],SWEETS:['GUPTA JI','#e8a33a','GUPTA JI'],XEROX:['SUNIL','#6a7a8a','SUNIL'],KIRANA:['PATEL BHAI','#d8cfa8','PATEL BHAI'],SALON:['SALMAN','#1a1a1e','SALMAN'],DHABA:['PAAJI','#e07a2a','PAAJI'],
+ BAKERY:['FARHAD','#f4efe4','FARHAD'],CAFE:['NIKHIL','#2a2a2e','NIKHIL'],JUICE:['RAJU','#ff8f00','RAJU'],BOUTIQUE:['ANYA','#15151a','ANYA']};
 function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:prem&&w0!=='PHARMACY'&&w0!=='CLINIC'?'#1a1a1e':st[1],props:[],walls:[]};
  const table=(cx,cy,rad,kind)=>r.props.push({kind,cx,cy,rad,box:{x:cx-rad,y:cy-rad,w:rad*2,h:rad*2}});
  if(w0==='FOOD COURT'){Object.assign(r,{w:1800,h:1200,door:{l:800,r:1000},counter:{x:300,y:300,w:1200,h:80},home:{x:900,y:220}});
@@ -72,6 +73,15 @@ function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:
   for(const cx of [220,520,820])r.props.push({kind:'barber',cx,cy:260,box:{x:cx-50,y:200,w:100,h:110}});r.props.push({kind:'chairs',box:{x:120,y:640,w:400,h:60}})}
  else if(w0==='DHABA'){Object.assign(r,{w:1600,h:1000,door:{l:700,r:900},counter:{x:450,y:300,w:700,h:90},home:{x:800,y:220}});   // charpais for the truckers; the tandoor behind the counter
   for(const [x0,y0] of [[130,470],[130,720],[1250,470],[1250,720]])r.props.push({kind:'charpai',box:{x:x0,y:y0,w:220,h:130}})}
+ else if(w0==='BAKERY'){Object.assign(r,{w:1300,h:950,door:{l:550,r:750},counter:{x:280,y:300,w:740,h:100},home:{x:650,y:220}});   // a glass counter of puffs and cakes; racks of bread
+  for(const q of [{x:70,y:180,w:110,h:520},{x:1120,y:180,w:110,h:520}])r.props.push({kind:'breadrack',box:q})}
+ else if(w0==='CAFE'){Object.assign(r,{w:1500,h:1050,door:{l:650,r:850},counter:{x:350,y:280,w:800,h:90},home:{x:750,y:200}});   // little tables; the machine hissing behind the counter
+  for(const cx of [240,470,1030,1260])table(cx,720+(cx%3)*20,prem?60:52,prem?'round':'cafe');table(260,520,prem?60:52,prem?'round':'cafe');table(1240,520,prem?60:52,prem?'round':'cafe')}
+ else if(w0==='JUICE'){Object.assign(r,{w:1100,h:850,door:{l:450,r:650},counter:{x:200,y:280,w:700,h:90},home:{x:550,y:200}});   // fruit piled high; standing tables
+  for(const cx of [180,920])table(cx,620,50,'steel')}
+ else if(w0==='BOUTIQUE'){Object.assign(r,{w:1500,h:1050,door:{l:650,r:850},counter:{x:1050,y:300,w:360,h:90},home:{x:1230,y:220}});   // rails of clothes, mannequins, a long mirror
+  for(const q of [{x:110,y:180,w:90,h:560},{x:260,y:560,w:300,h:70}])r.props.push({kind:'rail',box:q});
+  for(const [cx,cy] of [[420,300],[560,860],[1150,720]])r.props.push({kind:'mannequin',cx,cy,box:{x:cx-32,y:cy-32,w:64,h:64}})}
  else{Object.assign(r,{w:1300,h:1000,door:{l:550,r:750},counter:{x:330,y:280,w:640,h:80},home:{x:650,y:200}});   // DARSHINI
   for(const cx of [250,1050])for(const cy of [600,820])table(cx,cy,56,'steel')}
  return r}
@@ -88,11 +98,15 @@ function shopArrive(){inShop=inShopNext||inShop;inShopNext=null;const m=roomOf(i
  if(m.word==='GUNS'&&!save.metRamu)startRamuCut();
  else setTimeout(()=>{if(area==='shop'&&!salimCut)think(((m.prem&&GREET_PREM[m.word])||GREET[m.word])(m.keeper),3000)},700)}
 const GREET_PREM={'FOOD COURT':k=>`${nice(k)}, in a black waistcoat: "Welcome to Appa Heights, sir. A table for one?"`,PHARMACY:k=>'"Good evening. Our wellness range is on the left. Imported, of course."',
+ CAFE:k=>`${nice(k)}, in a black apron: "Good evening. Single origin today, from Chikmagalur."`,BAKERY:k=>'"Fresh croissants, just out. Sourdough is sold out, sorry."',
+ BOUTIQUE:k=>`${nice(k)}, looking at my chappals: "Welcome... Can I help you find something? In your size?"`,SALON:k=>`${nice(k)}: "Welcome to the lounge. Champagne while you wait?"`,
  SPORTS:k=>shopTown(inShop)==='lux'?'"Members get ten percent off. You are... not a member."':'"Welcome. New season stock just came in. Feel free to try anything."'};
 const GREET={'FOOD COURT':k=>`${nice(k)} at the counter: "Token number? ...Just order, sir."`,PHARMACY:k=>'"Prescription? No? Okay, okay. What do you need?"',
  SPORTS:k=>'"Welcome. New season stock just came in."',MOBILE:k=>`${nice(k)}, not looking up from a cracked screen: "Phone? Recharge? Cover? Tempered glass?"`,MEDICAL:k=>`${nice(k)}, behind a wall of strips and bottles: "Haan? Tablet, syrup, bandage?"`,SWEETS:k=>'"Garam jalebi, abhi abhi nikli! Fresh, fresh."',
  XEROX:k=>`${nice(k)} over the roar of the machine: "Xerox? Print? Lamination? Photo?"`,KIRANA:k=>'"Haan bolo. Kya chahiye? Everything is here, just ask."',
- SALON:k=>`${nice(k)}, snipping the air: "Haircut? Shave? Sit, sit, no waiting today."`,DHABA:k=>`${nice(k)}, wiping his hands: "Aao ji! Paratha fresh, dal hot, lassi cold."`,CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
+ SALON:k=>`${nice(k)}, snipping the air: "Haircut? Shave? Sit, sit, no waiting today."`,BAKERY:k=>`${nice(k)}, dusted in flour: "Puff? Bun maska? Cake fresh today."`,CAFE:k=>`${nice(k)} over the hiss of the milk: "Hot or cold? Sit anywhere."`,
+ JUICE:k=>`${nice(k)}, mid-squeeze: "Mosambi, mango, coconut. Fresh, no ice, no water."`,BOUTIQUE:k=>`${nice(k)}: "Hi. Everything here is handloom. Try anything."`,
+ DHABA:k=>`${nice(k)}, wiping his hands: "Aao ji! Paratha fresh, dal hot, lassi cold."`,CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
  GUNS:k=>'Ramu looks up from his newspaper. "Back again?"',KATTA:k=>`${nice(k)} pulls the curtain shut behind me. "Jaldi bolo. Quick."`,
  ARMS:k=>'"Good afternoon. Licence and Aadhaar, please. ...Never mind. Cash is fine."',EXPLOSIVES:k=>'Sharma ji, in a hard hat: "No smoking. No phones. No questions."'};
 function shopOutside(){const s=inShop;if(!s)return{...OUTSIDE,dir:Math.PI/2};
@@ -145,7 +159,8 @@ function premFloor(m){if(m.word==='SPORTS'){gr(0,0,m.w,m.h,'#5a3f2a');for(let a=
  gr(0,0,m.w,m.h,'#ece6da');for(let a=0;a<m.w;a+=200)gr(a,0,2,m.h,'rgba(150,140,120,.28)');for(let b=0;b<m.h;b+=200)gr(0,b,m.w,2,'rgba(150,140,120,.28)');   // marble, in big slabs
  for(let i=0;i<70;i++){const x0=rnd(i+1.3)*m.w,y0=rnd(i+2.7)*m.h,pts=[[x0,y0]];for(let k=0;k<4;k++){const q=pts[pts.length-1];pts.push([q[0]+(rnd(i*5+k)-.5)*160,q[1]+(rnd(i*7+k+.5)-.3)*120])}
   G.lineJoin='round';gl(pts,i%3?'rgba(120,112,100,.16)':'rgba(190,160,90,.18)',i%4?2:3)}}   // the veins
-function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98',MOBILE:'#d9d4c8',MEDICAL:'#e4e7e3',SWEETS:'#e8dcc4',XEROX:'#cfcfc8',KIRANA:'#b8a88a',SALON:'#e8e4de',DHABA:'#a8946e'}[m.word];gr(0,0,m.w,m.h,col);
+function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98',MOBILE:'#d9d4c8',MEDICAL:'#e4e7e3',SWEETS:'#e8dcc4',XEROX:'#cfcfc8',KIRANA:'#b8a88a',SALON:'#e8e4de',DHABA:'#a8946e',BAKERY:'#e2d6c0',CAFE:'#8a6a4a',JUICE:'#dfe6d8',BOUTIQUE:'#e8e0d4'}[m.word];gr(0,0,m.w,m.h,col);
+ if(m.word==='CAFE'){for(let a=0;a<m.w;a+=60)gr(a,0,3,m.h,'rgba(0,0,0,.15)');return}   // wooden boards
  if(m.word==='DHABA'){for(let i=0;i<120;i++)ge(rnd(i+.2)*m.w,rnd(i+.8)*m.h,20+rnd(i)*40,10+rnd(i+.4)*16,rnd(i+.9)*3,'rgba(70,55,35,.18)');return}   // packed earth
  if(m.word==='SALON'){for(let a=0;a<m.w;a+=80)for(let b=0;b<m.h;b+=80)if((a+b)/80%2)gr(a,b,80,80,'#b8b4ae');return}   // chequerboard
  if(m.word==='DARSHINI'){for(let i=0;i<900;i++)gr(rnd(i+.1)*m.w,rnd(i+.6)*m.h,6,5,['#8a7f6a','#e8e0cc','#6a5f4a','#c9a27a'][i%4]);return}   // terrazzo
@@ -184,10 +199,10 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   [['NEW SAI MOBILE','#ffe14d','#2a1a10'],['EMI ₹0 DOWN','#c0392b','#fff'],['RECHARGE HERE','#1d5fa8','#fff'],['REPAIR · 1 HOUR','#2e7d32','#fff']].forEach(([t2,bg,fg],i)=>{const x0=c.x-120+i*(c.w+240)/4;gr(x0+8,wl+14,(c.w+240)/4-16,70,bg);gt(t2,x0+(c.w+240)/8,wl+60,24,fg,'center',(c.w+240)/4-30)});
   for(let k=0;k<16;k++){const bx=c.x-110+k*((c.w+220)/16);gr(bx,wl+104,(c.w+220)/16-10,70,['#f4f4f4','#1a1a1a','#d4d8db','#2f6fa8'][k%4]);gr(bx+8,wl+116,(c.w+220)/16-26,40,k%4===1?'#3a3a3a':'#c8ccd0')}}
  else if(m.word==='MEDICAL'){gr(c.x-60,wl,c.w+120,190,'#f4f4f0');for(let a=c.x-40;a<c.x+c.w+40;a+=50)for(let b=wl+16;b<wl+176;b+=34){gr(a,b,42,26,['#e74c3c','#3498db','#f4f4f4','#f1c40f','#2ecc71'][(a/50+b/34|0)%5])}   // strips and boxes, floor to ceiling
-  gr(c.x+c.w/2-110,wl+64,220,60,'#1fa64a');gt('APNA MEDICAL',c.x+c.w/2,wl+104,26,'#fff')}
+  gr(c.x+c.w/2-110,wl+64,220,60,'#1fa64a');gt(inShop.name||'MEDICAL',c.x+c.w/2,wl+104,26,'#fff','center',210)}
  else if(m.word==='SWEETS'){gr(c.x,wl,c.w,c.y-wl-14,'#6a3a1a');gd(c.x+160,wl+110,80,'#2a2420');gd(c.x+160,wl+110,64,'#c8902a');   // the kadhai, frying jalebis
   for(let i=0;i<14;i++){const a=i/14*6.28;G.strokeStyle='#f29a1a';G.lineWidth=5;G.beginPath();G.arc(c.x+160+Math.cos(a)*36,wl+110+Math.sin(a)*36,10,0,6);G.stroke()}
-  gr(c.x+320,wl+20,c.w-360,70,'#ffe14d');gt('GUPTA SWEETS · SINCE 1978',c.x+320+(c.w-360)/2,wl+66,30,'#7a1a10','center',c.w-380);
+  gr(c.x+320,wl+20,c.w-360,70,'#ffe14d');gt((inShop.name||'SWEETS')+' · SINCE 1978',c.x+320+(c.w-360)/2,wl+66,30,'#7a1a10','center',c.w-380);
   for(let k=0;k<10;k++)gr(c.x+330+k*((c.w-380)/10),wl+110,(c.w-380)/10-12,60,['#f4e9c8','#c0392b','#f1c40f','#e8a33a','#8a4a2a'][k%5])}   // boxes of mithai
  else if(m.word==='XEROX'){gr(c.x-120,wl,c.w+240,190,'#4a5058');gr(c.x-100,wl+20,c.w+200,70,'#ffe14d');gt('XEROX · PRINT · LAMINATION · PHOTO',c.x+c.w/2,wl+66,24,'#2a1a10','center',c.w+180);
   for(let k=0;k<8;k++)gr(c.x-90+k*((c.w+180)/8),wl+110,(c.w+180)/8-14,60,k%2?'#f4f4f4':'#d8e4f0')}   // reams on the shelf
@@ -195,11 +210,22 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
    for(let k=0;k<20;k++)gr(c.x-130+k*((c.w+260)/20),wl+10+j*48,(c.w+260)/20-6,34,['#e74c3c','#f1c40f','#3498db','#f4f4f4','#2ecc71','#e8a33a'][(k*3+j)%6])}}   // packets, tins, soap
  else if(m.word==='SALON'){for(const q of m.props)if(q.kind==='barber'){gr(q.cx-90,wl,180,150,'#d8e4ea');gr(q.cx-80,wl+10,160,130,'#a8c8d8');gl([[q.cx-60,wl+120],[q.cx+20,wl+20]],'rgba(255,255,255,.5)',5);   // a mirror at each chair
    gr(q.cx-90,wl+150,180,20,'#f4f4f4');for(let i=0;i<4;i++)gr(q.cx-70+i*40,wl+152,14,16,['#3498db','#e74c3c','#2ecc71','#f1c40f'][i])}   // bottles on the ledge
-  gr(m.w-360,wl+20,300,80,'#1a1a1e');gt('STYLE HAIR SALON',m.w-210,wl+72,26,'#e8c040','center',280)}
+  gr(m.w-360,wl+20,300,80,'#1a1a1e');gt(inShop.name||'SALON',m.w-210,wl+72,26,'#e8c040','center',280)}
  else if(m.word==='DHABA'){gr(c.x-120,wl,c.w+240,c.y-wl-14,'#7a6a5a');gd(c.x+120,wl+110,74,'#8a5a3a');gd(c.x+120,wl+110,46,'#2a1a10');gd(c.x+120,wl+110,30,'rgba(255,120,30,.7)');   // the tandoor, glowing
   for(const [px,r2] of [[c.x+300,48],[c.x+420,42],[c.x+530,44]]){gd(px,wl+110,r2,'#c4c9cc');gd(px,wl+110,r2-8,['#d9a54a','#7a3a1a','#f4f4f0'][(px/10|0)%3])}   // dal, chole, lassi
   gr(70,wl+10,280,160,'#1a3a6a');gt(inShop.name||'DHABA',210,wl+48,22,'#ffe14d','center',260);['DAL TADKA THALI ₹90','ALOO PARATHA ₹60','LASSI ₹40'].forEach((l2,i)=>gt(l2,210,wl+84+i*28,17,'#f4f4f4'));   // the menu
   gr(m.w-330,wl+20,260,120,'#c0392b');gt('HORN OK',m.w-200,wl+72,30,'#ffe14d');gt('PLEASE',m.w-200,wl+112,24,'#fff')}   // truck art
+ else if(m.word==='BAKERY'){gr(c.x-40,wl,c.w+80,c.y-wl-14,'#8a5a3a');gr(c.x+30,wl+20,240,150,'#3a3a3e');gr(c.x+46,wl+40,208,100,'rgba(255,140,40,.55)');   // the oven, glowing
+  for(let j=0;j<3;j++)for(let k=0;k<8;k++)ge(c.x+330+k*50,wl+40+j*46,20,12,0,['#c8862a','#e0a850','#a86a2a'][(j+k)%3]);   // loaves on the shelf
+  gr(c.x+c.w-210,wl+20,200,70,'#6d4c41');gt(inShop.name||'BAKERY',c.x+c.w-110,wl+64,20,'#ffe9c0','center',190)}
+ else if(m.word==='CAFE'){gr(c.x-60,wl,c.w+120,c.y-wl-14,m.prem?'#1a1c22':'#3a2a1e');gr(c.x,wl+20,300,150,'#1e2a22');gt('MENU',c.x+150,wl+54,24,'#f4f4f0');
+  ['CAPPUCCINO','COLD COFFEE','SANDWICH','BROWNIE'].forEach((l2,i)=>gt(l2,c.x+150,wl+86+i*22,16,'#d8e0d8'));
+  for(let k=0;k<12;k++){gd(c.x+360+k*36,wl+60,12,'#f4f0e8');gd(c.x+360+k*36,wl+120,12,['#c0392b','#2f6fa8','#f4f0e8'][k%3])}   // cups on the shelves
+  gt(inShop.name||'CAFE',c.x+c.w-120,wl+180,18,m.prem?GOLD:'#f4e9c8','center',220)}
+ else if(m.word==='JUICE'){gr(c.x-60,wl,c.w+120,c.y-wl-14,'#4a6a3a');gr(c.x-40,wl+14,c.w+80,60,'#ff8f00');gt(inShop.name||'JUICE CENTRE',c.x+c.w/2,wl+56,28,'#fff','center',c.w+60);
+  for(let k=0;k<14;k++)gd(c.x-10+k*((c.w+20)/14),wl+130,24,['#f2c518','#7fb83a','#ff8f00','#c0392b','#6a8a2a'][k%5])}   // fruit hung on the wall
+ else if(m.word==='BOUTIQUE'){gr(200,wl,m.w-400,170,'#e8e0d4');for(let k=0;k<12;k++)for(let j=0;j<3;j++)gr(230+k*((m.w-460)/12),wl+14+j*50,(m.w-460)/12-14,40,['#7a1424','#ece6da','#1d3a5a','#c9a227','#3a5a3a','#d8b8a8'][(k+j*2)%6]);   // folded silks
+  gr(m.w/2-200,wl+176,400,6,GOLD);gt(inShop.name||'BOUTIQUE',m.w/2,wl+230,30,GOLD,'center',600)}
  else{   // DARSHINI: the kitchen behind the counter
   gr(c.x-40,wl,c.w+80,c.y-wl-14,'#8a8478');gd(c.x+140,wl+110,78,'#1e1e1e');ge(c.x+140,wl+110,58,26,.3,'#d9a54a');ge(c.x+140,wl+110,40,14,.3,'#c08a30');   // the tawa, with a dosa on it
   for(const [px,py,r2] of [[c.x+330,wl+90,46],[c.x+440,wl+120,40],[c.x+530,wl+80,34]]){gd(px,py,r2,'#c4c9cc');gd(px,py,r2-8,'#9aa0a4')}   // sambar and chutney pots
@@ -207,7 +233,7 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   gt('SELF SERVICE',m.w-200,wl+60,22,'#3a2a1a')}}
 function storeCounter(m){const c=m.counter,p=m.prem;gr(c.x+10,c.y+12,c.w,c.h,'rgba(0,0,0,.3)');
  if(p){gr(c.x,c.y,c.w,c.h,'#15151a');gr(c.x,c.y,c.w,14,'#ece6da');gr(c.x,c.y+14,c.w,4,GOLD)}   // black lacquer, a marble top, a gold edge
- else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2',MOBILE:'#6a7a8a',MEDICAL:'#f0f0ea',SWEETS:'#6a7a8a',XEROX:'#8a7a6a',KIRANA:'#8a6a4a',SALON:'#3a3a3e',DHABA:'#a9aeb2'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
+ else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2',MOBILE:'#6a7a8a',MEDICAL:'#f0f0ea',SWEETS:'#6a7a8a',XEROX:'#8a7a6a',KIRANA:'#8a6a4a',SALON:'#3a3a3e',DHABA:'#a9aeb2',BAKERY:'#8a5a3a',CAFE:'#5a3a26',JUICE:'#c8ccd0',BOUTIQUE:'#e8e0d4'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
   if(m.word==='PHARMACY'||m.word==='MEDICAL')gr(c.x,c.y+c.h-16,c.w,8,'#1fa64a');if(m.word==='CLINIC')gr(c.x,c.y+c.h-16,c.w,8,'#2a8a9a')}
  const it=m.word;   // what is on it
  if(it==='FOOD COURT'){for(let i=0;i<5;i++){const a=c.x+80+i*(c.w-160)/4;gr(a-36,c.y+22,72,46,p?'#f7f4ee':'#e8b04a');if(p){gd(a,c.y+45,16,'#b04a2a');gd(a+18,c.y+40,6,'#4a8a3a')}else{gd(a-12,c.y+45,12,'#c0392b');gd(a+14,c.y+45,12,'#f1c40f')}}}
@@ -222,6 +248,12 @@ function storeCounter(m){const c=m.counter,p=m.prem;gr(c.x+10,c.y+12,c.w,c.h,'rg
  else if(it==='KIRANA'){gr(c.x+40,c.y+20,70,50,'#c0c4c8');gr(c.x+50,c.y+14,50,8,'#2a2b2e');for(let i=0;i<5;i++)gd(c.x+200+i*60,c.y+45,22,['#e8c060','#c0392b','#f4f4f0','#8a5a2a','#f1c40f'][i])}   // the scale; jars of sweets and namkeen
  else if(it==='SALON'){gr(c.x+30,c.y+20,70,44,'#2a2b2e');gr(c.x+160,c.y+20,90,46,'#f4f4f4')}
  else if(it==='DHABA'){for(let i=0;i<6;i++){const a=c.x+70+i*(c.w-140)/5;gd(a,c.y+45,26,'#c4c9cc');gd(a,c.y+45,18,['#d9a54a','#e8c060','#f4f4f0'][i%3])}}
+ else if(it==='BAKERY'){gr(c.x+10,c.y+10,c.w-20,c.h-20,'rgba(190,225,235,.5)');for(let i=0;i<8;i++){const a=c.x+40+i*(c.w-80)/8;gr(a,c.y+22,(c.w-80)/8-14,c.h-44,'#e8e4dc');
+   for(let k=0;k<4;k++)i%2?gd(a+18+(k%2)*28,c.y+40+(k>>1)*28,11,['#7a3a1a','#f4e0b0'][k%2]):gr(a+8+(k%2)*28,c.y+30+(k>>1)*28,22,18,'#d9a54a')}}   // puffs and cakes under the glass
+ else if(it==='CAFE'){gr(c.x+40,c.y+14,120,62,'#2a2b2e');gr(c.x+52,c.y+24,96,20,'#c0c4c8');gd(c.x+80,c.y+60,8,'#7a4a2a');gd(c.x+120,c.y+60,8,'#7a4a2a');   // the espresso machine
+  for(let i=0;i<5;i++)gd(c.x+260+i*60,c.y+45,16,'#f4f0e8');gr(c.x+c.w-140,c.y+20,90,46,'#2a2b2e')}
+ else if(it==='JUICE'){for(let i=0;i<9;i++)gd(c.x+50+i*70,c.y+45,24,['#f2c518','#7fb83a','#ff8f00'][i%3]);gr(c.x+c.w-120,c.y+14,70,60,'#c0c4c8');gd(c.x+c.w-85,c.y+44,18,'rgba(255,170,40,.8)')}   // the juicer
+ else if(it==='BOUTIQUE'){for(let i=0;i<3;i++)gr(c.x+30+i*70,c.y+24,56,40,['#7a1424','#ece6da','#1d3a5a'][i]);gr(c.x+c.w-110,c.y+20,70,44,'#2a2b2e')}
  else if(it==='DARSHINI'){for(let i=0;i<6;i++){const a=c.x+60+i*96;gd(a,c.y+40,22,'#d4d8db');ge(a,c.y+40,16,7,.3,'#d9a54a')}}}
 function storeProps(m){const p=m.prem;
  for(const q of m.props){const b=q.box;
@@ -250,6 +282,10 @@ function storeProps(m){const p=m.prem;
   else if(q.kind==='charpai'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#6a4528');gr(b.x+10,b.y+10,b.w-20,b.h-20,'#d8c08a');
    for(let a=b.x+16;a<b.x+b.w-10;a+=14)gr(a,b.y+10,3,b.h-20,'rgba(120,90,50,.5)');for(let y=b.y+16;y<b.y+b.h-10;y+=14)gr(b.x+10,y,b.w-20,3,'rgba(120,90,50,.5)');   // the rope weave
    gr(b.x+b.w/2-60,b.y+b.h/2-14,120,28,'#8a6a4a');gd(b.x+b.w/2-30,b.y+b.h/2,10,'#c4c9cc');gd(b.x+b.w/2+30,b.y+b.h/2,10,'#c4c9cc')}   // a plank for the plates
+  else if(q.kind==='breadrack'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#7a5a3a');for(let i=0;i<b.h/50-1;i++){gr(b.x+6,b.y+20+i*50,b.w-12,6,'#5a3a1a');for(let k=0;k<3;k++)ge(b.x+24+k*32,b.y+40+i*50,14,10,0,['#c8862a','#e0a850','#a86a2a'][(i+k)%3])}}
+  else if(q.kind==='cafe'){for(const a of [0,Math.PI])gd(q.cx+Math.cos(a)*(q.rad+26),q.cy,22,'#3a2a1e');gd(q.cx+6,q.cy+8,q.rad,'rgba(0,0,0,.2)');gd(q.cx,q.cy,q.rad,'#c8a07a');gd(q.cx-14,q.cy-6,10,'#f4f0e8');gd(q.cx+16,q.cy+8,8,'#7a4a2a')}   // two chairs, two cups
+  else if(q.kind==='rail'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.18)');const along=b.w>b.h;gr(b.x+(along?0:b.w/2-4),b.y+(along?b.h/2-4:0),along?b.w:8,along?8:b.h,'#c0c4c8');
+   for(let i=0;i<(along?b.w:b.h)/26;i++){const col=['#7a1424','#ece6da','#1d3a5a','#c9a227','#3a5a3a','#d8b8a8'][(i*5+b.x)%6];along?gr(b.x+4+i*26,b.y+6,20,b.h-12,col):gr(b.x+6,b.y+4+i*26,b.w-12,20,col)}}   // clothes on hangers
   else if(q.kind==='cooler'){gr(b.x,b.y,b.w,b.h,'#e8ecee');gd(b.x+b.w/2,b.y+b.h/2,24,'rgba(90,170,230,.8)')}}}
 function drawShopInside(t){const m=roomOf(inShop),wl=m.wall,c=m.counter;
  gr(-2000,-2000,m.w+4000,m.h+4000,'#100d0b');

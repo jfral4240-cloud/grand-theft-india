@@ -252,6 +252,7 @@ add({x:GX0,y:GY0,w:WORLD.w-GX0,h:WORLD.h-GY0,layer:9,draw:drawMetroShadows});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:10,draw:drawSigns});
 mainlandBuild();   // everything north of here, on the mainland (js/mainland.js)
 govandiPeople();countryPeople();mainlandPeople();
+cornerShopsBuild();   // shops round the towns, each with an inside (js/corners.js)
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
 for(const o of OBJECTS)for(let i=Math.max(Math.floor(GX0/TILE),Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(Math.floor(GY0/TILE),Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
@@ -453,16 +454,25 @@ function drawOverhead(t){
     gp([[-26,0],[26,0],[26+sway,46],[-26+sway,46]],walls[(o.seed+i*3)%7]);gr(-26,0,52,6,'rgba(0,0,0,.25)');G.restore()}}}}
 // ---------- minimap and maps ----------
 const MS=20,mini=document.createElement('canvas');   // 1 minimap pixel = 20 world pixels
-{const mw=(WORLD.w-GX0)/MS,mh=(WORLD.h-GY0)/MS;mini.width=mw;mini.height=mh;const g=mini.getContext('2d'),img=g.createImageData(mw,mh);
- for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const s=GRID[(j*2)*GW+i*2]>0,o=(j*mw+i)*4;img.data[o]=s?58:150;img.data[o+1]=s?48:136;img.data[o+2]=s?40:110;img.data[o+3]=255}
- g.putImageData(img,0,0);G=g;G.scale(1/MS,1/MS);G.translate(-GX0,-GY0);   // world coordinates from here on
+// The street map of the world rect (rx,ry,rw,rh) at k canvas pixels per world pixel: the walk grid underneath, then each
+// part of the city painted over it as a proper map. The minimap is this, once, for the whole world; zooming the full
+// map paints just the part you are looking at again, sharper (the map "enhances" as you zoom in).
+function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Math.round(rw*res)),ih=Math.max(1,Math.round(rh*res));
+ const tmp=document.createElement('canvas');tmp.width=iw;tmp.height=ih;const tg=tmp.getContext('2d'),img=tg.createImageData(iw,ih),d=img.data;
+ for(let j=0;j<ih;j++){const cj=Math.floor((ry+j/res-GY0)/CELL);for(let i=0;i<iw;i++){const ci=Math.floor((rx+i/res-GX0)/CELL),o=(j*iw+i)*4;
+  const v=cj<0||cj>=GH||ci<0||ci>=GW?1:GRID[cj*GW+ci]>0;d[o]=v?58:150;d[o+1]=v?48:136;d[o+2]=v?40:110;d[o+3]=255}}
+ tg.putImageData(img,0,0);g.imageSmoothingEnabled=k<=res;g.drawImage(tmp,0,0,rw*k,rh*k);g.imageSmoothingEnabled=true;
+ const g0=G;G=g;G.save();G.setTransform(k,0,0,k,-rx*k,-ry*k);G.beginPath();G.rect(rx,ry,rw,rh);G.clip();   // world coordinates from here on
  G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
  G.save();G.beginPath();G.rect(GX0,GY0,WORLD.w-GX0,WORLD.h-GY0);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
  countryMinimap();  // and so do the outskirts and the harbour
  mainlandMinimap(); // and the mainland, with the sea round it
+ for(const s2 of CORNER)if(s2.pav)gr(s2.b.x,s2.b.y,s2.b.w,s2.b.h,'#fff4d6');   // the corner shops' pavilions (js/corners.js)
  G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
- for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');G=null}   // home is just another roof: its blip marks it
+ for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');   // home is just another roof: its blip marks it
+ G.restore();G=g0}
+{mini.width=(WORLD.w-GX0)/MS;mini.height=(WORLD.h-GY0)/MS;paintMap(mini.getContext('2d'),GX0,GY0,WORLD.w-GX0,WORLD.h-GY0,1/MS)}
 const MINI={w:260,h:180};
 const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
@@ -500,15 +510,113 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind,,local] of BLIPS()){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k,m=10,on=gx>a+m&&gx<a+MINI.w-m&&gy>b+m&&gy<b+MINI.h-m;   // off the edge: it waits at the border, pointing the way
   if(local&&!on)continue;   // the mainland's shops and stations only show when they are in view
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
+ for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210f';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210g';
 let mapFromHud=false,mapView='dharavi';
-function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi'}
+// ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
+// As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
+// close in, the real streets fade in, painted from the same tiles as the game. Shop icons wait until you are close enough.
+const MAPV={z:1,zt:1,cx:0,cy:0,anchor:null,drag:null,pts:new Map(),pinch:null,hi:null,moved:0,last:0,tiles:new Map()};
+const MAP_SHOPS_Z=3.5;   // the corner shops' icons show from this zoom on
+function mapBox(){const top=GAP*2+44;return{a:GAP,b:top,w:W-GAP*2,h:H-top-GAP*2-24}}
+const mapFit=()=>{const B=mapBox();return Math.min(B.w/(WORLD.w-GX0),B.h/(WORLD.h-GY0))};
+const MAP_ZMAX=()=>.5/mapFit();   // closest: one screen pixel for every two world pixels
+function mapClamp(){const B=mapBox(),sc=mapFit()*MAPV.z,hw=B.w/sc/2,hh=B.h/sc/2;
+ MAPV.cx=hw*2>=WORLD.w-GX0?(GX0+WORLD.w)/2:Math.max(GX0+hw,Math.min(WORLD.w-hw,MAPV.cx));MAPV.cy=hh*2>=WORLD.h-GY0?(GY0+WORLD.h)/2:Math.max(GY0+hh,Math.min(WORLD.h-hh,MAPV.cy))}
+const mapToScreen=(wx,wy)=>{const B=mapBox(),sc=mapFit()*MAPV.z;return[B.a+B.w/2+(wx-MAPV.cx)*sc,B.b+B.h/2+(wy-MAPV.cy)*sc]};
+const mapToWorld=(px,py)=>{const B=mapBox(),sc=mapFit()*MAPV.z;return[MAPV.cx+(px-B.a-B.w/2)/sc,MAPV.cy+(py-B.b-B.h/2)/sc]};
+function mapZoom(f,px,py){const B=mapBox();if(px==null){px=B.a+B.w/2;py=B.b+B.h/2}
+ MAPV.zt=Math.max(1,Math.min(MAP_ZMAX(),MAPV.zt*f));const [wx,wy]=mapToWorld(px,py);MAPV.anchor={px,py,wx,wy};MAPV.moved=performance.now()}
+function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi';
+ MAPV.z=MAPV.zt=1;MAPV.cx=(GX0+WORLD.w)/2;MAPV.cy=(GY0+WORLD.h)/2;MAPV.anchor=MAPV.drag=MAPV.pinch=null;MAPV.pts.clear()}
 function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
 const mapTabs=()=>[['STREET MAP','dharavi',640-160],['MUMBAI','city',640+160]];
-function mapKey(k){if(['escape','p','enter',' ','e'].includes(k))closeMap();else if(['n','tab','arrowleft','arrowright','a','d','q'].includes(k))mapView=mapView==='city'?'dharavi':'city'}
-function mapTap(px,py){const t=mapTabs().find(([,,cx])=>Math.abs(px-cx)<140&&Math.abs(py-GAP-22)<26);if(t)mapView=t[1];else closeMap()}
+const mapButtons=()=>{const B=mapBox();return[['+',B.a+B.w-34,B.b+34],['−',B.a+B.w-34,B.b+92]]};
+function mapKey(k){if(['escape','p','enter',' ','e'].includes(k))closeMap();
+ else if(['n','tab','q'].includes(k)||mapView==='city'&&['arrowleft','arrowright','a','d'].includes(k))mapView=mapView==='city'?'dharavi':'city';
+ else if(mapView==='dharavi'&&['+','=','z'].includes(k))mapZoom(1.6);else if(mapView==='dharavi'&&['-','_','x'].includes(k))mapZoom(1/1.6)}
+function mapTap(px,py){const t=mapTabs().find(([,,cx])=>Math.abs(px-cx)<140&&Math.abs(py-GAP-22)<26);if(t){mapView=t[1];return}
+ if(mapView==='dharavi'){const bt=mapButtons().find(([,bx,by])=>Math.hypot(px-bx,py-by)<26);if(bt){mapZoom(bt[0]==='+'?1.6:1/1.6);return}
+  const B=mapBox();if(px>B.a&&px<B.a+B.w&&py>B.b&&py<B.b+B.h)return}   // a tap on the map itself does nothing: drag it about
+ closeMap()}
+function mapDown(e,px,py){if(mapView!=='dharavi'){mapTap(px,py);return}const B=mapBox();
+ if(!(px>B.a&&px<B.a+B.w&&py>B.b&&py<B.b+B.h)||mapButtons().some(([,bx,by])=>Math.hypot(px-bx,py-by)<26)){mapTap(px,py);return}
+ MAPV.pts.set(e.pointerId,{x:px,y:py});
+ if(MAPV.pts.size===2){const [p1,p2]=[...MAPV.pts.values()];MAPV.pinch={d:Math.hypot(p1.x-p2.x,p1.y-p2.y)||1,z:MAPV.zt};MAPV.drag=null}
+ else MAPV.drag={x:px,y:py,cx:MAPV.cx,cy:MAPV.cy}}
+c.addEventListener('pointermove',e=>{if(!(screen==='game'&&paused&&page==='map')||!MAPV.pts.has(e.pointerId))return;const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
+ MAPV.pts.set(e.pointerId,{x:px,y:py});MAPV.moved=performance.now();
+ if(MAPV.pinch&&MAPV.pts.size>=2){const [p1,p2]=[...MAPV.pts.values()],dd=Math.hypot(p1.x-p2.x,p1.y-p2.y);MAPV.zt=MAPV.pinch.z;mapZoom(dd/MAPV.pinch.d,(p1.x+p2.x)/2,(p1.y+p2.y)/2);MAPV.z=MAPV.zt}
+ else if(MAPV.drag){const sc=mapFit()*MAPV.z;MAPV.cx=MAPV.drag.cx-(px-MAPV.drag.x)/sc;MAPV.cy=MAPV.drag.cy-(py-MAPV.drag.y)/sc;MAPV.anchor=null;mapClamp()}});
+for(const ev of ['pointerup','pointercancel'])c.addEventListener(ev,e=>{MAPV.pts.delete(e.pointerId);if(MAPV.pts.size<2)MAPV.pinch=null;if(!MAPV.pts.size)MAPV.drag=null;
+ else if(MAPV.pts.size===1){const q=[...MAPV.pts.values()][0];MAPV.drag={x:q.x,y:q.y,cx:MAPV.cx,cy:MAPV.cy}}});
+c.addEventListener('wheel',e=>{if(!(screen==='game'&&paused&&page==='map'&&mapView==='dharavi'))return;e.preventDefault();const d=pxr();
+ mapZoom(Math.pow(1.0011,-Math.max(-150,Math.min(150,e.deltaY))),(e.clientX*d-ox)/S,(e.clientY*d-oy)/S)},{passive:false});
+let padMap=null;   // {x,y,z}: the left stick pans, R2/L2 zoom (js/gamepad.js)
+function mapStep(){const now=performance.now(),dt=Math.min(.05,(now-(MAPV.last||now))/1000);MAPV.last=now;
+ const kx=(held.has('arrowright')||held.has('d')?1:0)-(held.has('arrowleft')||held.has('a')?1:0)+(padMap?padMap.x:0),ky=(held.has('arrowdown')||held.has('s')?1:0)-(held.has('arrowup')||held.has('w')?1:0)+(padMap?padMap.y:0);
+ if(padMap&&Math.abs(padMap.z)>.1)mapZoom(Math.pow(3,padMap.z*dt));
+ if(kx||ky){const sc=mapFit()*MAPV.z;MAPV.cx+=kx*700*dt/sc;MAPV.cy+=ky*700*dt/sc;MAPV.anchor=null;MAPV.moved=now}
+ if(Math.abs(MAPV.z-MAPV.zt)>1e-4){MAPV.z=Math.abs(MAPV.zt-MAPV.z)<.002*MAPV.z?MAPV.zt:MAPV.z*Math.pow(MAPV.zt/MAPV.z,Math.min(1,dt*12));MAPV.moved=now;
+  const A=MAPV.anchor;if(A){const B=mapBox(),sc=mapFit()*MAPV.z;MAPV.cx=A.wx-(A.px-B.a-B.w/2)/sc;MAPV.cy=A.wy-(A.py-B.b-B.h/2)/sc}}
+ mapClamp()}
+// the sharper picture of what is in view, painted once the map stops moving
+function mapEnhance(){const B=mapBox(),sc=mapFit()*MAPV.z,now=performance.now();if(MAPV.z<1.25||now-MAPV.moved<140||MAPV.drag||MAPV.pinch)return;
+ const H0=MAPV.hi,[vx,vy]=mapToWorld(B.a,B.b),vw=B.w/sc,vh=B.h/sc;
+ if(H0&&Math.abs(H0.z-MAPV.z)<1e-3&&vx>=H0.rx&&vy>=H0.ry&&vx+vw<=H0.rx+H0.rw&&vy+vh<=H0.ry+H0.rh)return;
+ const k=sc*S,rx=Math.max(GX0,vx-vw*.25),ry=Math.max(GY0,vy-vh*.25),rw=Math.min(WORLD.w,vx+vw*1.25)-rx,rh=Math.min(WORLD.h,vy+vh*1.25)-ry;
+ const cv=document.createElement('canvas');cv.width=Math.ceil(rw*k);cv.height=Math.ceil(rh*k);paintMap(cv.getContext('2d'),rx,ry,rw,rh,k);MAPV.hi={c:cv,rx,ry,rw,rh,k,z:MAPV.z}}
+// the real streets, close in: the game's own tiles, painted small and kept
+function mapTile(i,j,k){const id=k+':'+i+','+j;let t=MAPV.tiles.get(id);if(t)return t;
+ t=document.createElement('canvas');t.width=t.height=Math.ceil(TILE*k);const g0=G,c0=CULL;
+ G=t.getContext('2d');cullable(G);G.scale(k,k);G.translate(-i*TILE,-j*TILE);TILE_AT.x=i*TILE;TILE_AT.y=j*TILE;G._mv=0;
+ G.fillStyle='#5f5444';G.fillRect(i*TILE,j*TILE,TILE,TILE);CULL=TILE_AT;try{for(const o of TILE_OBJ.get(i+','+j)||[])o.draw()}catch(e){}
+ CULL=c0;G=g0;MAPV.tiles.set(id,t);if(MAPV.tiles.size>400)MAPV.tiles.delete(MAPV.tiles.keys().next().value);return t}
+function mapStreets(){const B=mapBox(),sc=mapFit()*MAPV.z,fade=cl((sc-.09)/.07);if(fade<=0)return;
+ const k=sc*S>.36?.5:.25,[vx,vy]=mapToWorld(B.a,B.b),t0=performance.now();let budget=true;
+ x.save();x.globalAlpha=fade;
+ for(let j=Math.floor(Math.max(GY0,vy)/TILE);j*TILE<Math.min(WORLD.h,vy+B.h/sc);j++)for(let i=Math.floor(Math.max(GX0,vx)/TILE);i*TILE<Math.min(WORLD.w,vx+B.w/sc);i++){
+  const id=k+':'+i+','+j;let t=MAPV.tiles.get(id);if(!t){if(!budget||performance.now()-t0>14){budget=false;continue}t=mapTile(i,j,k)}
+  const [px,py]=mapToScreen(i*TILE,j*TILE);x.drawImage(t,px,py,TILE*sc+.6,TILE*sc+.6)}
+ x.restore()}
+// names: the parts of the city first, then the roads, as you zoom in
+let MAP_NAMES=null;
+function mapNames(){if(MAP_NAMES)return MAP_NAMES;const out=[],M=MAIN,c=r=>[r.x+r.w/2,r.y+r.h/2];
+ out.push(['DHARAVI',...c({x:0,y:0,w:DHW,h:DHH})]);if(GOV)out.push(['GOVANDI',...c(polyBox(GOV.edge))]);
+ if(M){for(const T of M.towns)out.push([{filmi:'FILMI NAGAR',appa:'APPA HEIGHTS',blr:'LITTLE BENGALURU'}[T.key]||T.key.toUpperCase(),...c(polyBox(T.poly))]);
+  for(const S of M.slums)out.push([S.name||'',...c(S.box)]);out.push(['JUHU BEACH',...c(polyBox(JUHU))],['UDYOG YARD',...c(UDYOG)],['HIMSHIKHAR RANGE',...c(polyBox(HIMSHIKHAR))],['BARFI GAON',BARFI.x,BARFI.y]);
+  const g={};for(const b of M.blds){const z=cornerZone(b.x,b.y);if(!z||z.T||['GOVANDI','OUTSKIRTS','BARFI'].includes(z.key))continue;(g[z.key]=g[z.key]||[]).push(b)}
+  for(const [n,bs] of Object.entries(g))out.push([n,bs.reduce((s2,b)=>s2+b.x,0)/bs.length,bs.reduce((s2,b)=>s2+b.y,0)/bs.length])}
+ if(COUNTRY)out.push(['OUTSKIRTS',...c(polyBox(COUNTRY.edge))]);
+ const roads=[];if(M){for(const q of MROADS)if(q.name){const p=along(q.pts,lenOf(q.pts)/2);roads.push([q.name,p.x,p.y,p.ang])}
+  for(const T of M.towns)for(const q of T.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0])}
+ if(GOV)for(const q of GOV.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0]);
+ return MAP_NAMES={areas:out.filter(o=>o[0]),roads}}
+function mapLabel(t2,px,py,size,col,ang=0,alpha=1){if(alpha<=0)return;x.save();x.globalAlpha=alpha;x.translate(px,py);if(Math.abs(ang)>Math.PI/2)ang+=Math.PI;x.rotate(ang);
+ x.font=`bold ${size}px system-ui,sans-serif`;x.textAlign='center';x.lineJoin='round';x.strokeStyle='rgba(10,8,6,.85)';x.lineWidth=size/3.5;x.strokeText(t2,0,size*.35);x.fillStyle=col;x.fillText(t2,0,size*.35);x.restore()}
+const MAP_SHOP_COUNT=()=>CORNER_BLIPS.length+(GOV?GOV.shops.length-1:0);
+function streetMap(wx,wy,pin){const B=mapBox(),sc=mapFit()*MAPV.z;mapStep();mapEnhance();
+ x.save();x.beginPath();x.rect(B.a,B.b,B.w,B.h);x.clip();rect(B.a,B.b,B.w,B.h,'#2f3439');
+ {const [vx,vy]=mapToWorld(B.a,B.b),x0=Math.max(GX0,vx),y0=Math.max(GY0,vy),x1=Math.min(WORLD.w,vx+B.w/sc),y1=Math.min(WORLD.h,vy+B.h/sc),[px,py]=mapToScreen(x0,y0);
+  x.imageSmoothingEnabled=MAPV.z<6;x.drawImage(mini,(x0-GX0)/MS,(y0-GY0)/MS,(x1-x0)/MS,(y1-y0)/MS,px,py,(x1-x0)*sc,(y1-y0)*sc);x.imageSmoothingEnabled=true}
+ const hi=MAPV.hi;if(hi&&MAPV.z>=1.25&&hi.z/MAPV.z<2.5&&MAPV.z/hi.z<2.5){const [px,py]=mapToScreen(hi.rx,hi.ry);x.drawImage(hi.c,px,py,hi.rw*sc,hi.rh*sc)}
+ mapStreets();
+ const N=mapNames(),aA=cl((MAPV.z-1.4)/.8)*cl((.16-sc)/.06),rA=cl((sc-.03)/.02);
+ for(const [n,a,b2] of N.areas){const [px,py]=mapToScreen(a,b2);mapLabel(n,px,py,Math.min(26,12+MAPV.z*2),'#fff4d6',0,aA)}
+ if(rA>0)for(const [n,a,b2,ang] of N.roads){const [px,py]=mapToScreen(a,b2);if(px<B.a-300||px>B.a+B.w+300||py<B.b-300||py>B.b+B.h+300)continue;mapLabel(n,px,py,13,'#f4e9c8',ang,rA*.95)}
+ const big=MAPV.z<2.5;   // far out: just the badges; closer in, the corner shops too, and names once you're close
+ for(const [s2,kind,,local] of BLIPS()){const [px,py]=mapToScreen(s2.x,s2.y);blip(px,py,local?(big?8:10):12,kind)}
+ if(MAPV.z>=MAP_SHOPS_Z){const a0=cl((MAPV.z-MAP_SHOPS_Z)/.8);x.save();x.globalAlpha=a0;
+  for(const [s2,kind,name] of [...CORNER_BLIPS,...(GOV?GOV.shops.filter(q=>!q.sellable).map(q=>[q,q.word==='MEDICAL'?'medical':q.word==='SWEETS'?'food':'shop',q.name]):[])]){const [px,py]=mapToScreen(s2.x,s2.y);
+   if(px<B.a-20||px>B.a+B.w+20||py<B.b-20||py>B.b+B.h+20)continue;blip(px,py,sc>.05?9:7,kind);if(sc>.07)mapLabel(name,px,py+22,12,'#fff4d6',0,a0)}
+  x.restore()}
+ pin(...mapToScreen(wx,wy));x.restore();
+ x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(B.a,B.b,B.w,B.h);
+ for(const [t2,bx,by] of mapButtons()){disc(bx,by,24,'rgba(0,0,0,.8)');x.strokeStyle='#b8903f';x.lineWidth=2;x.beginPath();x.arc(bx,by,24,0,7);x.stroke();label(t2,bx,by+10,30,'#fff4d6')}
+ {const zl=Math.log(MAPV.z)/Math.log(MAP_ZMAX()),bx=B.a+B.w-34,y0=B.b+124,y1=B.b+124+120;rect(bx-3,y0,6,y1-y0,'rgba(0,0,0,.7)');disc(bx,y1-(y1-y0)*zl,8,'#b8903f')}
+ if(MAPV.z<MAP_SHOPS_Z)label(`ZOOM IN TO SEE ${MAP_SHOP_COUNT()} MORE SHOPS`,B.a+B.w/2,B.b+B.h-12,14,'rgba(255,244,214,.75)')}
 function cityMap(){
  rect(0,0,W,H,'rgba(8,5,2,.95)');
  for(const [name,v,cx] of mapTabs()){const on=mapView===v;rect(cx-140,GAP,280,44,on?'#b8903f':'#3a2c18');label(name,cx,GAP+30,20,on?'#17120d':'#fff4d6')}
@@ -516,14 +624,11 @@ function cityMap(){
  const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():area==='shop'?shopOutside():null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
  const pin=(px,py)=>{x.beginPath();x.arc(px,py,7+pulse*20,0,7);x.strokeStyle=`rgba(127,240,173,${1-pulse})`;x.lineWidth=3;x.stroke();disc(px,py,6,'#7ff0ad');
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
- if(mapView==='dharavi'){const k=Math.min(box.w/mini.width,box.h/mini.height),w=mini.width*k,h=mini.height*k,a=(W-w)/2,b=top;
-  x.drawImage(mini,a,b,w,h);x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a,b,w,h);
-  for(const [s,kind,,local] of BLIPS())blip(a+(s.x-GX0)/MS*k,b+(s.y-GY0)/MS*k,local?8:12,kind);   // just the badges, no names
-  pin(a+(wx-GX0)/MS*k,b+(wy-GY0)/MS*k)}
+ if(mapView==='dharavi')streetMap(wx,wy,pin);
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;
   x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;const uy=wy>=-10000?wy:-10000+(wy+10000)/STRETCH;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(uy-2900)/65)*sy*k)}
  else label('Loading map…',640,360,24,'#fff4d6');
- label('TAB OR N: SWITCH MAP   ·   ESC, ENTER OR TAP TO CLOSE',640,H-GAP,15,'#e8dcc0')}
+ label(mapView==='dharavi'?(usingPad?'R2/L2 ZOOM  ·  STICK MOVE  ·  TOUCHPAD SWITCH  ·  ◯ CLOSE':'SCROLL, PINCH OR +/− ZOOM  ·  DRAG OR ARROWS MOVE  ·  TAB SWITCH  ·  ESC CLOSE'):'TAB OR N: SWITCH MAP   ·   ESC, ENTER OR TAP TO CLOSE',640,H-GAP,15,'#e8dcc0')}
 // ---------- the front door and the world's edges ----------
 let thought=null;
 function think(text,ms=2800){thought={text,at:performance.now(),ms}}

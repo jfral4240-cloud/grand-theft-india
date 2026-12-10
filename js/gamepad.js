@@ -26,7 +26,8 @@ function pollPad(){requestAnimationFrame(pollPad);
  const menu=screen!=='game'||paused;
  // menus (and the title screen): D-pad / left stick are arrow keys with key repeat, ✕ confirms, ◯ goes back
  if(menu){padMove=padDrive=padAim=null;for(const k of ['Shift',' '])sendKey(k,false);triggerHeld=false;
-  const d=btn(B.up)||ly<-.6?'ArrowUp':btn(B.down)||ly>.6?'ArrowDown':btn(B.left)||lx<-.6?'ArrowLeft':btn(B.right)||lx>.6?'ArrowRight':null;
+  const onMap=screen==='game'&&page==='map'&&mapView==='dharavi';padMap=onMap?{x:Math.abs(lx)>.2?lx:0,y:Math.abs(ly)>.2?ly:0,z:val(B.r2)-val(B.l2)}:null;   // the street map: stick pans, triggers zoom (js/dharavi.js)
+  const d=onMap?null:btn(B.up)||ly<-.6?'ArrowUp':btn(B.down)||ly>.6?'ArrowDown':btn(B.left)||lx<-.6?'ArrowLeft':btn(B.right)||lx>.6?'ArrowRight':null;
   if(d&&(d!==padRepeat.dir||now-padRepeat.at>(padRepeat.n?140:380))){tap(d);padRepeat={dir:d,at:now,n:d===padRepeat.dir?1:0}}else if(!d)padRepeat={dir:null,at:0};
   if(pressed(B.cross))tap(screen==='game'&&['pick','fare','steal'].includes(page)?' ':'Enter');   // skill checks want Space
   if(pressed(B.circle))tap('Escape');if(pressed(B.options))tap(screen==='game'?'Escape':'Enter');

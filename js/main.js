@@ -80,7 +80,7 @@ c.addEventListener('pointerdown',e=>{
  const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
-  if(paused&&page==='map')mapTap(px,py);
+  if(paused&&page==='map')mapDown(e,px,py);
   else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
   else if(paused&&page==='checkin')checkinTap(px,py);

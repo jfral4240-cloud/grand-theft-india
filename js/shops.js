@@ -50,6 +50,25 @@ const STOCK={
   ['Haircut',150,'Looking sharp',''],
   ['Head massage',200,'Stamina refills faster for a long while',''],
   ['Shave',80,'A clean shave','']]],
+ // The corner shops round the towns (js/corners.js): no catches here either
+ 'BAKERY':['BAKERY',[
+  ['Veg puff',20,'Heals a little',''],
+  ['Bun maska',30,'Heals a little and refills some stamina',''],
+  ['Plum cake',150,'Heals a lot of health','']]],
+ 'CAFE':['CAFE',[
+  ['Cappuccino',180,'Stamina refills faster for a long while',''],
+  ['Cold coffee',160,'Refills all your stamina',''],
+  ['Grilled sandwich',140,'Heals a lot of health',''],
+  ['Brownie',90,'Sugar rush: walk faster for a while','']]],
+ 'JUICE':['JUICE CENTRE',[
+  ['Mosambi juice',50,'Refills all your stamina',''],
+  ['Mango shake',90,'Heals some health and refills stamina',''],
+  ['Coconut water',60,'Stamina refills faster for a while','']]],
+ 'BOUTIQUE':['BOUTIQUE',[
+  ['Linen shirt',4500,'A crisp white shirt. Wear it out of the shop',''],
+  ['Silk kurta',7500,'Deep maroon silk, hand-woven',''],
+  ['Designer polo',3200,'Black, with a tiny logo you pay for',''],
+  ['Old green shirt',0,'Your own shirt back. They kept it in a bag','']]],
  // Ramu's back room, behind the key-cutting counter at the end of a gully. Slum quality: every gun has a hidden catch.
  'GUNS':["RAMU'S BACK ROOM",[
   ['Desi katta',1800,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
@@ -83,7 +102,8 @@ const STOCK={
   ['Pipe bomb',600,'A solid orange bang: enough for a car',''],
   ['Hand grenade',1200,'A wide red blast',''],
   ['Gelatin sticks',2000,'Quarry explosive: a huge green blast',''],
-  ['Plastic explosive',3500,'An enormous blue blast: throw it far','']]],
+  ['Plastic explosive',3500,'An enormous blue blast: throw it far',''],
+  ['Sticky bomb',1500,'Sticks to any car it hits, then a purple blast. Useless on a train','']]],
  'KATTA':["BACK ROOM",[
   ['Desi katta',1200,'Home-made pistol: hits very hard','Slow to reload, not accurate'],
   ['Sawn-off shotgun',6500,'A spray of pellets: brutal up close','Useless at range'],

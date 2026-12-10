@@ -23,6 +23,7 @@ function walked(px){if(!feet)return;feet.left-=px;
 function wear(shoe){feet={...shoe};save.feet=feet;writeSave()}
 const UPSET={name:'UPSET STOMACH',left:12,speed:.85,hpPerSec:-.8,bad:1};
 const poison=msg=>()=>{addFx({name:'FOOD POISONING',left:20,speed:.75,noSprint:1,hpPerSec:-1,bad:1});think(msg,3200)};
+function dress(col,msg){save.shirt=col;writeSave();think(msg,3000)}   // clothes from the boutiques: the colour of your shirt
 // ---------- each item: the buff it promises, and the catch it delivers ----------
 const USE={
  'Cutting chai':()=>addFx({name:'CHAI',left:8,regen:2,onEnd:()=>think('That chai wore off fast.')}),          // watered down
@@ -58,6 +59,11 @@ const USE={
  'Passport photos':()=>think('Six tiny photos of me, looking guilty.'),
  'Glucose biscuits':()=>heal(8),'Bottle of water':()=>{stamina=Math.min(100,stamina+40);winded=false},'Banana':()=>heal(5),
  'Haircut':()=>think('Fresh cut. Looking sharp.'),'Head massage':()=>addFx({name:'HEAD MASSAGE',left:90,regen:1.6}),'Shave':()=>think('Smooth. Like a film star.'),
+ 'Veg puff':()=>heal(8),'Bun maska':()=>{heal(8);stamina=Math.min(100,stamina+30);winded=false},'Plum cake':()=>heal(40),
+ 'Cappuccino':()=>addFx({name:'CAPPUCCINO',left:90,regen:1.8}),'Cold coffee':()=>{stamina=100;winded=false},'Grilled sandwich':()=>heal(35),'Brownie':()=>addFx({name:'SUGAR RUSH',left:20,speed:1.08}),
+ 'Mosambi juice':()=>{stamina=100;winded=false},'Mango shake':()=>{heal(20);stamina=Math.min(100,stamina+50);winded=false},'Coconut water':()=>addFx({name:'COCONUT WATER',left:40,regen:1.7}),
+ 'Linen shirt':()=>dress('#ece6da','Crisp white linen. I look like I own a bungalow.'),'Silk kurta':()=>dress('#7a1424','Maroon silk. Very wedding season.'),
+ 'Designer polo':()=>dress('#1a1a1e','Black polo. Three thousand rupees for a tiny horse.'),'Old green shirt':()=>dress(null,'My old shirt. Comfortable.'),
  'Bamboo lathi':()=>arm('lathi'),'Kitchen knife':()=>arm('knife'),'Iron rod':()=>arm('rod')};
 function getPhone(kind){save.phone=kind;writeSave();think('Got a smartphone. Now Bunty can reach me.',3200);phoneArrived()}
 // ---------- melee weapons: into the weapon wheel, swing with F, and they break ----------

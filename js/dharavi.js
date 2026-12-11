@@ -263,6 +263,7 @@ add({x:GX0,y:GY0,w:WORLD.w-GX0,h:WORLD.h-GY0,layer:9,draw:drawOutside});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:10,draw:drawSigns});
 mainlandBuild();   // everything north of here, on the mainland (js/mainland.js)
 govandiPeople();countryPeople();mainlandPeople();
+roadNetBuild();   // every road joined up, junctions given lights, roundabouts or stop signs, and the traffic put on them (js/roads.js)
 cornerShopsBuild();   // shops round the towns, each with an inside (js/corners.js)
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
@@ -432,17 +433,9 @@ function drawCow(c){G.save();G.translate(c.x,c.y);G.rotate(c.turn);const pale=rn
 function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.ang);const l=c.l,w=c.w;
  if(c.blastAt){const q=(performance.now()-c.blastAt)/700;if(q<1){const s=1+.32*Math.sin(Math.PI*q);G.scale(s,s);G.rotate(Math.sin(q*11)*.1*(1-q))}}   // thrown up by its own blast
  if(c.burnt){drawBurnt(c,l,w);G.restore();return}
- ge(14,18,l/2,w/2,0,'rgba(0,0,0,.3)');
- if(c.k==='auto'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,40);G.fillStyle='#17161f';G.fill();G.beginPath();G.roundRect(-l/2+10,-w/2+6,l-70,w-12,34);G.fillStyle='#ffc41f';G.fill();gr(l/2-56,-w/2+16,30,w-32,'#8fe0e8');gd(l/2-10,0,14,'#fff4d6')}
- else if(c.k==='taxi'){G.beginPath();G.roundRect(-l/2,-w/2,l,w,26);G.fillStyle='#17161f';G.fill();gr(-l/2+60,-w/2+12,l-130,w-24,'#ffc41f');gr(l/2-80,-w/2+16,34,w-32,'#8fe0e8');gr(-l/2+100,-12,60,24,'#17161f')}
- else if(c.k==='bus'){const lv=c.livery||['#b5322a','#d14a3a','BEST'];gr(-l/2,-w/2,l,w,lv[0]);gr(-l/2+20,-w/2+20,l-40,w-40,lv[1]);gr(-l/2+40,-20,l-80,40,'#e8e2d8');gt(lv[2],0,16,48,lv[0])}
- else if(c.k==='truck'){gr(-l/2,-w/2,l-140,w,'#d98c2b');for(let i=0;i<8;i++)gr(-l/2+20+i*70,-w/2+14,36,w-28,i%2?'#2f6f8f':'#c0392b');gr(l/2-130,-w/2+6,130,w-12,'#2f6f8f');gr(l/2-40,-w/2+20,24,w-40,'#8fe0e8')}
- else if(c.k==='bike'){gr(-l/2,-10,l,20,'#17161f');gd(-l/2+20,0,20,'#2a2a2a');gd(l/2-20,0,20,'#2a2a2a');if(!c.empty)person(0,0,0,{shirt:c.shirt||'#e8d6a8',hair:'#17110d',v:0,ph:0},0,false)}
- else{G.beginPath();G.roundRect(-l/2,-w/2,l,w,30);G.fillStyle=c.col;G.fill();gr(-l/2+70,-w/2+14,l-150,w-28,'rgba(0,0,0,.25)');gr(l/2-90,-w/2+16,36,w-32,'#8fe0e8')}
+ vehicleModel(c,l,w);   // js/roads.js
  const dmg=100-(c.hp??100);if(dmg>20){for(let i=0;i<Math.min(6,dmg/15);i++)gl([[-l/2+rnd(i+c.l)*l,-w/2+rnd(i+7)*w],[-l/2+rnd(i+3)*l,-w/2+rnd(i+11)*w]],'rgba(20,18,16,.55)',4)}   // dents and cracks
  if(c.wrecked){G.globalAlpha=c.fuse?.22+.12*Math.sin(performance.now()/45):.55;gr(-l/2,-w/2,l,w,'#17130f');G.globalAlpha=1}   // about to go: scorching, its paint still showing
- else if(c.braking&&c.k!=='bike'){gr(-l/2-2,-w/2+8,10,22,'#ff3020');gr(-l/2-2,w/2-30,10,22,'#ff3020');gd(-l/2,-w/2+19,26,'rgba(255,40,20,.25)');gd(-l/2,w/2-19,26,'rgba(255,40,20,.25)')}   // brake lights
- else if(c.braking)gd(-l/2+4,0,8,'#ff3020')
  G.restore();}
 function trainCars(n,at,colour){for(let i=0;i<n;i++){const p=at(i*2140);if(!p)continue;G.save();G.translate(p.x,p.y);G.rotate(p.ang);
  G.beginPath();G.roundRect(-1060,-150,2120,300,40);G.fillStyle='#e8e6df';G.fill();gr(-1060,-150,2120,30,colour);gr(-1060,120,2120,30,colour);
@@ -521,7 +514,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210j';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210k';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -730,7 +723,7 @@ function dharavi(t){
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
  x.restore();
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
+ x.save();x.translate(-camX,-camY);G=x;roadFurniture(wt);drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
  const sun=x.createLinearGradient(0,0,W,H);sun.addColorStop(0,'rgba(255,215,140,.12)');sun.addColorStop(1,'rgba(40,20,10,.18)');x.fillStyle=sun;x.fillRect(0,0,W,H);
  shopPrompt();lodgePrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw();cheatsDraw();
  buntyLeashHud();story(t);

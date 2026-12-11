@@ -200,31 +200,11 @@ function govandiPeople(){   // people on the footpaths, in the lanes and in Baig
   const a=v?{x:l.x+l.w/2+(r()-.5)*200,y:l.y+s}:{x:l.x+s,y:l.y+l.h/2+(r()-.5)*120},b=v?{x:a.x,y:a.y+600+r()*500}:{x:a.x+600+r()*500,y:a.y};
   if(inGovandi(a.x,a.y)&&inGovandi(b.x,b.y)&&clear(a.x,a.y,b.x,b.y,18))PEOPLE.push({a,b,...look()})}}
  for(const ly of GOV.transLanes){const x0=edgeXAt(ly)+40;if(r()<.6&&clear(x0,ly,x0+1400,ly,18))PEOPLE.push({a:{x:x0,y:ly},b:{x:x0+1400,y:ly},...look()})}
- // traffic: every vehicle follows its route from one gate to another, then starts again
- const kinds=KINDS,light=KINDS.filter(k=>k.k==='auto'||k.k==='bike');
- for(const rt of GOV.routes)for(let s=r()*1500;s<rt.len-800;s+=2200+r()*2400){const K=(rt.light?light:kinds)[Math.floor(r()*(rt.light?light:kinds).length)];
-  GOV.cars.push({route:rt.pts,len:rt.len,s,...K,v:K.v*(.85+r()*.3)*(rt.light?.8:1),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(r()*5)],i:GOV.cars.length})}}
+}
 let trafficTick=0;
-const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k){c._shk=k;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)||inCountry(p.x,p.y)}return c._sh};   // in Govandi, the outskirts or the mainland
+const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k||c._shr!==c.route){c._shk=k;c._shr=c.route;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)||inCountry(p.x,p.y)}return c._sh};   // in Govandi, the outskirts or the mainland
 const carSolid=c=>!c.route||carShown(c,carPos(c));   // a car driving on past a gate is not drawn, so it must not hit or block you either
-function govandiTraffic(dt){if(!GOV)return;
- const pos=GOV.cars.map(c=>carPos(c)),CELL2=1500,grid=new Map();   // a grid of who is where, so each car only looks at the cars near it
- pos.forEach((q,m)=>{const k=Math.floor(q.x/CELL2)+','+Math.floor(q.y/CELL2);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(m)});
- trafficTick++;const cx=camX+W/2,cy=camY+H/2;
- GOV.cars.forEach((c,n)=>{const p=pos[n];let dt1=dt;
-  const fx0=Math.abs(p.x-cx),fy0=Math.abs(p.y-cy);
-  if(fx0>9000||fy0>8000){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>3500||fy0>3000){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
-  const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
-  const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
-  const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
-  let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
-  if(!stop){const ci=Math.floor(p.x/CELL2),cj=Math.floor(p.y/CELL2);
-   for(let i=ci-1;i<=ci+1&&!stop;i++)for(let j=cj-1;j<=cj+1&&!stop;j++)for(const m of grid.get(i+','+j)||[]){if(m===n)continue;const o=GOV.cars[m],q=pos[m];
-    if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
-    const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
-    if(turn<.8||c.i>o.i){stop=true;break}}}   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe&&!c.wrecked;const kf=(c.route._k&&c.route._k[p.i])||1;c.kf=(c.kf||1)+(kf-(c.kf||1))*Math.min(1,dt1*2.5);   // ease off for a bend, then back up to speed
-  if(!stop&&!c.wrecked){c.s+=c.v*c.kf*dt1;if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}if(c.s>c.len)c.s=0})}
+function govandiTraffic(dt){roadTraffic(dt)}   // all the traffic, on the whole road network (js/roads.js)
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed
@@ -248,23 +228,18 @@ function drawGovLanes(){G.save();govPath();G.clip();   // the 20 ft lanes: concr
   for(let i=0;i<l.w*l.h/9000;i++){const s=l.x+l.y+i;gr(l.x+rnd(s)*l.w,l.y+rnd(s+.5)*l.h,6+rnd(s+.2)*10,4,i%3?'rgba(0,0,0,.14)':'rgba(255,255,255,.05)')}}
  G.restore()}
 function drawGovRoads(){   // all of Govandi's roads at once, so junctions are proper junctions
- const fp='#7d766a',edgeC='#a39c8c',tar='#46433f';
- for(const q of GOV.roads)gr(q.x,q.y,q.w,q.h,tar);
- for(const q of GOV.roads){const k=q.kerb;if(!k)continue;   // footpaths with a kerb line
-  if(q.v){gr(q.x,q.y,k,q.h,fp);gr(q.x+q.w-k,q.y,k,q.h,fp);gr(q.x+k-10,q.y,10,q.h,edgeC);gr(q.x+q.w-k,q.y,10,q.h,edgeC);for(let y=q.y;y<q.y+q.h;y+=90){gr(q.x,y,k-10,3,'rgba(0,0,0,.15)');gr(q.x+q.w-k+10,y,k-10,3,'rgba(0,0,0,.15)')}}
-  else{gr(q.x,q.y,q.w,k,fp);gr(q.x,q.y+q.h-k,q.w,k,fp);gr(q.x,q.y+k-10,q.w,10,edgeC);gr(q.x,q.y+q.h-k,q.w,10,edgeC);for(let x=q.x;x<q.x+q.w;x+=90){gr(x,q.y,3,k-10,'rgba(0,0,0,.15)');gr(x,q.y+q.h-k+10,3,k-10,'rgba(0,0,0,.15)')}}}
+ const fp='#7d766a',tar=RN_TAR.gov;
+ for(const q of GOV.roads){gr(q.x,q.y,q.w,q.h,tar);if(q.net)rnTar(q.net.pts[0],q.net.pts[1],q.net,q.x+q.y)}
+ for(const q of GOV.roads)if(q.kerb)rnFoot(q,fp,q.light?'mid':'gov');   // footpaths and painted kerbs
  for(const j of GOV.junctions){const kv=j.vr.kerb,kh=j.hr.kerb;gr(j.x,j.y,j.w,j.h,tar);   // open the crossing, then put back the footpath where a road does not carry on
   if(!j.west)gr(j.x,j.y,kv,j.h,fp);if(!j.east)gr(j.x+j.w-kv,j.y,kv,j.h,fp);if(!j.north)gr(j.x,j.y,j.w,kh,fp);if(!j.south)gr(j.x,j.y+j.h-kh,j.w,kh,fp);
   for(const [cx,cy] of [[j.x,j.y],[j.x+j.w-kv,j.y],[j.x,j.y+j.h-kh],[j.x+j.w-kv,j.y+j.h-kh]])gr(cx,cy,kv,kh,fp);   // the four corners
-  const zebra=(x0,y0,w,h,across)=>{for(let o=20;o<(across?w:h)-20;o+=80)across?gr(x0+o,y0,40,h,'#e8e2d0'):gr(x0,y0+o,w,40,'#e8e2d0')};
-  if(j.north)zebra(j.vr.x+kv,j.y-220,j.vr.w-kv*2,160,true);if(j.south)zebra(j.vr.x+kv,j.y+j.h+60,j.vr.w-kv*2,160,true);
-  if(j.west)zebra(j.x-220,j.hr.y+kh,160,j.hr.h-kh*2,false);if(j.east)zebra(j.x+j.w+60,j.hr.y+kh,160,j.hr.h-kh*2,false)}
+}
  const nearJ=(rc,m)=>GOV.junctions.some(j=>hit(rc,j,m));
  for(const q of GOV.roads){const k=q.kerb,cw=(q.v?q.w:q.h)-k*2;   // lane markings, stopping short of every junction
   if(q.median){const m=q.v?{x:q.x+q.w/2-q.median/2,y:q.y,w:q.median,h:q.h}:{x:q.x,y:q.y+q.h/2-q.median/2,w:q.w,h:q.median};
    for(let t=0;t<(q.v?q.h:q.w);t+=100){const seg=q.v?{...m,y:q.y+t,h:100}:{...m,x:q.x+t,w:100};if(!nearJ(seg,260))gr(seg.x,seg.y,seg.w,seg.h,'#8a8170')}}
-  for(const f of q.light||cw<800?[.5]:[.25,.75])for(let t=0;t<(q.v?q.h:q.w);t+=320){
-   const d=q.v?{x:q.x+k+cw*f-8,y:q.y+t,w:16,h:160}:{x:q.x+t,y:q.y+k+cw*f-8,w:160,h:16};if(!nearJ(d,300))gr(d.x,d.y,d.w,d.h,'#d8cfa8')}
+  if(q.net)rnMarkings(q.net,0,q.net.len);
   for(let t=2000;t<(q.v?q.h:q.w);t+=4500){const cx=q.v?q.x+q.w/2:q.x+t,cy=q.v?q.y+t:q.y+q.h/2;if(nearJ({x:cx-1200,y:cy-1200,w:2400,h:2400},0)||!inGovandi(cx,cy))continue;
    const lane=q.light||cw<800?cw*.25:0;   // a road with one centre line: the name goes in a lane, clear of the dashes
    G.save();G.translate(cx,cy);if(q.v)G.rotate(-Math.PI/2);gt(q.name,0,lane+(q.light?20:30),q.light?54:80,'rgba(240,235,220,.22)');G.restore()}}
@@ -274,7 +249,7 @@ function drawGovRoads(){   // all of Govandi's roads at once, so junctions are p
   if(!q.v&&l.w<l.h&&l.x>q.x&&l.x+l.w<q.x+q.w){if(l.y<q.y&&l.y+l.h>q.y)gr(l.x,q.y,l.w,k,'#6e675c');if(l.y<q.y+q.h&&l.y+l.h>q.y+q.h)gr(l.x,q.y+q.h-k,l.w,k,'#6e675c')}}
  for(const L of GOV.lights){gd(L.x,L.y,14,'#2b2a27');const ax=L.v?(L.side?-70:70):0,ay=L.v?0:(L.side?-70:70);gl([[L.x,L.y],[L.x+ax,L.y+ay]],'#2b2a27',8);gd(L.x+ax,L.y+ay,16,'#e8e0b0')}
  const b=GOV.busStop;gr(b.x+16,b.y+16,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#b5322a');gr(b.x+10,b.y+10,b.w-20,b.h-20,'#d14a3a');   // bus shelter roof
- G.save();G.translate(b.x+b.w/2,b.y+b.h/2);G.rotate(-Math.PI/2);gt('BEST BUS STOP',0,12,34,'#f2ecd8');G.restore()}
+ G.save();G.translate(b.x+b.w/2,b.y+b.h/2);G.rotate(-Math.PI/2);gt('BEST BUS STOP',0,12,34,'#f2ecd8');G.restore();rnDrawNodes('gov')}
 function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
  gr(a,b,w,h,'#8f8a7e');G.strokeStyle='rgba(0,0,0,.08)';G.lineWidth=3;for(let x0=a;x0<a+w;x0+=60)for(let y0=b;y0<b+h;y0+=40)G.strokeRect(x0,y0,60,40);   // paver blocks
  for(let i=0;i<14;i++)ge(a+rnd(s+i)*w,b+rnd(s+i+.5)*h,20+rnd(s+i+.2)*40,10+rnd(s+i+.3)*16,0,'rgba(60,50,40,.18)');   // oil and water stains

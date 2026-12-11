@@ -512,7 +512,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210o';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210p';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -530,7 +530,7 @@ function mapZoom(f,px,py){const B=mapBox();if(px==null){px=B.a+B.w/2;py=B.b+B.h/
  MAPV.zt=Math.max(1,Math.min(MAP_ZMAX(),MAPV.zt*f));const [wx,wy]=mapToWorld(px,py);MAPV.anchor={px,py,wx,wy};MAPV.moved=performance.now()}
 function openMap(fromHud){if(screen!=='game'||call.phase==='talk'||inChapter())return;if(!paused)pauseGame();page='map';mapFromHud=fromHud;mapView='dharavi';
  MAPV.z=MAPV.zt=1;MAPV.cx=(GX0+WORLD.w)/2;MAPV.cy=(GY0+WORLD.h)/2;MAPV.anchor=MAPV.drag=MAPV.pinch=null;MAPV.pts.clear()}
-function closeMap(){if(mapFromHud){page='main';resumeGame()}else{page='main';pick=Math.max(0,pauseItems().findIndex(i=>i[0]==='MAP'))}mapFromHud=false}
+function closeMap(){page='main';resumeGame();mapFromHud=false}   // the map is only opened from play (N, the minimap, the touchpad), never from the pause menu
 const mapTabs=()=>[['STREET MAP','dharavi',640-160],['MUMBAI','city',640+160]];
 const mapButtons=()=>{const B=mapBox();return[['+',B.a+B.w-34,B.b+34],['−',B.a+B.w-34,B.b+92]]};
 function mapKey(k){if(['escape','p','enter',' ','e'].includes(k))closeMap();

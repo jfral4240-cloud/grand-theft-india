@@ -120,7 +120,7 @@ function mainlandBuild(){const r=prng(9191);
   M.stations.push(s);fillRect(s.hall,2);resRect({x:x-1000,y:y-1000,w:2000,h:2000});resRect(s.hall,500)}
  const inHim=(x,y)=>inPoly(HIMSHIKHAR,x,y)&&!(((x-BARFI.x)/BARFI.rx)**2+((y-BARFI.y)/BARFI.ry)**2<1);
  for(const L of LINES)for(let d=900;d<L.len;d+=1800){const p=along(L.path,d);if(!inMainland(p.x,p.y)||inPoly(HIMSHIKHAR,p.x,p.y)||onRoad(p.x,p.y,140))continue;
-  if(M.stations.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<900||inside(p.x,p.y,s.hall,250)))continue;M.pillars.push(p);fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);resRect({x:p.x-75,y:p.y-75,w:150,h:150},120)}
+  if(M.stations.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<900||inside(p.x,p.y,s.hall,250)))continue;M.pillars.push(p);resRect({x:p.x-75,y:p.y-75,w:150,h:150},120)}
  for(const L of LINES)resLine(L.path.filter(q=>q[1]<4300),VIADUCT-300);   // nothing tall right under the viaducts
  // --- the districts reserve their ground first ---
  M.RES=RES;M.RESW=RW;M.free=free;
@@ -282,7 +282,6 @@ function mainlandBuild(){const r=prng(9191);
  for(const rd of MROADS)for(let k=1;k<rd.pts.length;k++)fillCapsule(rd.pts[k-1][0],rd.pts[k-1][1],rd.pts[k][0],rd.pts[k][1],rd.w-20,0);
  M.pillars=M.pillars.filter(p=>!M.towns.some(T=>T.roads.some(q=>hit({x:p.x-75,y:p.y-75,w:150,h:150},q,60))));   // no metro pillars standing in a town's road: the viaduct spans it
  for(const T of M.towns)for(const q of T.roads)fillRect(q,0);
- for(const p of M.pillars)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
  for(const [k,t] of [[0,.15],[0,.5],[0,.82],[1,.5]]){const [a,b]=EDGE[k],[c,d]=EDGE[k+1],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=uy,ny=-ux;   // n points out of Dharavi
   const gx=a+(c-a)*t,gy=b+(d-b)*t;let best=null,bd=1e9;
   for(const g2 of GULLIES){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b);const dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
@@ -336,7 +335,6 @@ function mainlandBuild(){const r=prng(9191);
   for(const q of S.bits)add({x:q.x-120,y:q.y-120,w:240,h:240,layer:7.64,draw:()=>drawBit(q)});
   if(S.katta)add({x:S.katta.x-300,y:S.katta.y-300,w:600,h:600,layer:7.645,draw:()=>drawKatta(S.katta)})}
  for(const s of M.stations)add({...grow(s.hall,300),layer:7.66,draw:()=>drawHall(s)});
- for(const p of M.pillars)add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)});
  for(const p of M.peaks)add({x:p.x-p.r*1.3,y:p.y-p.r*1.3,w:p.r*2.6,h:p.r*2.6,layer:7.7,draw:()=>drawPeak(p)});
  for(const t of M.trees)if(t.pine)add({x:t.x-t.r-30,y:t.y-t.r-30,w:t.r*2+60,h:t.r*2+60,layer:7.65,draw:()=>drawPine(t)});
  for(const p of M.palms)add({x:p.x-p.r-40,y:p.y-p.r-40,w:p.r*2+80,h:p.r*2+80,layer:7.67,draw:()=>drawPalm(p)});
@@ -537,7 +535,7 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
   for(const p of split(blk,0)){const h={...p,seed:Math.floor(rr()*1e6),two:rr()>.7};if(fit(h)){S.houses.push(h);fillRect(h,2)}}}
  for(const g of S.gullies)fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
  for(const m of o.market)for(let i=1;i<m.length;i++)fillCapsule(m[i-1][0],m[i-1][1],m[i][0],m[i][1],MW,0);
- for(const q of o.keep)fillRect(q,0);for(const q of o.solid)fillRect(q,2);for(const p of pil)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
+ for(const q of o.keep)fillRect(q,0);for(const q of o.solid)fillRect(q,2);   // (the metro is underground: no pillars to make solid)
  // stalls along the bazaar lanes, never across a gully's mouth; some of them sell things (js/shops.js)
  for(const m of o.market)for(let i=1;i<m.length;i++){const [a,b]=m[i-1],[c,d]=m[i],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
   for(const side of [-1,1])for(let t=80+rr()*80;t<len-60;t+=170+rr()*110){if(rr()<.12)continue;
@@ -904,10 +902,7 @@ function mainlandDraw(t,v){if(!MAIN)return;const M=MAIN;
  for(const c of M.smokes){if(c.x<v.l-600||c.x>v.r+600||c.y<v.t-1400||c.y>v.b+400)continue;for(let i=0;i<3;i++)gd(c.x+(rnd(i+Math.floor(t*8))-.5)*60,c.y+(rnd(i+.5+Math.floor(t*8))-.5)*40,26+i*10,['rgba(255,120,20,.8)','rgba(255,200,60,.7)','rgba(220,60,20,.6)'][i]);   // a rubbish fire
   for(let i=0;i<7;i++){const q=((t*.18+i/7+c.x*.001)%1);gd(c.x+q*380+Math.sin(t+i)*40,c.y-q*900,50+q*160,`rgba(70,66,60,${.5*(1-q)})`)}}
  for(const c of M.chimneys){if(c.x<v.l-600||c.x>v.r+600||c.y<v.t-1200||c.y>v.b+400)continue;for(let i=0;i<6;i++){const q=((t*.25+i/6+c.x*.001)%1);gd(c.x+q*260+Math.sin(t+i)*30,c.y-q*700,40+q*120,`rgba(150,150,150,${.45*(1-q)})`)}}}
-function mainlandStations(){if(!MAIN)return;for(const s of MAIN.stations){if(Math.abs(s.x-camX-W/2)>W+1200||Math.abs(s.y-camY-H/2)>H+1200)continue;
- G.save();G.translate(s.x,s.y);G.rotate(s.ang);const under=Math.hypot(P.x-s.x,P.y-s.y)<800||inside(P.x,P.y,s.hall,300);G.globalAlpha=under?.4:1;
- gr(-700+60,-480+70,1400,960,'rgba(0,0,0,.25)');gr(-700,-480,1400,960,'#8a8f94');gr(-680,-460,1360,920,'#b8bec4');for(let x=-660;x<660;x+=80)gr(x,-460,40,920,'rgba(255,255,255,.18)');
- s.cols.forEach((c,i)=>gr(-700,-480+i*40,1400,30,c));gt(s.name,0,30,90,'#1f2a33');G.restore()}
+function mainlandStations(){if(!MAIN)return;   // the platforms are underground now: only the station halls (drawHall) show up here
  const F=MAIN.flyover,t=performance.now()/1000;   // the Silk Board flyover, over the Outer Ring Road: see-through while you are under it
  if(camX<F.x1+400&&camX+W>F.x0-400&&Math.abs(F.y-camY-H/2)<H){const under=P.x>F.x0-200&&P.x<F.x1+200&&Math.abs(P.y-F.y)<F.w/2+150,y0=F.y-F.w/2,L=F.x1-F.x0;G.save();G.globalAlpha=under?.38:1;
   gr(F.x0+900,y0+110,L-1800,F.w,'rgba(0,0,0,.25)');gr(F.x0,y0,L,F.w,'#5a5752');gr(F.x0,y0,L,36,'#b8b2a4');gr(F.x0,y0+F.w-36,L,36,'#b8b2a4');

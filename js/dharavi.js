@@ -159,7 +159,7 @@ for(const b of BUILDINGS)fillRect(b,2);
 fillOutside();
 govandiBuild();   // the middle-class town over the east wall (js/govandi.js)
 countryBuild();   // the outskirts north of it, on the coast (js/country.js)
-for(const p of PILLARS)fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);
+// the metro runs underground now: the pillar spots are kept (the gullies were laid out round them) but nothing stands there
 // where each gully crosses the line of stalls: those spots stay open so the gully runs straight into the market
 const MOUTHS=[];for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);let last=null;
  for(let t=0;t<=len;t+=8){const px=g.a.x+(g.b.x-g.a.x)*t/len,py=g.a.y+(g.b.y-g.a.y)*t/len;
@@ -244,11 +244,9 @@ add({...NALA,y:NALA.y-60,h:NALA.h+120,layer:6,draw:drawNala});
 for(const b of BITS)add({x:b.x-120,y:b.y-120,w:240,h:240,layer:7,draw:()=>drawBit(b)});
 for(const s of STALLS)add({x:s.x-120,y:s.y-120,w:240,h:240,layer:7,draw:()=>drawStall(s)});
 for(const c of COWS)add({x:c.x-160,y:c.y-160,w:320,h:320,layer:7,draw:()=>drawCow(c)});
-for(const p of PILLARS)add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)});
 add({...grow(STATION,140),layer:8,draw:drawStation});add({...grow(MOSQUE,100),layer:8,draw:drawMosque});
 add({...grow(TOILET,60),layer:8,draw:drawToilet});add({...grow(TANK,120),layer:8,draw:drawTank});add({...grow(HOME,90),layer:8,draw:drawHome});
 add({x:GX0,y:GY0,w:WORLD.w-GX0,h:WORLD.h-GY0,layer:9,draw:drawOutside});
-add({x:GX0,y:GY0,w:WORLD.w-GX0,h:WORLD.h-GY0,layer:9,draw:drawMetroShadows});
 add({x:0,y:0,w:WORLD.w,h:WORLD.h,layer:10,draw:drawSigns});
 mainlandBuild();   // everything north of here, on the mainland (js/mainland.js)
 govandiPeople();countryPeople();mainlandPeople();
@@ -436,12 +434,7 @@ function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.a
 function trainCars(n,at,colour){for(let i=0;i<n;i++){const p=at(i*2140);if(!p)continue;G.save();G.translate(p.x,p.y);G.rotate(p.ang);
  G.beginPath();G.roundRect(-1060,-150,2120,300,40);G.fillStyle='#e8e6df';G.fill();gr(-1060,-150,2120,30,colour);gr(-1060,120,2120,30,colour);
  for(let k=-1000;k<1000;k+=160)gr(k,-90,110,180,'#c9ccd0');for(let k=-900;k<1000;k+=500)gd(k,0,24,'#8a8d92');G.restore()}}
-function drawMetro(t){
- for(const L of LINES){G.save();G.globalAlpha=pathDist(L.path,P.x,P.y)<VIADUCT/2+20?.35:1;   // see-through when you walk under it
-  G.lineJoin='round';gl(L.path,L.col,VIADUCT);gl(L.path,'#a39f94',VIADUCT-80);gl(L.path,'#5d5952',260);gl(L.path,'#a39f94',236);gl(L.path,'#5d5952',12);
-  if(!(typeof worldTrains==='function'&&worldTrains(L)))for(const [dir,ph] of L.trains){   // the timetable's trains (js/trains.js), or else the old loopconst d=((t*900+ph)%(L.len+14000))-7000;
-   trainCars(6,o=>{const q=dir>0?d-o:L.len-d+o;if(q<0||q>L.len)return null;const p=along(L.path,q);return dir>0?p:{...p,ang:p.ang+Math.PI}},L.col)}
-  G.restore()}}
+function drawMetro(t){}   // the metro lines run underground: nothing of them shows on the streets but the station entrances (and a wreck, if you blow a train up)
 function drawOverhead(t){
  for(const o of nearCam(OVER_GRID)){const g=o.g,len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)||1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,
   cx=g.a.x+(g.b.x-g.a.x)*o.q,cy=g.a.y+(g.b.y-g.a.y)*o.q,e=g.w/2+60,a=[cx-nx*e,cy-ny*e],b=[cx+nx*e+(o.sag-.5)*60,cy+ny*e];
@@ -469,7 +462,7 @@ function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Ma
  countryMinimap();  // and so do the outskirts and the harbour
  mainlandMinimap(); // and the mainland, with the sea round it
  for(const s2 of CORNER)if(s2.pav)gr(s2.b.x,s2.b.y,s2.b.w,s2.b.h,'#fff4d6');   // the corner shops' pavilions (js/corners.js)
- G.globalAlpha=.75;for(const L of LINES)gl(L.path,L.col,300);G.globalAlpha=1;
+ G.globalAlpha=.75;G.setLineDash([700,450]);for(const L of LINES)gl(L.path,L.col,300);G.setLineDash([]);G.globalAlpha=1;   // dashed: underground
  for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');   // home is just another roof: its blip marks it
  G.restore();G=g0}
 {mini.width=(WORLD.w-GX0)/MS;mini.height=(WORLD.h-GY0)/MS;paintMap(mini.getContext('2d'),GX0,GY0,WORLD.w-GX0,WORLD.h-GY0,1/MS)}
@@ -515,7 +508,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210h';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210i';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and

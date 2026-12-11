@@ -1,7 +1,7 @@
 // Trains you can ride. Each line runs back and forth between the stations that exist on the map, and no further:
 //  WESTERN  Dharavi - Juhu - Appa Heights          CENTRAL   Dharavi - M.G. Road - Filmi Nagar
 //  HARBOUR  Govandi - Behrampada - Jari Mari       NORTHERN  Appa Heights - Filmi Nagar - Jari Mari
-// One timetable drives everything: the trains on the viaducts outside, the trains pulling into the platforms, and
+// One timetable drives everything: the trains in the tunnels, the trains pulling into the platforms, and
 // the one you are on. Three trains a line. A train waits at each stop with its doors open; at the ends of the line
 // it waits longer and turns back. You board by walking through an open door from the platform, ride in a walkable
 // coach full of passengers (pickpocket them, fight, shoot: it is just another place), and get off through the
@@ -128,13 +128,12 @@ function drawCab(s,t){const st=rideState(),now=performance.now(),dt=Math.min(.1,
   if(plat){gr(-3000,y0,CAB.w+6000,h,'#8f8a80');const ey=top?CAB.h*0-46-20:CAB.h+20;gr(-3000,ey,CAB.w+6000,46,'#e8c020');   // the platform, standing still
    for(let x0=-200;x0<CAB.w+200;x0+=900){const sy=top?-260:CAB.h+170;gr(x0,sy,520,90,'#f2c518');G.strokeStyle='#111';G.lineWidth=5;G.strokeRect(x0,sy,520,90);gt(STATIONS[st.c.k].sign,x0+260,sy+60,38,'#111','center',500)}
    for(let i=0;i<14;i++){const px=rnd(i+st.ci*7)*CAB.w,py=top?-90-rnd(i+3)*120:CAB.h+90+rnd(i+3)*120;person(px,py,top?Math.PI/2:-Math.PI/2,{v:0,ph:0,shirt:SHIRTS[i%SHIRTS.length],hair:'#17110d'},t,false)}}
-  else{gr(-3000,y0,CAB.w+6000,h,'#55524c');   // the viaduct deck, its parapet, and the city going past below
-   const py=top?-70:CAB.h+50;gr(-3000,py,CAB.w+6000,20,'#a39f94');
-   const by=top?-700:CAB.h+70,bh=630,cell=260,o=trainScroll*1;
-   for(let k=Math.floor((camX+o)/cell)-1;k<Math.floor((camX+W+o)/cell)+2;k++){const x0=k*cell-o,r1=rnd(k*1.3+(top?7:0));
-    gr(x0,by,cell-8,bh,r1<.5?['#6f7a80','#8a7a62','#7d6a50','#5a6a72'][Math.floor(r1*8)%4]:FACADES[Math.floor(r1*70)%FACADES.length]);   // rooftops
-    if(r1<.4)for(let q=0;q<4;q++)gr(x0+20+q*58,by+40+rnd(k+q)*500,40,26,'#3a4a52');if(r1>.85)gd(x0+cell/2,by+bh/2,60,'#3c5a34')}
-   for(let k=Math.floor((camX+o)/1100)-1;k<Math.floor((camX+W+o)/1100)+2;k++){const x0=k*1100-o;gr(x0,top?-120:CAB.h+20,26,100,'#5d5952')}   // overhead-wire masts
+  else{gr(-3000,y0,CAB.w+6000,h,'#1c1b1a');   // underground: the tunnel wall going past, its cables and lamps
+   const wy=top?-150:CAB.h+30,o=trainScroll;gr(-3000,wy,CAB.w+6000,120,'#4a4744');gr(-3000,top?wy+110:wy,CAB.w+6000,10,'#2a2826');
+   for(const k of [0,1,2])gr(-3000,wy+26+k*24,CAB.w+6000,6,['#2f2d2a','#3a2a22','#22242a'][k]);   // cables along the wall
+   for(let k=Math.floor((camX+o)/700)-1;k<Math.floor((camX+W+o)/700)+2;k++){const x0=k*700-o;gr(x0,wy,14,120,'#34312e');   // the tunnel's rings
+    if(k%3===0){gr(x0+200,wy+40,60,30,'#fff2c0');gd(x0+230,wy+55,90,'rgba(255,230,160,.12)')}}   // a lamp
+   for(let k=Math.floor((camX+o)/5200)-1;k<Math.floor((camX+W+o)/5200)+2;k++){const x0=k*5200-o;gr(x0,wy+40,150,40,'#2e7d32');gt('EXIT ➜',x0+75,wy+68,22,'#fff')}   // an emergency exit sign now and then
    if(st&&!st.docked)for(let i=0;i<8;i++){const q=rnd(i+Math.floor(now/80));gr(q*CAB.w*1.4-200,(top?-60:CAB.h+20)+rnd(i+2)*40,200+q*300,3,'rgba(255,255,255,.12)')}}};   // speed streaks
  band(true);band(false);
  // the coach: a steel shell in the line's colours, a ribbed floor, windows along the sides

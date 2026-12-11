@@ -69,9 +69,10 @@ const shopNote=item=>{const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB
 // ---------- derailing a train ----------
 // A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train. You are thrown out
 // wherever the train had got to on the line (between stops, or at a platform), next to the wreck, and the line is closed
-// for a while: no trains on the viaduct, and the station boards say so.
+// for a while: no trains in the tunnels, and the station boards say so. The line runs underground, so the coaches
+// burst up out of it: they lie in a crater on the street, burning, until the line opens again.
 const DERAILERS=['grenade','gelatin','c4'],CLOSE_S=180;   // the line stays closed this many seconds of play
-const WRECKS=[];   // {L, x, y, ang, col}: the coaches lying off the viaduct while the line is closed
+const WRECKS=[];   // {L, x, y, ang, col}: the coaches lying in their crater while the line is closed
 let derailing=null;
 function trainBomb(id){if(derailing)return;
  if(id==='sticky'){if(!thought)think("A sticky bomb won't stop a train. It's made for cars.",3000);return}   // it can't blow up a train
@@ -90,16 +91,19 @@ function clearSpot(x0,y0,d0,ang){   // somewhere you can stand, at least d0 from
 function derail(id){const st=rideState();if(!st){ride=null;return}const S=st.S,b=BOMBS[id];
  const u=st.docked?0:smooth(st.into/(st.into+st.left)),a=st.c.arc+(st.nx.arc-st.c.arc)*u;   // where the train has got to on the line
  const p=along(S.wl.path,Math.max(0,Math.min(S.wl.len,a))),off=VIADUCT/2+260,at=sd=>({x:p.x+Math.cos(p.ang+sd*Math.PI/2)*off,y:p.y+Math.sin(p.ang+sd*Math.PI/2)*off});
- let side=Math.random()<.5?1:-1;if(worldBlocked(at(side).x,at(side).y,40)&&!worldBlocked(at(-side).x,at(-side).y,40))side=-side;   // it comes off the viaduct onto the ground beside it (not into the sea)
+ let side=Math.random()<.5?1:-1;if(worldBlocked(at(side).x,at(side).y,40)&&!worldBlocked(at(-side).x,at(-side).y,40))side=-side;   // it bursts up out of the tunnel beside the line (not into the sea)
  const wx=at(side).x,wy=at(side).y,br=Math.round(b.r*.6);   // the coach's own blast, as it lands
  save.closed=save.closed||{};save.closed[S.L]=CLOSE_S;
  WRECKS.splice(0,WRECKS.length,...WRECKS.filter(w=>w.L!==S.L));WRECKS.push({L:S.L,x:wx,y:wy,ang:p.ang+side*(.25+Math.random()*.3),col:S.col,seed:Math.random()*1e4});
- const spot=clearSpot(wx,wy,Math.max(380,br*1.15),p.ang),near=st.docked?st.c.k:(st.into<st.left?st.c.k:st.nx.k);
+ const spot=clearSpot(wx,wy,Math.max(640,br*1.15),p.ang),near=st.docked?st.c.k:(st.into<st.left?st.c.k:st.nx.k);
  save.station=near;ride=null;writeSave();
  goThrough('dharavi');doorFade.out={x:spot.x,y:spot.y,dir:Math.atan2(wy-spot.y,wx-spot.x),after:()=>{
   blastAt(wx,wy,br,{pal:b.pal,pops:b.pops+2,shakeK:1.4});hurtPlayer(15);
   setTimeout(()=>think(`The train came off the rails${st.docked?' at '+nice(stopName(st.c.k)):' between '+nice(stopName(st.c.k))+' and '+nice(stopName(st.nx.k))}. The ${nice(S.L)} Line won't be running for a while.`,4600),900)}}}
 function drawWrecks(t){for(const w of WRECKS){if(!lineClosed(w.L)||!inView(w.x,w.y,2600))continue;
+ G.save();G.translate(w.x,w.y);G.rotate(w.ang);ge(0,0,3150,520,0,'#6a5a48');ge(0,0,3000,450,0,'#2a221c');ge(0,0,2800,380,0,'#15110e');   // the crater it tore open, the tunnel showing at the bottom
+ for(let i=0;i<40;i++){const a=rnd(i+w.seed)*6.28,d=.9+rnd(i+w.seed+.5)*.25;gr(Math.cos(a)*3050*d-30,Math.sin(a)*490*d-20,60+rnd(i)*70,40+rnd(i+.3)*50,i%3?'#7a6a58':'#5a5048')}   // broken road round the rim
+ gr(-2600,-40,5200,22,'#4a4744');gr(-2600,18,5200,22,'#4a4744');G.restore();
  for(const [o,da] of [[-1,.35],[0,0],[1,-.45]]){G.save();G.translate(w.x,w.y);G.rotate(w.ang);G.translate(o*1900,o*260);G.rotate(da);   // three coaches, jack-knifed
   gr(-1060+30,-150+40,2120,300,'rgba(0,0,0,.35)');G.beginPath();G.roundRect(-1060,-150,2120,300,40);G.fillStyle=o?'#9a978e':'#4a4642';G.fill();
   gr(-1060,-150,2120,30,o?w.col:'#2a2622');gr(-1060,120,2120,30,o?w.col:'#2a2622');for(let k=-1000;k<1000;k+=160)gr(k,-90,110,180,o?'#6a6e72':'#1e1c1a');G.restore()}

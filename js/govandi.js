@@ -178,7 +178,7 @@ function govandiBuild(){
  for(const q of roads)if(!q.light)for(let s=600;s<(q.v?q.h:q.w);s+=900+r()*300){   // trees along the footpaths
   for(const side of [0,1]){const tx=q.v?q.x+(side?q.w-q.kerb/2:q.kerb/2):q.x+s,ty=q.v?q.y+s:q.y+(side?q.h-q.kerb/2:q.kerb/2);
    if(!inPoly(edge,tx,ty)||roads.some(o=>o!==q&&inside(tx,ty,o,60))||inside(tx,ty,nala,200)||r()<.4)continue;GOV.trees.push({x:tx,y:ty,r:130+r()*80,seed:Math.floor(r()*1e6)});fillCircle(tx,ty,20,2)}}
- for(let d=900;d<lenOf(green);d+=1800){const p=along(green,d);if(inPoly(edge,p.x,p.y)&&!inside(p.x,p.y,station,150)&&!inside(p.x,p.y,nala,150)&&!roads.some(q=>inside(p.x,p.y,q,60))){PILLARS.push(p);fillRect({x:p.x-75,y:p.y-75,w:150,h:150},2);add({x:p.x-110,y:p.y-110,w:220,h:220,layer:8,draw:()=>drawPillar(p.x,p.y)})}}
+ for(let d=900;d<lenOf(green);d+=1800){const p=along(green,d);if(inPoly(edge,p.x,p.y)&&!inside(p.x,p.y,station,150)&&!inside(p.x,p.y,nala,150)&&!roads.some(q=>inside(p.x,p.y,q,60))){PILLARS.push(p)}}
  // ---- 6. what gets painted (above anything of Dharavi's that spills past the old border) ----
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:7.5,draw:drawGovGround});
  add({x:23000,y:2000,w:WORLD.w-23000,h:WORLD.h-2000,layer:7.55,draw:drawGovLanes});

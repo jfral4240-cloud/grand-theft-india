@@ -582,7 +582,7 @@ function mainlandPeople(){const r=prng(9393),M=MAIN;if(!M)return;
  const offset=(pts,o)=>pts.map((p,i)=>{const nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l]};   // the left-hand normal
   const n1=i>0?nrm(pts[i-1],p):nrm(p,pts[i+1]),n2=i<pts.length-1?nrm(p,pts[i+1]):n1,mx=n1[0]+n2[0],my=n1[1]+n2[1],ml=Math.hypot(mx,my)||1,dot=(mx*n1[0]+my*n1[1])/ml||1;
   return[p[0]+mx/ml*o/dot,p[1]+my/ml*o/dot]});
- const fleet=(pts,o,gap,kinds)=>{const fwd=offset(pts,o),back=offset(pts.slice().reverse(),o),loop=[...fwd,...back,fwd[0]],len=lenOf(loop);
+ const fleet=(pts,o,gap,kinds)=>{const fwd=offset(pts,o),back=offset(pts.slice().reverse(),o),loop=roundRoute([...fwd,...back,fwd[0]],600),len=lenOf(loop);   // bends and the U-turn at each end rounded
   for(let s=r()*1500;s<len-600;s+=gap+r()*gap){const K=kinds[Math.floor(r()*kinds.length)];
    GOV.cars.push({route:loop,len,s,...K,v:K.v*(.85+r()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106'][Math.floor(r()*6)],i:GOV.cars.length})}};
  for(const rd of MROADS){if(rd.kind)continue;fleet(rd.pts,rd.w*.22,2600,KINDS)}

@@ -45,8 +45,21 @@ const hit=(a,b,m=0)=>a.x<b.x+b.w+m&&a.x+a.w>b.x-m&&a.y<b.y+b.h+m&&a.y+a.h>b.y-m;
 const inside=(px,py,r,m=0)=>px>r.x-m&&px<r.x+r.w+m&&py>r.y-m&&py<r.y+r.h+m;
 function segDist(px,py,a,b,c,d){const dx=c-a,dy=d-b,l=dx*dx+dy*dy,q=l?Math.max(0,Math.min(1,((px-a)*dx+(py-b)*dy)/l)):0;return Math.hypot(px-a-dx*q,py-b-dy*q)}
 const pathDist=(path,px,py)=>Math.min(...path.slice(1).map((q,i)=>segDist(px,py,path[i][0],path[i][1],q[0],q[1])));
-function along(path,d){for(let i=1;i<path.length;i++){const [a,b]=path[i-1],[c,e]=path[i],len=Math.hypot(c-a,e-b);
- if(d<=len||i===path.length-1){const q=d/len;return{x:a+(c-a)*q,y:b+(e-b)*q,ang:Math.atan2(e-b,c-a)}}d-=len}}
+function along(path,d){let c=path._c;if(!c){c=path._c=[0];for(let i=1;i<path.length;i++)c.push(c[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]))}   // running lengths, so a long curvy route is a quick search
+ let lo=1,hi=path.length-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m]<d)lo=m+1;else hi=m}
+ const [a,b]=path[lo-1],[e,f]=path[lo],len=c[lo]-c[lo-1]||1,q=(d-c[lo-1])/len;return{x:a+(e-a)*q,y:b+(f-b)*q,ang:Math.atan2(f-b,e-a),i:lo}}
+// round a route's corners into arcs, so traffic curves through a turn the way a real driver does instead of snapping round it.
+// R is the widest turn; each arc is held to half of the straights either side. path._k[i] is how fast to take segment i (1 on the straight)
+function roundRoute(pts,R){const out=[pts[0]],k=[1];
+ for(let i=1;i<pts.length-1;i++){const p=pts[i],a=pts[i-1],b=pts[i+1],la=Math.hypot(p[0]-a[0],p[1]-a[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]);
+  if(la<1||lb<1){out.push(p);k.push(1);continue}
+  const ux=(p[0]-a[0])/la,uy=(p[1]-a[1])/la,vx=(b[0]-p[0])/lb,vy=(b[1]-p[1])/lb,cr=ux*vy-uy*vx,th=Math.acos(Math.max(-1,Math.min(1,ux*vx+uy*vy)));
+  if(th<.03){out.push(p);k.push(1);continue}
+  const tn=Math.tan(Math.min(th,3.05)/2),t=Math.min(R*tn,la/2,lb/2),r=t/tn,sg=cr>=0?1:-1,
+   sx=p[0]-ux*t,sy=p[1]-uy*t,cx=sx-uy*r*sg,cy=sy+ux*r*sg,a0=Math.atan2(sy-cy,sx-cx),m=Math.max(2,Math.ceil(th/.07)),slow=Math.max(.4,Math.min(1,Math.sqrt(r/700)));
+  out.push([sx,sy]);k.push(1);
+  for(let j=1;j<=m;j++){const g=a0+sg*th*j/m;out.push([cx+Math.cos(g)*r,cy+Math.sin(g)*r]);k.push(slow)}}
+ out.push(pts[pts.length-1]);k.push(1);out._k=k;return out}
 const lenOf=path=>path.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-path[i][0],q[1]-path[i][1]),0);for(const L of LINES)L.len=lenOf(L.path);
 const marketDist=(px,py)=>Math.min(...MARKET.slice(1).map((q,i)=>segDist(px,py,MARKET[i][0],MARKET[i][1],q[0],q[1])));
 const isOpen=(px,py)=>PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_W/2;
@@ -220,7 +233,7 @@ for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.m
  for(const [off,dir] of lanes)for(let s=rand()*800;s<len;s+=1300+rand()*1800){const K=KINDS[Math.floor(rand()*KINDS.length)];
   CARS.push({r,off,dir,s,...K,v:K.v*(.85+rand()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(rand()*5)]})}}
 const CROSS=[];for(const a of ROADS)for(const b of ROADS)if(!a.v&&b.v&&hit(a,b)){const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);CROSS.push({x:x0,y:y0,w:Math.min(a.x+a.w,b.x+b.w)-x0,h:Math.min(a.y+a.h,b.y+b.h)-y0})}
-function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route){if(c._s!==c.s||c._r!==c.route){c._s=c.s;c._r=c.route;c._q=along(c.route,c.s)}const q=c._q;return{x:q.x,y:q.y,ang:q.ang}}   // Govandi's cars follow routes between gates (worked out once per move)
+function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route){if(c._s!==c.s||c._r!==c.route){c._s=c.s;c._r=c.route;c._q=along(c.route,c.s)}const q=c._q;return{x:q.x,y:q.y,ang:q.ang,i:q.i}}   // Govandi's cars follow routes between gates (worked out once per move)
 const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
 function moveCars(dt){
  for(const c of CARS){const r=c.r,len=r.v?r.h:r.w,p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
@@ -508,7 +521,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210i';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210j';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and

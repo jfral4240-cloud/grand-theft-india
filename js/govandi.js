@@ -63,7 +63,7 @@ function govandiBuild(){
  // ---- 2. traffic routes, gate to gate. Mumbai drives on the left: southbound on the east half, eastbound on the north half ----
  const lx=(q,dir)=>q.x+q.w*(dir>0?(q.light?.67:.68):(q.light?.33:.32)),ly=(q,dir)=>q.y+q.h*(dir>0?.32:.68);
  const N=q=>gateOf(q,'n').y-1500,S_=q=>gateOf(q,'s').y+1500,E=q=>gateOf(q,'e').x+1500;
- const route=(pts,light)=>GOV.routes.push({pts,light,len:lenOf(pts)});
+ const route=(pts,light)=>{pts=roundRoute(pts,light?380:520);GOV.routes.push({pts,light,len:lenOf(pts)})};   // corners rounded, so cars curve round them
  route([[lx(main,1),N(main)],[lx(main,1),S_(main)]]);                                              // straight down the main road
  route([[lx(main,-1),S_(main)],[lx(main,-1),N(main)]]);                                            // and up it
  route([[E(tata),ly(tata,-1)],[lx(main,1),ly(tata,-1)],[lx(main,1),S_(main)]]);                    // in from the east, then south
@@ -223,7 +223,8 @@ function govandiTraffic(dt){if(!GOV)return;
     if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
     const turn=Math.abs(Math.atan2(Math.sin(q.ang-p.ang),Math.cos(q.ang-p.ang)));
     if(turn<.8||c.i>o.i){stop=true;break}}}   // queue behind cars going your way; at a crossing the later car gives way
-  c.honk=forMe&&!c.wrecked;if(!stop&&!c.wrecked){c.s+=c.v*dt1;if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}if(c.s>c.len)c.s=0})}
+  c.honk=forMe&&!c.wrecked;const kf=(c.route._k&&c.route._k[p.i])||1;c.kf=(c.kf||1)+(kf-(c.kf||1))*Math.min(1,dt1*2.5);   // ease off for a bend, then back up to speed
+  if(!stop&&!c.wrecked){c.s+=c.v*c.kf*dt1;if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}if(c.s>c.len)c.s=0})}
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
 function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,WORLD.h,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed

@@ -367,7 +367,7 @@ function drawOutside(){   // beyond everywhere you can go: the sea round the mai
  gr(T.x,T.y,TILE,TILE,'#2c5566');   // water
  for(let i=0;i<10;i++){const s=T.x*3+T.y+i*4.3,wx=T.x+rnd(s)*TILE,wy=T.y+rnd(s+.5)*TILE;gl([[wx,wy],[wx+40,wy-10],[wx+80,wy]],'rgba(200,225,230,.25)',5,'round')}
  if(MAIN){G.lineJoin='round';gl(MAIN.coast,'rgba(230,240,240,.4)',90);gl(MAIN.coast,'rgba(230,240,240,.15)',220)}   // surf along the mainland's shore
- if(SOUTH)southSurf(T);   // surf along the south's shores and the islands (js/south.js)
+ if(SOUTH)southSurf(T);   // surf along the south's shores (js/south.js)
  G.restore();
  G.beginPath();[3,4,5,6,0,1,2].forEach((k,i)=>G[i?'lineTo':'moveTo'](EDGE[k][0],EDGE[k][1]));G.strokeStyle='#8c8172';G.lineWidth=60;G.stroke();G.strokeStyle='rgba(0,0,0,.25)';G.lineWidth=6;G.stroke()}   // compound wall, open on the Govandi side
 function drawNala(){gr(NALA.x,NALA.y-40,NALA.w,NALA.h+80,'#8d8478');gr(NALA.x,NALA.y,NALA.w,NALA.h,'#2f3a33');
@@ -462,7 +462,7 @@ function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Ma
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
  countryMinimap();  // and so do the outskirts and the harbour
  mainlandMinimap(); // and the mainland, with the sea round it
- southMinimap();    // and the south: the peninsula, the Sea Link, the islands (js/south.js)
+ southMinimap();    // and the south: the peninsula and the Sea Link (js/south.js)
  for(const s2 of CORNER)if(s2.pav)gr(s2.b.x,s2.b.y,s2.b.w,s2.b.h,'#fff4d6');   // the corner shops' pavilions (js/corners.js)
  G.globalAlpha=.75;G.setLineDash([700,450]);for(const L of LINES)gl(L.path,L.col,300);G.setLineDash([]);G.globalAlpha=1;   // dashed: underground
  for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');   // home is just another roof: its blip marks it
@@ -512,7 +512,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210l';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210m';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -679,7 +679,7 @@ function doorCheck(){             // called after each step
  if(Math.hypot(P.x-STATION_DOOR.x,P.y-STATION_DOOR.y)<90){save.station='metro';goThrough('station');return}          // into Dharavi Metro
  if(Math.hypot(P.x-GOV.stationDoor.x,P.y-GOV.stationDoor.y)<110){save.station='govandi';goThrough('station');return}  // into Govandi station
  if(MAIN){const st=MAIN.stations.find(s=>Math.hypot(P.x-s.door.x,P.y-s.door.y)<(s.grand?160:100));if(st){save.station=st.key;goThrough('station');return}}   // the mainland's stations (and the south's)
- if(southDoors())return;   // the Worli ferry, the boat at Sassoon Dock (js/south.js)
+
  const atDoor=P.y>HOME.y+HOME.h-10&&P.y<HOME.y+HOME.h+R+6&&P.x>HOME_DOOR.l+R-8&&P.x<HOME_DOOR.r-R+8;   // right on our doorstep, not just lined up with it
  if(atDoor){goThrough('house');return}
  if(thought||++edgeTick%8)return;   // the wall you are up against: checked every eighth step is plenty
@@ -696,7 +696,7 @@ function placeName(){
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
  if(inCountry(P.x,P.y))return countryPlace();
  if(inMainland(P.x,P.y))return mainlandPlace();
- if(ferry||inSouth(P.x,P.y))return southPlace();
+ if(inSouth(P.x,P.y))return southPlace();
  for(const [r,name] of PLACES)if(inside(P.x,P.y,r,10))return 'DHARAVI · '+name;
  if(marketDist(P.x,P.y)<MARKET_W/2+20)return 'DHARAVI · BAZAAR GULLY';
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?'DHARAVI · OUTSIDE HOME':'DHARAVI · THE GULLIES'}

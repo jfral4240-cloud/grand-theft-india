@@ -279,7 +279,7 @@ function mainlandBuild(){const r=prng(9191);
  // trees: canopies drawn over everything (js/govandi.js draws GOV.trees), trunks solid
  for(const t of M.trees){if(!t.pine)GOV.trees.push(t);if(inMainland(t.x,t.y)&&!onRoad(t.x,t.y,60))fillCircle(t.x,t.y,t.pine?40:24,2)}
  for(const p of M.palms)fillCircle(p.x,p.y,22,2);
- // --- the south: the peninsula below Dharavi, the Sea Link and the islands (js/south.js) ---
+ // --- the south: the peninsula below Dharavi, and the Sea Link (js/south.js) ---
  southBuild(M,{town,mall,armsShop,clinic,shopAt,lotCars});
  // --- keep every road and trail open, then cut the gates through Dharavi's north wall ---
  for(const rd of MROADS)for(let k=1;k<rd.pts.length;k++)fillCapsule(rd.pts[k-1][0],rd.pts[k-1][1],rd.pts[k][0],rd.pts[k][1],rd.w-20,0);

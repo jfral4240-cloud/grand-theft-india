@@ -31,7 +31,7 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
  const clipTo=(pts,poly)=>{const [a,b]=pts,L=Math.hypot(b[0]-a[0],b[1]-a[1]),at=s=>[a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L];let s0=-1,s1=-1;
   for(let s=0;s<=L;s+=40){const p=at(s);if(inPoly(poly,p[0],p[1])){if(s0<0)s0=s;s1=s}}return s0<0||s1-s0<500?null:[at(s0),at(s1)]};
  const lane=(cw,med)=>(med||0)/2+(cw-(med||0))/4;   // the middle of the left-hand half of the carriageway
- for(const rd of [...MROADS,...(SOUTH?SROADS:[])]){if(rd.kind)continue;const cw=rd.w-150;R.push({pts:rd.pts.map(p=>p.slice()),w:rd.w,cw,kerb:75,median:0,lane:lane(cw,0),zone:'main',style:'main',name:rd.name,mroad:rd})}
+ for(const rd of [...MROADS,...(SOUTH?SROADS:[])]){if(rd.kind)continue;const cw=rd.w-150;R.push({pts:rd.pts.map(p=>p.slice()),w:rd.w,cw,kerb:75,median:0,lane:lane(cw,0),zone:'main',style:'main',name:rd.name,mroad:rd,sobo:rd.sobo?1:0})}
  for(const T of MAIN.towns)for(const q of T.roads){const pts=clipTo(rectLine(q),T.poly);if(!pts)continue;const w=q.v?q.w:q.h,cw=w-q.kerb*2;
   R.push({pts,w,cw,kerb:q.kerb,median:q.median,light:q.light?1:0,jam:q.jam?1:0,lane:lane(cw,q.median),zone:T.key,style:T.style,name:q.name,q,town:T})}
  for(const q of GOV.roads){const w=q.v?q.w:q.h,cw=w-q.kerb*2;R.push({pts:rectLine(q),w,cw,kerb:q.kerb,median:q.median,light:q.light?1:0,lane:lane(cw,q.median),zone:'gov',style:'gov',name:q.name,q})}
@@ -103,12 +103,13 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
   if(n.ctl==='round')fillCircle(n.x,n.y,RN_ISLAND-25,2)}   // the island is kerbed and planted: you walk (or drive) round it
  // 7. the vehicles, spread along every lane
  const light=KINDS.filter(k=>k.k==='auto'||k.k==='bike'),posh=KINDS.filter(k=>k.k==='car'||k.k==='taxi');
+ const SOBO=['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].map(k=>KINDS.find(q=>q.k===k));   // South Bombay: no autos allowed, black-and-yellow taxis everywhere, red BEST buses
  for(const e of NET.edges)for(const dir of [1,-1]){const p=e.road,ln=rnLane(e,dir),L=lenOf(ln);
-  const gap=p.zone==='main'?2600:p.zone==='gov'?(p.light?3800:2600):p.style==='blr'?(p.jam?700:1900):p.style==='lux'?3600:3000,
-   kinds=p.light?light:p.style==='lux'?posh:KINDS;
+  const gap=p.sobo?1300:p.zone==='main'?2600:p.zone==='gov'?(p.light?3800:2600):p.style==='blr'?(p.jam?700:1900):p.style==='lux'?3600:3000,
+   kinds=p.zone==='fort'||p.sobo?SOBO:p.light?light:p.style==='lux'?posh:KINDS;
   for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const K=kinds[Math.floor(r()*kinds.length)];
    const c={...K,v:K.v*(.85+r()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'][Math.floor(r()*8)],i:GOV.cars.length,zone:p.zone,kf:1,gf:1};
-   if(p.style==='blr'){c.blr=1;if(c.k==='bus')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
+   if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
    const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);
    c.leg=rnLeg(N,ain,rnChoose(c,N,ain,r));c.route=c.leg.pts;c.len=c.leg.len;c.s=s;GOV.cars.push(c)}}}
 function rnLane(e,dir){let ln=e.lanes[dir];if(ln)return ln;   // one direction's lane along an edge, from stop line to stop line

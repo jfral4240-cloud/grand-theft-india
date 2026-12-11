@@ -25,7 +25,7 @@ const SEA_LINK={id:'SL',name:'BANDRA-WORLI SEA LINK',w:1000,bridge:1,pts:roundPa
 const MARINE=[[9500,32200],[10900,34600],[12500,37800],[14000,41200],[15300,44700],[16500,47700],[18100,49800],[20500,51100],[23600,51700],[26000,52200],[27800,52200]];
 const CAUSEWAY=[[29200,50300],[27800,52200],[26600,54400],[25700,56100]];
 {const L=SEA_LINK.pts;let b=0;for(let k=1;k<L.length;k++){const n=Math.hypot(L[k][0]-L[k-1][0],L[k][1]-L[k-1][1]);if(n>b){b=n;SEA_LINK.longest=k}}}
-const SROADS=[SEA_LINK,{id:'MD',name:'MARINE DRIVE',w:1000,pts:MARINE},{id:'CC',name:'COLABA CAUSEWAY',w:900,pts:CAUSEWAY}];
+const SROADS=[SEA_LINK,{id:'MD',name:'MARINE DRIVE',w:1000,pts:MARINE,sobo:1},{id:'CC',name:'COLABA CAUSEWAY',w:900,pts:CAUSEWAY,sobo:1}];   // sobo: South Bombay traffic (taxis and BEST buses, no autos), and lots of it
 const ANTOP={x:16500,y:22500,w:9000,h:7000},CHAND={x:-7000,y:12600,w:6900,h:7200},DHOBI={x:-2400,y:23000,w:5000,h:4400};
 const CRAWFORD={x:19000,y:35000,w:4800,h:3600},CST={x:20500,y:45600,w:6000,h:3500},GATEWAY={x:28900,y:50700,w:2400,h:2600},SASSOON={x:22900,y:56300,w:4800,h:4600};
 const inSouth=(px,py)=>!!SOUTH&&(onSeaLink(px,py)||py>8000&&inPoly(SOUTH.edge,px,py));
@@ -83,14 +83,14 @@ function southBuild(M,H){const r=prng(4545);
   carnac:RD({x:10100,y:33500,w:20900,h:700,kerb:100,name:'CARNAC BUNDER ROAD'}),ambedkar:RD({x:13400,y:top(13400,1000),w:1000,h:34200-top(13400,1000),v:1,kerb:130,median:100,name:'DR. AMBEDKAR ROAD'}),
   antop:RD({x:19800,y:top(19800,800),w:800,h:22400-top(19800,800),v:1,kerb:100,name:'ANTOP HILL ROAD',light:1}),baigan:RD({x:26400,y:16719,w:600,h:34200-16719,v:1,kerb:60,name:'BAIGANWADI ROAD',light:1}),
   mello:RD({x:28600,y:17895,w:1200,h:34200-17895,v:1,kerb:150,median:60,name:"P. D'MELLO ROAD"})};
- const FR={lt:RD({x:13000,y:39500,w:18600,h:900,kerb:120,median:100,name:'LOKMANYA TILAK MARG'}),hutatma:RD({x:15000,y:44500,w:16600,h:800,name:'HUTATMA CHOWK ROAD',light:1}),
-  bhagat:RD({x:17500,y:49400,w:14100,h:800,kerb:120,median:80,name:'SHAHID BHAGAT SINGH ROAD'}),dn:RD({x:24200,y:34200,w:800,h:44500-34200,v:1,name:'D.N. ROAD'}),
+ const FR={lt:RD({x:13000,y:39500,w:18600,h:900,kerb:120,median:100,name:'LOKMANYA TILAK MARG',jam:1}),hutatma:RD({x:15000,y:44500,w:16600,h:800,kerb:110,name:'HUTATMA CHOWK ROAD',light:1,jam:1}),
+  bhagat:RD({x:17500,y:49400,w:14100,h:800,kerb:120,median:80,name:'SHAHID BHAGAT SINGH ROAD',jam:1}),dn:RD({x:24200,y:34200,w:800,h:44500-34200,v:1,kerb:110,name:'D.N. ROAD',jam:1}),
   mello:RD({x:28600,y:34200,w:1200,h:50300-34200,v:1,kerb:150,median:60,name:"P. D'MELLO ROAD"})};
  const allRoads=[...Object.values(WR),...Object.values(PR),...Object.values(FR)],onRoad=(x,y,m)=>allRoads.some(q=>inside(x,y,q,m))||SROADS.some(q=>pathDist(q.pts,x,y)<q.w/2+m);
  // the side roads that join Fort's (and Carnac Bunder Road's) west ends to Marine Drive
  const linkMD=(q,poly)=>{const cy=q.y+q.h/2;let x0=null;for(let x=q.x;x<q.x+q.w;x+=40)if(inPoly(poly,x,cy)){x0=x+200;break}if(x0===null)return;
-  const pr=rnProj(MARINE,x0,cy);SROADS.push({id:'LK',name:'',hide:1,w:q.h,pts:[[pr.x,pr.y],[x0,cy]]})};
- linkMD(PR.carnac,parel);for(const q of [FR.lt,FR.hutatma,FR.bhagat])linkMD(q,fort);
+  const pr=rnProj(MARINE,x0,cy);SROADS.push({id:'LK',name:'',hide:1,w:q.h,pts:[[pr.x,pr.y],[x0,cy]],sobo:poly===fort?1:0})};
+ S.FR=FR;linkMD(PR.carnac,parel);for(const q of [FR.lt,FR.hutatma,FR.bhagat])linkMD(q,fort);
  // Parel: the mall, the hospital, the gun shop; Antop Hill sits in the middle of it
  const pm={x:15000,y:18400,w:3300,h:1500,front:'s',name:'LALBAUG CENTRAL MALL',seed:63};pm.lot={x:14800,y:19950,w:3700,h:1500};pm.cars=H.lotCars(pm.lot,63);H.mall(pm);
  const ph={x:22000,y:31500,w:1700,h:1250,front:'n',name:'PAREL GENERAL HOSPITAL',seed:13};ph.amb={x:23800,y:31700,w:180,h:420};H.clinic(ph);
@@ -101,7 +101,8 @@ function southBuild(M,H){const r=prng(4545);
   landmarks:[DHOBI,hallOf('slDhobi'),{x:-4600,y:20600,w:2100,h:400}],obstacles:[]});
  town({key:'parel',label:'PAREL',style:'mid',seed:8282,poly:parel,margin:100,roads:Object.values(PR),lanes:[{x:14400,y:26200,w:2100,h:500},{x:25500,y:26150,w:900,h:500}],
   landmarks:[ANTOP,{x:pm.lot.x,y:pm.y,w:pm.lot.w,h:pm.lot.y+pm.lot.h-pm.y},ph,ph.amb,pa],obstacles:[]});
- town({key:'fort',label:'FORT',style:'lux',seed:8383,poly:fort,margin:100,roads:Object.values(FR),lanes:[],names:['SEA VIEW MANSIONS','OVAL HEIGHTS','KALA GHODA HOUSE','CUFFE TOWERS','NARIMAN COURT','MARINE CHAMBERS','HORNIMAN TERRACE','ART DECO HOUSE'],
+ town({key:'fort',label:'FORT',style:'blr',seed:8383,poly:fort,margin:80,roads:Object.values(FR),lanes:[],names:['KALA GHODA HOUSE','HORNIMAN TERRACE','ART DECO HOUSE','CUFFE CHAMBERS','NARIMAN COURT','DALAL STREET HOUSE','FLORA FOUNTAIN BLDG','BALLARD ESTATE','RAMPART ROW HOUSE','APOLLO CHAMBERS'],   // the old business district: packed, busy, jammed
+ 
   landmarks:[CRAWFORD,CST,hallOf('slCrawford'),hallOf('slMarine'),fh,fh.amb],obstacles:[]});
  // ---------- Antop Hill: a gully maze right up to the station door ----------
  M.slums.push(mazeSlum(M,{name:'ANTOP HILL',poly:rectPoly(ANTOP),box:ANTOP,seed:7272,onRoad,inR:inSouth,keep:[{x:20400,y:22500,w:2200,h:1400}],solid:[hallOf('slAntop')],
@@ -177,7 +178,7 @@ function southBuild(M,H){const r=prng(4545);
 function southWalls(x,y){if(!SOUTH)return null;if(inPoly(SOUTH.edge,x,y))return{poly:SOUTH.edge,says:SOUTH.says};return null}
 function southZone(x,y){const S=SOUTH;
  if(inside(x,y,ANTOP,300)||inside(x,y,CHAND,300)||inside(x,y,DHOBI,200)||inside(x,y,SASSOON,300)||inside(x,y,CRAWFORD,200))return null;
- const T=MAIN.towns.find(T=>T.under&&inPoly(T.poly,x,y));if(T)return{key:T.key,style:T.style==='lux'?'lux':'mid',cap:T.style==='lux'?9:7,T};
+ const T=MAIN.towns.find(T=>T.under&&inPoly(T.poly,x,y));if(T)return{key:T.key,style:T.style==='lux'?'lux':'mid',cap:T.style==='blr'?12:T.style==='lux'?9:7,T};
  if(y>50300)return{key:'COLABA',style:'mid',cap:5};return null}
 function southPlace(){const x=P.x,y=P.y,S=SOUTH;
  const st=S.stations.find(s=>inside(x,y,s.hall,400));if(st)return st.name==='C.S.T.'?'C.S.T. · SOUTH TERMINUS':st.name+' STATION';
@@ -195,9 +196,14 @@ function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o
  for(let s=800;s<lenOf(MARINE)-1200;s+=380){const p=along(MARINE,s),q=along(MARINE,s+500+r()*500),o=720;add2({x:p.x-Math.sin(p.ang)*o,y:p.y+Math.cos(p.ang)*o},{x:q.x-Math.sin(q.ang)*o,y:q.y+Math.cos(q.ang)*o},{v:28+r()*25})}   // the evening walk along the sea wall
  const C=S.chand;for(let n=0;n<30;n++){const x=C.x+400+r()*(C.w-800),y=C.y+3400+r()*(C.h-3800);add2({x,y},{x:x+(r()-.5)*900,y:y+(r()-.5)*900},{v:30})}
  for(let n=0;n<22;n++){const y=DHOBI.y+300+Math.floor(r()*7)*560+290,x=DHOBI.x+200+r()*(DHOBI.w-1000);add2({x,y},{x:x+400+r()*500,y},{v:25})}
- for(let n=0;n<24;n++){const x=GATEWAY.x+200+r()*(GATEWAY.w-400),y=GATEWAY.y+200+r()*(GATEWAY.h-400);add2({x,y},{x:x+(r()-.5)*700,y:y+(r()-.5)*700},{v:30})}
+ for(let n=0;n<60;n++){const x=GATEWAY.x+200+r()*(GATEWAY.w-400),y=GATEWAY.y+200+r()*(GATEWAY.h-400);add2({x,y},{x:x+(r()-.5)*700,y:y+(r()-.5)*700},{v:30})}
  for(let n=0;n<20;n++){const x=SASSOON.x+200+r()*(SASSOON.w-400),y=SASSOON.y+200+r()*(SASSOON.h-400);add2({x,y},{x:x+(r()-.5)*900,y:y+(r()-.5)*300},{v:45})}
  for(let n=0;n<10;n++){const x=S.dock.apron.x+300+r()*(S.dock.apron.w-600),y=S.dock.apron.y+500+r()*1200;add2({x,y},{x:x+(r()-.5)*900,y},{v:35})}
+ {const st=S.stations.find(s=>s.grand),q=st.out,h=st.hall,FR=S.FR;for(let n=0;n<45;n++){   // C.S.T. at rush hour: commuters streaming in and out of the terminus, along its front, across to the bus stops
+   const y0=h.y+h.h+40,y1=FR.bhagat.y-30,a={x:h.x+300+r()*(h.w-600),y:y0+r()*(y1-y0)};add2(a,{x:a.x+(r()-.5)*2400,y:y0+r()*(y1-y0)},{v:45+r()*35})}   // (on the forecourt and the footpath, not in the road)
+  for(let n=0;n<18;n++){const y0=FR.hutatma.y+FR.hutatma.h+30,a={x:h.x-500+r()*(h.w+1000),y:y0+r()*(h.y-y0-30)};add2(a,{x:a.x+(r()-.5)*1800,y:y0+r()*(h.y-y0-30)},{v:40+r()*30})}}
+ for(let n=0;n<60;n++){const C=CRAWFORD,side=n%4,a=side===0?{x:C.x+r()*C.w,y:C.y-120}:side===1?{x:C.x+r()*C.w,y:C.y+C.h+120}:side===2?{x:C.x-120,y:C.y+r()*C.h}:{x:C.x+C.w+120,y:C.y+r()*C.h};
+  add2(a,side<2?{x:a.x+(r()-.5)*1400,y:a.y}:{x:a.x,y:a.y+(r()-.5)*1400},{v:25+r()*25})}   // shoppers round Crawford Market
  for(const s of S.stations){const q=s.out;for(let n=0;n<8;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120},{v:35})}}}
 // ---------- every frame: the clock on C.S.T. ----------
 function southDraw(t,v){if(!SOUTH)return;

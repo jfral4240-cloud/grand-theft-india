@@ -71,10 +71,10 @@ function attack(){
  if(best)hitPerson(best[0],best[1],DMG[id]??15,false)}
 // ---------- people hit back ----------
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
-function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();const lost=Math.floor((save.money||0)/2);save.money-=lost;hp=50;save.hp=50;
+function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();hp=50;save.hp=50;   // your money stays with you
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
- held.clear();writeSave();setTimeout(()=>think(lost?`Woke up outside. Someone took ₹${lost} off me.`:'Woke up outside. Everything hurts.',3600),2600)}
+ held.clear();writeSave();setTimeout(()=>think('Woke up outside. Everything hurts, but my money is still here.',3600),2600)}
 function stepTo(p,tx,ty,speed,dt){const dx=tx-p.pos.x,dy=ty-p.pos.y,d=Math.hypot(dx,dy);if(d<1)return d;p.pos.ang=Math.atan2(dy,dx);
  const s=Math.min(d,speed*dt),a=p.pos.x+dx/d*s,b=p.pos.y+dy/d*s;if(!blocked(a,p.pos.y))p.pos.x=a;if(!blocked(p.pos.x,b))p.pos.y=b;p.moving=1;return d}
 // someone hits someone else (not you)

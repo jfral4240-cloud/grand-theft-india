@@ -116,24 +116,28 @@ function payKey(k){   // typing an amount
  if(k==='backspace'){if(ph.amt)ph.amt=ph.amt.slice(0,-1);else phoneBack();return true}
  return false}
 // ---------- opening, closing and moving around ----------
-const HOME_APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹']];
+const APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹'],['Bomb Broz','bombs','#c0392b','✹']];
+const HOME_APPS_NOW=()=>APPS.filter(a=>a[1]!=='bombs'||save.bombBroz);   // Bomb Broz: installed with your first C4 (js/bombs.js)
 const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';   // the wallet app's icon
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
  if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]};
  if(ringing()){const first=!save.buntyBriefed;ph.back='home';ph.view='call';ph.call={who:'BUNTY',lines:first?BRIEFING:SAVINGS_CALL,i:0,at:performance.now(),briefing:first,savings:!first}}}   // answering Bunty's call
 function closePhone(){ph=null;page='main';resumeGame()}
+function bombBrozFire(list){if(area!=='dharavi'){ph.err='No signal in here. Get outside.';return}   // set off from Bomb Broz: put the phone away and watch
+ detonateC4(list);closePhone();think(list.length>1?`Setting off ${list.length} C4...`:'Setting it off...',1600)}
 function phoneBack(){if(ph.view==='home')closePhone();else if(ph.view==='thread')ph.view='msgs';else if(ph.view==='call')callNext();
  else if(ph.view==='payTo'||ph.view==='paid'){ph.view='wallet';ph.sel=0}else if(ph.view==='payAmt'){ph.view='payTo';ph.err=''}
- else{ph.sel=Math.max(0,HOME_APPS.findIndex(a=>a[1]===ph.view));ph.view='home'}}
+ else{ph.sel=Math.max(0,HOME_APPS_NOW().findIndex(a=>a[1]===ph.view));ph.view='home'}}
 const threads=()=>{const out=[];for(const m of save.sms||[])if(!out.includes(m.from))out.push(m.from);return out.reverse()};   // newest conversation first
-const viewCount=()=>ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS.length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
+const viewCount=()=>ph.view==='bombs'?(placedC4().length?placedC4().length+1:0):ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS_NOW().length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
 function phoneSelect(){
+ if(ph.view==='bombs'){const L=placedC4();if(!L.length)return;bombBrozFire(ph.sel===0?L:[L[ph.sel-1]]);return}
  if(ph.view==='wallet'){if(canSave()&&ph.sel===0)moveToSavings();else{ph.view='payTo';ph.sel=0}return}
  if(ph.view==='payTo'){ph.payee=CONTACTS[ph.sel][0];ph.amt='';ph.err='';ph.view='payAmt';return}
  if(ph.view==='payAmt'){sendMoney();return}
  if(ph.view==='paid'){ph.view='wallet';ph.sel=0;return}
- if(ph.view==='home'){ph.view=HOME_APPS[ph.sel][1];ph.sel=0;ph.back='home'}
+ if(ph.view==='home'){ph.view=HOME_APPS_NOW()[ph.sel][1];ph.sel=0;ph.back='home';ph.err=''}
  else if(ph.view==='msgs'){const t=threads()[ph.sel];if(t){ph.view='thread';ph.thread=t;for(const m of save.sms)if(m.from===t)m.read=true;writeSave()}}
  else if(ph.view==='contacts'){ph.back='contacts';startCall(CONTACTS[ph.sel][0])}
  else if(ph.view==='call')callNext();
@@ -169,7 +173,7 @@ function phoneScreenUI(){
   phHit(r,()=>{ph.sel=i;phoneSelect()})});
  if(ph.view==='home'){const g=x.createLinearGradient(0,s.y,0,s.y+s.h);g.addColorStop(0,'#1f3b73');g.addColorStop(1,'#7a3f8c');x.fillStyle=g;x.fillRect(s.x,top,s.w,s.h-sb);
   label(clock(),s.x+s.w/2,top+70,48,'#fff');label('Grand Theft India',s.x+s.w/2,top+96,13,'rgba(255,255,255,.7)');
-  HOME_APPS.forEach(([n,v,col,icon],i)=>{const last=i===HOME_APPS.length-1&&HOME_APPS.length%2,cx=s.x+s.w/2+(last?0:i%2?62:-62),cy=top+170+Math.floor(i/2)*120,r={x:cx-40,y:cy-40,w:80,h:100};
+  HOME_APPS_NOW().forEach(([n,v,col,icon],i)=>{const last=i===HOME_APPS_NOW().length-1&&HOME_APPS_NOW().length%2,cx=s.x+s.w/2+(last?0:i%2?62:-62),cy=top+170+Math.floor(i/2)*120,r={x:cx-40,y:cy-40,w:80,h:100};
    if(i===ph.sel)rr(cx-48,cy-48,96,118,20,'rgba(255,255,255,.22)');if(v==='wallet'&&BUCKME_ICON.complete&&BUCKME_ICON.naturalWidth){x.save();x.beginPath();x.roundRect(cx-36,cy-36,72,72,18);x.clip();x.drawImage(BUCKME_ICON,cx-36,cy-36,72,72);x.restore()}
    else{rr(cx-36,cy-36,72,72,18,col);label(icon,cx,cy+14,36,'#fff')}label(n,cx,cy+58,14,'#fff');
    if(v==='msgs'&&unread()){x.beginPath();x.arc(cx+34,cy-34,12,0,7);x.fillStyle='#ff3b30';x.fill();label(String(unread()),cx+34,cy-29,13,'#fff')}
@@ -182,6 +186,18 @@ function phoneScreenUI(){
    rr(s.x+8,y,s.w-50,bh,14,'#e5e5ea');ls.forEach((l,i)=>label(l,s.x+20,y+24+i*19,15,T.fg,'left'));y+=bh+8}
   if(ph.thread==='BUNTY'){const r={x:s.x+8,y:s.y+s.h-50,w:s.w-16,h:40};rr(r.x,r.y,r.w,r.h,20,T.hi);label('✆  Call Bunty',r.x+r.w/2,r.y+26,15,T.hiFg);phHit(r,phoneSelect)}}
  else if(ph.view==='contacts'){list(CONTACTS,title('Phone'))}
+ else if(ph.view==='bombs'){const y=title('Bomb Broz'),L=placedC4();   // the detonator: every C4 you have planted, how far and which way, and the big red button
+  rect(s.x,y-8,s.w,s.h-(y-8-s.y),'#1b1b1d');
+  if(ph.err){label(ph.err,s.x+s.w/2,y+22,13,'#ff8a80')}
+  if(!L.length){label('No C4 planted',s.x+s.w/2,y+70,17,'#a1a1a6');label(bombCount('remote')?`${bombCount('remote')} in your bag: pick it in the`:'Buy C4 at Parle Arms, Link Road.',s.x+s.w/2,y+96,12,'#a1a1a6');if(bombCount('remote'))label('weapon wheel and throw it.',s.x+s.w/2,y+112,12,'#a1a1a6')}
+  else{const all={x:s.x+14,y:y+(ph.err?34:10),w:s.w-28,h:56},on=ph.sel===0,blink=Math.sin(performance.now()/120)>0;
+   rr(all.x,all.y,all.w,all.h,28,on?'#ff3b30':'#8e1f18',on?'#ffd0c8':null,2);label(`✹  DETONATE ALL (${L.length})`,all.x+all.w/2,all.y+35,17,'#fff');phHit(all,()=>{ph.sel=0;phoneSelect()});
+   const dirs=['E','SE','S','SW','W','NW','N','NE'],row=44,max=Math.floor((s.y+s.h-12-(all.y+all.h+12))/row),first=Math.max(0,Math.min(ph.sel-1-max+1,L.length-max));
+   L.slice(first,first+max).forEach((t,k)=>{const i=first+k,yy=all.y+all.h+12+k*row,r={x:s.x+8,y:yy,w:s.w-16,h:row-6},hot=ph.sel===i+1,d=Math.hypot(t.x-P.x,t.y-P.y),
+     a=Math.round(Math.atan2(t.y-P.y,t.x-P.x)/(Math.PI/4)+8)%8,far=area==='dharavi'?(d<60?'right here':`${Math.round(d/20)} m ${dirs[a]}`):'?';
+    rr(r.x,r.y,r.w,r.h,10,hot?'#3a3a3c':'#2c2c2e',hot?'#ff3b30':null,2);x.beginPath();x.arc(r.x+18,r.y+r.h/2,6,0,7);x.fillStyle=blink?'#40ff70':'#1a5a2a';x.fill();
+    label(`C4 #${i+1}`,r.x+34,r.y+18,15,'#fff','left');label(t.car?'stuck to a car':far,r.x+34,r.y+33,12,'#a1a1a6','left');label('BOOM',r.x+r.w-12,r.y+25,13,hot?'#ff3b30':'#8e8e93','right');
+    phHit(r,()=>{ph.sel=i+1;phoneSelect()})})}}
  else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Spending',s.x+14,y+20,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+54,34,'#1a8f3c','left');
   // the savings account, apart from your spending money: a button to move the ₹10,000 in, once Bunty has asked

@@ -127,7 +127,8 @@ const NO_MONEY=["You can't afford that.","Not enough money? Then stop touching t
 const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 // what a shop has on the shelf right now: Ramu only brings out the machine pistol once Bunty has asked you for one
 const LOCKED={'Machine pistol':()=>!save.buntyBriefed};
-const itemsOf=s=>STOCK[stallWord(s)][1].filter(([item])=>!(LOCKED[item]&&LOCKED[item]()));
+const EXTRA={'PARLE ARMS':[['C4',4500,'Plastic explosive with a radio detonator: set it off from the Bomb Broz app on your phone','']]};   // one shop's own stock, on top of its kind's
+const itemsOf=s=>[...STOCK[stallWord(s)][1],...(EXTRA[s.name]||[])].filter(([item])=>!(LOCKED[item]&&LOCKED[item]()));
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
 let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
 function nearShop(){                   // the closest stall you can shop at, if you are standing at one

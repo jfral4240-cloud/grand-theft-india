@@ -1,7 +1,8 @@
 // Explosives, sold at Sharma Explosives in Appa Heights. You carry up to 16 of each kind. Pick one in the weapon wheel,
 // then click or tap where to throw it (or F to throw it ahead of you). It lands, the fuse burns down, and it goes off
 // with the same explosion as a vehicle (js/explosions.js), but each kind has its own blast radius and colour. A sticky
-// bomb sticks to the first car it hits and rides along on it; it is no use on a train.
+// bomb sticks to the first car it hits and rides along on it; it is no use on a train. C4 (from Parle Arms) never goes off
+// by itself: it sits where it lands, its light blinking, until you set it off from the Bomb Broz app on your phone.
 const BOMB_MAX=16;
 // r: blast radius. fuse: ms after it lands. pops: smaller blasts a moment after. pal: the colour of the fire, as a colour
 // matrix (rows: new red, green, blue from the old red, green, blue); null keeps the vehicle explosion's orange.
@@ -11,14 +12,15 @@ const BOMBS={
  grenade:{name:'HAND GRENADE',shop:'Hand grenade',r:330,fuse:2000,pops:3,pal:[1,0,0, 0,.45,0, 0,0,.35]}, // deep red
  gelatin:{name:'GELATIN STICKS',shop:'Gelatin sticks',r:450,fuse:2300,pops:4,pal:[0,1,0, 1,0,0, 0,0,1]}, // green
  c4:{name:'PLASTIC EXPLOSIVE',shop:'Plastic explosive',r:580,fuse:2700,pops:5,pal:[0,0,1, 0,1,0, 1,0,0]},  // blue
- sticky:{name:'STICKY BOMB',shop:'Sticky bomb',r:300,fuse:2600,pops:3,pal:[.55,0,0, 0,.12,0, .95,0,.2],sticks:1}};  // purple: sticks to the first car it hits, and rides along with it
+ sticky:{name:'STICKY BOMB',shop:'Sticky bomb',r:300,fuse:2600,pops:3,pal:[.55,0,0, 0,.12,0, .95,0,.2],sticks:1},
+ remote:{name:'C4',shop:'C4',r:580,fuse:0,pops:5,pal:[0,0,1, 0,1,0, 1,0,0],remote:1}};  // plastic explosive with a radio detonator: no fuse, it waits for the Bomb Broz app (js/phone.js). Parle Arms only  // purple: sticks to the first car it hits, and rides along with it
 const THROWN=[];   // in the air or on the ground with the fuse burning: {id, x0, y0, x, y, age, fly, h, spin}
 let throwAt=-1e9,aimDist=null;   // aimDist: how far away you clicked (keyboard throws go a fixed distance)
 const bombCount=id=>(save.bombs||{})[id]||0;
 const bombOf=item=>Object.keys(BOMBS).find(id=>BOMBS[id].shop===item);
 function giveBomb(id){save.bombs=save.bombs||{};save.bombs[id]=Math.min(BOMB_MAX,bombCount(id)+1);save.equipped=id;writeSave()}
 function throwBomb(id){const now=performance.now();if(now-throwAt<700)return;
- if(area==='station'&&stationOf().isTrain&&ride){trainBomb(id);return}   // on a train: the big ones derail it
+ if(area==='station'&&stationOf().isTrain&&ride){if(BOMBS[id].remote){if(!thought)think('No signal down in the tunnel. Plant it up on the street.',3000);return}trainBomb(id);return}   // on a train: the big ones derail it
  if(area!=='dharavi'){if(!thought)think('Not in here. Too many people, and no way out.',2600);return}
  throwAt=now;save.bombs[id]--;if(!save.bombs[id]){delete save.bombs[id];save.equipped='fists'}writeSave();
  const d=Math.max(120,Math.min(560,aimDist??420)),cx=Math.cos(dir),cy=Math.sin(dir);aimDist=null;
@@ -27,6 +29,7 @@ function throwBomb(id){const now=performance.now();if(now-throwAt<700)return;
   if(worldBlocked(a,b,6))break;tx=a;ty=b}   // it stops at the first wall
  const fly=250+Math.hypot(tx-P.x,ty-P.y)*.8;
  const T0={id,x0:P.x+cx*30,y0:P.y+cy*30,x:tx,y:ty,age:0,fly,h:40+fly*.18,spin:Math.random()*7};THROWN.push(T0);if(car)stick(T0,car);
+ if(BOMBS[id].remote){saveC4();setTimeout(()=>{if(!thought)think('C4 planted. Set it off from Bomb Broz on my phone.',2600)},700)}
  swingAt=now;attackedAt=now;rumble(80,.3,.2);witness(P.x,P.y,'hit')}
 // a sticky bomb on a car keeps its spot on the car: (lx, ly) along and across it
 function stick(t,q){const dx=t.x-q.x,dy=t.y-q.y;t.car=q.c;t.lx=dx*q.ca+dy*q.sa;t.ly=-dx*q.sa+dy*q.ca;if(!thought)think('It stuck!',1400)}
@@ -38,7 +41,7 @@ function stuckTick(t,dt){
  t.x=nx;t.y=ny}
 function bombTick(dt){   // called from fxTick, so it only runs while you are out in the world and not paused
  for(let i=THROWN.length-1;i>=0;i--){const t=THROWN[i];t.age+=dt*1000;const b=BOMBS[t.id];stuckTick(t,dt);
-  if(t.age>=t.fly+b.fuse){THROWN.splice(i,1);const c=t.car;if(c&&!c.burnt&&!c.fuse){c.hp=0;c.wrecked=true;c.wreckAt=performance.now();light(c,150)}   // the car it is stuck to always goes up
+  if(b.remote?t.goAt&&performance.now()>=t.goAt:t.age>=t.fly+b.fuse){THROWN.splice(i,1);if(b.remote)saveC4();const c=t.car;if(c&&!c.burnt&&!c.fuse){c.hp=0;c.wrecked=true;c.wreckAt=performance.now();light(c,150)}   // the car it is stuck to always goes up
    blastAt(t.x,t.y,b.r,{pal:b.pal,pops:b.pops,shakeK:b.r/340})}}}
 // ---------- drawing: in the air, on the ground, in your hand, in the wheel and the shop ----------
 function bombShape(id,c,t){   // about 32 x 26, centred, drawn on context c
@@ -50,21 +53,26 @@ function bombShape(id,c,t){   // about 32 x 26, centred, drawn on context c
  else if(id==='gelatin'){for(const k of [-9,0,9])f('#d8a040',()=>c.roundRect(k-4,-13,8,26,3));f('#2a2a2a',()=>{c.rect(-14,-4,28,4);c.rect(-14,5,28,3)});st('#444',2,[[0,-13],[4,-19]])}
  else if(id==='c4'){f('#e8e4d8',()=>c.roundRect(-16,-10,32,20,2));f('#b8b4a8',()=>c.rect(-16,-2,32,3));f('#2a2a2a',()=>c.rect(-6,-8,12,7));
   st('#c0392b',1.5,[[-6,-5],[-14,-14]]);st('#1d5fa8',1.5,[[6,-5],[14,-14]]);const on=!t||Math.sin(t*14)>0;f(on?'#ff3030':'#5a1010',()=>c.arc(0,-4.5,2.2,0,7))}
+ else if(id==='remote'){f('#6b6a4a',()=>c.roundRect(-16,-10,32,20,2));f('#57563a',()=>{c.rect(-16,-10,32,4);c.rect(-16,6,32,4)});   // olive-drab block, taped round
+  c.fillStyle='#e8e4d0';c.font='bold 8px system-ui,sans-serif';c.textAlign='center';c.fillText('C4',-6,5);
+  f('#1e1e20',()=>c.roundRect(2,-6,11,10,1.5));st('#2a2a2a',1.5,[[11,-6],[15,-16]]);const on=!t||Math.sin(t*9)>.3;f(on?'#40ff70':'#104a20',()=>c.arc(7.5,-1,2,0,7))}   // the radio detonator: antenna, green light
  else if(id==='sticky'){f('#6a2a8a',()=>{c.moveTo(-14,-4);c.quadraticCurveTo(-16,-12,-6,-12);c.quadraticCurveTo(2,-16,10,-10);c.quadraticCurveTo(17,-4,13,6);c.quadraticCurveTo(8,14,-2,12);c.quadraticCurveTo(-14,12,-14,-4)});   // a purple wad of putty
   f('rgba(255,255,255,.18)',()=>c.ellipse(-4,-6,6,3,-.4,0,7));f('#2a2a2e',()=>c.roundRect(-5,-3,10,8,2));const on=!t||Math.sin(t*18)>0;f(on?'#e040fb':'#4a1050',()=>c.arc(0,1,2.2,0,7))}}
 function fuseSpark(c,a,b,t){   // the lit fuse: a flickering spark
  const q=.6+.4*Math.sin(t*40);c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,200,80,${.5*q})`;c.beginPath();c.arc(a,b,9*q,0,7);c.fill();
  c.fillStyle='#fff6c0';c.beginPath();c.arc(a,b,2.5,0,7);c.fill();c.restore()}
-const FUSE_TIP={sutli:[12,-17],pipe:[5,-16],grenade:[11,-4],gelatin:[4,-19],c4:[0,-4.5],sticky:[0,1]};
+const FUSE_TIP={sutli:[12,-17],pipe:[5,-16],grenade:[11,-4],gelatin:[4,-19],c4:[0,-4.5],sticky:[0,1]};   // C4 has no fuse: it blinks
 function drawThrown(t){for(const q of THROWN){const b=BOMBS[q.id],u=Math.min(1,q.age/q.fly),e=u*u*(3-2*u);
  const gx=q.x0+(q.x-q.x0)*e,gy=q.y0+(q.y-q.y0)*e,z=Math.sin(Math.PI*u)*q.h;if(!inView(gx,gy,200))continue;
  ge(gx+z*.15+4,gy+z*.25+6,14,8,0,'rgba(0,0,0,.3)');   // its shadow
- G.save();G.translate(gx,gy-z);G.rotate(q.spin+(u<1?q.age/90:q.fly/90));G.scale(.8,.8);bombShape(q.id,G,t);const [fx,fy]=FUSE_TIP[q.id];fuseSpark(G,fx,fy,t);G.restore();
- if(u>=1){const left=1-(q.age-q.fly)/b.fuse;if(left<.35&&Math.sin(t*30)>0)gd(q.x,q.y,26,'rgba(255,60,40,.18)')}}}   // about to go: it flashes
+ G.save();G.translate(gx,gy-z);G.rotate(q.spin+(u<1?q.age/90:q.fly/90));G.scale(.8,.8);bombShape(q.id,G,t);if(FUSE_TIP[q.id]){const [fx,fy]=FUSE_TIP[q.id];fuseSpark(G,fx,fy,t)}G.restore();
+ if(u>=1&&!b.remote){const left=1-(q.age-q.fly)/b.fuse;if(left<.35&&Math.sin(t*30)>0)gd(q.x,q.y,26,'rgba(255,60,40,.18)')}}}   // about to go: it flashes
 function heldBomb(id){x.save();x.translate(24,10);x.scale(.55,.55);bombShape(id,x,performance.now()/1000);x.restore()}
 for(const id of Object.keys(BOMBS))WEAPONS[id]={name:BOMBS[id].name,icon:(a,b,k)=>{x.save();x.translate(a,b);x.scale(k*1.1,k*1.1);bombShape(id,x);x.restore()}};
 // ---------- the shop ----------
 for(const [id,b] of Object.entries(BOMBS)){USE[b.shop]=()=>giveBomb(id);CANT[b.shop]=()=>bombCount(id)>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`}
+USE['C4']=()=>{giveBomb('remote');if(!save.bombBroz){save.bombBroz=1;writeSave();setTimeout(()=>think('New app on my phone: Bomb Broz. It sets off the C4.',3400),1200)}};   // the detonator app comes with your first C4
+CANT['C4']=()=>!phoneOn()?'No phone, no detonator. The C4 goes off from an app, bhai. Get a phone first.':bombCount('remote')>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`;
 const shopNote=item=>{const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB_MAX}`:''};   // how many you have, next to the name
 // ---------- derailing a train ----------
 // A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train. You are thrown out
@@ -110,3 +118,9 @@ function drawWrecks(t){for(const w of WRECKS){if(!lineClosed(w.L)||!inView(w.x,w
  glow(w.x,w.y,700,.25*(.8+.2*Math.sin(t*9+w.seed)));
  for(let i=0;i<8;i++){const q=(t*.3+i/8)%1;G.globalAlpha=(1-q)*.5;gd(w.x+Math.sin(i*2.3+w.seed)*120+q*200,w.y-q*900,90+q*240,'#1e1a17')}G.globalAlpha=1;   // black smoke
  for(const f of [-.4,-.1,.2,.45])flame(w.x+Math.cos(w.ang)*2000*f,w.y+Math.sin(w.ang)*2000*f,60,t,w.seed+f*10)}}
+
+// ---------- C4: where it is (kept in the save, so it is still there after a reload), and setting it off ----------
+function saveC4(){save.c4=THROWN.filter(t=>t.id==='remote'&&!t.goAt).map(t=>({x:Math.round(t.x),y:Math.round(t.y)}));writeSave()}
+for(const p of save.c4||[])THROWN.push({id:'remote',x0:p.x,y0:p.y,x:p.x,y:p.y,age:1,fly:1,h:0,spin:Math.random()*7});
+const placedC4=()=>THROWN.filter(t=>t.id==='remote'&&!t.goAt);
+function detonateC4(list){const now=performance.now();list.forEach((t,i)=>t.goAt=now+400+i*300);save.c4=placedC4().map(t=>({x:Math.round(t.x),y:Math.round(t.y)}));writeSave()}   // a short ripple, one after another

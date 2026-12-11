@@ -479,7 +479,7 @@ const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<
 // map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
 // the phone shop a white phone on blue, the stations a white train on slate
 const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],...(MAIN?MAIN.blips:[]),[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']].filter(b=>b[0]);   // home last: on top when they stack at the edge
-const BLIP_COL={smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b'};
+const BLIP_COL={smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b',shop:'#2e8a6a'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
@@ -494,7 +494,9 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  else if(kind==='medical'){x.fillRect(-2,-7,4,14);x.fillRect(-7,-2,14,4)}   // a cross
  else if(kind==='food'){x.arc(0,1,6.5,0,Math.PI);x.closePath();x.fill();x.fillRect(-7.5,-.5,15,1.8);x.lineWidth=1.4;x.strokeStyle='#fff';x.beginPath();x.moveTo(-2,-2);x.quadraticCurveTo(-3,-4.5,-1.5,-7);x.moveTo(2,-2);x.quadraticCurveTo(1,-4.5,2.5,-7);x.stroke()}   // a steaming bowl
  else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
- else{x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
+ else if(kind==='shop'){x.fillRect(-6,-1,12,7.5);for(let i=0;i<4;i++){x.beginPath();x.moveTo(-7+i*3.5,-6);x.lineTo(-3.5+i*3.5,-6);x.lineTo(-3.5+i*3.5,-1.5);x.arc(-5.25+i*3.5,-1.5,1.75,0,Math.PI);x.closePath();x.fill()}   // a shopfront under a scalloped awning
+  x.fillStyle=BLIP_COL.shop;x.fillRect(-1.6,1.5,3.2,5)}
+ else if(kind==='phone'){x.roundRect(-4,-7,8,14,2);x.fill();x.fillStyle=BLIP_COL.phone;x.fillRect(-2.6,-5,5.2,8.4);x.fillStyle='#fff';x.fillRect(-.8,4.6,1.6,1.4)}   // a smartphone: body, screen, button
  x.restore()}
 // The full map is far too big to draw from every frame (slow GPUs cannot even hold it as one texture), so the
 // minimap draws from a small piece of it, cut out again only when you get near that piece's edge.
@@ -513,7 +515,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210g';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210h';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and

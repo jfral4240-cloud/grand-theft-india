@@ -21,6 +21,6 @@ function chapter(t){
  const rule=330*ease(prog(t,1.6,.5));rect(640-rule,361,rule*2,3,'#f1d58a');
  if(rule){x.save();x.translate(640,362.5);x.rotate(.785);rect(-8,-8,16,16,'#f1d58a');x.restore()}
  x.globalAlpha=prog(t,2,.6);label('THE BIG HEIST',640,407,34,'#fff4d6');
- x.globalAlpha=prog(t,2.8,.6);label('Meet the crew on Moti Tapu. Take the ferry from Worli Dock.',640,439,19,'#f6c9a0');
+ x.globalAlpha=prog(t,2.8,.6);label('Meet Bunty at Worli Dock. He will take you to the crew.',640,439,19,'#f6c9a0');
  x.globalAlpha=1;garland(228,t);garland(480,t+2);
  x.restore()}

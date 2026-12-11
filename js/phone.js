@@ -13,7 +13,7 @@ function phoneArrived(){   // you just bought the phone
 function phoneRecharged(){phoneTurnsOn()}
 function phoneTurnsOn(){   // the first time it switches on: the network, then Bunty
  if(!(save.sms||[]).length){sms(PH_NET,'Welcome! Your 1-month plan is active: unlimited calls and texts.');
-  sms('BUNTY','Heard you finally got a phone. Worli Dock, ferry to Moti Tapu. Crew is waiting. Do not be late.')}
+  sms('BUNTY','Heard you finally got a phone. Worli Dock. I will meet you outside the station. Crew is waiting. Do not be late.')}
  setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400);ringFrom=performance.now()+7000}
 // ---------- Bunty's call: what you need before you leave for Worli Dock ----------
 // The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹10,000 in your
@@ -74,9 +74,9 @@ const SAVINGS_CALL=[['BUNTY','Ten thousand and Ramu\'s machine pistol. Not bad, 
  ['BUNTY','Now listen. Cash in your pocket gets spent. Chai, cars, chappals, gone.'],
  ['BUNTY','Open BuckMe and move the ten thousand into a savings account. Separate from your spending money. That is the job money.'],
  ['YOU','And then?'],
- ['BUNTY','Then the trains are yours. Take the metro to Moti Tapu. The crew is waiting for you there.'],
+ ['BUNTY','Then the trains are yours. Take the metro to Worli Dock. I will be waiting outside the station.'],
  ['BUNTY','The Dharavi metro. Not Govandi: the RPF there know your face, and I have told the boys to turn you back.'],
- ['YOU','Savings, then the Dharavi metro to Moti Tapu. Got it.'],
+ ['YOU','Savings, then the Dharavi metro to Worli Dock. Got it.'],
  ['BUNTY','Not before the money is in. I will know.']];
 function goalText(){
  if(!save.phone)return 'GOAL: GET A PHONE IN GOVANDI';
@@ -84,7 +84,9 @@ function goalText(){
  if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
  if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹10,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
  if(!ready())return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
- return 'GOAL: GET TO WORLI DOCK'}
+ if(save.atBoat)return 'CHAPTER 1 COMPLETE · CHAPTER 2 COMING SOON';
+ if(save.buntyMet)return 'GOAL: FOLLOW BUNTY TO THE BOAT';
+ return 'GOAL: TAKE THE TRAIN TO WORLI DOCK'}
 function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);
  ringSound();if(now-ringRumbleAt>2600){ringRumbleAt=now;rumble(400,.25,.35)}
  const txt=`BUNTY CALLING  ·  ${K('M')}: ANSWER`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
@@ -97,8 +99,8 @@ function callLines(who){
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
  if(save.buntyBriefed&&!saved()&&haveBoth())return [['BUNTY','Why are you calling me? Open BuckMe and put the ten thousand in savings.']];
  if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the ten thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹10,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
- if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find the ferry?'],['BUNTY','Worli Dock. West side, past the fishing boats. Ask for the Moti Tapu boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
- return [[['BUNTY','Why are you calling me? Worli Dock. Ferry. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not on the ferry? The crew is getting impatient.']]][save.buntyCalls%3]}
+ if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find you?'],['BUNTY','Worli Dock station. Come out the front and I will find you. I have a boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
+ return [[['BUNTY','Why are you calling me? Worli Dock station. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not at Worli Dock? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
 function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
   if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
@@ -108,7 +110,7 @@ function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
  if(!amt){ph.err='Enter an amount';return}
  if(amt>(save.money||0)){ph.err='Not enough money';return}
  save.money-=amt;save.txns=save.txns||[];save.txns.push({to:who,amt,at:Date.now()});writeSave();ph.view='paid';ph.paid={who,amt};ph.err='';
- setTimeout(()=>{sms(who,amt<100?`₹${amt}? What am I supposed to do with that?`:amt<1000?`Got your ₹${amt}. That covers chai for the crew.`:`₹${amt}! Now THAT is respect. See you on Moti Tapu.`);think('New message from Bunty.',2400)},2500)}
+ setTimeout(()=>{sms(who,amt<100?`₹${amt}? What am I supposed to do with that?`:amt<1000?`Got your ₹${amt}. That covers chai for the crew.`:`₹${amt}! Now THAT is respect. See you at Worli Dock.`);think('New message from Bunty.',2400)},2500)}
 function payKey(k){   // typing an amount
  if(/^[0-9]$/.test(k)){if((ph.amt+k).length<=6&&!(ph.amt===''&&k==='0'))ph.amt+=k;ph.err='';return true}
  if(k==='backspace'){if(ph.amt)ph.amt=ph.amt.slice(0,-1);else phoneBack();return true}

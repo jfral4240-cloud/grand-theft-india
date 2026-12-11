@@ -147,7 +147,7 @@ function southBuild(M,H){const r=prng(4545);
   for(const [x,y,w,h,c] of [[-560,34480,700,420,'#2e8a4a'],[-420,34960,560,300,'#d35400'],[-2550,35080,900,170,'#1f5fa8']])K.nets.push({x,y,w,h,c});
   for(let i=0;i<14;i++)K.crates.push({x:K.shed.x+200+r()*(K.shed.w-400),y:K.shed.y+250+r()*(K.shed.h-500),c:['#1f5fa8','#c0392b','#2e8a6a','#f1c40f'][i%4],a:r()*.6-.3});
   for(const x of [-3500,-2300,-1100,50]){const j={x,y0:35200,y1:37700,w:240};K.jetties.push(j);fillCapsule(x,j.y0,x,j.y1,j.w,0);
-   for(const side of [-1,1])for(let y=j.y0+350;y<j.y1-150;y+=430)if(r()<.85)K.moored.push({x:x+side*(j.w/2+95),y,ang:Math.PI/2+side*(.08+r()*.12),l:460+r()*120,seed:Math.floor(r()*1e6),side})}
+   for(const side of [-1,1])for(let y=j.y0+350;y<j.y1-150;y+=430)if(r()<.85&&!(x===50&&side===1&&y>36300))K.moored.push({x:x+side*(j.w/2+95),y,ang:Math.PI/2+side*(.08+r()*.12),l:460+r()*120,seed:Math.floor(r()*1e6),side})}
   K.sailing=[0,1,2,3].map(i=>({t:i/4,seed:900+i*37,l:500}));   // boats going out to the fishing grounds and coming home
   const fs=H.shopAt(K.fish.x+K.fish.w/2,K.fish.y+K.fish.h+70,'FISH','food','KOLIWADA FISH STALL');fs.ux=0;fs.uy=1;fs.keeper='SUNANDA TAI';
   const ks=H.shopAt(K.store.x+K.store.w/2,K.store.y+K.store.h+70,'KIRANA','shop','KOLI NET & GENERAL STORE');ks.ux=0;ks.uy=1;ks.keeper='VITTHAL KAKA';

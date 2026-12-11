@@ -6,8 +6,8 @@ const CALL=[
  ['BUNTY','The crew has a job. A big one. The biggest we have ever tried.'],
  ['YOU','How big?'],
  ['BUNTY','Big enough that you stop catching rain in buckets. For life.'],
- ['BUNTY','Not on the phone. Meet us on Moti Tapu. We plan the heist there.'],
- ['BUNTY','Take the ferry from Worli Dock. Come alone, and make sure nobody follows you.'],
+ ['BUNTY','Not on the phone. Come to Worli Dock. I will take you to the crew.'],
+ ['BUNTY','Get off at Worli Dock station. Come alone, and make sure nobody follows you.'],
  ['YOU','I am on my way.']];
 // used instead when Bunty had to call two or more times
 const angryCall=n=>[
@@ -17,8 +17,8 @@ const angryCall=n=>[
  ['BUNTY','Shut up and listen. The crew has a job. The biggest we have ever tried.'],
  ['YOU','How big?'],
  ['BUNTY','Big enough that you can buy a phone you actually answer.'],
- ['BUNTY','Meet us on Moti Tapu. We plan the heist there.'],
- ['BUNTY','Take the ferry from Worli Dock. Come alone. And do NOT keep me waiting again.'],
+ ['BUNTY','Come to Worli Dock. I will take you to the crew.'],
+ ['BUNTY','Get off at Worli Dock station. Come alone. And do NOT keep me waiting again.'],
  ['YOU','Fine. I am on my way.']];
 const RING_TIME=10.4,RING_GAP=5;   // seconds: four rings, then quiet before he redials
 const angry=()=>call.tries>1;

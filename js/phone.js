@@ -84,7 +84,7 @@ function goalText(){
  if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
  if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹10,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
  if(!ready())return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
- if(save.atBoat)return 'CHAPTER 1 COMPLETE · CHAPTER 2 COMING SOON';
+ if(save.atBoat)return 'COMING SOON';
  if(save.buntyMet)return 'GOAL: FOLLOW BUNTY TO THE BOAT';
  return 'GOAL: TAKE THE TRAIN TO WORLI DOCK'}
 function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);

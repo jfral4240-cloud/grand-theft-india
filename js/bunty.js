@@ -38,7 +38,7 @@ function buntyMeet(){const o=worliOut();let s=null;
  salimCut={lines:MEET_LINES,i:0,at:performance.now()+1800,end:()=>{save.buntyMet=1;writeSave();bt.mode='lead';bt.path=buntyPath(bt,BUNTY_BERTH);bt.i=0;think('Follow Bunty to the boat.',3000)}}}
 function buntyAtBoat(){bt.mode='talk';held.clear();target=null;
  salimCut={lines:BOAT_LINES,i:0,at:performance.now()+500,end:()=>{save.atBoat=1;writeSave();bt.mode='aboard';bt.path=[{x:BUNTY_BERTH.x,y:CREW_BOAT.y-360},{x:CREW_BOAT.x,y:CREW_BOAT.y-330}];bt.i=0;
-  setTimeout(()=>think('CHAPTER 1 COMPLETE. The crew is waiting on the boat: Chapter 2 is coming soon.',6000),900)}}}
+  setTimeout(()=>think('COMING SOON',6000),900)}}}
 function buntyStep(dt,v){const q=bt.path&&bt.path[bt.i];if(!q)return true;const d=Math.hypot(q.x-bt.x,q.y-bt.y);
  if(d<8){bt.i++;return bt.i>=bt.path.length}const s=Math.min(d,v*dt);bt.ang=Math.atan2(q.y-bt.y,q.x-bt.x);bt.x+=(q.x-bt.x)/d*s;bt.y+=(q.y-bt.y)/d*s;bt.moving=true;return false}
 function buntyTick(dt){if(!SOUTH||area!=='dharavi')return;

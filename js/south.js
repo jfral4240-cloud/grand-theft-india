@@ -2,7 +2,7 @@
 // Traced from assets/mumbai-map.webp at 65 world px per map px (the same scale as Dharavi), then
 // squeezed a little where the map says "not to scale". Numbered as on the map:
 //  11 the Bandra-Worli Sea Link: a high-speed bridge from Link Road on the mainland, out over the sea and into Worli
-//  14 Chand Mahal: a white marble mausoleum in walled gardens, a long pool, minarets (west of Dharavi's railway wall)
+//  14 Mahim: a middle-class town of housing societies and chawls round Shivaji Park's cricket maidan (west of Dharavi's railway wall)
 //  15 Dhobi Ghat: the open-air laundry, rows of wash pens under lines of drying clothes (Western + Coastal interchange)
 //  16 Antop Hill: a slum, a gully maze like Dharavi's (Central + Harbour interchange; no shop insides here)
 //  17 Worli Dock: the old dock on the shore
@@ -26,7 +26,7 @@ const MARINE=[[9500,32200],[9500,32900],[10900,34600],[12500,37800],[14000,41200
 const CAUSEWAY=[[29200,50300],[27800,52200],[26600,54400],[25300,55800],[25300,56360]];   // ends square in Sassoon Dock's gate
 {const L=SEA_LINK.pts;let b=0;for(let k=1;k<L.length;k++){const n=Math.hypot(L[k][0]-L[k-1][0],L[k][1]-L[k-1][1]);if(n>b){b=n;SEA_LINK.longest=k}}}
 const SROADS=[SEA_LINK,{id:'MD',name:'MARINE DRIVE',w:1000,pts:MARINE,sobo:1},{id:'CC',name:'COLABA CAUSEWAY',w:900,pts:CAUSEWAY,sobo:1}];   // sobo: South Bombay traffic (taxis and BEST buses, no autos), and lots of it
-const ANTOP={x:16500,y:22500,w:9000,h:7000},CHAND={x:-7000,y:12600,w:6900,h:7200},DHOBI={x:-2400,y:23000,w:5000,h:4400};
+const ANTOP={x:16500,y:22500,w:9000,h:7000},SPARK={x:-6800,y:14000,w:2700,h:3200},DHOBI={x:-2400,y:23000,w:5000,h:4400};
 const CRAWFORD={x:19000,y:35000,w:4800,h:3600},CST={x:20500,y:45600,w:6000,h:3500},GATEWAY={x:28900,y:50700,w:2400,h:2600},SASSOON={x:22900,y:56300,w:4800,h:4600};
 const inSouth=(px,py)=>!!SOUTH&&(onSeaLink(px,py)||py>8000&&(inPoly(SOUTH.edge,px,py)||onJetty(px,py)));
 const onJetty=(px,py)=>py>35000&&py<37900&&px>-3800&&px<300&&SOUTH.dock.jetties.some(j=>Math.abs(px-j.x)<j.w/2+20&&py>j.y0-50&&py<j.y1+j.w/2);   // Worli Koliwada's jetties, out over the water
@@ -108,18 +108,20 @@ function southBuild(M,H){const r=prng(4545);
  // ---------- Antop Hill: a gully maze right up to the station door ----------
  M.slums.push(mazeSlum(M,{name:'ANTOP HILL',poly:rectPoly(ANTOP),box:ANTOP,seed:7272,onRoad,inR:inSouth,keep:[{x:20400,y:22500,w:2200,h:1400}],solid:[hallOf('slAntop')],
   market:[[[16550,26450],[19000,26300],[21500,26600],[25450,26400]],[[21500,23800],[21300,25200],[21500,26600]]],katta:'PAPPU PUNCTURE WALA'}));
- // ---------- Chand Mahal: the marble mausoleum in its walled garden ----------
- {const C=CHAND,cx=C.x+C.w/2,gate={x:cx,y:C.y+C.h};S.chand={...C,cx,gate,plinth:{x:cx-1500,y:C.y+600,w:3000,h:2600},pool:{x:cx-300,y:C.y+3700,w:600,h:2900},
-   mosques:[{x:C.x+350,y:C.y+1000,w:1200,h:1800},{x:C.x+C.w-1550,y:C.y+1000,w:1200,h:1800}]};
-  const K=S.chand,wl=[[C.x,C.y,C.x+C.w,C.y],[C.x,C.y,C.x,C.y+C.h],[C.x+C.w,C.y,C.x+C.w,C.y+C.h],[C.x,C.y+C.h,cx-380,C.y+C.h],[cx+380,C.y+C.h,C.x+C.w,C.y+C.h]];
-  for(const [a,b,c,d] of wl)fillCapsule(a,b,c,d,70,2);fillRect(K.plinth,2);fillRect(K.pool,2);for(const q of K.mosques)fillRect(q,2);
-  K.minarets=[[K.plinth.x+160,K.plinth.y+160],[K.plinth.x+K.plinth.w-160,K.plinth.y+160],[K.plinth.x+160,K.plinth.y+K.plinth.h-160],[K.plinth.x+K.plinth.w-160,K.plinth.y+K.plinth.h-160]];
-  K.cypress=[];for(let y=C.y+3800;y<C.y+C.h-300;y+=520)for(const x of [cx-800,cx+800]){K.cypress.push({x,y});fillCircle(x,y,30,2)}   // cypresses along the walk
-  for(let i=0;i<46;i++){const x=C.x+300+r()*(C.w-600),y=C.y+3500+r()*(C.h-3900);if(Math.abs(x-cx)<1100||Math.abs(y-C.y-4800)<500||M.trees.some(t=>Math.hypot(t.x-x,t.y-y)<420))continue;M.trees.push({x,y,r:150+r()*80,seed:Math.floor(r()*1e6)})}
-  for(let i=0;i<60;i++){const x=-10200+r()*12000,y=10400+r()*10000;if(!inPoly(edge,x,y)||inside(x,y,C,500)||inPoly(worli,x,y)||x>-300||M.trees.some(t=>Math.hypot(t.x-x,t.y-y)<500))continue;
+ // ---------- Mahim: a middle-class town between Dharavi's railway wall and the sea, round Shivaji Park ----------
+ {const mahim=[[-9300,10650],[-2100,10250],[350,12550],[2250,17950],[1900,20600],[-6400,20600],[-10100,19850],[-10350,15600]];
+  const MR={cadell:RD({x:-9600,y:13000,w:10100,h:800,kerb:120,median:80,name:'CADELL ROAD'}),gokhale:RD({x:-10000,y:17400,w:11800,h:800,kerb:120,name:'GOKHALE ROAD'}),
+   lj:RD({x:-3900,y:10500,w:700,h:10100,v:1,kerb:100,name:'L.J. ROAD'}),keluskar:RD({x:-7600,y:10900,w:600,h:9300,v:1,kerb:90,name:'KELUSKAR ROAD',light:1}),
+   ranade:RD({x:-700,y:11700,w:600,h:8800,v:1,kerb:90,name:'RANADE ROAD',light:1})};
+  const SP=SPARK;S.spark={...SP,pitches:[],nets:[]};for(let i=0;i<3;i++)for(let j=0;j<2;j++)S.spark.pitches.push({x:SP.x+520+i*800,y:SP.y+700+j*1500,w:110,h:420,ang:(i+j)%2?.06:-.04});
+  for(let x=SP.x+260;x<SP.x+SP.w-200;x+=420)for(const y of [SP.y+180,SP.y+SP.h-180]){if(Math.abs(x-(SP.x+SP.w/2))<300)continue;M.trees.push({x,y,r:150+r()*60,seed:Math.floor(r()*1e6)})}   // shade trees along the railings
+  for(const y of [SP.y+400,SP.y+SP.h-400])for(const x of [SP.x+180,SP.x+SP.w-180])M.trees.push({x,y,r:170,seed:Math.floor(r()*1e6)});
+  town({key:'mahim',label:'MAHIM',labelAt:[-2000,15600],style:'mid',seed:8484,poly:mahim,margin:100,roads:Object.values(MR),lanes:[{x:-7000,y:11900,w:3100,h:500},{x:-3200,y:15300,w:2500,h:500}],
+   landmarks:[SP],obstacles:[],names:['SAGAR DARSHAN CHS','MAHIM SEA VIEW','KOHINOOR CHS','SHIVAJI PARK HSG','RAJ MAHAL CHS','SHANTI KUNJ','GOKUL NIWAS','SAI KRUPA CHS','MANGAL MURTI CHS','DADAR MANSION']});
+  for(let i=0;i<60;i++){const x=-10200+r()*12000,y=10400+r()*10000;if(!inPoly(edge,x,y)||inPoly(mahim,x,y)||inPoly(worli,x,y)||M.trees.some(t=>Math.hypot(t.x-x,t.y-y)<500))continue;   // palms along the shore
    const dx=Math.min(...[[D6,D5]].map(([a,b])=>segDist(x,y,a[0],a[1],b[0],b[1])));if(dx<400)continue;M.trees.push({x,y,r:170+r()*90,seed:Math.floor(r()*1e6)})}
   S.grounds.push({poly:[[-10900,9900],[2600,9900],[2600,20600],[-10900,20600]],col:'#6f8a4a',kind:'lawn'});
-  M.blips.push([{x:cx,y:C.y+C.h+150},'sight','CHAND MAHAL',1])}
+  M.blips.push([{x:SP.x+SP.w/2,y:SP.y+SP.h/2},'sight','SHIVAJI PARK',1])}
  // ---------- Dhobi Ghat: rows of concrete wash pens, a walkway between every two rows, washing on the lines ----------
  {const D=DHOBI;S.pens=[];S.lines=[];for(let y=D.y+300;y<D.y+D.h-500;y+=560)for(let x=D.x+250;x<D.x+D.w-300;x+=330){if(Math.abs(x-(D.x+D.w/2))<260)continue;const p={x,y,w:260,h:240,seed:Math.floor(r()*1e6)};S.pens.push(p);fillRect(p,2)}
   for(let y=D.y+580;y<D.y+D.h-300;y+=560)S.lines.push([[D.x+150,y],[D.x+D.w-150,y+(r()-.5)*60]]);
@@ -174,7 +176,7 @@ function southBuild(M,H){const r=prng(4545);
    const b={...q,kind:r()<.3?'tile':'flat',face:r()<.5?'up':'down',seed:Math.floor(r()*1e6),floors:2+Math.floor(r()*4)};M.blds.push(b);fillRect(b,2)}}
  // ---------- names on the map ----------
  const c=q=>[q.x+q.w/2,q.y+q.h/2];
- S.names.push(['CHAND MAHAL',...c(CHAND)],['DHOBI GHAT',...c(DHOBI)],['WORLI KOLIWADA',-1700,38900],['CRAWFORD MARKET',...c(CRAWFORD)],['MARINE DRIVE',13200,42000],['C.S.T.',...c(CST)],
+ S.names.push(['SHIVAJI PARK',...c(SPARK)],['DHOBI GHAT',...c(DHOBI)],['WORLI KOLIWADA',-1700,38900],['CRAWFORD MARKET',...c(CRAWFORD)],['MARINE DRIVE',13200,42000],['C.S.T.',...c(CST)],
   ['GATEWAY OF INDIA',...c(GATEWAY)],['SASSOON DOCK',...c(SASSOON)],['COLABA',24500,53500],['BANDRA-WORLI SEA LINK',-15000,14000]);
  // ---------- painting ----------
  const sb=polyBox(edge);for(const box of [sb])for(let cx=Math.floor(box.x/2048)*2048;cx<box.x+box.w;cx+=2048)for(let cy=Math.floor(box.y/2048)*2048;cy<box.y+box.h;cy+=2048){const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.3,draw:()=>drawSouthChunk(ch)})}
@@ -183,7 +185,7 @@ function southBuild(M,H){const r=prng(4545);
  for(let k=1;k<L.length;k++){const [a,b]=L[k-1],[c2,d]=L[k],bx={x:Math.min(a,c2)-900,y:Math.min(b,d)-900,w:Math.abs(c2-a)+1800,h:Math.abs(d-b)+1800};for(let f=0;f<5;f++)add({...bx,layer:9.04+f*.002,draw:()=>drawSeaLink(k,f)})}   // painted in passes, so each segment's rounded ends tuck under its neighbour's deck
  {const pi=L.mids[4],p=S.pylon={x:L[pi][0],y:L[pi][1],s:lenOf(L.slice(0,pi+1))};add({x:p.x-3200,y:p.y-3200,w:6400,h:6400,layer:9.07,draw:drawPylon})}
  add({...grow(ANTOP,60),layer:7.365,draw:()=>drawAntopGround()});
- add({...grow(CHAND,300),layer:7.45,draw:drawChandGround});add({...grow(CHAND,300),layer:7.7,draw:drawChandMahal});
+ add({...grow(SPARK,200),layer:7.45,draw:drawShivajiPark});
  add({...grow(DHOBI,200),layer:7.45,draw:drawDhobiGround});add({...grow(DHOBI,200),layer:7.7,draw:drawDhobiLines});
  add({...grow(CRAWFORD,200),layer:7.6,draw:drawCrawford});
  {const K=S.dock;add({...grow(K.apron,200),layer:7.45,draw:drawWorliDock});add({...grow(K.apron,200),layer:7.62,draw:drawKoliwada});add({...grow(K.shed,200),layer:7.78,draw:drawAuctionRoof});
@@ -197,24 +199,26 @@ function southBuild(M,H){const r=prng(4545);
 // ---------- the doors, the walls, the names ----------
 function southWalls(x,y){if(!SOUTH)return null;if(inPoly(SOUTH.edge,x,y))return{poly:SOUTH.edge,says:SOUTH.says};return null}
 function southZone(x,y){const S=SOUTH;
- if(inside(x,y,ANTOP,300)||inside(x,y,CHAND,300)||inside(x,y,DHOBI,200)||inside(x,y,SASSOON,300)||inside(x,y,CRAWFORD,200))return null;
+ if(inside(x,y,ANTOP,300)||inside(x,y,SPARK,200)||inside(x,y,DHOBI,200)||inside(x,y,SASSOON,300)||inside(x,y,CRAWFORD,200))return null;
  const T=MAIN.towns.find(T=>T.under&&inPoly(T.poly,x,y));if(T)return{key:T.key,style:T.style==='lux'?'lux':'mid',cap:T.style==='blr'?12:T.style==='lux'?9:7,T};
  if(y>50300)return{key:'COLABA',style:'mid',cap:5};return null}
 function southPlace(){const x=P.x,y=P.y,S=SOUTH;
  const st=S.stations.find(s=>inside(x,y,s.hall,400));if(st)return st.name==='C.S.T.'?'C.S.T. · SOUTH TERMINUS':st.name+' STATION';
  if(onSeaLink(x,y))return 'BANDRA-WORLI SEA LINK';
- if(inside(x,y,CHAND,400))return 'CHAND MAHAL';if(x<2600&&y<20600)return 'CHAND MAHAL GARDENS';
+ if(inside(x,y,SPARK,100))return 'MAHIM · SHIVAJI PARK';
  if(inside(x,y,DHOBI,150))return 'WORLI · DHOBI GHAT';if(inside(x,y,ANTOP))return 'ANTOP HILL';if(inside(x,y,CRAWFORD,300))return 'FORT · CRAWFORD MARKET';
  if(inside(x,y,GATEWAY,300))return 'COLABA · GATEWAY OF INDIA';if(inside(x,y,SASSOON,200))return 'COLABA · SASSOON DOCK';{const K=S.dock;if(onJetty(x,y))return 'WORLI KOLIWADA · JETTY';if(inside(x,y,K.apron,250)){if(inside(x,y,K.shed,80))return 'WORLI KOLIWADA · FISH AUCTION';if(inside(x,y,K.ice,200))return 'WORLI KOLIWADA · ICE FACTORY';if(inside(x,y,K.fish,250))return 'WORLI KOLIWADA · KOLIWADA FISH STALL';if(inside(x,y,K.store,250))return 'WORLI KOLIWADA · KOLI NET & GENERAL STORE';if(K.nets.some(n=>inside(x,y,n,150)))return 'WORLI KOLIWADA · NET YARD';if(x<-3900)return 'WORLI KOLIWADA · DRYING RACKS';return 'WORLI KOLIWADA'}}
  for(const m of MAIN.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  const rd=SROADS.find(q=>q.name&&pathDist(q.pts,x,y)<q.w/2+40);if(rd)return rd.name;
  const T=MAIN.towns.find(T=>T.under&&inPoly(T.poly,x,y));if(T){const q=T.roads.find(q=>inside(x,y,q));return T.label+(q?' · '+q.name:'')}
- return y>50000?'COLABA':'SOUTH MUMBAI'}
+ if(x<2600&&y<20600)return 'MAHIM BEACH';return y>50000?'COLABA':'SOUTH MUMBAI'}
 function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o={})=>{if(inSouth(a.x,a.y)&&inSouth(b.x,b.y)&&clear(a.x,a.y,b.x,b.y,18))PEOPLE.push({a,b,...look(),...o})};
  for(const rd of SROADS){if(rd.bridge||!rd.name)continue;const len=lenOf(rd.pts);for(let s=500;s<len-900;s+=900+r()*900){const p=along(rd.pts,s),q=along(rd.pts,s+600+r()*500),side=r()<.5?1:-1,o=side*(rd.w/2-45);
   add2({x:p.x+Math.sin(p.ang)*o,y:p.y-Math.cos(p.ang)*o},{x:q.x+Math.sin(q.ang)*o,y:q.y-Math.cos(q.ang)*o})}}
  for(let s=800;s<lenOf(MARINE)-1200;s+=380){const p=along(MARINE,s),q=along(MARINE,s+500+r()*500),o=720;add2({x:p.x-Math.sin(p.ang)*o,y:p.y+Math.cos(p.ang)*o},{x:q.x-Math.sin(q.ang)*o,y:q.y+Math.cos(q.ang)*o},{v:28+r()*25})}   // the evening walk along the sea wall
- const C=S.chand;for(let n=0;n<30;n++){const x=C.x+400+r()*(C.w-800),y=C.y+3400+r()*(C.h-3800);add2({x,y},{x:x+(r()-.5)*900,y:y+(r()-.5)*900},{v:30})}
+ {const K=S.spark;for(const p of K.pitches){add2({x:p.x,y:p.y-40},{x:p.x,y:p.y+p.h+40},{v:70,shirt:'#f4f0e4'});for(let n=0;n<5;n++){const x=p.x+(r()-.5)*700,y=p.y+p.h/2+(r()-.5)*700;add2({x,y},{x:x+(r()-.5)*300,y:y+(r()-.5)*300},{v:40,shirt:r()<.5?'#f4f0e4':undefined})}}   // gully cricket: a batsman running between the wickets, fielders round each pitch
+  for(let n=0;n<30;n++){const t=r()*2*(K.w+K.h),side=t<K.w?0:t<K.w+K.h?1:t<2*K.w+K.h?2:3,x=side===0?K.x+t:side===1?K.x+K.w-120:side===2?K.x+t-K.w-K.h:K.x+120,y=side===0?K.y+120:side===1?K.y+t-K.w:side===2?K.y+K.h-120:K.y+K.h/2;
+   add2({x:Math.max(K.x+120,Math.min(K.x+K.w-120,x)),y},{x:Math.max(K.x+120,Math.min(K.x+K.w-120,x+(side%2?0:800))),y:y+(side%2?800:0)},{v:35})}}   // the evening walk round the maidan
  for(let n=0;n<22;n++){const y=DHOBI.y+300+Math.floor(r()*7)*560+290,x=DHOBI.x+200+r()*(DHOBI.w-1000);add2({x,y},{x:x+400+r()*500,y},{v:25})}
  for(let n=0;n<60;n++){const x=GATEWAY.x+200+r()*(GATEWAY.w-400),y=GATEWAY.y+200+r()*(GATEWAY.h-400);add2({x,y},{x:x+(r()-.5)*700,y:y+(r()-.5)*700},{v:30})}
  for(let n=0;n<20;n++){const x=SASSOON.x+200+r()*(SASSOON.w-400),y=SASSOON.y+200+r()*(SASSOON.h-400);add2({x,y},{x:x+(r()-.5)*900,y:y+(r()-.5)*300},{v:45})}
@@ -265,22 +269,15 @@ function drawPylon(){const p=SOUTH.pylon,L=SEA_LINK.pts;   // the cable-stayed t
  for(let i=-6;i<=6;i++){if(!i)continue;const q=along(L,p.s+i*420);gl([[p.x,p.y-80],[q.x,q.y]],'rgba(235,235,230,.85)',8)}
  gd(p.x+120,p.y+260,260,'rgba(0,0,0,.28)');gr(p.x-140,p.y-260,280,520,'#c9c4b8');gr(p.x-100,p.y-220,200,440,'#ddd8cc');gd(p.x,p.y,70,'#8e8a80');gt('SEA LINK',p.x,p.y+380,60,'rgba(255,255,255,.4)')}
 function drawAntopGround(){const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#5f5444');for(let i=0;i<1400;i++){const s=i*1.7;gr(A.x+rnd(s)*A.w,A.y+rnd(s+.4)*A.h,6+rnd(s+.6)*12,4,['#3f372d','#8a7a5a','#c0392b','#2f6f8f','#e8e2d8'][i%5])}}
-function drawChandGround(){const K=SOUTH.chand,C=CHAND;gr(C.x,C.y,C.w,C.h,'#6f9a4c');   // the char bagh: lawns quartered by stone walks
- for(let i=0;i<600;i++){const s=i*2.1;gr(C.x+rnd(s)*C.w,C.y+rnd(s+.4)*C.h,6,16,i%2?'rgba(40,70,25,.25)':'rgba(170,210,110,.22)')}
- const cx=K.cx,y0=C.y+3400;gr(cx-500,y0,1000,C.h-3400,'#e0d6c0');gr(C.x+300,C.y+4800-250,C.w-600,500,'#e0d6c0');gr(C.x+300,y0,C.w-600,300,'#e0d6c0');
- gr(K.pool.x-60,K.pool.y-60,K.pool.w+120,K.pool.h+120,'#f2ede0');gr(K.pool.x,K.pool.y,K.pool.w,K.pool.h,'#3f8fa9');for(let y=K.pool.y+200;y<K.pool.y+K.pool.h;y+=400){gd(cx,y,30,'#e8f4f8')}   // the long pool, its fountains
- gr(cx-600,C.y+C.h,1200,800,'#d8cdb4');for(let x=cx-560;x<cx+560;x+=80)gr(x,C.y+C.h,4,800,'rgba(0,0,0,.08)')}   // the forecourt
-function drawChandMahal(){const K=SOUTH.chand,C=CHAND,P0=K.plinth,cx=K.cx,cy=P0.y+P0.h/2;
- G.save();G.strokeStyle='#b0563a';G.lineWidth=70;G.strokeRect(C.x,C.y,C.w,C.h);G.restore();   // the red sandstone wall
- gr(cx-380,C.y+C.h-200,760,400,'#a84b33');gr(cx-300,C.y+C.h-160,600,320,'#c56a4a');gr(cx-150,C.y+C.h-200,300,400,'#3a2a20');gt('चाँद महल',cx,C.y+C.h+60,70,'#f2e6c8');   // the gatehouse
- for(const q of K.mosques){gr(q.x+50,q.y+60,q.w,q.h,'rgba(0,0,0,.3)');gr(q.x,q.y,q.w,q.h,'#a84b33');gr(q.x+60,q.y+60,q.w-120,q.h-120,'#c56a4a');for(const [a,b] of [[.5,.3],[.5,.5],[.5,.7]])gd(q.x+q.w*a,q.y+q.h*b,170,'#e8dccb')}
- gr(P0.x+80,P0.y+120,P0.w,P0.h,'rgba(0,0,0,.3)');gr(P0.x,P0.y,P0.w,P0.h,'#ece6da');G.strokeStyle='#d6cdbd';G.lineWidth=30;G.strokeRect(P0.x+40,P0.y+40,P0.w-80,P0.h-80);   // the marble plinth
- const m=1300;gp([[cx-m,cy-m*.7],[cx-m*.7,cy-m],[cx+m*.7,cy-m],[cx+m,cy-m*.7],[cx+m,cy+m*.7],[cx+m*.7,cy+m],[cx-m*.7,cy+m],[cx-m,cy+m*.7]],'#f6f2ea');   // the tomb, eight-sided
- for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])gd(cx+a*760,cy+b*640,230,'#ebe5d8');
- gd(cx+60,cy+90,620,'rgba(0,0,0,.18)');gd(cx,cy,620,'#fbf8f2');gd(cx-160,cy-170,420,'#ffffff');gd(cx,cy,620,'rgba(0,0,0,0)');G.strokeStyle='#e0d8c8';G.lineWidth=10;G.beginPath();G.arc(cx,cy,620,0,7);G.stroke();   // the great dome
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2;gl([[cx+Math.cos(a)*200,cy+Math.sin(a)*200],[cx+Math.cos(a)*600,cy+Math.sin(a)*600]],'rgba(200,190,170,.35)',6)}gd(cx,cy,60,'#c9a227');
- for(const [x,y] of K.minarets){gd(x+40,y+50,150,'rgba(0,0,0,.28)');gd(x,y,150,'#ece6da');gd(x,y,110,'#f8f5ee');gd(x,y,50,'#c9a227')}
- for(const t of K.cypress){ge(t.x+20,t.y+40,70,150,0,'rgba(0,0,0,.25)');ge(t.x,t.y,70,150,0,'#2f5a32');ge(t.x-14,t.y-30,34,90,0,'#4a7a44')}}
+function drawShivajiPark(){const K=SOUTH.spark;gr(K.x,K.y,K.w,K.h,'#a99a6e');   // the maidan: more dust than grass by now, a path round the edge
+ for(let i=0;i<900;i++){const q=i*1.9;ge(K.x+rnd(q)*K.w,K.y+rnd(q+.3)*K.h,40+rnd(q+.6)*90,20+rnd(q+.8)*50,rnd(q+.9)*3,rnd(q+.2)<.55?'rgba(110,140,70,.35)':'rgba(190,170,120,.25)')}
+ G.save();G.strokeStyle='#cbbf9e';G.lineWidth=140;G.strokeRect(K.x+90,K.y+90,K.w-180,K.h-180);G.restore();
+ for(const p of K.pitches){G.save();G.translate(p.x,p.y+p.h/2);G.rotate(p.ang);gr(-p.w/2,-p.h/2,p.w,p.h,'#c8b48a');gr(-p.w/2-20,-p.h/2+40,p.w+40,6,'#f4f0e4');gr(-p.w/2-20,p.h/2-46,p.w+40,6,'#f4f0e4');
+  for(const e of [-1,1])for(let k=-1;k<=1;k++)gr(k*14-3,e*(p.h/2-30)-10,6,20,'#e8d8b0');G.restore()}   // the pitch, the creases, the stumps
+ gd(K.x+K.w/2,K.y+K.h/2,180,'#c2b28a');gd(K.x+K.w/2,K.y+K.h/2,120,'#e8e2d0');gd(K.x+K.w/2,K.y+K.h/2,60,'#c9a227');   // the statue in the middle on its round plinth
+ G.save();G.strokeStyle='#3f4a3a';G.lineWidth=26;G.strokeRect(K.x,K.y,K.w,K.h);G.restore();for(let x=K.x;x<=K.x+K.w;x+=160)for(const y of [K.y,K.y+K.h])gd(x,y,18,'#2c352a');   // the railings
+ for(const [x,y] of [[K.x+K.w/2,K.y],[K.x+K.w/2,K.y+K.h],[K.x,K.y+K.h/2],[K.x+K.w,K.y+K.h/2]])gd(x,y,90,'#cbbf9e');   // gaps in the railing
+ gt('SHIVAJI PARK',K.x+K.w/2,K.y+K.h/2-260,80,'rgba(255,244,214,.45)')}
 function drawDhobiGround(){const D=DHOBI,S=SOUTH;gr(D.x,D.y,D.w,D.h,'#8f8a80');for(let i=0;i<500;i++){const s=i*1.3;ge(D.x+rnd(s)*D.w,D.y+rnd(s+.4)*D.h,20+rnd(s)*40,10+rnd(s+.2)*20,0,'rgba(60,80,90,.18)')}   // wet concrete
  for(const p of S.pens){gr(p.x-14,p.y-14,p.w+28,p.h+28,'#b8b2a4');gr(p.x,p.y,p.w,p.h,'#5f8a96');gr(p.x+p.w*.55,p.y+30,p.w*.38,p.h*.4,'#9a8a6a');   // the pen, its water, the flogging stone
   for(let i=0;i<3;i++)gd(p.x+30+rnd(p.seed+i)*(p.w-60),p.y+p.h*.6+rnd(p.seed+i+.5)*p.h*.3,10,'rgba(235,245,250,.7)')}
@@ -383,7 +380,7 @@ function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>
  for(const g of S.grounds){polyPath(g.poly);G.fillStyle='#86a86a';G.fill()}
  for(const T of MAIN.towns)if(T.under)minimapTown(T);
  const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#8a7660');for(const Sl of MAIN.slums)if(Sl.name==='ANTOP HILL'){for(const h of Sl.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of Sl.market)gl(m,'#cdb98f',MARKET_W)}
- gr(CHAND.x,CHAND.y,CHAND.w,CHAND.h,'#7a9c5a');gr(S.chand.plinth.x,S.chand.plinth.y,S.chand.plinth.w,S.chand.plinth.h,'#fffdf6');gr(S.chand.pool.x,S.chand.pool.y,S.chand.pool.w,S.chand.pool.h,'#5fa8c0');
+ gr(SPARK.x,SPARK.y,SPARK.w,SPARK.h,'#b8a878');
  gr(DHOBI.x,DHOBI.y,DHOBI.w,DHOBI.h,'#8fa3a8');for(const q of [S.crawford.hall,S.gate.hotel,...S.sassoon.sheds,...S.stations.map(s=>s.hall)])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  gr(GATEWAY.x,GATEWAY.y,GATEWAY.w,GATEWAY.h,'#d8ccb0');gr(SASSOON.x,SASSOON.y,SASSOON.w,SASSOON.h,'#9a948a');
  for(const b of MAIN.blds)if(b.y>40000)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const q of [...MAIN.malls,...MAIN.clinics,...MAIN.arms])gr(q.x,q.y,q.w,q.h,'#fff4d6');

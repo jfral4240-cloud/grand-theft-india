@@ -44,7 +44,7 @@ const BUNTY_SAVE=['You have the money and you are already running? Savings first
  'Cash in your pocket gets spent. Put it in savings, then we talk.'];
 let leashTrail=[],leashAt=-1e9,buntySays=null;   // leashTrail: where you were, a moment ago, still inside
 function buntyLeash(){if(area!=='dharavi'||paused||freeRoam()||inChapter()||auto)return;const now=performance.now();
- if(!inMainland(P.x,P.y)){if(!leashTrail.length||now-leashTrail[leashTrail.length-1].at>250){leashTrail.push({x:P.x,y:P.y,at:now});if(leashTrail.length>12)leashTrail.shift()}return}
+ if(!inMainland(P.x,P.y)&&!inSouth(P.x,P.y)){if(!leashTrail.length||now-leashTrail[leashTrail.length-1].at>250){leashTrail.push({x:P.x,y:P.y,at:now});if(leashTrail.length>12)leashTrail.shift()}return}
  const back=leashTrail.find(q=>now-q.at>900)||leashTrail[0]||{...OUTSIDE};leashTrail=[];   // back where you were a second ago
  if(driving){const c=driving;c.x=back.x;c.y=back.y;c.ang+=Math.PI;c.v0=0;P.x=c.x;P.y=c.y;dir=c.ang;if(typeof unstick==='function')unstick(c)}
  else{P.x=back.x;P.y=back.y;dir+=Math.PI}

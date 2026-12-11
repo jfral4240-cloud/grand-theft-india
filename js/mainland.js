@@ -105,6 +105,7 @@ function mainlandBuild(){const r=prng(9191);
   for(let j=0;j<RH;j++)for(let i=0;i<RW;i++){let o=0;for(let d=-4;d<=4&&!o;d++){const jj=j+d;if(jj<0||jj>=RH||row[jj*RW+i])o=1}if(o)RES[j*RW+i]=1}}
  for(const q of [[EDGE[0],EDGE[1]],[EDGE[1],EDGE[2]],[[23620,2900],[26400,4521]]])resLine(q,500);
  for(const rd of MROADS)resLine(rd.pts,rd.w+(rd.kind==='path'?400:260));
+ resLine(SEA_LINK.pts,SEA_LINK.w+400);   // the Bandra-Worli Sea Link's landing (js/south.js)
  const onRoad=(x,y,m)=>MROADS.some(rd=>pathDist(rd.pts,x,y)<rd.w/2+m);
  const underLine=(q,m)=>LINES.some(L=>[[0,0],[1,0],[0,1],[1,1],[.5,.5],[.5,0],[.5,1],[0,.5],[1,.5]].some(([u,v])=>pathDist(L.path,q.x+u*q.w,q.y+v*q.h)<VIADUCT/2+m));
  // --- the metro lines, carried on north as the map draws them, with a new Northern line across the top ---
@@ -131,7 +132,7 @@ function mainlandBuild(){const r=prng(9191);
  for(const g of M.grounds)g.box=polyBox(g.poly);
  // --- shops and the things marked on the map ---
  const shopAt=(x,y,word,blipKind,name)=>{const s={x,y,word,seed:M.shops.length,...(name&&word!=='FOOD COURT'?{name}:{})};M.shops.push(s);if(blipKind)M.blips.push([s,blipKind,name,1]);return s};
- M.shopAt=shopAt;
+ M.shopAt=shopAt;M.lotCars=(lot,seed)=>lotCars(lot,seed);
  const counters=(m,words)=>{const d=doorOf(m,m.front),n=words.length,along=m.front==='n'||m.front==='s',span=(along?m.w:m.h)*.6;   // shop counters along a building's front
   return words.map((w,i)=>{const o=(i-(n-1)/2)*Math.min(420,span/Math.max(1,n-1));return shopAt(d.x+(along?o:0)+d.ox*70,d.y+(along?0:o)+d.oy*70,w)})};
  const mall=(m)=>{M.malls.push(m);fillRect(m,2);m.shops=counters(m,['FOOD COURT','PHARMACY','SPORTS']);const c=m.shops[1];M.blips.push([c,'mall',m.name,1]);
@@ -278,6 +279,8 @@ function mainlandBuild(){const r=prng(9191);
  // trees: canopies drawn over everything (js/govandi.js draws GOV.trees), trunks solid
  for(const t of M.trees){if(!t.pine)GOV.trees.push(t);if(inMainland(t.x,t.y)&&!onRoad(t.x,t.y,60))fillCircle(t.x,t.y,t.pine?40:24,2)}
  for(const p of M.palms)fillCircle(p.x,p.y,22,2);
+ // --- the south: the peninsula below Dharavi, the Sea Link and the islands (js/south.js) ---
+ southBuild(M,{town,mall,armsShop,clinic,shopAt,lotCars});
  // --- keep every road and trail open, then cut the gates through Dharavi's north wall ---
  for(const rd of MROADS)for(let k=1;k<rd.pts.length;k++)fillCapsule(rd.pts[k-1][0],rd.pts[k-1][1],rd.pts[k][0],rd.pts[k][1],rd.w-20,0);
  M.pillars=M.pillars.filter(p=>!M.towns.some(T=>T.roads.some(q=>hit({x:p.x-75,y:p.y-75,w:150,h:150},q,60))));   // no metro pillars standing in a town's road: the viaduct spans it
@@ -373,7 +376,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
    else if(!c[2]){if(rc.w>rc.h){rc.x+=100;rc.w-=100}else rc.h-=100}else{if(rc.w>rc.h)rc.w-=100;else rc.h-=100}
    if(rc.w<min||rc.h<min)return null}return null};
  const obstacles=[...T.landmarks.map(q=>grow(q,80)),...T.obstacles,...M.pillars.map(p=>({x:p.x-160,y:p.y-160,w:320,h:320}))];
- for(const L of LINES){const len=L.len;for(let d=0;d<len;d+=150){const p=along(L.path,d);if(inside(p.x,p.y,polyBox(P),400))obstacles.push({x:p.x-250,y:p.y-250,w:500,h:500})}}
+ if(!T.under)for(const L of LINES){const len=L.len;for(let d=0;d<len;d+=150){const p=along(L.path,d);if(inside(p.x,p.y,polyBox(P),400))obstacles.push({x:p.x-250,y:p.y-250,w:500,h:500})}}
  const splitAround=(c,depth=0)=>{const o=obstacles.find(o=>hit(c,o,0));if(!o)return[c];if(depth>40)return[];
   const opts=[{...c,w:o.x-c.x},{...c,x:o.x+o.w,w:c.x+c.w-(o.x+o.w)},{...c,h:o.y-c.y},{...c,y:o.y+o.h,h:c.y+c.h-(o.y+o.h)}].filter(q=>q.w>=450&&q.h>=450).sort((p,q)=>q.w*q.h-p.w*p.h);
   if(!opts.length)return[];const out=splitAround(opts[0],depth+1);
@@ -483,7 +486,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
  if(T.style==='lux')for(const q of T.roads)if(q.median)for(let s0=300;s0<(q.v?q.h:q.w);s0+=420){const px=q.v?q.x+q.w/2:q.x+s0,py=q.v?q.y+s0:q.y+q.h/2;
   if(!inPoly(P,px,py)||T.junctions.some(j=>inside(px,py,j,260)))continue;M.palms.push({x:px,y:py,r:120,seed:Math.floor(px*7+py)})}}
 // ---------- a slum: Dharavi's recipe (a randomised gully maze, every block between the gullies packed with houses) ----------
-function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly,x,y)&&inMainland(x,y),MW=MARKET_W;
+function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly,x,y)&&(o.inR||inMainland)(x,y),MW=MARKET_W;
  const S={name:o.name,box:B,houses:[],gullies:[],market:o.market,keep:o.keep,stalls:[],bits:[],katta:null};
  const XS=[],YS=[];for(let v=B.x+80;v<B.x+B.w-40;v+=300+rr()*130)XS.push(v);for(let v=B.y+80;v<B.y+B.h-40;v+=300+rr()*130)YS.push(v);
  const NX=XS.length,NY=YS.length,nodes=[];
@@ -517,7 +520,7 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
  // ways out: gullies run out of the edge of the slum into open ground, and onto the roads
  const step=365;
  for(const n of nodes){if(n.dead||n.open)continue;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const m=node(n.i+a,n.j+b);if(m&&!m.dead)continue;
-  const px=n.x+a*step*1.3,py=n.y+b*step*1.3,toRoad=o.onRoad(px,py,40);if(!inMainland(px,py)||(!toRoad&&within(px,py)))continue;
+  const px=n.x+a*step*1.3,py=n.y+b*step*1.3,toRoad=o.onRoad(px,py,40);if(!(o.inR||inMainland)(px,py)||(!toRoad&&within(px,py)))continue;
   if(pil.some(p=>segDist(p.x,p.y,n.x,n.y,px,py)<140)||o.solid.some(q=>inside(px,py,q,80)))continue;
   if(rr()<(toRoad?.7:.4))S.gullies.push({a:n,b:{x:px,y:py},w:90+rr()*30,seed:Math.floor(rr()*1e6)})}}
  // houses: every block between four junctions, cut into 1-4 houses
@@ -561,7 +564,7 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
  return S}
 // ---------- people and traffic (after Govandi's, so the cars join the same traffic) ----------
 function mainlandPeople(){const r=prng(9393),M=MAIN;if(!M)return;
- const ok=(a,b)=>inMainland(a.x,a.y)&&inMainland(b.x,b.y)&&clear(a.x,a.y,b.x,b.y,18);
+ const inA=(x,y)=>inMainland(x,y)||inSouth(x,y),ok=(a,b)=>inA(a.x,a.y)&&inA(b.x,b.y)&&clear(a.x,a.y,b.x,b.y,18);
  for(const rd of MROADS){if(rd.kind)continue;for(let k=1;k<rd.pts.length;k++){const [a,b]=rd.pts[k-1],[c,d]=rd.pts[k],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len;   // on the pavements
   for(let s=600+r()*900;s<len-1400;s+=1700+r()*1600){const side=r()<.5?1:-1,o=side*(rd.w/2-45),p={a:{x:a+ux*s-uy*o,y:b+uy*s+ux*o},b:{x:a+ux*(s+700+r()*600)-uy*o,y:b+uy*(s+700+r()*600)+ux*o}};if(ok(p.a,p.b))PEOPLE.push({...p,...look()})}}}
  for(const w of M.walkers)if(r()<.55&&ok(w.a,w.b))PEOPLE.push({...w,...look()});
@@ -858,7 +861,7 @@ function drawDhaba(d0){const d=doorOf(d0,d0.front);gr(d0.x+40,d0.y+50,d0.w,d0.h,
  const t=d0.truck;gr(t.x+20,t.y+24,t.w,t.h,'rgba(0,0,0,.3)');gr(t.x,t.y,t.w,t.h*.25,'#d14a3a');gr(t.x,t.y+t.h*.25,t.w,t.h*.75,'#e8a82c');for(let y=t.y+t.h*.3;y<t.y+t.h;y+=60)gr(t.x+20,y,t.w-40,12,'#2f6fd0')}   // a painted lorry
 function drawKatta(s){const wx=s.x+s.ux*42,wy=s.y+s.uy*42;G.save();G.translate(wx,wy);G.rotate(Math.atan2(s.uy,s.ux)+Math.PI/2);
  gr(-90,-20,180,70,'#5a5e64');for(let k=-90;k<90;k+=14)gr(k,-20,6,70,'rgba(0,0,0,.2)');gr(-110,-74,220,50,'#e8d6a0');gt(s.name,0,-40,24,'#4a1c14','center',210);G.restore()}
-function drawHall(s){const h=s.hall,d=doorOf(h,s.door);gr(h.x+40,h.y+50,h.w,h.h,'rgba(0,0,0,.32)');gr(h.x,h.y,h.w,h.h,'#9aa0a6');gr(h.x+20,h.y+20,h.w-40,h.h-40,'#b8bec4');
+function drawHall(s){if(s.grand)return drawCST(s);const h=s.hall,d=doorOf(h,s.door);gr(h.x+40,h.y+50,h.w,h.h,'rgba(0,0,0,.32)');gr(h.x,h.y,h.w,h.h,'#9aa0a6');gr(h.x+20,h.y+20,h.w-40,h.h-40,'#b8bec4');
  s.cols.forEach((c,i)=>gr(h.x,h.y+i*36,h.w,26,c));
  G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-160,-14,320,40,'#2a2a2a');gr(-130,-10,260,30,'#8a8478');   // the entrance
  gr(-h.w*.42,40,h.w*.84,64,'#1c2f6a');gt(s.name+' STATION',0,84,30,'#fff','center',h.w*.8);G.restore()}
@@ -924,13 +927,16 @@ function mainlandMinimap(){const M=MAIN;if(!M)return;
  const fc={wheat:'#c8b46a',paddy:'#8fb46a',cane:'#7a9c5a',plough:'#a08a6a',fallow:'#b4a682',mustard:'#d8c85a',veg:'#86a86a'};for(const f of M.fields)gr(f.x,f.y,f.w,f.h,fc[f.crop]);
  for(const s of M.scrub)gr(s.x,s.y,s.w,s.h,'#b3a98c');
  for(const p of M.parks)gr(p.x,p.y,p.w,p.h,'#7a9c5a');for(const b of M.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');
- for(const T of M.towns){polyPath(T.poly);G.fillStyle=T.style==='lux'?'#9cb47a':T.style==='blr'?'#8a8478':'#988c76';G.fill();for(const q of [...T.roads,...T.lanes])gr(q.x,q.y,q.w,q.h,'#d8d0b8');
-  for(const p of [...T.plots,...T.lux])gr(p.x,p.y,p.w,p.h,T.style==='lux'?'#7a9c5a':'#7d7262');for(const p of T.lux)for(const t of p.towers)gr(t.x,t.y,t.w,t.h,'#fff4d6');
-  for(const p of T.plots)for(const b of p.wings)gr(b.x,b.y,b.w,b.h,'#e8dcc0');for(const c of [...T.chawls,...T.infill])gr(c.x,c.y,c.w,c.h,'#6e6252');for(const g of T.gardens)gr(g.x,g.y,g.w,g.h,'#7a9c5a');
-  for(const b of T.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const p of T.techs){gr(p.x,p.y,p.w,p.h,'#b8b2a4');for(const b of p.blocks)gr(b.x,b.y,b.w,b.h,'#7fb0c8')}for(const p of T.sites)gr(p.x,p.y,p.w,p.h,'#b89a6a');for(const c of T.lots)gr(c.x,c.y,c.w,c.h,'#7a6e58')}
+ for(const T of M.towns)if(!T.under)minimapTown(T);
+ G.restore();mainlandMinimapRest()}
+function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  polyPath(M.lake.poly);G.fillStyle='#9fb8a8';G.fill();gr(M.dump.x,M.dump.y,M.dump.w,M.dump.h,'#6e5e46');
  for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
  for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  for(const rd of MROADS)gl(rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}   // the roundabouts
  G.restore()}
+function minimapTown(T){{polyPath(T.poly);G.fillStyle=T.style==='lux'?'#9cb47a':T.style==='blr'?'#8a8478':'#988c76';G.fill();for(const q of [...T.roads,...T.lanes])gr(q.x,q.y,q.w,q.h,'#d8d0b8');
+  for(const p of [...T.plots,...T.lux])gr(p.x,p.y,p.w,p.h,T.style==='lux'?'#7a9c5a':'#7d7262');for(const p of T.lux)for(const t of p.towers)gr(t.x,t.y,t.w,t.h,'#fff4d6');
+  for(const p of T.plots)for(const b of p.wings)gr(b.x,b.y,b.w,b.h,'#e8dcc0');for(const c of [...T.chawls,...T.infill])gr(c.x,c.y,c.w,c.h,'#6e6252');for(const g of T.gardens)gr(g.x,g.y,g.w,g.h,'#7a9c5a');
+  for(const b of T.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const p of T.techs){gr(p.x,p.y,p.w,p.h,'#b8b2a4');for(const b of p.blocks)gr(b.x,b.y,b.w,b.h,'#7fb0c8')}for(const p of T.sites)gr(p.x,p.y,p.w,p.h,'#b89a6a');for(const c of T.lots)gr(c.x,c.y,c.w,c.h,'#7a6e58')}}

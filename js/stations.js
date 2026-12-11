@@ -4,9 +4,9 @@
 // an interchange like Dharavi (Western and Central) has four, with an island platform between the lines; a station
 // at the end of a line has only the track its trains turn round on. Trains: js/trains.js.
 const ST_WALL=40;
-const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'}};
+const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'},COASTAL:{col:'#f2b705',n:'DHOBI GHAT',s:'C.S.T.'}};
 // which stations each line stops at, in its 'n' direction; trains only run between these (js/trains.js)
-const RIDE_LINES={WESTERN:['metro','mlJuhu','mlAppa'],CENTRAL:['metro','mlAirport','mlFilmi'],HARBOUR:['govandi','mlBehram','mlJari'],NORTHERN:['mlAppa','mlFilmi','mlJari']};
+const RIDE_LINES={WESTERN:['slWorli','slDhobi','metro','mlJuhu','mlAppa'],CENTRAL:['slCST','slCrawford','slAntop','metro','mlAirport','mlFilmi'],HARBOUR:['slCST','slAntop','govandi','mlBehram','mlJari'],NORTHERN:['mlAppa','mlFilmi','mlJari'],COASTAL:['slCST','slMarine','slDhobi']};   // sl*: the south (js/south.js)
 const PLAT_H=330,TRK_H=290;
 function newStation(o){return{solids:[],tracks:[],platforms:[],faces:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],wells:[],escalators:[],...o}}
 const STATIONS={

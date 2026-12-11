@@ -29,6 +29,7 @@ function resetWalk(){if(typeof gatePrevY!=='undefined')gatePrevY=null;if(save.ar
  Object.assign(P,ok?q:area==='station'?stationOf().spawn:area==='garage'?GARAGE.spawn:area==='dharavi'?OUTSIDE:START);if(area==='dharavi')follow(true);if(area==='station')followStation(true);if(area==='garage')followGarage(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9;if(typeof restoreRide==='function')restoreRide()}
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
+ if(ferry){ferryTick(dt);return}   // riding the Moti Tapu ferry (js/south.js): it carries you
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
  if(!paused&&now-sprintAt>REST){stamina=Math.min(100,stamina+REFILL*fxRegen()*dt);if(stamina>=RECOVER)winded=false}
  if(!paused){fxTick(dt);regenTick(dt)}

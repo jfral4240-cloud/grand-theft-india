@@ -1,6 +1,8 @@
 // Trains you can ride. Each line runs back and forth between the stations that exist on the map, and no further:
-//  WESTERN  Dharavi - Juhu - Appa Heights          CENTRAL   Dharavi - M.G. Road - Filmi Nagar
-//  HARBOUR  Govandi - Behrampada - Jari Mari       NORTHERN  Appa Heights - Filmi Nagar - Jari Mari
+//  WESTERN  Worli Dock - Dhobi Ghat - Dharavi - Juhu - Appa Heights
+//  CENTRAL  C.S.T. - Crawford Market - Antop Hill - Dharavi - M.G. Road - Filmi Nagar
+//  HARBOUR  C.S.T. - Antop Hill - Govandi - Behrampada - Jari Mari
+//  NORTHERN Appa Heights - Filmi Nagar - Jari Mari    COASTAL  C.S.T. - Marine Lines - Dhobi Ghat
 // One timetable drives everything: the trains in the tunnels, the trains pulling into the platforms, and
 // the one you are on. Three trains a line. A train waits at each stop with its doors open; at the ends of the line
 // it waits longer and turns back. You board by walking through an open door from the platform, ride in a walkable

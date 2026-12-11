@@ -26,6 +26,7 @@ const CORNER_ICON={KIRANA:'shop',MEDICAL:'medical',SWEETS:'food',BAKERY:'food',C
 function cornerZone(x,y){
  if(inGovandi(x,y))return{key:'GOVANDI',style:'mid',cap:5};
  if(inCountry(x,y))return{key:'OUTSKIRTS',style:'village',cap:2};
+ if(inSouth(x,y))return southZone(x,y);   // js/south.js
  if(!inMainland(x,y))return null;const M=MAIN;
  if(M.slums.some(S=>inside(x,y,S.box,300)))return null;
  if(inPoly(JUHU,x,y)||inPoly(HIMSHIKHAR,x,y))return null;
@@ -35,6 +36,7 @@ function cornerZone(x,y){
  return{key,style:'mid',cap:6}}
 function onStreet(x,y){
  if(MROADS.some(q=>pathDist(q.pts,x,y)<q.w/2))return true;
+ if(typeof SROADS!=='undefined'&&SROADS.some(q=>!q.bridge&&pathDist(q.pts,x,y)<q.w/2))return true;
  if(MAIN.towns.some(T=>[...T.roads,...T.lanes].some(q=>inside(x,y,q))))return true;
  return GOV.roads.some(q=>inside(x,y,q))||GOV.lanes.some(q=>inside(x,y,q))}
 function cornerShopsBuild(){if(!MAIN||!GOV)return;const r=prng(8181),M=MAIN;
@@ -60,6 +62,7 @@ function cornerShopsBuild(){if(!MAIN||!GOV)return;const r=prng(8181),M=MAIN;
  // 1. buildings that are already there, shuffled so the shops spread out
  const cands=[];
  for(const b of M.blds)if(b.kind!=='house'||r()<.3)cands.push(b);
+ if(SOUTH)for(const b of SOUTH.blds)cands.push(b);
  for(const T of M.towns)for(const b of [...T.blds.filter(b=>b.front),...T.chawls,...T.infill])cands.push(b);
  for(const b of [...GOV.chawls,...GOV.infill])cands.push(b);
  if(COUNTRY)for(const h of COUNTRY.huts)cands.push(h);
@@ -72,7 +75,7 @@ function cornerShopsBuild(){if(!MAIN||!GOV)return;const r=prng(8181),M=MAIN;
     for(const side of [-1,1]){const w=q.v?460:640,h=q.v?640:460,b=q.v?{x:side<0?q.x-60-w:q.x+q.w+60,y:q.y+t,w,h}:{x:q.x+t,y:side<0?q.y-60-h:q.y+q.h+60,w,h};
      const z=cornerZone(b.x+b.w/2,b.y+b.h/2);if(!z||z.key!==z0.key||full(z))continue;
      if([...T.roads,...T.lanes].some(o=>hit(b,o,40))||[...T.plots,...T.lux,...T.villas].some(o=>hit(b,o,80)))continue;
-     if(MROADS.some(o=>pathDist(o.pts,b.x+b.w/2,b.y+b.h/2)<o.w/2+500))continue;
+     if([...MROADS,...SROADS].some(o=>pathDist(o.pts,b.x+b.w/2,b.y+b.h/2)<o.w/2+500))continue;
      if(LINES.some(L=>pathDist(L.path,b.x+b.w/2,b.y+b.h/2)<VIADUCT/2+500))continue;
      let free=true;for(let a=b.x-60;a<=b.x+b.w+60&&free;a+=40)for(let c=b.y-60;c<=b.y+b.h+60;c+=40)if(!clear(a,c,8)){free=false;break}
      if(!free||![[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].every(([a,c])=>inPoly(T.poly,a,c)))continue;

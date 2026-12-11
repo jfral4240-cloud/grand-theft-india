@@ -17,13 +17,13 @@
 // mainlandBuild() calls southBuild() before it paints, so its towns, slum, stations, shops and trees are painted with the mainland's.
 let SOUTH=null;
 const SX=m=>7500+(m-1077)*65,SYm=m=>2900+(m-745)*65;   // map pixel -> world (the same as MAPX/MAPY, which load later)
-const SL_KNOTS=[[178,1000],[-3000,2600],[-9500,4300],[-14600,7700],[-16900,11800],[-16300,16300],[-13200,19700],[-9600,21600],[-6400,22000]];
+const SL_KNOTS=[[178,1000],[-3000,2600],[-9500,4300],[-14600,7700],[-16900,11800],[-16300,16300],[-13200,19700],[-10200,22000],[-6400,22000]];
 const roundPath=(K,cut)=>{const o=[K[0]],mids=[];for(let i=1;i<K.length-1;i++){const [ax,ay]=K[i-1],[bx,by]=K[i],[cx,cy]=K[i+1],l1=Math.hypot(bx-ax,by-ay),l2=Math.hypot(cx-bx,cy-by),t=Math.min(cut,l1*.45,l2*.45),
   p=[bx-(bx-ax)/l1*t,by-(by-ay)/l1*t],q=[bx+(cx-bx)/l2*t,by+(cy-by)/l2*t];for(let j=0;j<=8;j++){const u=j/8,v=1-u;o.push([v*v*p[0]+2*u*v*bx+u*u*q[0],v*v*p[1]+2*u*v*by+u*u*q[1]]);if(j===4)mids[i]=o.length-1}}
  o.push(K[K.length-1]);o.mids=mids;return o};   // swing a polyline's corners into gentle curves, like the real bridge
 const SEA_LINK={id:'SL',name:'BANDRA-WORLI SEA LINK',w:1000,bridge:1,pts:roundPath(SL_KNOTS,2200)};
-const MARINE=[[9500,32200],[10900,34600],[12500,37800],[14000,41200],[15300,44700],[16500,47700],[18100,49800],[20500,51100],[23600,51700],[26000,52200],[27800,52200]];
-const CAUSEWAY=[[29200,50300],[27800,52200],[26600,54400],[25700,56100]];
+const MARINE=[[9500,32200],[9500,32900],[10900,34600],[12500,37800],[14000,41200],[15300,44700],[16500,47700],[18100,49800],[20500,51100],[23600,51700],[26000,52200],[27800,52200]];
+const CAUSEWAY=[[29200,50300],[27800,52200],[26600,54400],[25300,55800],[25300,56360]];   // ends square in Sassoon Dock's gate
 {const L=SEA_LINK.pts;let b=0;for(let k=1;k<L.length;k++){const n=Math.hypot(L[k][0]-L[k-1][0],L[k][1]-L[k-1][1]);if(n>b){b=n;SEA_LINK.longest=k}}}
 const SROADS=[SEA_LINK,{id:'MD',name:'MARINE DRIVE',w:1000,pts:MARINE,sobo:1},{id:'CC',name:'COLABA CAUSEWAY',w:900,pts:CAUSEWAY,sobo:1}];   // sobo: South Bombay traffic (taxis and BEST buses, no autos), and lots of it
 const ANTOP={x:16500,y:22500,w:9000,h:7000},CHAND={x:-7000,y:12600,w:6900,h:7200},DHOBI={x:-2400,y:23000,w:5000,h:4400};
@@ -34,10 +34,10 @@ const onSeaLink=(px,py)=>px<1000&&py<23000&&pathDist(SL_KNOTS,px,py)<SEA_LINK.w/
 function southBuild(M,H){const r=prng(4545);
  // ---------- the shape of it ----------
  const D3=EDGE[3],D4=EDGE[4],D5=EDGE[5],D6=EDGE[6];   // Dharavi's south and west corners; Govandi's south edge is GOV.edge 4-5
- const coast=roughen([GOV.edge[3],[35645,22400],[33000,24800],[32100,28700],[33045,32800],[33695,38975],[33565,45475],[32525,50025],[31420,53600],[29015,55875],[28170,61400],
+ const coast=roughen([GOV.edge[4],[35645,22400],[33000,24800],[32100,28700],[33045,32800],[33695,38975],[33565,45475],[32525,50025],[31420,53600],[29015,55875],[28170,61400],
   [22515,61595],[21995,55875],[22100,52700],[20100,52200],[17200,50600],[15300,48000],[14000,44900],[12600,41200],[11000,37900],[9500,34800],[8900,33600],[4445,32600],[1500,33700],
   [-105,35500],[-2500,35300],[-4655,34750],[-6085,29225],[-6605,23375],[-7775,21425],[-10505,20125],[-10830,15575],[-9530,10245],[-2055,9855],D6],2.3);
- const edge=[...coast,D5,D4,D3,GOV.edge[4]];   // back along Dharavi's wall and Govandi's open edge
+ const edge=[...coast,D5,D4,D3,GOV.edge[5]];   // back along Dharavi's wall and Govandi's open edge (the shore starts at Govandi's harbour corner, so the two never cross)
  const says=edge.map(([a,b],i)=>{if(i>=coast.length-1){const k=i-coast.length+1;return k===0?'Western Railway tracks. Better not.':k<3?"Dharavi's south wall. The gates are the way in.":null}
   return a>26000?'The harbour. (Boats come in a later update.)':b<12500&&a>-9000?'Mahim Creek.':'The Arabian Sea.'});
  const S=SOUTH={edge,coast,says,lands:[edge],grounds:[],names:[],blds:[],docks:[],boats:[],huts:[],tea:[],stations:[],lamps:[]};
@@ -74,7 +74,7 @@ function southBuild(M,H){const r=prng(4545);
  const hallOf=k=>ST.find(s=>s.key===k).hall;
  // ---------- the towns ----------
  const RD=(o)=>({kerb:110,median:0,...o});
- const worli=[[-6400,20600],[2000,20600],[D5[0],D5[1]],[10100,dY(10100)],[10100,32200],[8700,32400],[4400,31700],[1500,32700],[200,33000],[-2600,32900],[-4500,32900],[-5300,29200],[-5800,23400],[-6400,23000]];
+ const worli=[[-6400,20600],[2000,20600],[D5[0],D5[1]],[10100,dY(10100)],[10100,32200],[8900,32200],[8700,32400],[4400,31700],[1500,32700],[200,33000],[-2600,32900],[-4500,32900],[-5300,29200],[-5800,23400],[-6400,23000]];
  const parel=[[10100,dY(10100)],[D4[0],D4[1]],[D3[0],D3[1]],[GOV.edge[5][0],GOV.edge[5][1]],[31000,18175+(31000-29795)*1950/10400],[31000,34200],[11500,34200],[10100,31600]];
  const fort=[[11600,34200],[31600,34200],[31600,50300],[19800,50300],[18700,49000],[17410,47290],[16200,44290],[14910,40790],[13410,37390]];
  const WR={annie:RD({x:-6400,y:21600,w:16500,h:800,kerb:120,median:80,name:'DR. ANNIE BESANT ROAD'}),kadam:RD({x:-5350,y:28200,w:15450,h:700,kerb:100,name:'GANPATRAO KADAM MARG'}),
@@ -247,7 +247,14 @@ function drawSouthChunk(ch){const S=SOUTH;G.save();G.beginPath();for(const p of 
  G.lineJoin='round';for(const p of [S.coast]){gl(p,'#bba878',560);gl(p,'#9c8c62',170)}   // sand and rock at the water's edge
  G.restore()}
 function southSurf(T){const S=SOUTH;G.lineJoin='round';for(const p of [S.coast]){gl(p,'rgba(230,240,240,.4)',90);gl(p,'rgba(230,240,240,.15)',220)}}
-function drawSeaLink(k,f){const glr=(p,c,w)=>gl(p,c,w,'round');const L=SEA_LINK.pts,[a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux,R=SEA_LINK.net,cw=SEA_LINK.w-150;
+function seaLinkEnds(){const L=SEA_LINK.pts,T=lenOf(L),others=[...MROADS,...SROADS].filter(r=>r!==SEA_LINK&&!r.hide);   // where the deck stops: square, at the near kerb of the road it lands on
+ const cut=(s0,dir)=>{let s=s0;while(Math.abs(s-s0)<2000){const q=along(L,s);if(!others.some(r=>pathDist(r.pts,q.x,q.y)<r.w/2+20))break;s+=dir*20}return along(L,s)};
+ return SEA_LINK.ends||(SEA_LINK.ends=[cut(0,1),cut(T,-1)])}
+function drawSeaLink(k,f){const L=SEA_LINK.pts,[a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux,R=SEA_LINK.net,cw=SEA_LINK.w-150;
+ const E=seaLinkEnds(),first=k===1,last=k===L.length-1;let clip=null;   // the two end spans are cut off square where the deck meets the land road
+ if(first||last){const e=first?E[0]:E[1],sx=first?ux:-ux,sy=first?uy:-uy,B=6000;clip=[[e.x-nx*B,e.y-ny*B],[e.x+nx*B,e.y+ny*B],[e.x+nx*B+sx*B,e.y+ny*B+sy*B],[e.x-nx*B+sx*B,e.y-ny*B+sy*B]]}
+ if(clip){G.save();polyPath(clip);G.clip()}drawSeaSpan(k,f,a,b,c,d,len,ux,uy,nx,ny,R,cw);if(clip)G.restore()}
+function drawSeaSpan(k,f,a,b,c,d,len,ux,uy,nx,ny,R,cw){const glr=(p,c,w)=>gl(p,c,w,'round');const L=SEA_LINK.pts;
  G.lineCap='round';if(f===0){if(k>1&&k<L.length-1){glr([[a+40,b+70],[c+40,d+70]],'rgba(0,0,0,.28)',SEA_LINK.w+200);for(let s=0;s<len;s+=1400){gd(a+ux*s+40,b+uy*s+160,160,'rgba(0,0,0,.25)')}}return}   // its shadow on the water, and the piers' (a layer below every deck, so no shadow falls on the bridge)
  if(f===1)return glr([[a,b],[c,d]],'#8e8a80',SEA_LINK.w+90);if(f===2)return glr([[a,b],[c,d]],'#b4ae9f',SEA_LINK.w+40);if(f===3)return glr([[a,b],[c,d]],RN_TAR.main,cw);if(R)rnTar([a,b],[c,d],R,a*3+b);
  for(const o of [-1,1]){glr([[a+nx*o*(cw/2+30),b+ny*o*(cw/2+30)],[c+nx*o*(cw/2+30),d+ny*o*(cw/2+30)]],'#e8e2d0',22);glr([[a+nx*o*535,b+ny*o*535],[c+nx*o*535,d+ny*o*535]],'#d8d4cc',26)}

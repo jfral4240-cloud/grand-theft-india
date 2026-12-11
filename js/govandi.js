@@ -30,9 +30,10 @@ function govandiBuild(){
  // ---- 1. the street network comes first; every road runs out through a gate in the outer wall ----
  const baigan={x:26400,y:2000,w:600,h:GOV_H-2000,name:'BAIGANWADI ROAD',v:1,kerb:60,median:0,light:1};
  const main={x:28600,y:2000,w:1200,h:GOV_H-2000,name:'GOVANDI STATION ROAD',v:1,kerb:150,median:60};
- const tata={x:baigan.x,y:9000,w:WORLD.w-baigan.x,h:900,name:'TATA NAGAR ROAD',kerb:120,median:0};
- const deonar={x:baigan.x,y:14000,w:WORLD.w-baigan.x,h:900,name:'DEONAR ROAD',kerb:120,median:0};
- const shivaji={x:38800,y:2000,w:900,h:GOV_H-2000,name:'SHIVAJI NAGAR ROAD',v:1,kerb:120,median:0};   // the east side's own north-south road
+ const eastX=y=>edge[2][0]+(edge[3][0]-edge[2][0])*(y-edge[2][1])/(edge[3][1]-edge[2][1]);   // the creek wall on the east side
+ const tata={x:baigan.x,y:9000,w:eastX(9450)+40-baigan.x,h:900,name:'TATA NAGAR ROAD',kerb:120,median:0};
+ const deonar={x:baigan.x,y:14000,w:eastX(14450)+40-baigan.x,h:900,name:'DEONAR ROAD',kerb:120,median:0};
+ const shivaji={x:38800,y:2000,w:900,h:18400,name:'SHIVAJI NAGAR ROAD',v:1,kerb:120,median:0};   // the east side's own north-south road
  const roads=[baigan,main,shivaji,tata,deonar];
  const green=[[MAPX(1392),MAPY(600)],[MAPX(1392),MAPY(837)],[MAPX(1460),MAPY(904)],[MAPX(1375),MAPY(1020)],[MAPX(1360),MAPY(1060)]];
  const nala={x:23000,y:NALA.y,w:WORLD.w-23000,h:NALA.h},bankN=6200,bankS=7250;     // the nala, with a walkway along each bank
@@ -235,6 +236,8 @@ function drawGovRoads(){   // all of Govandi's roads at once, so junctions are p
   if(!j.west)gr(j.x,j.y,kv,j.h,fp);if(!j.east)gr(j.x+j.w-kv,j.y,kv,j.h,fp);if(!j.north)gr(j.x,j.y,j.w,kh,fp);if(!j.south)gr(j.x,j.y+j.h-kh,j.w,kh,fp);
   for(const [cx,cy] of [[j.x,j.y],[j.x+j.w-kv,j.y],[j.x,j.y+j.h-kh],[j.x+j.w-kv,j.y+j.h-kh]])gr(cx,cy,kv,kh,fp);   // the four corners
 }
+ {const q=GOV.roads[2],ey=q.y+q.h;gr(q.x,ey-120,q.w,120,fp);gr(q.x,ey-128,q.w,14,'#c9c2b2');   // Shivaji Nagar Road stops at the harbour: a raised kerb, bollards and a railing
+  for(let x=q.x+90;x<q.x+q.w;x+=180){gd(x,ey-200,34,'#1c1c1c');gd(x,ey-200,28,x%360<180?'#e8c22a':'#2a2a2a')}gr(q.x-40,ey-30,q.w+80,22,'#6f747a');for(let x=q.x-40;x<=q.x+q.w+40;x+=120)gr(x,ey-44,16,50,'#55595e')}
  const nearJ=(rc,m)=>GOV.junctions.some(j=>hit(rc,j,m));
  for(const q of GOV.roads){const k=q.kerb,cw=(q.v?q.w:q.h)-k*2;   // lane markings, stopping short of every junction
   if(q.median){const m=q.v?{x:q.x+q.w/2-q.median/2,y:q.y,w:q.median,h:q.h}:{x:q.x,y:q.y+q.h/2-q.median/2,w:q.w,h:q.median};

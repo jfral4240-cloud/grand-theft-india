@@ -21,7 +21,7 @@ const CORNER_KEEPERS={KIRANA:['MUKESH','RAMESH','SURESH','DINESH'],MEDICAL:['ANI
  XEROX:['DEEPAK','MANOJ','SUNIL'],BOUTIQUE:['ANYA','KABIR','NAINA','MIRA']};
 const CORNER_SIGN={KIRANA:['#d32f2f','#fff'],MEDICAL:['#1fa64a','#fff'],SWEETS:['#f2c518','#7a1a10'],BAKERY:['#6d4c41','#ffe9c0'],CAFE:['#2a2a2e','#f4e9c8'],
  JUICE:['#ff8f00','#fff'],SALON:['#1a1a1e','#e8c040'],XEROX:['#1f5fa8','#fff'],BOUTIQUE:['#15151a','#c9a227']};
-const CORNER_ICON={KIRANA:'shop',MEDICAL:'medical',SWEETS:'food',BAKERY:'food',CAFE:'food',JUICE:'food',SALON:'shop',XEROX:'shop',BOUTIQUE:'shop'};
+const CORNER_ICON={KIRANA:'shop',MEDICAL:'medical',SWEETS:'food',BAKERY:'food',CAFE:'food',JUICE:'food',SALON:'shop',XEROX:'shop',BOUTIQUE:'shop',FISH:'food'};
 // what kind of place a point is in: null for the slums, Dharavi, the beach, the wild and the water
 function cornerZone(x,y){
  if(inGovandi(x,y))return{key:'GOVANDI',style:'mid',cap:5};

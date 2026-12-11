@@ -42,6 +42,10 @@ const STOCK={
   ['Photocopy',2,'One copy. Of nothing.',''],
   ['Lamination',20,'Laminates... something',''],
   ['Passport photos',60,'Six tiny photos of you','']]],
+ 'FISH':['KOLI FISH STALL',[
+  ['Bombil fry',40,'Heals some health','Caught this morning, fried in coconut oil'],
+  ['Surmai thali',180,'Heals a lot of health','Rice, curry, sol kadhi: you are full and slow for a bit'],
+  ['Dried bombil packet',30,'Refills some stamina','It stinks. People step away from you']]],
  'KIRANA':['PATEL KIRANA',[
   ['Glucose biscuits',10,'Heals a little',''],
   ['Bottle of water',20,'Refills some stamina',''],

@@ -57,6 +57,7 @@ const USE={
  'Hot jalebi':()=>addFx({name:'SUGAR RUSH',left:20,speed:1.08}),'Gulab jamun':()=>heal(15),'Kaju katli box':()=>heal(45),
  'Photocopy':()=>think('One photocopy of nothing. Money well spent.'),'Lamination':()=>think('He laminated my bus ticket. Very professional.'),
  'Passport photos':()=>think('Six tiny photos of me, looking guilty.'),
+ 'Bombil fry':()=>heal(20),'Surmai thali':()=>{heal(60);addFx({name:'FULL',left:15,speed:.92})},'Dried bombil packet':()=>{stamina=Math.min(100,stamina+35);winded=false;think('It stinks. Even I can smell it.')},
  'Glucose biscuits':()=>heal(8),'Bottle of water':()=>{stamina=Math.min(100,stamina+40);winded=false},'Banana':()=>heal(5),
  'Haircut':()=>think('Fresh cut. Looking sharp.'),'Head massage':()=>addFx({name:'HEAD MASSAGE',left:90,regen:1.6}),'Shave':()=>think('Smooth. Like a film star.'),
  'Veg puff':()=>heal(8),'Bun maska':()=>{heal(8);stamina=Math.min(100,stamina+30);winded=false},'Plum cake':()=>heal(40),

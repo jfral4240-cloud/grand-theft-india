@@ -10,7 +10,7 @@ let inShop=null,keeperAt=null,keeperWalk=null;   // inShop: the outdoor shop you
 const INSIDE_WORDS=['GUNS','KATTA','ARMS','EXPLOSIVES'];
 // The mainland's proper stores, in real buildings: the malls' food courts, pharmacies and sports stores, the hospitals and
 // Little Bengaluru's darshinis. (Not the dhabas, which are roadside sheds, nor the slum and bazaar stalls.)
-const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE','MEDICAL','SWEETS','XEROX','KIRANA','SALON','DHABA','BAKERY','CAFE','JUICE','BOUTIQUE'];   // BAKERY..BOUTIQUE: the corner shops (js/corners.js)   // MOBILE..SALON: Govandi's shopping centre; DHABA: the highway dhabas
+const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE','MEDICAL','SWEETS','XEROX','KIRANA','SALON','DHABA','BAKERY','CAFE','JUICE','BOUTIQUE','FISH'];   // FISH: the Koli fish stall at Worli Dock (js/south.js)   // BAKERY..BOUTIQUE: the corner shops (js/corners.js)   // MOBILE..SALON: Govandi's shopping centre; DHABA: the highway dhabas
 const hasInside=s=>!!s&&(INSIDE_WORDS.includes(stallWord(s))||BUILDING_WORDS.includes(stallWord(s))&&(!!MAIN&&MAIN.shops.includes(s)||!!GOV&&GOV.shops.includes(s)));
 // Premium: anything in Appa Heights, and the shops selling high-value goods (running shoes, guns, explosives)
 const PRICEY=['SPORTS','ARMS','EXPLOSIVES','BOUTIQUE'];
@@ -45,7 +45,7 @@ function roomOf(s){const prem=premiumShop(s),k=stallWord(s)+(s.name||'')+(prem?'
 // the stores in the towns: [keeper, their shirt] (premium staff wear black)
 const STAFF={'FOOD COURT':['RAJU','#c0392b','ROHAN'],PHARMACY:['MEERA','#f2f2ee','MEERA'],SPORTS:['VIKRAM','#1d5fa8','KABIR'],CLINIC:['DR. MEHTA','#f2f2ee','DR. MEHTA'],DARSHINI:['ANNA','#e8e2d0','ANNA'],MOBILE:['PINTU','#2f8a4a','PINTU'],
  MEDICAL:['KAMLESH','#f2f2ee','KAMLESH'],SWEETS:['GUPTA JI','#e8a33a','GUPTA JI'],XEROX:['SUNIL','#6a7a8a','SUNIL'],KIRANA:['PATEL BHAI','#d8cfa8','PATEL BHAI'],SALON:['SALMAN','#1a1a1e','SALMAN'],DHABA:['PAAJI','#e07a2a','PAAJI'],
- BAKERY:['FARHAD','#f4efe4','FARHAD'],CAFE:['NIKHIL','#2a2a2e','NIKHIL'],JUICE:['RAJU','#ff8f00','RAJU'],BOUTIQUE:['ANYA','#15151a','ANYA']};
+ BAKERY:['FARHAD','#f4efe4','FARHAD'],CAFE:['NIKHIL','#2a2a2e','NIKHIL'],JUICE:['RAJU','#ff8f00','RAJU'],BOUTIQUE:['ANYA','#15151a','ANYA'],FISH:['SUNANDA TAI','#1f8a8a','SUNANDA TAI']};
 function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:prem&&w0!=='PHARMACY'&&w0!=='CLINIC'?'#1a1a1e':st[1],props:[],walls:[]};
  const table=(cx,cy,rad,kind)=>r.props.push({kind,cx,cy,rad,box:{x:cx-rad,y:cy-rad,w:rad*2,h:rad*2}});
  if(w0==='FOOD COURT'){Object.assign(r,{w:1800,h:1200,door:{l:800,r:1000},counter:{x:300,y:300,w:1200,h:80},home:{x:900,y:220}});
@@ -66,6 +66,8 @@ function storeRoom(w0,prem){const st=STAFF[w0],r={keeper:prem?st[2]:st[0],shirt:
   for(const cx of [250,1050])table(cx,700,54,'steel')}
  else if(w0==='XEROX'){Object.assign(r,{w:1100,h:850,door:{l:450,r:650},counter:{x:300,y:280,w:500,h:80},home:{x:550,y:200}});
   r.props.push({kind:'copier',box:{x:70,y:150,w:170,h:130}},{kind:'copier',box:{x:860,y:150,w:170,h:130}},{kind:'paper',box:{x:70,y:500,w:120,h:180}})}
+ else if(w0==='FISH'){Object.assign(r,{w:1200,h:900,door:{l:500,r:700},counter:{x:200,y:300,w:800,h:100},home:{x:600,y:220}});   // fish laid out on ice, crates of the morning's catch
+  [[90,560],[90,700],[1030,560],[1030,700],[220,720]].forEach(([px,py],i)=>r.props.push({kind:'fishcrate',n:i,cx:px,cy:py,box:{x:px-55,y:py-40,w:110,h:80}}))}
  else if(w0==='KIRANA'){Object.assign(r,{w:1100,h:900,door:{l:450,r:650},counter:{x:250,y:300,w:600,h:80},home:{x:550,y:220}});   // stacked to the ceiling
   for(const q of [{x:60,y:120,w:100,h:600},{x:940,y:120,w:100,h:600}])r.props.push({kind:'shelf',box:q});
   [[260,520],[360,560],[740,540]].forEach(([px,py],i)=>r.props.push({kind:'sack',n:i,cx:px,cy:py,box:{x:px-40,y:py-40,w:80,h:80}}))}
@@ -103,7 +105,7 @@ const GREET_PREM={'FOOD COURT':k=>`${nice(k)}, in a black waistcoat: "Welcome to
  SPORTS:k=>shopTown(inShop)==='lux'?'"Members get ten percent off. You are... not a member."':'"Welcome. New season stock just came in. Feel free to try anything."'};
 const GREET={'FOOD COURT':k=>`${nice(k)} at the counter: "Token number? ...Just order, sir."`,PHARMACY:k=>'"Prescription? No? Okay, okay. What do you need?"',
  SPORTS:k=>'"Welcome. New season stock just came in."',MOBILE:k=>`${nice(k)}, not looking up from a cracked screen: "Phone? Recharge? Cover? Tempered glass?"`,MEDICAL:k=>`${nice(k)}, behind a wall of strips and bottles: "Haan? Tablet, syrup, bandage?"`,SWEETS:k=>'"Garam jalebi, abhi abhi nikli! Fresh, fresh."',
- XEROX:k=>`${nice(k)} over the roar of the machine: "Xerox? Print? Lamination? Photo?"`,KIRANA:k=>'"Haan bolo. Kya chahiye? Everything is here, just ask."',
+ XEROX:k=>`${nice(k)} over the roar of the machine: "Xerox? Print? Lamination? Photo?"`,KIRANA:k=>'"Haan bolo. Kya chahiye? Everything is here, just ask."',FISH:k=>`${nice(k)}, scaling a pomfret with one flick: "Taaza, taaza! Came in on the morning boats. Fry or thali?"`,
  SALON:k=>`${nice(k)}, snipping the air: "Haircut? Shave? Sit, sit, no waiting today."`,BAKERY:k=>`${nice(k)}, dusted in flour: "Puff? Bun maska? Cake fresh today."`,CAFE:k=>`${nice(k)} over the hiss of the milk: "Hot or cold? Sit anywhere."`,
  JUICE:k=>`${nice(k)}, mid-squeeze: "Mosambi, mango, coconut. Fresh, no ice, no water."`,BOUTIQUE:k=>`${nice(k)}: "Hi. Everything here is handloom. Try anything."`,
  DHABA:k=>`${nice(k)}, wiping his hands: "Aao ji! Paratha fresh, dal hot, lassi cold."`,CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
@@ -159,7 +161,8 @@ function premFloor(m){if(m.word==='SPORTS'){gr(0,0,m.w,m.h,'#5a3f2a');for(let a=
  gr(0,0,m.w,m.h,'#ece6da');for(let a=0;a<m.w;a+=200)gr(a,0,2,m.h,'rgba(150,140,120,.28)');for(let b=0;b<m.h;b+=200)gr(0,b,m.w,2,'rgba(150,140,120,.28)');   // marble, in big slabs
  for(let i=0;i<70;i++){const x0=rnd(i+1.3)*m.w,y0=rnd(i+2.7)*m.h,pts=[[x0,y0]];for(let k=0;k<4;k++){const q=pts[pts.length-1];pts.push([q[0]+(rnd(i*5+k)-.5)*160,q[1]+(rnd(i*7+k+.5)-.3)*120])}
   G.lineJoin='round';gl(pts,i%3?'rgba(120,112,100,.16)':'rgba(190,160,90,.18)',i%4?2:3)}}   // the veins
-function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98',MOBILE:'#d9d4c8',MEDICAL:'#e4e7e3',SWEETS:'#e8dcc4',XEROX:'#cfcfc8',KIRANA:'#b8a88a',SALON:'#e8e4de',DHABA:'#a8946e',BAKERY:'#e2d6c0',CAFE:'#8a6a4a',JUICE:'#dfe6d8',BOUTIQUE:'#e8e0d4'}[m.word];gr(0,0,m.w,m.h,col);
+function storeFloor(m){const col={'FOOD COURT':'#cfc8b8',PHARMACY:'#e4e7e3',CLINIC:'#d3e0d6',DARSHINI:'#b9ae98',MOBILE:'#d9d4c8',MEDICAL:'#e4e7e3',SWEETS:'#e8dcc4',XEROX:'#cfcfc8',KIRANA:'#b8a88a',SALON:'#e8e4de',DHABA:'#a8946e',BAKERY:'#e2d6c0',CAFE:'#8a6a4a',JUICE:'#dfe6d8',BOUTIQUE:'#e8e0d4',FISH:'#9fb4b8'}[m.word];gr(0,0,m.w,m.h,col);
+ if(m.word==='FISH'){for(let a=0;a<m.w;a+=80)gr(a,0,3,m.h,'rgba(255,255,255,.18)');for(let b=0;b<m.h;b+=80)gr(0,b,m.w,3,'rgba(255,255,255,.18)');for(let i=0;i<14;i++)ge(rnd(i+.3)*m.w,rnd(i+.8)*m.h,40+rnd(i)*60,18+rnd(i+.5)*20,0,'rgba(60,90,100,.18)');return}   // wet white tiles, puddles
  if(m.word==='CAFE'){for(let a=0;a<m.w;a+=60)gr(a,0,3,m.h,'rgba(0,0,0,.15)');return}   // wooden boards
  if(m.word==='DHABA'){for(let i=0;i<120;i++)ge(rnd(i+.2)*m.w,rnd(i+.8)*m.h,20+rnd(i)*40,10+rnd(i+.4)*16,rnd(i+.9)*3,'rgba(70,55,35,.18)');return}   // packed earth
  if(m.word==='SALON'){for(let a=0;a<m.w;a+=80)for(let b=0;b<m.h;b+=80)if((a+b)/80%2)gr(a,b,80,80,'#b8b4ae');return}   // chequerboard
@@ -206,6 +209,9 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   for(let k=0;k<10;k++)gr(c.x+330+k*((c.w-380)/10),wl+110,(c.w-380)/10-12,60,['#f4e9c8','#c0392b','#f1c40f','#e8a33a','#8a4a2a'][k%5])}   // boxes of mithai
  else if(m.word==='XEROX'){gr(c.x-120,wl,c.w+240,190,'#4a5058');gr(c.x-100,wl+20,c.w+200,70,'#ffe14d');gt('XEROX · PRINT · LAMINATION · PHOTO',c.x+c.w/2,wl+66,24,'#2a1a10','center',c.w+180);
   for(let k=0;k<8;k++)gr(c.x-90+k*((c.w+180)/8),wl+110,(c.w+180)/8-14,60,k%2?'#f4f4f4':'#d8e4f0')}   // reams on the shelf
+ else if(m.word==='FISH'){gr(c.x-140,wl,c.w+280,c.y-wl-14,'#3f6a74');for(let k=0;k<3;k++){gr(c.x-120+k*240,wl+20,200,120,'#e8f0f2');gr(c.x-110+k*240,wl+30,180,100,'#c8dce2')}   // ice boxes along the back
+  gr(c.x+c.w-260,wl+10,300,170,'#1d3a2a');gt("TODAY'S CATCH",c.x+c.w-110,wl+42,22,'#f4e9c8');['POMFRET ₹600/kg','SURMAI ₹550/kg','BOMBIL ₹200/kg','PRAWNS ₹450/kg'].forEach((l2,i)=>gt(l2,c.x+c.w-110,wl+74+i*26,17,'#e8dcc0'));
+  for(let k=0;k<3;k++){gl([[c.x+60+k*90,wl],[c.x+60+k*90,wl+150]],'#5a5a5a',4);gd(c.x+60+k*90,wl+160,22,'#c0c4c8')}}   // the hanging scales
  else if(m.word==='KIRANA'){gr(c.x-140,wl,c.w+280,c.y-wl-14,'#7a5a3a');for(let j=0;j<4;j++){gr(c.x-140,wl+44+j*48,c.w+280,6,'#5a3a1a');
    for(let k=0;k<20;k++)gr(c.x-130+k*((c.w+260)/20),wl+10+j*48,(c.w+260)/20-6,34,['#e74c3c','#f1c40f','#3498db','#f4f4f4','#2ecc71','#e8a33a'][(k*3+j)%6])}}   // packets, tins, soap
  else if(m.word==='SALON'){for(const q of m.props)if(q.kind==='barber'){gr(q.cx-90,wl,180,150,'#d8e4ea');gr(q.cx-80,wl+10,160,130,'#a8c8d8');gl([[q.cx-60,wl+120],[q.cx+20,wl+20]],'rgba(255,255,255,.5)',5);   // a mirror at each chair
@@ -233,7 +239,7 @@ function storeBack(m){const wl=m.wall,c=m.counter,p=m.prem;
   gt('SELF SERVICE',m.w-200,wl+60,22,'#3a2a1a')}}
 function storeCounter(m){const c=m.counter,p=m.prem;gr(c.x+10,c.y+12,c.w,c.h,'rgba(0,0,0,.3)');
  if(p){gr(c.x,c.y,c.w,c.h,'#15151a');gr(c.x,c.y,c.w,14,'#ece6da');gr(c.x,c.y+14,c.w,4,GOLD)}   // black lacquer, a marble top, a gold edge
- else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2',MOBILE:'#6a7a8a',MEDICAL:'#f0f0ea',SWEETS:'#6a7a8a',XEROX:'#8a7a6a',KIRANA:'#8a6a4a',SALON:'#3a3a3e',DHABA:'#a9aeb2',BAKERY:'#8a5a3a',CAFE:'#5a3a26',JUICE:'#c8ccd0',BOUTIQUE:'#e8e0d4'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
+ else{const col={'FOOD COURT':'#b0522a',PHARMACY:'#f0f0ea',CLINIC:'#dfe9ea',DARSHINI:'#a9aeb2',MOBILE:'#6a7a8a',MEDICAL:'#f0f0ea',SWEETS:'#6a7a8a',XEROX:'#8a7a6a',KIRANA:'#8a6a4a',SALON:'#3a3a3e',DHABA:'#a9aeb2',BAKERY:'#8a5a3a',CAFE:'#5a3a26',JUICE:'#c8ccd0',BOUTIQUE:'#e8e0d4',FISH:'#b8c0c4'}[m.word];gr(c.x,c.y,c.w,c.h,col);gr(c.x,c.y,c.w,10,m.word==='DARSHINI'?'#d4d8db':'rgba(255,255,255,.4)');
   if(m.word==='PHARMACY'||m.word==='MEDICAL')gr(c.x,c.y+c.h-16,c.w,8,'#1fa64a');if(m.word==='CLINIC')gr(c.x,c.y+c.h-16,c.w,8,'#2a8a9a')}
  const it=m.word;   // what is on it
  if(it==='FOOD COURT'){for(let i=0;i<5;i++){const a=c.x+80+i*(c.w-160)/4;gr(a-36,c.y+22,72,46,p?'#f7f4ee':'#e8b04a');if(p){gd(a,c.y+45,16,'#b04a2a');gd(a+18,c.y+40,6,'#4a8a3a')}else{gd(a-12,c.y+45,12,'#c0392b');gd(a+14,c.y+45,12,'#f1c40f')}}}
@@ -246,6 +252,9 @@ function storeCounter(m){const c=m.counter,p=m.prem;gr(c.x+10,c.y+12,c.w,c.h,'rg
    for(let k=0;k<6;k++)gd(a+14+(k%3)*24,c.y+38+(k/3|0)*26,9,['#f29a1a','#7a2a10','#f4e9c8','#e8c060','#f4f4f0','#3a8a3a'][i%6])}}
  else if(it==='XEROX'){gr(c.x+30,c.y+16,90,58,'#2a2b2e');gr(c.x+36,c.y+22,78,40,'#7fb8d0');for(let i=0;i<5;i++)gr(c.x+180+i*8,c.y+20+i*4,120,50,'#f4f4f4');gr(c.x+c.w-140,c.y+20,100,50,'#c0c4c8')}   // a monitor, papers, the laminator
  else if(it==='KIRANA'){gr(c.x+40,c.y+20,70,50,'#c0c4c8');gr(c.x+50,c.y+14,50,8,'#2a2b2e');for(let i=0;i<5;i++)gd(c.x+200+i*60,c.y+45,22,['#e8c060','#c0392b','#f4f4f0','#8a5a2a','#f1c40f'][i])}   // the scale; jars of sweets and namkeen
+ else if(it==='FISH'){gr(c.x+10,c.y+10,c.w-20,c.h-20,'#e4eef0');for(let i=0;i<11;i++){const a=c.x+50+i*(c.w-140)/10,y=c.y+50,k=i%4,col=['#c8ccd0','#8a9aa8','#d8b8a0','#e07a5a'][k];   // the catch on crushed ice
+   G.save();G.translate(a,y);G.rotate((i%2?.3:-.3));ge(0,0,k===3?16:30,k===3?10:13,0,col);gp([[-28,0],[-44,-12],[-44,12]],col);gd(18,-3,3,'#1a1a1a');G.restore()}
+  gr(c.x+c.w-70,c.y+16,60,60,'#8a5a3a');gr(c.x+c.w-60,c.y+26,40,8,'#c0c4c8')}   // the chopping block and the cleaver
  else if(it==='SALON'){gr(c.x+30,c.y+20,70,44,'#2a2b2e');gr(c.x+160,c.y+20,90,46,'#f4f4f4')}
  else if(it==='DHABA'){for(let i=0;i<6;i++){const a=c.x+70+i*(c.w-140)/5;gd(a,c.y+45,26,'#c4c9cc');gd(a,c.y+45,18,['#d9a54a','#e8c060','#f4f4f0'][i%3])}}
  else if(it==='BAKERY'){gr(c.x+10,c.y+10,c.w-20,c.h-20,'rgba(190,225,235,.5)');for(let i=0;i<8;i++){const a=c.x+40+i*(c.w-80)/8;gr(a,c.y+22,(c.w-80)/8-14,c.h-44,'#e8e4dc');
@@ -277,7 +286,8 @@ function storeProps(m){const p=m.prem;
   else if(q.kind==='stool'){gd(b.x+b.w/2,b.y+b.h/2,24,'#3a3a3e');gd(b.x+b.w/2,b.y+b.h/2,16,'#5a5d64')}
   else if(q.kind==='copier'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#d8d8d0');gr(b.x+10,b.y+10,b.w-20,40,'#3a3a3e');gr(b.x+20,b.y+70,b.w-40,40,'#f4f4f4');gd(b.x+b.w-24,b.y+30,6,'#2ecc71')}
   else if(q.kind==='paper'){for(let i=0;i<4;i++)gr(b.x,b.y+i*44,b.w,40,i%2?'#f4f4f4':'#e8e8e0')}
-  else if(q.kind==='sack'){gd(q.cx+6,q.cy+8,40,'rgba(0,0,0,.25)');gd(q.cx,q.cy,40,'#c8b88a');gd(q.cx,q.cy,28,['#f4f0e0','#d9a54a','#8a5a2a'][q.n]);gt(['RICE','DAL','ATTA'][q.n],q.cx,q.cy+6,14,'#3a2a1a')}   // rice, dal, atta, open at the top
+  else if(q.kind==='fishcrate'){gr(b.x+6,b.y+8,b.w,b.h,'rgba(0,0,0,.25)');gr(b.x,b.y,b.w,b.h,['#1f5fa8','#c0392b','#2e8a6a'][q.n%3]);gr(b.x+8,b.y+8,b.w-16,b.h-16,'#e8f0f2');for(let i=0;i<5;i++){ge(b.x+22+i*16,b.y+b.h/2+(i%2?-8:8),16,7,i%2?.4:-.4,'#a8b4bc')}}   // a crate of fish on ice
+ else if(q.kind==='sack'){gd(q.cx+6,q.cy+8,40,'rgba(0,0,0,.25)');gd(q.cx,q.cy,40,'#c8b88a');gd(q.cx,q.cy,28,['#f4f0e0','#d9a54a','#8a5a2a'][q.n]);gt(['RICE','DAL','ATTA'][q.n],q.cx,q.cy+6,14,'#3a2a1a')}   // rice, dal, atta, open at the top
   else if(q.kind==='barber'){gd(q.cx+6,q.cy+8,48,'rgba(0,0,0,.25)');gr(b.x,b.y,b.w,b.h,'#7a1a1a');gr(b.x+12,b.y+12,b.w-24,b.h-30,'#a02a2a');gr(b.x+20,b.y+b.h-10,b.w-40,14,'#c0c4c8')}   // red leather chairs
   else if(q.kind==='charpai'){gr(b.x+8,b.y+10,b.w,b.h,'rgba(0,0,0,.2)');gr(b.x,b.y,b.w,b.h,'#6a4528');gr(b.x+10,b.y+10,b.w-20,b.h-20,'#d8c08a');
    for(let a=b.x+16;a<b.x+b.w-10;a+=14)gr(a,b.y+10,3,b.h-20,'rgba(120,90,50,.5)');for(let y=b.y+16;y<b.y+b.h-10;y+=14)gr(b.x+10,y,b.w-20,3,'rgba(120,90,50,.5)');   // the rope weave

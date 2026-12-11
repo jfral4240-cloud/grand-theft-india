@@ -28,7 +28,8 @@ const CAUSEWAY=[[29200,50300],[27800,52200],[26600,54400],[25700,56100]];
 const SROADS=[SEA_LINK,{id:'MD',name:'MARINE DRIVE',w:1000,pts:MARINE,sobo:1},{id:'CC',name:'COLABA CAUSEWAY',w:900,pts:CAUSEWAY,sobo:1}];   // sobo: South Bombay traffic (taxis and BEST buses, no autos), and lots of it
 const ANTOP={x:16500,y:22500,w:9000,h:7000},CHAND={x:-7000,y:12600,w:6900,h:7200},DHOBI={x:-2400,y:23000,w:5000,h:4400};
 const CRAWFORD={x:19000,y:35000,w:4800,h:3600},CST={x:20500,y:45600,w:6000,h:3500},GATEWAY={x:28900,y:50700,w:2400,h:2600},SASSOON={x:22900,y:56300,w:4800,h:4600};
-const inSouth=(px,py)=>!!SOUTH&&(onSeaLink(px,py)||py>8000&&inPoly(SOUTH.edge,px,py));
+const inSouth=(px,py)=>!!SOUTH&&(onSeaLink(px,py)||py>8000&&(inPoly(SOUTH.edge,px,py)||onJetty(px,py)));
+const onJetty=(px,py)=>py>35000&&py<37900&&px>-3800&&px<300&&SOUTH.dock.jetties.some(j=>Math.abs(px-j.x)<j.w/2+20&&py>j.y0-50&&py<j.y1+j.w/2);   // Worli Koliwada's jetties, out over the water
 const onSeaLink=(px,py)=>px<1000&&py<23000&&pathDist(SL_KNOTS,px,py)<SEA_LINK.w/2+1200&&pathDist(SEA_LINK.pts,px,py)<SEA_LINK.w/2+80;   // the nine knots first: cheap, and the curves never stray far from them
 function southBuild(M,H){const r=prng(4545);
  // ---------- the shape of it ----------
@@ -133,7 +134,24 @@ function southBuild(M,H){const r=prng(4545);
  for(let s=1200;s<lenOf(MARINE)-1600;s+=760){const p=along(MARINE,s),nx=-Math.sin(p.ang),ny=Math.cos(p.ang),x=p.x+nx*820,y=p.y+ny*820;if(!inPoly(edge,x,y)||worldBlocked(x,y,40))continue;
   if(Math.floor(s/760)%2)M.palms.push({x,y,r:200+r()*50,seed:Math.floor(r()*1e6)});else S.lamps.push({x:p.x+nx*650,y:p.y+ny*650})}
  // ---------- Worli Dock: the apron and the dock office ----------
- S.dock={apron:{x:-4400,y:33100,w:4700,h:2300},booth:{x:-2300,y:34700,w:500,h:300}};fillRect(S.dock.booth,2);
+ // Worli Koliwada: a working port for the small boats of the local Koli fishermen. A lane in off Pandurang Budhkar Marg,
+ // the fish stall and the net-and-rope store, the open auction shed, the ice factory, bombil drying on bamboo racks,
+ // nets spread out for mending, a boat hauled up on the slipway, and four jetties crowded with machwas
+ {const K=S.dock={apron:{x:-4400,y:33100,w:4700,h:2300}};
+  SROADS.push({id:'WK',name:'KOLIWADA LANE',w:700,pts:[[-3550,32850],[-3550,34100]],sobo:0,koli:1});   // joined into the road network like any other (js/roads.js)
+  K.fish={x:-3050,y:33150,w:720,h:460,col:'#1f8a8a'};K.store={x:-800,y:33150,w:640,h:440,col:'#c0392b'};K.ice={x:-550,y:33780,w:760,h:560};K.tempo={x:-1110,y:33980,w:300,h:170};
+  K.shed={x:-3000,y:34120,w:2350,h:900};K.slip={x:-4330,y:34350,w:380,h:900};K.racks=[];K.nets=[];K.jetties=[];K.moored=[];K.crates=[];
+  for(const b of [K.fish,K.store,K.ice,K.tempo])fillRect(b,2);
+  K.pillars=[];for(let x=K.shed.x+60;x<=K.shed.x+K.shed.w-60;x+=(K.shed.w-120)/5)for(const y of [K.shed.y+60,K.shed.y+K.shed.h-60]){K.pillars.push([x,y]);fillCircle(x,y,34,2)}
+  for(let y=33250;y<34200;y+=230)K.racks.push({x:-4330,y,w:360,h:60});for(const q of K.racks)fillRect(q,2);   // bamboo racks, bombil hung out to dry
+  for(const [x,y,w,h,c] of [[-560,34480,700,420,'#2e8a4a'],[-420,34960,560,300,'#d35400'],[-2550,35080,900,170,'#1f5fa8']])K.nets.push({x,y,w,h,c});
+  for(let i=0;i<14;i++)K.crates.push({x:K.shed.x+200+r()*(K.shed.w-400),y:K.shed.y+250+r()*(K.shed.h-500),c:['#1f5fa8','#c0392b','#2e8a6a','#f1c40f'][i%4],a:r()*.6-.3});
+  for(const x of [-3500,-2300,-1100,50]){const j={x,y0:35200,y1:37700,w:240};K.jetties.push(j);fillCapsule(x,j.y0,x,j.y1,j.w,0);
+   for(const side of [-1,1])for(let y=j.y0+350;y<j.y1-150;y+=430)if(r()<.85)K.moored.push({x:x+side*(j.w/2+95),y,ang:Math.PI/2+side*(.08+r()*.12),l:460+r()*120,seed:Math.floor(r()*1e6),side})}
+  K.sailing=[0,1,2,3].map(i=>({t:i/4,seed:900+i*37,l:500}));   // boats going out to the fishing grounds and coming home
+  const fs=H.shopAt(K.fish.x+K.fish.w/2,K.fish.y+K.fish.h+70,'FISH','food','KOLIWADA FISH STALL');fs.ux=0;fs.uy=1;fs.keeper='SUNANDA TAI';
+  const ks=H.shopAt(K.store.x+K.store.w/2,K.store.y+K.store.h+70,'KIRANA','shop','KOLI NET & GENERAL STORE');ks.ux=0;ks.uy=1;ks.keeper='VITTHAL KAKA';
+  M.blips.push([{x:-1700,y:34600},'boat','WORLI FISHING PORT',1])}
  // ---------- the Gateway of India, its plaza, the old hotel beside it ----------
  {const Gt=GATEWAY;S.gate={...Gt,arch:{x:Gt.x+Gt.w-1350,y:Gt.y+Gt.h-1100,w:1150,h:720},hotel:{x:28000,y:53600,w:1600,h:1200}};const A=S.gate.arch;
   fillRect({x:A.x,y:A.y,w:300,h:A.h},2);fillRect({x:A.x+A.w-300,y:A.y,w:300,h:A.h},2);fillRect(S.gate.hotel,2);
@@ -156,7 +174,7 @@ function southBuild(M,H){const r=prng(4545);
    const b={...q,kind:r()<.3?'tile':'flat',face:r()<.5?'up':'down',seed:Math.floor(r()*1e6),floors:2+Math.floor(r()*4)};M.blds.push(b);fillRect(b,2)}}
  // ---------- names on the map ----------
  const c=q=>[q.x+q.w/2,q.y+q.h/2];
- S.names.push(['CHAND MAHAL',...c(CHAND)],['DHOBI GHAT',...c(DHOBI)],['WORLI DOCK',-2400,36400],['CRAWFORD MARKET',...c(CRAWFORD)],['MARINE DRIVE',13200,42000],['C.S.T.',...c(CST)],
+ S.names.push(['CHAND MAHAL',...c(CHAND)],['DHOBI GHAT',...c(DHOBI)],['WORLI KOLIWADA',-1700,38900],['CRAWFORD MARKET',...c(CRAWFORD)],['MARINE DRIVE',13200,42000],['C.S.T.',...c(CST)],
   ['GATEWAY OF INDIA',...c(GATEWAY)],['SASSOON DOCK',...c(SASSOON)],['COLABA',24500,53500],['BANDRA-WORLI SEA LINK',-15000,14000]);
  // ---------- painting ----------
  const sb=polyBox(edge);for(const box of [sb])for(let cx=Math.floor(box.x/2048)*2048;cx<box.x+box.w;cx+=2048)for(let cy=Math.floor(box.y/2048)*2048;cy<box.y+box.h;cy+=2048){const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.3,draw:()=>drawSouthChunk(ch)})}
@@ -168,7 +186,9 @@ function southBuild(M,H){const r=prng(4545);
  add({...grow(CHAND,300),layer:7.45,draw:drawChandGround});add({...grow(CHAND,300),layer:7.7,draw:drawChandMahal});
  add({...grow(DHOBI,200),layer:7.45,draw:drawDhobiGround});add({...grow(DHOBI,200),layer:7.7,draw:drawDhobiLines});
  add({...grow(CRAWFORD,200),layer:7.6,draw:drawCrawford});
- add({...grow(S.dock.apron,200),layer:7.45,draw:drawWorliDock});
+ {const K=S.dock;add({...grow(K.apron,200),layer:7.45,draw:drawWorliDock});add({...grow(K.apron,200),layer:7.62,draw:drawKoliwada});add({...grow(K.shed,200),layer:7.78,draw:drawAuctionRoof});
+  for(const j of K.jetties)add({x:j.x-400,y:j.y0-200,w:800,h:j.y1-j.y0+600,layer:9.05,draw:()=>drawJetty(j)});
+  add({x:-5200,y:35000,w:4200,h:4300,layer:9.04,draw:drawBreakwater})}
  add({...grow(GATEWAY,400),layer:7.45,draw:drawGatewayPlaza});add({...grow(GATEWAY,400),layer:7.7,draw:drawGateway});add({...grow(S.gate.hotel,200),layer:7.6,draw:drawHotel});
  add({...grow(SASSOON,200),layer:7.45,draw:drawSassoonGround});add({...grow(SASSOON,200),layer:7.6,draw:drawSassoon});
  for(const b of S.boats)add({x:b.x-500,y:b.y-500,w:1000,h:1000,layer:9.06,draw:()=>drawBoat(b)});
@@ -185,7 +205,7 @@ function southPlace(){const x=P.x,y=P.y,S=SOUTH;
  if(onSeaLink(x,y))return 'BANDRA-WORLI SEA LINK';
  if(inside(x,y,CHAND,400))return 'CHAND MAHAL';if(x<2600&&y<20600)return 'CHAND MAHAL GARDENS';
  if(inside(x,y,DHOBI,150))return 'WORLI · DHOBI GHAT';if(inside(x,y,ANTOP))return 'ANTOP HILL';if(inside(x,y,CRAWFORD,300))return 'FORT · CRAWFORD MARKET';
- if(inside(x,y,GATEWAY,300))return 'COLABA · GATEWAY OF INDIA';if(inside(x,y,SASSOON,200))return 'COLABA · SASSOON DOCK';if(inside(x,y,S.dock.apron,200))return 'WORLI DOCK';
+ if(inside(x,y,GATEWAY,300))return 'COLABA · GATEWAY OF INDIA';if(inside(x,y,SASSOON,200))return 'COLABA · SASSOON DOCK';{const K=S.dock;if(onJetty(x,y))return 'WORLI KOLIWADA · JETTY';if(inside(x,y,K.apron,250)){if(inside(x,y,K.shed,80))return 'WORLI KOLIWADA · FISH AUCTION';if(inside(x,y,K.ice,200))return 'WORLI KOLIWADA · ICE FACTORY';if(inside(x,y,K.fish,250))return 'WORLI KOLIWADA · KOLIWADA FISH STALL';if(inside(x,y,K.store,250))return 'WORLI KOLIWADA · KOLI NET & GENERAL STORE';if(K.nets.some(n=>inside(x,y,n,150)))return 'WORLI KOLIWADA · NET YARD';if(x<-3900)return 'WORLI KOLIWADA · DRYING RACKS';return 'WORLI KOLIWADA'}}
  for(const m of MAIN.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  const rd=SROADS.find(q=>q.name&&pathDist(q.pts,x,y)<q.w/2+40);if(rd)return rd.name;
  const T=MAIN.towns.find(T=>T.under&&inPoly(T.poly,x,y));if(T){const q=T.roads.find(q=>inside(x,y,q));return T.label+(q?' · '+q.name:'')}
@@ -198,7 +218,13 @@ function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o
  for(let n=0;n<22;n++){const y=DHOBI.y+300+Math.floor(r()*7)*560+290,x=DHOBI.x+200+r()*(DHOBI.w-1000);add2({x,y},{x:x+400+r()*500,y},{v:25})}
  for(let n=0;n<60;n++){const x=GATEWAY.x+200+r()*(GATEWAY.w-400),y=GATEWAY.y+200+r()*(GATEWAY.h-400);add2({x,y},{x:x+(r()-.5)*700,y:y+(r()-.5)*700},{v:30})}
  for(let n=0;n<20;n++){const x=SASSOON.x+200+r()*(SASSOON.w-400),y=SASSOON.y+200+r()*(SASSOON.h-400);add2({x,y},{x:x+(r()-.5)*900,y:y+(r()-.5)*300},{v:45})}
- for(let n=0;n<10;n++){const x=S.dock.apron.x+300+r()*(S.dock.apron.w-600),y=S.dock.apron.y+500+r()*1200;add2({x,y},{x:x+(r()-.5)*900,y},{v:35})}
+ {const K=S.dock,koli=['#1f8a8a','#c0392b','#e8b21c','#7a3aa0','#2e7d4f'],sh=K.shed;   // Koliwada: fishermen, the Koli fisherwomen in their bright nauvari sarees, buyers, porters
+  for(let n=0;n<34;n++){const a={x:sh.x+200+r()*(sh.w-400),y:sh.y+180+r()*(sh.h-360)};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*300},{v:22+r()*30,...(n%2?{saree:true,shirt:koli[n%5]}:{})})}   // the auction: buyers crowd the heaps
+  for(const j of K.jetties)for(let n=0;n<4;n++){const y=j.y0+300+r()*(j.y1-j.y0-600);add2({x:j.x+(r()-.5)*80,y},{x:j.x+(r()-.5)*80,y:Math.min(j.y1-100,y+500+r()*900)},{v:30+r()*30,shirt:['#e8e2d8','#2f6f8f','#8a3a2a'][n%3]})}   // on the jetties, unloading
+  for(let n=0;n<14;n++){const j=K.jetties[n%4],a={x:j.x,y:j.y0+60},b={x:sh.x+300+r()*(sh.w-600),y:sh.y+sh.h-120};add2(a,b,{v:55+r()*20,saree:n%2===0,shirt:n%2?'#e8e2d8':koli[n%5]})}   // baskets of fish carried up to the auction
+  for(const q of K.nets)for(let n=0;n<4;n++){const a={x:q.x+60+r()*(q.w-120),y:q.y+q.h+40};add2(a,{x:a.x+40,y:a.y},{v:6,shirt:['#e8e2d8','#5a6a7a'][n%2]})}   // squatting at the nets, mending
+  for(let n=0;n<8;n++){const a={x:-3800+r()*300,y:33200+r()*1000};add2(a,{x:a.x,y:a.y+300},{v:15,saree:true,shirt:koli[n%5]})}   // turning the bombil on the racks
+  for(const b of [K.fish,K.store])for(let n=0;n<5;n++){const a={x:b.x+r()*b.w,y:b.y+b.h+130};add2(a,{x:a.x+(r()-.5)*600,y:a.y+(r()-.5)*100},{v:30+r()*20})}}
  {const st=S.stations.find(s=>s.grand),q=st.out,h=st.hall,FR=S.FR;for(let n=0;n<45;n++){   // C.S.T. at rush hour: commuters streaming in and out of the terminus, along its front, across to the bus stops
    const y0=h.y+h.h+40,y1=FR.bhagat.y-30,a={x:h.x+300+r()*(h.w-600),y:y0+r()*(y1-y0)};add2(a,{x:a.x+(r()-.5)*2400,y:y0+r()*(y1-y0)},{v:45+r()*35})}   // (on the forecourt and the footpath, not in the road)
   for(let n=0;n<18;n++){const y0=FR.hutatma.y+FR.hutatma.h+30,a={x:h.x-500+r()*(h.w+1000),y:y0+r()*(h.y-y0-30)};add2(a,{x:a.x+(r()-.5)*1800,y:y0+r()*(h.y-y0-30)},{v:40+r()*30})}}
@@ -207,6 +233,9 @@ function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o
  for(const s of S.stations){const q=s.out;for(let n=0;n<8;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120},{v:35})}}}
 // ---------- every frame: the clock on C.S.T. ----------
 function southDraw(t,v){if(!SOUTH)return;
+ {const K=SOUTH.dock;if(v.r>-14000&&v.l<1500&&v.b>35000&&v.t<44000){   // Koliwada's boats: rocking at the jetties, and heading out and home
+  for(const b of K.moored)if(b.x>v.l-400&&b.x<v.r+400&&b.y>v.t-400&&b.y<v.b+400)drawMachwa(b.x,b.y,b.ang+Math.sin(t*1.3+b.seed)*.03,b.l,b.seed,Math.sin(t*1.7+b.seed%7)*6,0);
+  const L=KOLI_ROUTE,len=lenOf(L);for(const b of K.sailing){const q=along(L,((t*110/len+b.t)%1)*len);if(q.x>v.l-500&&q.x<v.r+500&&q.y>v.t-500&&q.y<v.b+500)drawMachwa(q.x,q.y,q.ang,b.l,b.seed,Math.sin(t*2+b.seed)*5,1)}}}
  if(v.r>CST.x-2000&&v.l<CST.x+CST.w+2000&&v.b>CST.y-2000&&v.t<CST.y+CST.h+2000){const k=Math.floor(t)%60,cx=CST.x+CST.w/2,cy=CST.y+1250;   // the clock on the tower
   G.save();G.translate(cx,cy);G.rotate(k/60*Math.PI*2);gr(-4,-70,8,70,'#1a1a1a');G.restore()}}
 // ---------- painting ----------
@@ -258,8 +287,68 @@ function drawCrawford(){const C=SOUTH.crawford,h=C.hall;gr(C.x,C.y,C.w,C.h,'#8a8
  gt('CRAWFORD MARKET',tx,h.y+h.h+180,70,'#fff4d6');
  for(const s of SOUTH.stalls){gr(s.x+12,s.y+14,s.w,s.h,'rgba(0,0,0,.25)');gr(s.x,s.y,s.w,s.h,['#c0392b','#2f6f8f','#e8b21c','#3a7d44'][s.seed%4]);for(let i=0;i<6;i++)gd(s.x+30+(i%3)*80,s.y+50+Math.floor(i/3)*70,22,['#e86a2a','#f2d21c','#8ac03a','#c0392b'][(s.seed+i)%4])}
  for(const s of C.shops){const w=600;gr(s.x-w/2,s.y-130,w,70,s.word==='SWEETS'?'#f2c518':'#d32f2f');gt(s.name,s.x,s.y-82,26,s.word==='SWEETS'?'#7a1a10':'#fff','center',w-30);gr(s.x-60,s.y-70,120,14,'#9fc4d0')}}
-function drawWorliDock(){const A=SOUTH.dock.apron,B=SOUTH.dock.booth;G.save();polyPath(SOUTH.edge);G.clip();gr(A.x,A.y,A.w,A.h,'#9a958a');for(let x=A.x;x<A.x+A.w;x+=400)gr(x,A.y,4,A.h,'rgba(0,0,0,.12)');for(let y=A.y;y<A.y+A.h;y+=400)gr(A.x,y,A.w,4,'rgba(0,0,0,.12)');G.restore();
- gr(B.x+20,B.y+24,B.w,B.h,'rgba(0,0,0,.3)');gr(B.x,B.y,B.w,B.h,'#1f5fa8');gr(B.x+20,B.y+20,B.w-40,B.h-40,'#e8eef0');gt('DOCK',B.x+B.w/2,B.y+B.h/2+14,40,'#1f5fa8');gt('WORLI DOCK',A.x+A.w/2,A.y+A.h-200,110,'rgba(255,244,214,.35)')}
+const KOLI_ROUTE=[[-1700,37950],[-2300,38800],[-3400,39700],[-6500,40200],[-10500,40000],[-12800,41000],[-10500,42300],[-6000,42200],[-2600,41000],[-1100,39400],[-1300,38500],[-1700,37950]];   // out past the breakwater to the fishing grounds, and home
+function drawWorliDock(){const K=SOUTH.dock,A=K.apron;G.save();polyPath(SOUTH.edge);G.clip();G.beginPath();G.rect(A.x-500,A.y-500,A.w+1000,A.h+1000);G.rect(-3910,A.y-10,720,34100+360-A.y);G.clip('evenodd');   // (leaving the lane itself to js/roads.js)gr(A.x,A.y,A.w,A.h,'#8f8a7e');   // wet concrete, stained with ice-melt and fish scales
+ for(let i=0;i<500;i++){const s=i*1.7;ge(A.x+rnd(s)*A.w,A.y+rnd(s+.4)*A.h,20+rnd(s+.1)*60,10+rnd(s+.2)*24,rnd(s+.3)*3,i%3?'rgba(60,80,90,.16)':'rgba(220,225,230,.12)')}
+ for(let x=A.x;x<A.x+A.w;x+=500)gr(x,A.y,4,A.h,'rgba(0,0,0,.1)');for(let i=0;i<220;i++){const s=i*3.1;gd(A.x+rnd(s)*A.w,A.y+rnd(s+.6)*A.h,3,'rgba(230,240,245,.5)')}   // scales glinting
+ gr(A.x,A.y+A.h-180,A.w,180,'#77736a');gr(A.x,A.y+A.h-180,A.w,14,'#a8a294');for(let x=A.x+160;x<A.x+A.w;x+=520){gd(x,A.y+A.h-90,30,'#2f3236');gd(x-8,A.y+A.h-98,12,'#5a5e62')}   // the quay edge and its bollards
+ for(let x=A.x+420;x<A.x+A.w;x+=520)ge(x,A.y+A.h-6,40,26,0,'#1e1e20');   // old tyres hung as fenders
+ const S2=K.slip;gr(S2.x,S2.y,S2.w,S2.h+300,'#6a5a46');for(let y=S2.y;y<S2.y+S2.h+300;y+=70)gr(S2.x,y,S2.w,10,'#4a3e30');gl([[S2.x+90,S2.y],[S2.x+90,S2.y+S2.h+300]],'#3a3a3a',14);gl([[S2.x+S2.w-90,S2.y],[S2.x+S2.w-90,S2.y+S2.h+300]],'#3a3a3a',14);   // the slipway's rails
+ G.restore();
+ const sh=K.shed;gr(sh.x,sh.y,sh.w,sh.h,'#7f8a8c');for(let i=0;i<40;i++){const s=i*2.3;ge(sh.x+rnd(s)*sh.w,sh.y+rnd(s+.5)*sh.h,30+rnd(s)*50,14,0,'rgba(50,80,95,.25)')}}   // the auction floor, hosed down all day
+function drawKoliwada(){const K=SOUTH.dock,t=performance.now()/1000;
+ const tarp=(x,y,w,h,c)=>{gr(x+10,y+12,w,h,'rgba(0,0,0,.2)');gr(x,y,w,h,c);gr(x,y,w,8,'rgba(255,255,255,.18)')};
+ const fish=(x,y,a,len,col)=>{G.save();G.translate(x,y);G.rotate(a);ge(0,0,len,len*.38,0,col);gp([[-len*.9,0],[-len*1.5,-len*.42],[-len*1.5,len*.42]],col);gd(len*.6,-len*.1,len*.1,'#1a1a1a');G.restore()};
+ // the auction: heaps of the catch on blue tarps, crates, baskets, scales
+ const sh=K.shed;for(let i=0;i<6;i++){const x=sh.x+120+i*(sh.w-240)/6,y=sh.y+180;tarp(x,y,(sh.w-240)/6-60,300,'#1f5fa8');for(let k=0;k<14;k++)fish(x+30+rnd(i*20+k)*((sh.w-240)/6-120),y+40+rnd(i*20+k+.5)*220,rnd(k+i)*6,18+rnd(k)*14,['#c8ccd0','#8a9aa8','#d8b8a0','#e8e2d8','#e07a5a'][(i+k)%5])}
+ for(let i=0;i<5;i++){const x=sh.x+200+i*(sh.w-400)/4,y=sh.y+sh.h-260;gd(x+6,y+8,70,'rgba(0,0,0,.25)');gd(x,y,70,'#a07a3a');gd(x,y,56,'#c8a060');for(let k=0;k<6;k++)fish(x+(rnd(k+i)-.5)*60,y+(rnd(k+i+.4)-.5)*50,rnd(k*3+i)*6,14,'#c8ccd0')}   // cane baskets
+ for(const c of K.crates){G.save();G.translate(c.x,c.y);G.rotate(c.a);gr(-48,-34,96,68,c.c);gr(-40,-26,80,52,'#e8f0f2');for(let k=0;k<4;k++)ge(-24+k*16,k%2?-8:8,14,6,.4,'#a8b4bc');G.restore()}
+ gr(sh.x+sh.w/2-60,sh.y+sh.h/2-40,120,80,'#5a5a5a');gr(sh.x+sh.w/2-50,sh.y+sh.h/2-30,100,30,'#c0c4c8');   // the big weighing scale
+ for(const [x,y] of K.pillars){gd(x+6,y+8,34,'rgba(0,0,0,.3)');gd(x,y,34,'#a8a294');gd(x,y,22,'#c8c2b4')}
+ // the fish stall and the net store: a painted board, an awning, the shutter up
+ for(const [b,name,awn] of [[K.fish,'KOLIWADA FISH STALL',['#1f8a8a','#f4f0e0']],[K.store,'KOLI NET & GENERAL STORE',['#c0392b','#f4f0e0']]]){gr(b.x+50,b.y+60,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#d8cfbe');gr(b.x+20,b.y+20,b.w-40,b.h-40,'#c8bea8');
+  for(let x=b.x+20;x<b.x+b.w-20;x+=70)gr(x,b.y+20,4,b.h-40,'rgba(0,0,0,.08)');gr(b.x-10,b.y+b.h-90,b.w+20,30,'#2a2a2e');gt(name,b.x+b.w/2,b.y+b.h-68,22,'#fff4d6','center',b.w-20);
+  for(let x=b.x;x<b.x+b.w;x+=60)gr(x,b.y+b.h-60,60,60,(x-b.x)/60%2?awn[1]:awn[0]);gr(b.x+b.w/2-80,b.y+b.h,160,30,'#9ab0b8')}   // the striped awning; the glass door
+ {const b=K.store;for(let i=0;i<4;i++){gd(b.x+80+i*70,b.y+b.h+80,26,'#2e7d4f');gd(b.x+80+i*70,b.y+b.h+80,12,'#1e5a36')}for(let i=0;i<5;i++)gd(b.x+b.w-60-i*44,b.y+b.h+90,18,'#ff7a1a')}   // coils of rope, orange floats for sale outside
+ // the ice factory: blocks of ice sliding down a chute into a waiting tempo
+ const I=K.ice;gr(I.x+60,I.y+70,I.w,I.h,'rgba(0,0,0,.32)');gr(I.x,I.y,I.w,I.h,'#dfe8ec');gr(I.x+30,I.y+30,I.w-60,I.h-60,'#c4d4da');for(let x=I.x+30;x<I.x+I.w-30;x+=50)gr(x,I.y+30,6,I.h-60,'rgba(0,0,0,.07)');
+ gr(I.x+I.w/2-160,I.y+40,320,60,'#1f5fa8');gt('ICE FACTORY',I.x+I.w/2,I.y+82,28,'#fff');gd(I.x+120,I.y+I.h-140,50,'#9aa8ae');gd(I.x+120,I.y+I.h-140,30,'#6a7a80');   // the vent
+ gr(I.x-220,I.y+I.h-260,220,60,'#8a9aa0');for(let k=0;k<3;k++)gr(I.x-200+k*64,I.y+I.h-250,54,40,'rgba(235,248,252,.9)');   // the chute, ice blocks on it
+ {const x=I.x-560,y=I.y+I.h-360;gr(x+20,y+24,300,170,'rgba(0,0,0,.3)');gr(x,y,300,170,'#2f6f8f');gr(x+200,y+10,90,150,'#3a8ab0');gr(x+220,y+20,60,130,'#9ac8dc');gr(x+10,y+12,180,146,'#7a8a90');for(let k=0;k<4;k++)gr(x+20+k*42,y+24,36,30,'rgba(235,248,252,.9)')}   // the tempo loading ice
+ // bombil drying on the racks
+ for(const q of K.racks){gr(q.x,q.y+q.h/2-6,q.w,12,'#a07a3a');for(const px of [q.x,q.x+q.w])gd(px,q.y+q.h/2,14,'#7a5a2a');for(let x=q.x+20;x<q.x+q.w-10;x+=26){gl([[x,q.y+q.h/2],[x+4,q.y+q.h/2+40]],'#e8d8b8',9);gl([[x+2,q.y+q.h/2],[x+6,q.y+q.h/2-36]],'#d8c8a0',9)}}
+ // nets spread out on the ground for mending, the floats along their edges
+ for(const n of K.nets){G.save();G.globalAlpha=.85;gr(n.x,n.y,n.w,n.h,n.c);G.globalAlpha=.5;for(let x=n.x;x<n.x+n.w;x+=18)gr(x,n.y,3,n.h,'#1a1a1a');for(let y=n.y;y<n.y+n.h;y+=18)gr(n.x,y,n.w,3,'#1a1a1a');G.restore();
+  for(let x=n.x+20;x<n.x+n.w;x+=60){gd(x,n.y,11,'#ff7a1a');gd(x,n.y+n.h,11,'#f1c40f')}}
+ // the slipway: a machwa hauled up on its cradle for a new coat of paint
+ const S2=K.slip;for(const y of [S2.y+200,S2.y+S2.h-200])gr(S2.x+30,y,S2.w-60,40,'#5a3a22');drawMachwa(S2.x+S2.w/2,S2.y+S2.h/2,Math.PI/2,560,77,0,0,1);
+ gr(S2.x+S2.w-30,S2.y+S2.h/2-70,30,140,'#8a6a3a');for(let k=0;k<4;k++)gr(S2.x+S2.w-30,S2.y+S2.h/2-60+k*36,30,6,'#5a3a22');   // a ladder up its side
+ // the lane's name, a notice board
+ gr(-3150,33960,10,110,'#3a3a3a');gr(-3260,33900,220,70,'#1f5fa8');gt('KOLIWADA',-3150,33946,20,'#fff');
+ gt('वरळी कोळीवाडा',-2050,34040,60,'rgba(255,244,214,.35)')}
+function drawAuctionRoof(){const sh=SOUTH.dock.shed;G.save();G.globalAlpha=.32;gr(sh.x-40,sh.y-40,sh.w+80,sh.h+80,'#8a9aa0');G.globalAlpha=.4;for(let x=sh.x-40;x<sh.x+sh.w+40;x+=80)gr(x,sh.y-40,10,sh.h+80,'#5a6a70');G.restore();   // a see-through corrugated roof
+ gr(sh.x-40,sh.y-40,sh.w+80,24,'#6a7a80');gr(sh.x-40,sh.y+sh.h+16,sh.w+80,24,'#6a7a80');gt('MACHHIMAR SAHAKARI SANSTHA · FISH AUCTION',sh.x+sh.w/2,sh.y-6,30,'#fff4d6','center',sh.w)}
+function drawJetty(j){const h=j.y1-j.y0;gr(j.x-j.w/2+40,j.y0+60,j.w,h,'rgba(0,0,0,.28)');gr(j.x-j.w/2,j.y0,j.w,h,'#9a9488');gr(j.x-j.w/2+16,j.y0,j.w-32,h,'#b0aa9c');
+ for(let y=j.y0;y<j.y1;y+=120)gr(j.x-j.w/2+16,y,j.w-32,4,'rgba(0,0,0,.12)');gd(j.x,j.y1,j.w/2,'#9a9488');gd(j.x,j.y1,j.w/2-16,'#b0aa9c');
+ for(let y=j.y0+250;y<j.y1;y+=430)for(const o of [-1,1]){gd(j.x+o*(j.w/2-18),y,16,'#2f3236');ge(j.x+o*(j.w/2+6),y+60,12,30,0,'#1e1e20')}   // bollards, tyre fenders
+ gd(j.x,j.y1+20,30,'#c0392b');gd(j.x,j.y1+20,16,'#f4f0e0')}   // a red-and-white light at the end
+function drawBreakwater(){const L=[[-4700,35600],[-4500,37400],[-3900,38700],[-3000,39100]];G.lineJoin='round';G.lineCap='round';gl(L,'rgba(0,0,0,.25)',620);gl(L,'#6a6660',560);   // tetrapods piled into a breakwater, the basin behind it calm
+ for(let i=1;i<L.length;i++){const [a,b]=L[i-1],[c,d]=L[i],len=Math.hypot(c-a,d-b);for(let s=0;s<len;s+=110)for(const o of [-160,0,160]){const x=a+(c-a)*s/len+o*(b-d)/len,y=b+(d-b)*s/len+o*(c-a)/len,k=s+o;G.save();G.translate(x,y);G.rotate(rnd(k)*6);gr(-40,-12,80,24,'#8a867e');gr(-12,-40,24,80,'#9a968e');G.restore()}}
+ gd(-3000,39100,60,'#2f8a3a');gd(-3000,39100,30,'#f4f0e0')}   // the green light at its tip
+function drawMachwa(x,y,ang,l,seed,bob,moving,dry){   // a Koli machwa: a narrow wooden boat painted bright, a little wheelhouse, flags, an outboard at the stern
+ const r2=prng(seed),hull=['#1f5fa8','#c0392b','#2e8a4a','#e8b21c','#7a3aa0','#d35400'][Math.floor(r2()*6)],trim=['#f4f0e0','#f1c40f','#e8e2d8'][Math.floor(r2()*3)],w=l*.27;
+ G.save();G.translate(x,y+bob);G.rotate(ang);
+ if(moving){G.globalAlpha=.35;gp([[-l/2,0],[-l/2-260,-w*1.2],[-l/2-260,w*1.2]],'#e8f4f8');G.globalAlpha=1}   // the wake
+ ge(14,dry?40:20,l/2,w/2+6,0,dry?'rgba(0,0,0,.3)':'rgba(0,30,50,.3)');
+ G.beginPath();G.moveTo(l/2,0);G.quadraticCurveTo(l*.25,-w/2-6,-l/2+20,-w/2+8);G.lineTo(-l/2,0);G.lineTo(-l/2+20,w/2-8);G.quadraticCurveTo(l*.25,w/2+6,l/2,0);G.fillStyle=hull;G.fill();
+ G.beginPath();G.moveTo(l/2-30,0);G.quadraticCurveTo(l*.25,-w/2+12,-l/2+36,-w/2+22);G.lineTo(-l/2+24,0);G.lineTo(-l/2+36,w/2-22);G.quadraticCurveTo(l*.25,w/2-12,l/2-30,0);G.fillStyle=trim;G.fill();
+ G.beginPath();G.moveTo(l/2-44,0);G.quadraticCurveTo(l*.25,-w/2+22,-l/2+48,-w/2+30);G.lineTo(-l/2+40,0);G.lineTo(-l/2+48,w/2-30);G.quadraticCurveTo(l*.25,w/2-22,l/2-44,0);G.fillStyle='#8a6a46';G.fill();   // the deck
+ for(let s=-l/2+70;s<l/2-60;s+=50)gr(s,-w/2+28,8,w-56,'rgba(60,40,20,.4)');
+ gr(-l*.18,-w/2+30,l*.22,w-60,'#e8e2d8');gr(-l*.18+8,-w/2+38,l*.22-16,w-76,'#2f6f8f');   // the wheelhouse
+ if(r2()<.7){gd(l*.18,0,w*.22,['#2e8a4a','#d35400','#1f5fa8'][Math.floor(r2()*3)]);gd(l*.18,0,w*.12,'rgba(0,0,0,.2)')}   // a pile of net
+ gr(-l/2-26,-10,34,20,'#2a2a2e');gd(-l/2-30,0,6,'#5a5a5a');   // the outboard
+ gl([[l*.05,0],[l*.05,-w/2-40]],'#5a4a3a',4);gp([[l*.05,-w/2-40],[l*.05+44,-w/2-30],[l*.05,-w/2-20]],r2()<.5?'#ff7a1a':'#e8b21c');   // the flag
+ G.restore()}
 function drawGatewayPlaza(){const Gt=GATEWAY;G.save();polyPath(SOUTH.edge);G.clip();gr(Gt.x,Gt.y,Gt.w,Gt.h,'#c9bda4');for(let x=Gt.x;x<Gt.x+Gt.w;x+=200)for(let y=Gt.y;y<Gt.y+Gt.h;y+=200)if((x+y)/200%2)gr(x,y,200,200,'rgba(0,0,0,.05)');G.restore()}
 function drawGateway(){const A=SOUTH.gate.arch;gr(A.x+60,A.y+80,A.w,A.h,'rgba(0,0,0,.3)');gr(A.x,A.y,A.w,A.h,'#c8a878');gr(A.x+300,A.y,A.w-600,A.h,'#a88a5a');   // the honey-coloured arch: two piers, a vault between
  for(const x of [A.x+150,A.x+A.w-150])gd(x,A.y+A.h/2,150,'#d8b888');gd(A.x+A.w/2,A.y+A.h/2,230,'#e0c494');for(let i=0;i<4;i++)gd(A.x+90+i*(A.w-180)/3,A.y+30,40,'#e8d0a0');
@@ -291,7 +380,8 @@ function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>
  gr(DHOBI.x,DHOBI.y,DHOBI.w,DHOBI.h,'#8fa3a8');for(const q of [S.crawford.hall,S.gate.hotel,...S.sassoon.sheds,...S.stations.map(s=>s.hall)])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  gr(GATEWAY.x,GATEWAY.y,GATEWAY.w,GATEWAY.h,'#d8ccb0');gr(SASSOON.x,SASSOON.y,SASSOON.w,SASSOON.h,'#9a948a');
  for(const b of MAIN.blds)if(b.y>40000)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const q of [...MAIN.malls,...MAIN.clinics,...MAIN.arms])gr(q.x,q.y,q.w,q.h,'#fff4d6');
- for(const rd of SROADS)if(!rd.bridge)gl(rd.pts,'#d8d0b8',rd.w*1.4,'round');
+ for(const rd of SROADS)if(!rd.bridge)gl(rd.pts,'#d8d0b8',rd.w*1.4,'round');{const K=S.dock;gr(K.apron.x,K.apron.y,K.apron.w,K.apron.h,'#b4ad9e');gr(K.shed.x,K.shed.y,K.shed.w,K.shed.h,'#9aa8ac');for(const q of [K.fish,K.store,K.ice])gr(q.x,q.y,q.w,q.h,'#fff4d6');for(const n of K.nets)gr(n.x,n.y,n.w,n.h,n.c)}
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'&&inSouth(n.x,n.y)){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}
  G.restore();
+ for(const j of S.dock.jetties)gl([[j.x,j.y0],[j.x,j.y1]],'#d8d0b8',j.w*1.6);gl([[-4700,35600],[-4500,37400],[-3900,38700],[-3000,39100]],'#8a867e',500,'round');   // Koliwada's jetties and its breakwater
  gl(SEA_LINK.pts,'#e8e2d0',SEA_LINK.w*1.6,'round')}

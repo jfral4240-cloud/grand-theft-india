@@ -512,7 +512,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210n';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210o';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -584,7 +584,7 @@ function mapStreets(){const B=mapBox(),sc=mapFit()*MAPV.z,fade=cl((sc-.09)/.07);
 let MAP_NAMES=null;
 function mapNames(){if(MAP_NAMES)return MAP_NAMES;const out=[],M=MAIN,c=r=>[r.x+r.w/2,r.y+r.h/2];
  out.push(['DHARAVI',...c({x:0,y:0,w:DHW,h:DHH})]);if(GOV)out.push(['GOVANDI',...c(polyBox(GOV.edge))]);
- if(M){for(const T of M.towns)out.push([T.label||{filmi:'FILMI NAGAR',appa:'APPA HEIGHTS',blr:'LITTLE BENGALURU'}[T.key]||T.key.toUpperCase(),...c(polyBox(T.poly))]);
+ if(M){for(const T of M.towns)out.push([T.label||{filmi:'FILMI NAGAR',appa:'APPA HEIGHTS',blr:'LITTLE BENGALURU'}[T.key]||T.key.toUpperCase(),...(T.labelAt||c(polyBox(T.poly)))]);
   for(const S of M.slums)out.push([S.name||'',...c(S.box)]);out.push(['JUHU BEACH',...c(polyBox(JUHU))],['UDYOG YARD',...c(UDYOG)],['HIMSHIKHAR RANGE',...c(polyBox(HIMSHIKHAR))],['BARFI GAON',BARFI.x,BARFI.y]);
   const g={};for(const b of M.blds){const z=cornerZone(b.x,b.y);if(!z||z.T||['GOVANDI','OUTSKIRTS','BARFI'].includes(z.key))continue;(g[z.key]=g[z.key]||[]).push(b)}
   for(const [n,bs] of Object.entries(g))out.push([n,bs.reduce((s2,b)=>s2+b.x,0)/bs.length,bs.reduce((s2,b)=>s2+b.y,0)/bs.length])}
@@ -594,7 +594,8 @@ function mapNames(){if(MAP_NAMES)return MAP_NAMES;const out=[],M=MAIN,c=r=>[r.x+
   for(const T of M.towns)for(const q of T.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0])}
  if(SOUTH)for(const q of SROADS)if(q.name&&!q.hide){const p=along(q.pts,lenOf(q.pts)/2);roads.push([q.name,p.x,p.y,p.ang])}
  if(GOV)for(const q of GOV.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0]);
- return MAP_NAMES={areas:out.filter(o=>o[0]),roads}}
+ const seen=new Set(),areas=out.filter(o=>o[0]).reverse().filter(o=>!seen.has(o[0])&&seen.add(o[0])).reverse();   // one label per place (the hand-placed one wins over a buildings' centre)
+ return MAP_NAMES={areas,roads}}
 function mapLabel(t2,px,py,size,col,ang=0,alpha=1){if(alpha<=0)return;x.save();x.globalAlpha=alpha;x.translate(px,py);if(Math.abs(ang)>Math.PI/2)ang+=Math.PI;x.rotate(ang);
  x.font=`bold ${size}px system-ui,sans-serif`;x.textAlign='center';x.lineJoin='round';x.strokeStyle='rgba(10,8,6,.85)';x.lineWidth=size/3.5;x.strokeText(t2,0,size*.35);x.fillStyle=col;x.fillText(t2,0,size*.35);x.restore()}
 const MAP_SHOP_COUNT=()=>CORNER_BLIPS.length+(GOV?GOV.shops.length-1:0);

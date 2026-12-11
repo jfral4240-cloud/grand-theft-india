@@ -99,7 +99,7 @@ function southBuild(M,H){const r=prng(4545);
  const town=(T)=>{T.under=1;H.town(T)};
  town({key:'worli',label:'WORLI',style:'mid',seed:8181,poly:worli,margin:100,roads:Object.values(WR),lanes:[{x:-3200,y:30600,w:6500,h:500}],
   landmarks:[DHOBI,hallOf('slDhobi'),{x:-4600,y:20600,w:2100,h:400}],obstacles:[]});
- town({key:'parel',label:'PAREL',style:'mid',seed:8282,poly:parel,margin:100,roads:Object.values(PR),lanes:[{x:14400,y:26200,w:2100,h:500},{x:25500,y:26150,w:900,h:500}],
+ town({key:'parel',label:'PAREL',labelAt:[24500,29200],style:'mid',seed:8282,poly:parel,margin:100,roads:Object.values(PR),lanes:[{x:14400,y:26200,w:2100,h:500},{x:25500,y:26150,w:900,h:500}],
   landmarks:[ANTOP,{x:pm.lot.x,y:pm.y,w:pm.lot.w,h:pm.lot.y+pm.lot.h-pm.y},ph,ph.amb,pa],obstacles:[]});
  town({key:'fort',label:'FORT',style:'blr',seed:8383,poly:fort,margin:80,roads:Object.values(FR),lanes:[],names:['KALA GHODA HOUSE','HORNIMAN TERRACE','ART DECO HOUSE','CUFFE CHAMBERS','NARIMAN COURT','DALAL STREET HOUSE','FLORA FOUNTAIN BLDG','BALLARD ESTATE','RAMPART ROW HOUSE','APOLLO CHAMBERS'],   // the old business district: packed, busy, jammed
  

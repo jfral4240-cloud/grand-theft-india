@@ -136,7 +136,8 @@ const RN_COLS=['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6
 function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r()*kinds.length)];   // a brand-new vehicle (in place of whatever c was), for road p
  for(const k of ['mod','livery','blr','wrecked','burnt','fuse','blastAt','wreckAt','stuck','honk','braking','goLeg','waitAt','offT','life'])delete c[k];
  Object.assign(c,{...K,v:K.v*(.85+r()*.3),col:RN_COLS[Math.floor(r()*RN_COLS.length)],zone:p.zone,road:p,hp:100});
- if((c.k==='car'||c.k==='bike')&&r()<(p.style==='lux'?.35:.03))modCar(c,r);   // very rarely a modded car or bike: someone's pride and joy (in rich Appa Heights, about one car in three)
+ if((c.k==='car'||c.k==='bike')&&r()<(p.style==='lux'?.35:c.k==='bike'?.08:.03))modCar(c,r);   // bikes a bit more often (8%)
+   // very rarely a modded car or bike: someone's pride and joy (in rich Appa Heights, about one car in three)
  if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
  return c}
 // ---------- keeping the traffic fresh ----------
@@ -333,7 +334,7 @@ function rnLamps(c,l,w,inset,y0){const now=performance.now(),blink=Math.floor(no
  const L=c.leg;if(L&&L.turn&&blink&&!c.wrecked&&c.s>L.stopS-900){const sg=L.turn;for(const x0 of [l/2-inset-4,-l/2+inset+2]){G.fillStyle='rgba(255,170,20,.35)';G.beginPath();G.arc(x0,sg*(w/2-8),34,0,7);G.fill();rnRR(x0-9,sg*(w/2-8)-9,18,18,6,'#ffb020')}}}
 function rnWheels(l,w,xs,len=58,th=24){for(const x0 of xs)for(const sg of [-1,1])rnRR(x0-len/2,sg*(w/2-th/2+4)-th/2,len,th,6,'#121214')}
 function vehicleModel(c,l,w){const k=c.k;
- if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=.45+.12*Math.sin(performance.now()/260+(c.i||0));g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
+ if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=(c.mod.b?.75:.45)+.12*Math.sin(performance.now()/260+(c.i||0));g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
  G.save();G.translate(14,20);rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow
  if(k==='auto'){   // an auto rickshaw: one wheel in front, the black-and-yellow canopy, a green nose
   rnWheels(l,w,[-l*.3],50,22);rnRR(l/2-60,-11,46,22,6,'#121214');
@@ -346,7 +347,7 @@ function vehicleModel(c,l,w){const k=c.k;
  if(k==='bike'){rnRR(-l/2,-12,58,24,8,'#121214');rnRR(l/2-56,-11,54,22,8,'#121214');   // a motorbike: tyres, tank, seat, bars, and whoever is riding it
   rnRR(-l/2+40,-14,l-90,28,12,'#2a2a2e');rnRR(l*.04,-17,l*.22,34,14,c.col||'#c0392b');rnRR(-l*.26,-13,l*.28,26,10,'#17161a');
   gl([[l*.3,-w/2-8],[l*.3,w/2+8]],'#3a3d42',8,'round');gd(l/2-4,0,10,'#fff6d2');rnRR(-l/2-2,-7,8,14,3,c.braking?'#ff2a1a':'#8f1d16');
-  if(c.mod)rnModBike(c,l,w);if(!c.empty)person(-l*.05,0,0,{shirt:c.shirt||'#e8d6a8',hair:'#17110d',v:0,ph:0},0,false);return}
+  if(c.mod)rnModBike(c,l,w);if(!c.empty){const M=c.mod&&modOf(c);person(-l*.05,0,0,{shirt:M?M.col:c.shirt||'#e8d6a8',hair:M?'#141414':'#17110d',v:0,ph:0},0,false);if(M){gd(-l*.05+2,0,14,'#141414');gl([[-l*.05-6,-8],[-l*.05+10,-8]],M.stripe,4)}}return}   // a modded bike's rider: a jacket to match, a black helmet with a stripe
  if(k==='bus'){const lv=c.livery||['#b5322a','#d14a3a','BEST'];rnWheels(l,w,[l*.3,-l*.28],90,28);   // a BEST bus (BMTC in Bengaluru)
   rnRR(-l/2,-w/2,l,w,34,lv[0]);rnRR(-l/2+14,-w/2+14,l-28,w-28,24,lv[1]);rnRR(-l/2+14,-w/2+14,l-28,16,8,'#efe6cf');rnRR(-l/2+14,w/2-30,l-28,16,8,'#efe6cf');   // cream band along each side
   rnGlass([[l/2-70,-w/2+20],[l/2-14,-w/2+30],[l/2-14,w/2-30],[l/2-70,w/2-20]]);rnRR(l/2-112,-w*.32,34,w*.64,6,'#1b1b1d');G.save();G.translate(l/2-95,0);G.rotate(Math.PI/2);gt(lv[2],0,7,20,'#ffb020');G.restore();   // windscreen, the destination board

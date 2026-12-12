@@ -129,7 +129,7 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
    const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);
    c.leg=rnLeg(N,ain,rnChoose(c,N,ain,r));c.route=c.leg.pts;c.len=c.leg.len;c.s=s;GOV.cars.push(c)}}}
 // what drives on a road: autos and bikes on the light ones, taxis and buses in South Bombay, cars and taxis in Appa Heights
-const RN_LIGHT=()=>KINDS.filter(k=>k.k==='auto'||k.k==='bike'),RN_POSH=()=>KINDS.filter(k=>k.k==='car'||k.k==='taxi');
+const RN_LIGHT=()=>KINDS.filter(k=>k.k==='auto'||k.k==='bike'),RN_POSH=()=>{const f=KINDS.filter(k=>k.k==='car'||k.k==='taxi'||k.k==='bike');return [...f,...f.filter(k=>k.k==='car')]};   // Appa Heights: cars (twice as likely), taxis and bikes
 const RN_SOBO=()=>['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].map(k=>KINDS.find(q=>q.k===k));   // South Bombay: no autos allowed, black-and-yellow taxis everywhere, red BEST buses
 const rnKinds=p=>p.zone==='fort'||p.sobo?RN_SOBO():p.light?RN_LIGHT():p.style==='lux'?RN_POSH():KINDS;
 const RN_COLS=['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'];

@@ -359,5 +359,4 @@ function rnMod(c,l,w){const M=MODS[c.mod.s];
  for(const sg of [-1,1])rnRR(-l*.36,sg*(w/2+2)-(sg>0?10:0),l*.7,10,4,rnShade(M.col,.45));   // side skirts
  gr(-l/2-14,-w/2-6,26,w+12,'#141414');gr(-l/2-10,-w/2-2,18,w+4,M.stripe);for(const sg of [-1,1])gr(-l/2+2,sg*w*.36-6,22,12,'#2a2a2a');   // the spoiler on its stands
  rnRR(l*.3,-w*.13,l*.11,w*.26,6,'#141414');   // a bonnet scoop
- for(const sg of [-1,1]){gd(-l/2-4,sg*w*.2,9,'#9aa0a6');gd(-l/2-4,sg*w*.2,5,'#222')}   // fat exhaust tips
- G.save();G.rotate(Math.PI/2);gt(M.name,0,l*.02+6,16,'rgba(255,255,255,.75)');G.restore()}
+ for(const sg of [-1,1]){gd(-l/2-4,sg*w*.2,9,'#9aa0a6');gd(-l/2-4,sg*w*.2,5,'#222')}}   // fat exhaust tips

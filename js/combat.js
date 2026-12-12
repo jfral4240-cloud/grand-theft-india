@@ -9,7 +9,7 @@ const MOB=new Set(),SHOTS=[];          // SHOTS: tracers and hit flashes {x0,y0,
 let koAt=-1e9,pocket=null;             // pocket: the pickpocket skill check while it is open
 const DMG={fists:15,lathi:25,knife:40,rod:30,rodBent:25,glock19:55};
 const nowS=()=>(paused||performance.now())/1000;
-const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):false;
+const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):area==='island'?islandBlocked(a,b,3):false;
 function clearLine(a,b,c,d){const n=Math.ceil(Math.hypot(c-a,d-b)/20);for(let i=1;i<n;i++)if(solidAt(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true}
 const zoneKey=()=>area==='station'?'st:'+save.station:area;
 // where someone is right now: their own spot if they are in MOB, otherwise along their walk (or where they stand)
@@ -35,7 +35,7 @@ function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
   if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else provoke(p,q)}}
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
- if(p.mode==='down')return;attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
+ if(p.mode==='down')return;if(p.cop)copHit(p);attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
  p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});if(!selfDefence&&!shot)witness(at.x,at.y,'hit',p);
  if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
  provoke(p,at)}
@@ -48,7 +48,7 @@ c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=pxr(
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
 function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld||held.has('f')))attack()}
 function attack(){
- if(area==='house'||paused||driving||call.phase==='talk'||inChapter()||doorFade||koAt>performance.now()-2500)return;
+ if(area==='house'||paused||driving||call.phase==='talk'||inChapter()||doorFade||holdStill()||koAt>performance.now()-2500)return;
  const id=equipped(),now=performance.now();
  if(BOMBS[id]){throwBomb(id);return}   // explosives get thrown (js/bombs.js)
  const g=GUNS[id];
@@ -73,7 +73,7 @@ function attack(){
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();hp=50;save.hp=50;   // your money stays with you
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
- if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}
+ if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}else if(area==='island'){Object.assign(P,ISL.spawn);followIsland(true)}
  held.clear();writeSave();setTimeout(()=>think('Woke up outside. Everything hurts, but my money is still here.',3600),2600)}
 function stepTo(p,tx,ty,speed,dt){const dx=tx-p.pos.x,dy=ty-p.pos.y,d=Math.hypot(dx,dy);if(d<1)return d;p.pos.ang=Math.atan2(dy,dx);
  const s=Math.min(d,speed*dt),a=p.pos.x+dx/d*s,b=p.pos.y+dy/d*s;if(!blocked(a,p.pos.y))p.pos.x=a;if(!blocked(p.pos.x,b))p.pos.y=b;p.moving=1;return d}
@@ -121,9 +121,9 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
   const hurt=(n,shot)=>{if(p.foe)npcHits(p.foe,p,shot?55:n*2,shot);else{p.contactAt=now;hurtPlayer(n)}};   // people hit each other harder than they hit you
   if(carries(p)){   // pulls a Glock: keeps some distance and shoots
    if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,165,dt);
-   else if(now-p.hitAt>1150){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);
+   else if(now-p.hitAt>(p.cd||1150)){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);
     SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):T.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):T.y,at:now,kind:'tracer'});
-    if(!miss){hurt(16,true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
+    if(!miss){hurt(Math.round(16*(p.dmgK||1)),true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
   else if(d>52)stepTo(p,T.x,T.y,175,dt);
   else if(now-p.hitAt>900&&!(driving&&!p.foe)){p.hitAt=now;p.punchAt=now;hurt(7,false);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
  for(let i=SHOTS.length-1;i>=0;i--)if(now-SHOTS[i].at>600)SHOTS.splice(i,1)}
@@ -142,7 +142,7 @@ function lyingDown(q,p,who){   // flat on the ground, seen from above: head one 
 function drawMob(t){const now=performance.now();
  for(const p of MOB){if(p.zone!==zoneKey())continue;const q=p.pos,look={v:p.v||70,ph:p.ph||0,shirt:p.shirt,hair:p.hair||'#17110d',saree:p.saree,kid:p.kid};
   if(p.mode==='down'){lyingDown(q,look,p);continue}
-  person(q.x,q.y,q.ang,look,t,p.moving);
+  person(q.x,q.y,q.ang,look,t,p.moving);if(p.cop)copCap(q.x,q.y,q.ang);
   if(p.mode==='fight'){G.save();G.translate(q.x,q.y);G.rotate(q.ang);
    if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about
    else if(now-(p.punchAt||0)<200)gd(40,10,6,'#a96f48');                                               // a fist coming at you
@@ -159,7 +159,7 @@ function combatHud(){const a=(performance.now()-koAt)/1000;if(a>3)return;
 const PICK_STREET={green:.022,yellow:.075,speed:2.4},PICK_TRAIN={green:.075,yellow:.12,speed:1.5};   // zone widths (fractions of the bar) and sweeps per second
 const onTrain=()=>area==='station'&&save.station==='train';
 let PICK=PICK_STREET;   // in a packed train everyone is pressed together and swaying: much easier
-function pickTarget(){if(area==='house'||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=75;
+function pickTarget(){if(area==='house'||driving||paused||call.phase!=='done'||inChapter()||auto||salimCut||holdStill())return null;let best=null,bd=75;
  for(const [p,q] of crowd()){if(p.mode||p.picked)continue;const d=Math.hypot(q.x-P.x,q.y-P.y);if(d<bd){bd=d;best=[p,q]}}return best}
 function openPick(t){PICK=onTrain()?PICK_TRAIN:PICK_STREET;pauseGame();page='pick';pocket={p:t[0],q:t[1],t0:performance.now(),c:.15+Math.random()*.7}}
 const pickPos=()=>{const q=((performance.now()-pocket.t0)/1000*PICK.speed)%2;return q<1?q:2-q};

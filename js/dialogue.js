@@ -8,6 +8,7 @@ function pickupCard(){
  x.restore()}
 function advance(){
  if(salimCut){salimNext();return}   // talking with Salim
+ if(boatE())return;   // getting on Bunty's boat (js/island.js)
  if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
  if(nearDesk()){openCheckin();return}   // the trail lodge's front desk (js/lodge.js)
  if(atCounter()){openShop(inShop);return}   // inside a gun or explosives shop: talk to whoever is behind the counter (js/interiors.js)
@@ -38,11 +39,12 @@ function playerFace(a,b){
  poly([[a+43,b+76],[a+52,b+70],[a+60,b+73],[a+68,b+70],[a+77,b+76],[a+68,b+75],[a+60,b+77],[a+52,b+75]],hair);
  line([[a+52,b+81],[a+68,b+81]],'#6e3a2a',2.5)}
 function face(who,a,b){if(who==='SALIM'){salimFace(a,b);return}if(who==='RAMU'){ramuFace(a,b);return}const mad=who==='BUNTY'&&angry();rect(a,b,120,120,mad?'#8a2418':who==='BUNTY'?'#3f5f7d':'#8a7348');
- if(who==='YOU'){playerFace(a,b);return}
- rect(a+25,b+88,70,32,'#a85a3c');disc(a+60,b+55,32,'#b57a52');x.beginPath();x.arc(a+60,b+48,33,Math.PI,0);x.fillStyle='#17100c';x.fill();
+ if(who==='YOU'){playerFace(a,b);return}const cop=who==='INSPECTOR';
+ rect(a+25,b+88,70,32,cop?'#b39a62':'#a85a3c');disc(a+60,b+55,32,'#b57a52');x.beginPath();x.arc(a+60,b+48,33,Math.PI,0);x.fillStyle='#17100c';x.fill();
  rect(a+38,b+48,18,10,'#14120f');rect(a+64,b+48,18,10,'#14120f');rect(a+56,b+51,8,3,'#14120f');line([[a+45,b+72],[a+60,b+68],[a+75,b+72]],'#17100c',6);
  if(mad){line([[a+35,b+35],[a+56,b+46]],'#fff4d6',5);line([[a+85,b+35],[a+64,b+46]],'#fff4d6',5);
-  x.beginPath();x.ellipse(a+60,b+82,10,6,0,0,7);x.fillStyle='#2a0c08';x.fill()}}
+  x.beginPath();x.ellipse(a+60,b+82,10,6,0,0,7);x.fillStyle='#2a0c08';x.fill()}
+ if(cop){x.beginPath();x.ellipse(a+56,b+26,40,15,-.12,0,7);x.fillStyle='#8a6f3c';x.fill();disc(a+40,b+26,5,'#c0392b');line([[a+38,b+66],[a+60,b+62],[a+82,b+66]],'#17100c',7)}}   // the inspector: khaki, beret, a big moustache
 function panel(a,b,w,h){rect(a,b,w,h,'rgba(18,13,8,.93)');x.strokeStyle='#b8903f';x.lineWidth=3;x.strokeRect(a,b,w,h)}
 function story(t){
  if(!paused){

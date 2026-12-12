@@ -36,8 +36,8 @@ function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.p
  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=300+Math.random()*1100;SPARKS.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:now,life:400+Math.random()*700,ember:Math.random()<.4,pal})}
  const dp=Math.hypot(P.x-p.x,P.y-p.y);shake=Math.max(shake,Math.max(6,40*(1-dp/2200)*(o.shakeK??1)));rumble(500,Math.max(.2,1-dp/1800),1);boomSound(dp);
  // what the blast does to everything round it
- for(const [q,at] of crowd()){if(q.mode==='down')continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
-  hitPerson(q,at,d<r*.8?200:70,d<r*.8);if(q.pos){const k=(r*1.5-d)/(r*1.5)*140,u=Math.atan2(at.y-p.y,at.x-p.x);q.pos.x+=Math.cos(u)*k;q.pos.y+=Math.sin(u)*k}}
+ blastNow=true;for(const [q,at] of crowd()){if(q.mode==='down')continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
+  hitPerson(q,at,d<r*.8?200:70,d<r*.8);if(q.pos){const k=(r*1.5-d)/(r*1.5)*140,u=Math.atan2(at.y-p.y,at.x-p.x);q.pos.x+=Math.cos(u)*k;q.pos.y+=Math.sin(u)*k}}blastNow=false;   // (js/island.js: the police know it was a bomb)
  witness(p.x,p.y,'shot');
  if(dp<r*1.1){if(driving){hurtVehicle(driving,50*(1-dp/(r*1.1))+10);if(!driving.hp&&!driving.burnt)light(driving,600)}else hurtPlayer(Math.round(35*(1-dp/(r*1.1))+8))}   // too close: it hurts
  for(const q of carsNear(p.x,p.y,r*1.3)){if(q.c===o.self||q.c.fuse||q.c.burnt)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>r*1.3)continue;   // the cars right next to it can go up too

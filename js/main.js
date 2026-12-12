@@ -80,6 +80,8 @@ c.addEventListener('pointerdown',e=>{
  const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
+  if(voyage){skipVoyage();return}
+  if(copChoice&&!paused){choiceTap(px,py);return}
   if(paused&&page==='map')mapDown(e,px,py);
   else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
@@ -118,6 +120,8 @@ addEventListener('keydown',e=>{
  if(k==='m'){if(screen==='game'&&save.phone&&(!paused||page==='phone')){page==='phone'&&paused?closePhone():openPhone();return}   // M: your phone, once you have one
   if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
+  if(voyage){voyageKey(k);return}   // the boat trip (js/island.js)
+  if(copChoice&&!paused&&choiceKey(k))return;
   if(paused&&page==='map')mapKey(k);
   else if(paused&&page==='shop')shopKey(k);
   else if(paused&&page==='fare')fareKey(k);

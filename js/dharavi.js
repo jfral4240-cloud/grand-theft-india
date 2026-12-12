@@ -7,7 +7,7 @@
 const FT=30;                                          // pixels per foot
 const WORLD={w:45500,h:64500},GOV_H=20800,NORTH=61500,GY0=-NORTH,GX0=-26000,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=(WORLD.w-GX0)/CELL,GH=(WORLD.h-GY0)/CELL;   // the mainland reaches NORTH past y=0 and west past x=0: the grid starts at (GX0,GY0)
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
-const room=()=>area==='dharavi'||area==='station'||area==='garage'||area==='shop'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
+const room=()=>area==='dharavi'||area==='station'||area==='garage'||area==='shop'||area==='island'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
 const BOUNDS={l:GX0,r:WORLD.w,t:GY0,b:WORLD.h};
 // Dharavi's outline, traced from area 12 on the city map at 65 world px per map px (the map's 2000 px wide image).
@@ -512,7 +512,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210x';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261210y';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -623,7 +623,7 @@ function cityMap(){
  rect(0,0,W,H,'rgba(8,5,2,.95)');
  for(const [name,v,cx] of mapTabs()){const on=mapView===v;rect(cx-140,GAP,280,44,on?'#b8903f':'#3a2c18');label(name,cx,GAP+30,20,on?'#17120d':'#fff4d6')}
  const top=GAP*2+44,box={w:W-GAP*2,h:H-top-GAP*2-20};
- const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():area==='shop'?shopOutside():null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
+ const so=area==='station'?stationOutside(save.station):area==='garage'?chopOutside():area==='shop'?shopOutside():area==='island'?BUNTY_BERTH:null,wx=area==='dharavi'?P.x:so?so.x:OUTSIDE.x,wy=area==='dharavi'?P.y:so?so.y:OUTSIDE.y,pulse=(performance.now()/900)%1;
  const pin=(px,py)=>{x.beginPath();x.arc(px,py,7+pulse*20,0,7);x.strokeStyle=`rgba(127,240,173,${1-pulse})`;x.lineWidth=3;x.stroke();disc(px,py,6,'#7ff0ad');
   x.font='bold 14px system-ui,sans-serif';const tw=x.measureText('YOU ARE HERE').width+14;rect(px-tw/2,py-36,tw,22,'rgba(0,0,0,.85)');label('YOU ARE HERE',px,py-20,14,'#7ff0ad')};
  if(mapView==='dharavi')streetMap(wx,wy,pin);
@@ -667,6 +667,7 @@ function doorCheck(){             // called after each step
  if(area==='station'){stationDoorCheck();return}
  if(area==='garage'){garageDoorCheck();return}
  if(area==='shop'){shopDoorCheck();return}
+ if(area==='island')return;
  if(area==='dharavi'&&COUNTRY&&chopDoorCheck())return;   // Salim's shutter
  if(area==='house'){
   if(P.y<=HOUSE.h-R+4)return;                          // not in the doorway yet
@@ -693,6 +694,7 @@ function placeName(){
  if(area==='station')return stationPlace();
  if(area==='garage')return "OUTSKIRTS · SALIM'S CHOP SHOP";
  if(area==='shop')return shopPlace();
+ if(area==='island')return islandPlace();
  if(area!=='dharavi')return 'YOUR HOUSE · DHARAVI';
  if(inGovandi(P.x,P.y))return 'GOVANDI · '+govPlace();
  if(inCountry(P.x,P.y))return countryPlace();
@@ -714,13 +716,13 @@ function prefetchTile(){const i0=Math.floor(camX/TILE)-1,i1=Math.floor((camX+W)/
  if(best)tileCanvas(best[0],best[1])}
 function dharavi(t){
  walk();combatTick();vehiclesTick();const now=performance.now(),dt=paused?0:Math.min(.05,(now-(worldAt||now))/1000);worldAt=now;
- buntyLeash();unshake();follow(false);shakeCam();moveCars(dt);govandiTraffic(dt);buntyTick(dt);
+ buntyLeash();unshake();follow(false);shakeCam();moveCars(dt);govandiTraffic(dt);buntyTick(dt);copsTick(dt);
  base(null);   // the ground tiles cover the whole picture
  for(let i=Math.floor(camX/TILE);i<=Math.floor((camX+W)/TILE);i++)for(let j=Math.floor(camY/TILE);j<=Math.floor((camY+H)/TILE);j++)
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
- drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);mainlandDraw(wt,v);southDraw(wt,v);buntyDraw(wt,v);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);mainlandDraw(wt,v);southDraw(wt,v);buntyDraw(wt,v);worliDraw(wt);drawMob(wt);drawVehicles(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
  if(typeof drawLodgeLive==='function')drawLodgeLive(wt);
  drawBlasts(wt);
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
@@ -728,7 +730,7 @@ function dharavi(t){
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;roadFurniture(wt);drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
  const sun=x.createLinearGradient(0,0,W,H);sun.addColorStop(0,'rgba(255,215,140,.12)');sun.addColorStop(1,'rgba(40,20,10,.18)');x.fillStyle=sun;x.fillRect(0,0,W,H);
- if(salimCut)salimCutHud();else{shopPrompt();lodgePrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw()}cheatsDraw();   // salimCut: a cutscene talk (Bunty at Worli Dock: js/bunty.js)
+ if(salimCut)salimCutHud();else{shopPrompt();lodgePrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw()}worliHud();cheatsDraw();   // salimCut: a cutscene talk (Bunty at Worli Dock: js/bunty.js)
  buntyLeashHud();story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore();
  if(!paused&&performance.now()-now<9)prefetchTile()}   // time to spare this frame: paint a tile just off screen, ready for when you get there

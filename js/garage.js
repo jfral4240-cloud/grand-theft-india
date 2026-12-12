@@ -66,7 +66,7 @@ function sellRide(){const c=driving;if(c.junker){think('Salim: "That is MY bike,
  const price=sellPrice(c),g=GARAGE,bi=freeBay(),b=g.bays[bi],o=bayCentre(b);driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
  Object.assign(c,{x:o.x,y:o.y,ang:c.ang>0?Math.PI/2:-Math.PI/2,v0:0,empty:1,braking:0});LIFTED.push({c,bay:bi,at:performance.now()});   // it stays: up on the lift
  const spot=freeSpot(b.x+b.w+90,b.y+b.h-40,(a,q)=>garageBlocked(a,q));P.x=spot.x;P.y=spot.y;dir=Math.PI;writeSave();rumble(150,.3,.3);
- think(`Salim's boys get to work on it. ₹${price} into my BuckMe.`,3200);
+ think(c.mod?`Salim: "Arre wah! Someone spent lakhs on this." ₹${price} into my BuckMe!`:`Salim's boys get to work on it. ₹${price} into my BuckMe.`,3600);
  setTimeout(()=>{if(save.phone)sms('SALIM',`₹${price} sent. Bring me more. No questions. There is an old bike outside if you need a ride back.`)},2500);}
 function drawLift(b,L,t,now){const o=bayCentre(b);   // the bay: painted lines, two posts, arms; and whatever is up on it
  G.strokeStyle='rgba(230,226,210,.55)';G.lineWidth=8;G.strokeRect(b.x,b.y,b.w,b.h);

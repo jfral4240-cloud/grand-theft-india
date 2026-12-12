@@ -130,6 +130,7 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
    kinds=p.zone==='fort'||p.sobo?SOBO:p.light?light:p.style==='lux'?posh:KINDS;
   for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const K=kinds[Math.floor(r()*kinds.length)];
    const c={...K,v:K.v*(.85+r()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'][Math.floor(r()*8)],i:GOV.cars.length,zone:p.zone,kf:1,gf:1};
+   if(c.k==='car'&&r()<(p.style==='lux'?.4:.2))modCar(c,r);   // now and then a modded car: someone's pride and joy
    if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
    const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);
    c.leg=rnLeg(N,ain,rnChoose(c,N,ain,r));c.route=c.leg.pts;c.len=c.leg.len;c.s=s;GOV.cars.push(c)}}}
@@ -309,6 +310,7 @@ function rnLamps(c,l,w,inset,y0){const now=performance.now(),blink=Math.floor(no
  const L=c.leg;if(L&&L.turn&&blink&&!c.wrecked&&c.s>L.stopS-900){const sg=L.turn;for(const x0 of [l/2-inset-4,-l/2+inset+2]){G.fillStyle='rgba(255,170,20,.35)';G.beginPath();G.arc(x0,sg*(w/2-8),34,0,7);G.fill();rnRR(x0-9,sg*(w/2-8)-9,18,18,6,'#ffb020')}}}
 function rnWheels(l,w,xs,len=58,th=24){for(const x0 of xs)for(const sg of [-1,1])rnRR(x0-len/2,sg*(w/2-th/2+4)-th/2,len,th,6,'#121214')}
 function vehicleModel(c,l,w){const k=c.k;
+ if(c.mod&&!c.wrecked){const M=MODS[c.mod.s],g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=.45+.12*Math.sin(performance.now()/260+c.i);g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,w*1.05,0,0,7);G.fill()}   // neon underglow
  G.save();G.translate(14,20);rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow
  if(k==='auto'){   // an auto rickshaw: one wheel in front, the black-and-yellow canopy, a green nose
   rnWheels(l,w,[-l*.3],50,22);rnRR(l/2-60,-11,46,22,6,'#121214');
@@ -342,4 +344,20 @@ function vehicleModel(c,l,w){const k=c.k;
  if(taxi){for(const y0 of [-w*.2,w*.2])gl([[-l*.18+rb,y0],[l*.04+rf,y0]],'#8a8a86',6);for(let x0=-l*.15+rb;x0<l*.04+rf;x0+=40)gl([[x0,-w*.22],[x0,w*.22]],'#9a9a96',4)}   // its luggage rack
  rnGlass([[-l*.24+rb,-w*.36],[-l*.34+rb,-w*.31],[-l*.34+rb,w*.31],[-l*.24+rb,w*.36]]);
  gl([[l*.27+rf,0],[l/2-16,0]],'rgba(255,255,255,.08)',10);   // the crease down the bonnet
- rnRound(l,w,w*.3);rnLamps(c,l,w,4,w/2-24)}
+ rnRound(l,w,w*.3);rnLamps(c,l,w,4,w/2-24);if(c.mod)rnMod(c,l,w)}
+// ---------- modded cars: rare, loud, fast, and worth a fortune to Salim ----------
+const MODS=[{name:'STREET RACER',col:'#7ed321',stripe:'#141414',glow:'rgba(110,255,80,',price:60000},
+ {name:'DRIFT KING',col:'#e0218a',stripe:'#f4f4f4',glow:'rgba(255,60,190,',price:75000},
+ {name:'TURBO TIGER',col:'#f2780c',stripe:'#141414',glow:'rgba(255,150,40,',price:80000,tiger:1},
+ {name:'MIDNIGHT',col:'#17171d',stripe:'#d4a72c',glow:'rgba(150,80,255,',price:90000},
+ {name:'CHROME BABY',col:'#c9d2da',stripe:'#2fb8e8',glow:'rgba(60,220,255,',price:120000,chrome:1}];
+function modCar(c,r){const s=Math.floor(Math.pow(r(),1.6)*MODS.length);c.mod={s};c.col=MODS[s].col;c.v*=1.25}   // the pricier ones are rarer
+function rnMod(c,l,w){const M=MODS[c.mod.s];
+ if(M.chrome)for(let i=0;i<5;i++)gl([[-l*.4+i*l*.18,-w*.42],[-l*.3+i*l*.18,w*.42]],'rgba(255,255,255,.28)',10);   // mirror shine
+ if(M.tiger)for(let i=0;i<7;i++){const x0=-l*.42+i*l*.13;for(const sg of [-1,1])gp([[x0,sg*w/2],[x0+20,sg*w/2],[x0+34,sg*w*.18],[x0+12,sg*w*.26]],M.stripe)}
+ else for(const y0 of [-w*.09,w*.09])for(const [x0,x1] of [[-l/2+8,-l*.35],[-l*.23,l*.09],[l*.26,l/2-8]])gl([[x0,y0],[x1,y0]],M.stripe,w*.09);   // on the boot, the roof and the bonnet, not the glass   // racing stripes, nose to tail
+ for(const sg of [-1,1])rnRR(-l*.36,sg*(w/2+2)-(sg>0?10:0),l*.7,10,4,rnShade(M.col,.45));   // side skirts
+ gr(-l/2-14,-w/2-6,26,w+12,'#141414');gr(-l/2-10,-w/2-2,18,w+4,M.stripe);for(const sg of [-1,1])gr(-l/2+2,sg*w*.36-6,22,12,'#2a2a2a');   // the spoiler on its stands
+ rnRR(l*.3,-w*.13,l*.11,w*.26,6,'#141414');   // a bonnet scoop
+ for(const sg of [-1,1]){gd(-l/2-4,sg*w*.2,9,'#9aa0a6');gd(-l/2-4,sg*w*.2,5,'#222')}   // fat exhaust tips
+ G.save();G.rotate(Math.PI/2);gt(M.name,0,l*.02+6,16,'rgba(255,255,255,.75)');G.restore()}

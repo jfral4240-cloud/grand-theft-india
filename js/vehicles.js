@@ -42,7 +42,7 @@ function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||i
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
-function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.k==='bike'?'Hold on tight.':'Nice ride.',1600)}
+function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${MODS[c.mod.s].name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
 function takeFromTraffic(c){const p=carPos(c),i=GOV.cars.indexOf(c);if(i>=0)GOV.cars.splice(i,1);
  return Object.assign(c,{free:1,x:p.x,y:p.y,ang:p.ang,hp:c.hp??100,v0:0})}
 function driverOut(c){const p=vPos(c),side=c.k==='bike'?40:c.w/2+40,at={x:p.x-Math.sin(p.ang)*side,y:p.y+Math.cos(p.ang)*side,ang:p.ang};   // the driver sits on the right
@@ -96,7 +96,8 @@ function driveTick(dt){const c=driving,D=DRIVE[c.k],on=(...k)=>k.some(v=>held.ha
  if(!gas&&!steer&&padDrive){gas=padDrive.gas;steer=padDrive.steer}                   // a controller: R2/L2 and the left stick
  if(c.wrecked)gas=0;
  const hand=held.has(' ');c.braking=hand||gas<0&&c.v0>20;
- if(gas>0)c.v0=Math.min(D.max,c.v0+D.acc*gas*dt);
+ const mk=c.mod?1.35:1;   // a modded car: tuned engine, faster and quicker off the line
+ if(gas>0)c.v0=Math.min(D.max*mk,c.v0+D.acc*mk*gas*dt);
  else if(gas<0)c.v0=c.v0>0?Math.max(0,c.v0-D.acc*3.5*dt):Math.max(-D.max*.3,c.v0-D.acc*.5*dt);   // strong brakes, slow reverse
  else c.v0*=Math.max(0,1-1.8*dt);                                                                       // lets off quickly when you let go
  if(hand)c.v0*=Math.max(0,1-3.5*dt);if(Math.abs(c.v0)<5&&!gas)c.v0=0;
@@ -134,7 +135,7 @@ function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs
  rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*hp/100,10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
 
 // ---------- keeping your ride across a reload ----------
-const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};
+const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,mod:driving.mod,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};
 addEventListener('pagehide',keepRide);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRide()});
 function restoreRide(){const r=save.ride;driving=null;PARKED.length=0;SKIDS.length=0;if(!r||!roadArea())return;   // you were driving when you left: you still are
  const c={...r,free:1,empty:1,x:P.x,y:P.y,v0:0,wrecked:r.hp<=0,zone:area};if(wallAt(c.x,c.y,c.ang,c))return;PARKED.push(c);getIn(c);thought=null}

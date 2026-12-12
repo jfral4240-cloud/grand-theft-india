@@ -310,7 +310,7 @@ function rnLamps(c,l,w,inset,y0){const now=performance.now(),blink=Math.floor(no
  const L=c.leg;if(L&&L.turn&&blink&&!c.wrecked&&c.s>L.stopS-900){const sg=L.turn;for(const x0 of [l/2-inset-4,-l/2+inset+2]){G.fillStyle='rgba(255,170,20,.35)';G.beginPath();G.arc(x0,sg*(w/2-8),34,0,7);G.fill();rnRR(x0-9,sg*(w/2-8)-9,18,18,6,'#ffb020')}}}
 function rnWheels(l,w,xs,len=58,th=24){for(const x0 of xs)for(const sg of [-1,1])rnRR(x0-len/2,sg*(w/2-th/2+4)-th/2,len,th,6,'#121214')}
 function vehicleModel(c,l,w){const k=c.k;
- if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=.45+.12*Math.sin(performance.now()/260+c.i);g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
+ if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=.45+.12*Math.sin(performance.now()/260+(c.i||0));g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
  G.save();G.translate(14,20);rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow
  if(k==='auto'){   // an auto rickshaw: one wheel in front, the black-and-yellow canopy, a green nose
   rnWheels(l,w,[-l*.3],50,22);rnRR(l/2-60,-11,46,22,6,'#121214');

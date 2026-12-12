@@ -11,11 +11,13 @@ const HOUSE={x:115,y:75,w:1050,h:600};
 function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*.9+a*.01)%1;
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
+ valetTick();   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
  if(voyage){voyageScene(t);return}   // the boat trip to or from Moti Tapu (js/island.js)
  if(area==='island'){islandScene(t);return}
  if(area==='dharavi'){dharavi(t);return}
  if(area==='station'){stationScene(t);return}
  if(area==='garage'){garageScene(t);return}
+ if(area==='locker'){lockerScene(t);return}   // the crew's car locker (js/locker.js)
  if(area==='shop'){shopScene(t);return}   // inside a gun or explosives shop (js/interiors.js)
  walk();base('#17120d');
  for(let i=0;i<700;i++)rect(rnd(i+5)*W,rnd(i+11)*H,3+rnd(i)*5,3,i%2?'#2a2118':'#0f0b08');

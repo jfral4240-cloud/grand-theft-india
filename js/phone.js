@@ -118,8 +118,8 @@ function payKey(k){   // typing an amount
  if(k==='backspace'){if(ph.amt)ph.amt=ph.amt.slice(0,-1);else phoneBack();return true}
  return false}
 // ---------- opening, closing and moving around ----------
-const APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹'],['Bomb Broz','bombs','#c0392b','✹']];
-const HOME_APPS_NOW=()=>APPS.filter(a=>a[1]!=='bombs'||save.bombBroz);   // Bomb Broz: installed with your first C4 (js/bombs.js)
+const APPS=[['Messages','msgs','#34c759','✉'],['Phone','contacts','#0a84ff','✆'],['BuckMe','wallet','#6a2f9a','₹'],['Bomb Broz','bombs','#c0392b','✹'],['Scooter Bros','valet','#ff9f0a','']];
+const HOME_APPS_NOW=()=>APPS.filter(a=>a[1]==='bombs'?save.bombBroz:a[1]==='valet'?save.metSalim:true);   // Scooter Bros: from Salim (js/locker.js)   // Bomb Broz: installed with your first C4 (js/bombs.js)
 const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';   // the wallet app's icon
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
@@ -132,8 +132,9 @@ function phoneBack(){if(ph.view==='home')closePhone();else if(ph.view==='thread'
  else if(ph.view==='payTo'||ph.view==='paid'){ph.view='wallet';ph.sel=0}else if(ph.view==='payAmt'){ph.view='payTo';ph.err=''}
  else{ph.sel=Math.max(0,HOME_APPS_NOW().findIndex(a=>a[1]===ph.view));ph.view='home'}}
 const threads=()=>{const out=[];for(const m of save.sms||[])if(!out.includes(m.from))out.push(m.from);return out.reverse()};   // newest conversation first
-const viewCount=()=>ph.view==='bombs'?(placedC4().length?placedC4().length+1:0):ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS_NOW().length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
+const viewCount=()=>ph.view==='valet'?(valet?0:stored().length):ph.view==='bombs'?(placedC4().length?placedC4().length+1:0):ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS_NOW().length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
 function phoneSelect(){
+ if(ph.view==='valet'){valetOrder(ph.sel);return}
  if(ph.view==='bombs'){const L=placedC4();if(!L.length)return;bombBrozFire(ph.sel===0?L:[L[ph.sel-1]]);return}
  if(ph.view==='wallet'){if(canSave()&&ph.sel===0)moveToSavings();else{ph.view='payTo';ph.sel=0}return}
  if(ph.view==='payTo'){ph.payee=CONTACTS[ph.sel][0];ph.amt='';ph.err='';ph.view='payAmt';return}
@@ -177,6 +178,7 @@ function phoneScreenUI(){
   label(clock(),s.x+s.w/2,top+70,48,'#fff');label('Grand Theft India',s.x+s.w/2,top+96,13,'rgba(255,255,255,.7)');
   HOME_APPS_NOW().forEach(([n,v,col,icon],i)=>{const last=i===HOME_APPS_NOW().length-1&&HOME_APPS_NOW().length%2,cx=s.x+s.w/2+(last?0:i%2?62:-62),cy=top+170+Math.floor(i/2)*120,r={x:cx-40,y:cy-40,w:80,h:100};
    if(i===ph.sel)rr(cx-48,cy-48,96,118,20,'rgba(255,255,255,.22)');if(v==='wallet'&&BUCKME_ICON.complete&&BUCKME_ICON.naturalWidth){x.save();x.beginPath();x.roundRect(cx-36,cy-36,72,72,18);x.clip();x.drawImage(BUCKME_ICON,cx-36,cy-36,72,72);x.restore()}
+   else if(v==='valet')scooterIcon(cx,cy)
    else{rr(cx-36,cy-36,72,72,18,col);label(icon,cx,cy+14,36,'#fff')}label(n,cx,cy+58,14,'#fff');
    if(v==='msgs'&&unread()){x.beginPath();x.arc(cx+34,cy-34,12,0,7);x.fillStyle='#ff3b30';x.fill();label(String(unread()),cx+34,cy-29,13,'#fff')}
    phHit(r,()=>{ph.sel=i;phoneSelect()})})}
@@ -200,6 +202,7 @@ function phoneScreenUI(){
     rr(r.x,r.y,r.w,r.h,10,hot?'#3a3a3c':'#2c2c2e',hot?'#ff3b30':null,2);x.beginPath();x.arc(r.x+18,r.y+r.h/2,6,0,7);x.fillStyle=blink?'#40ff70':'#1a5a2a';x.fill();
     label(`C4 #${i+1}`,r.x+34,r.y+18,15,'#fff','left');label(t.car?'stuck to a car':far,r.x+34,r.y+33,12,'#a1a1a6','left');label('BOOM',r.x+r.w-12,r.y+25,13,hot?'#ff3b30':'#8e8e93','right');
     phHit(r,()=>{ph.sel=i+1;phoneSelect()})})}}
+ else if(ph.view==='valet')valetScreen(s,title('Scooter Bros'),T);   // js/locker.js
  else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Spending',s.x+14,y+20,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+54,34,'#1a8f3c','left');
   // the savings account, apart from your spending money: a button to move the ₹10,000 in, once Bunty has asked

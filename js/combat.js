@@ -9,7 +9,7 @@ const MOB=new Set(),SHOTS=[];          // SHOTS: tracers and hit flashes {x0,y0,
 let koAt=-1e9,pocket=null;             // pocket: the pickpocket skill check while it is open
 const DMG={fists:15,lathi:25,knife:40,rod:30,rodBent:25,glock19:55};
 const nowS=()=>(paused||performance.now())/1000;
-const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):area==='island'?islandBlocked(a,b,3):false;
+const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='locker'?lockerBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):area==='island'?islandBlocked(a,b,3):false;
 function clearLine(a,b,c,d){const n=Math.ceil(Math.hypot(c-a,d-b)/20);for(let i=1;i<n;i++)if(solidAt(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true}
 const zoneKey=()=>area==='station'?'st:'+save.station:area;
 // where someone is right now: their own spot if they are in MOB, otherwise along their walk (or where they stand)

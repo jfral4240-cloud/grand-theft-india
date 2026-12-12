@@ -7,7 +7,7 @@
 let COUNTRY=null;
 const shoreX=y=>Math.max(y>4300?43750:0,y<5200?41700+2100*Math.min(1,Math.max(0,y/5200))+380*Math.sin(y/850)+Math.min(0,y)*.05:44050+150*Math.sin(y/650));   // where land meets the sea
 const inCountry=(px,py)=>!!COUNTRY&&inPoly(COUNTRY.edge,px,py)&&px<shoreX(py);
-const CHOP={walls:{x:36300,y:-9700,w:2600,h:1700},shed:{x:36700,y:-9600,w:1800,h:700},door:{x:37250,y:-8900,w:400},gate:{x:37150,w:600}};
+const CHOP={walls:{x:36300,y:-9700,w:2600,h:1700},shed:{x:36700,y:-9600,w:1800,h:700},door:{x:37250,y:-8900,w:400},door2:{x:37950,y:-8900,w:400},gate:{x:37150,w:600}};
 const SMUG={x:CHOP.door.x+CHOP.door.w/2,y:CHOP.door.y+40,name:'SALIM'};   // where the map marker points: the roller shutter
 const chopOutside=()=>({x:SMUG.x,y:CHOP.door.y+(driving?driving.l/2+80:R+90),dir:Math.PI/2});   // where you come out
 const PRICE={car:4000,taxi:3000,bike:2500,auto:1800};
@@ -30,7 +30,7 @@ function countryBuild(){const r=prng(4242),N=CTOP;
  for(const w of [{x:W2.x,y:W2.y,w:W2.w,h:f},{x:W2.x,y:W2.y,w:f,h:W2.h},{x:W2.x+W2.w-f,y:W2.y,w:f,h:W2.h},{x:W2.x,y:W2.y+W2.h-f,w:gate.x-W2.x,h:f},{x:gate.x+gate.w,y:W2.y+W2.h-f,w:W2.x+W2.w-gate.x-gate.w,h:f}])fillRect(w,2);
  fillRect(S2,2);
  for(const j of [{x:36450,y:-8700,w:390,h:170,ang:.2,col:'#7a3a2a'},{x:38250,y:-8650,w:390,h:170,ang:-.3,col:'#3a4a5a'},{x:36500,y:-8350,w:390,h:170,ang:-.1,col:'#5a5a4a'},
-  {x:38350,y:-8300,w:200,h:200,drums:1},{x:36900,y:-8820,w:200,h:200,drums:1},{x:38000,y:-8850,w:260,h:160,tarp:1}]){C.junk.push(j);fillRect(j,2)}
+  {x:38350,y:-8300,w:200,h:200,drums:1},{x:36900,y:-8820,w:200,h:200,drums:1},{x:38560,y:-9330,w:260,h:160,tarp:1}]){C.junk.push(j);fillRect(j,2)}
  // fields, salt pans, a village along the cross track, huts on the coast road, trees
  for(const [x0,x1,y0,y1] of [[30100,33600,2400,4300],[34100,38300,2400,4300],[29800,33200,-8200,-6000],[33600,36300,-8200,-6400],[29800,33800,-2500,800],[34300,38500,-2500,800]])
   for(let y=y0;y+700<=y1+60;y+=900)C.fields.push({x:x0,y,w:x1-x0,h:760,seed:Math.floor(r()*1e6),crop:r()<.55});
@@ -91,6 +91,8 @@ function drawCompound(){const W2=CHOP.walls,S2=CHOP.shed,D=CHOP.door,g=CHOP.gate
  gr(S2.x+24,S2.y+24,S2.w,S2.h,'rgba(0,0,0,.35)');gr(S2.x,S2.y,S2.w,S2.h,'#6f6a62');for(let x=S2.x;x<S2.x+S2.w;x+=36)gr(x,S2.y,8,S2.h,'rgba(0,0,0,.18)');   // corrugated tin roof
  for(let i=0;i<6;i++)gr(S2.x+rnd(i+3)*S2.w,S2.y+rnd(i+5)*S2.h,90,50,'rgba(140,70,30,.45)');   // rust patches
  gr(D.x,D.y-60,D.w,60,'#3a3d40');for(let y=D.y-56;y<D.y;y+=10)gr(D.x,y,D.w,4,'#55595d');gt('KEEP OUT',D.x+D.w/2,D.y-18,22,'rgba(230,80,60,.85)');   // the roller shutter
+ const D2=CHOP.door2;gr(D2.x,D2.y-60,D2.w,60,'#2f5a3a');for(let y=D2.y-56;y<D2.y;y+=10)gr(D2.x,y,D2.w,4,'#3f7a4f');gt('SYNDICATE LOCKER',D2.x+D2.w/2,D2.y-18,20,'rgba(235,240,220,.85)');   // the crew's own shutter: the car locker (js/locker.js)
+ gp([[D2.x+D2.w/2-20,D2.y-96],[D2.x+D2.w/2+30,D2.y-84],[D2.x+D2.w/2-20,D2.y-72]],'#4fae6a');gl([[D2.x+D2.w/2-20,D2.y-100],[D2.x+D2.w/2-20,D2.y-64]],'#ddd',4);   // its green flag
  const top=W2.y,bot=W2.y+W2.h;for(const [x0,y0,w0,h0] of [[W2.x,top,W2.w,40],[W2.x,top,40,W2.h],[W2.x+W2.w-40,top,40,W2.h],[W2.x,bot-40,g.x-W2.x,40],[g.x+g.w,bot-40,W2.x+W2.w-g.x-g.w,40]]){
   gr(x0,y0,w0,h0,'#7a7468');for(let k=0;k<Math.max(w0,h0);k+=30)w0>h0?gr(x0+k,y0,10,h0,'rgba(0,0,0,.2)'):gr(x0,y0+k,w0,10,'rgba(0,0,0,.2)')}   // tin walls
  gl([[W2.x+W2.w-200,W2.y+200],[W2.x+W2.w-200,W2.y+260]],'#2a2a2a',14);gd(W2.x+W2.w-200,W2.y+200,26,'#e8e2c0')}   // a floodlight on a pole
@@ -101,7 +103,13 @@ function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+9
 // ---------- selling to Salim (inside: js/garage.js) ----------
 const sellPrice=c=>c.mod?Math.round(modOf(c).price*(.4+.6*(c.hp??100)/100)/500)*500:Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
 function chopDoorCheck(){const D=CHOP.door,reach=driving?driving.l/2+70:R+30;   // into the chop shop through the shutter, on foot or driving
- if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){goThrough('garage');return true}return false}
+ if(!save.metSalim)return false;   // Salim meets you in the yard first
+ if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){goThrough('garage');return true}
+ const E=CHOP.door2;if(P.x>E.x&&P.x<E.x+E.w&&P.y<E.y+reach&&P.y>E.y-10){   // the green one: the syndicate's car locker (js/locker.js)
+  if(driving&&driving.junker){if(!thought)think('Salim: "My bike stays in the yard, beta."',2400);return true}
+  if(driving&&stored().length>=LOCKER.max){if(!thought)think(`The locker is full. ${LOCKER.max} cars is a lot of cars.`,2600);return true}
+  goThrough('locker');return true}
+ return false}
 function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(CHOP.walls,200)))return 'OUTSKIRTS · THE MANGROVES';const t=c.tracks.find(t=>inside(P.x,P.y,t,60));if(t)return t.name?'OUTSKIRTS · '+t.name:'OUTSKIRTS · MUD TRACK';
  if(c.pans.some(p=>inside(P.x,P.y,p,60)))return 'OUTSKIRTS · SALT PANS';if(c.fields.some(f=>inside(P.x,P.y,f)))return 'OUTSKIRTS · FIELDS';
  if(P.y>-5600&&P.y<-3200&&P.x>29500&&P.x<36600)return 'OUTSKIRTS · VILLAGE';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}

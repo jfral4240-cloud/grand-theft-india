@@ -4,15 +4,21 @@
 // ---------- meeting Salim: a short cutscene the first time you come in ----------
 // Salim is an old man, Bunty's friend from way back: he shuffles out from behind his desk to look you over and says who he is.
 const SALIM_LINES=()=>[
- ['SALIM','Arre, so you are Bunty\'s boy. Come, come. Pull the shutter down behind you.'],
+ ['SALIM','Arre, so you are Bunty\'s boy. Come, come. Let me look at you.'],
  ['YOU','Who are you?'],
  ['SALIM','Salim. Everyone calls me Salim Chacha. Forty years I have been taking cars apart, since before you were born.'],
  ['SALIM','Bunty and I go way back. His father and I ran goods off the Sewri docks, before the police got clever. I held that boy when he was this small.'],
  ['YOU','Bunty said you buy cars.'],
- ['SALIM','Anything with wheels. Drive it in, put it on the empty lift, the one with the yellow lines, and the money goes straight into your BuckMe. No paper, no questions.'],
- ['SALIM','Dents cost you. Wrecks I don\'t touch. And nobody follows you here. Ever. Samjhe?'],
+ ['SALIM','Anything with wheels. That shutter is my shop. Drive it in and put it on the empty lift, the one with the yellow lines.'],
+ ['SALIM','The money goes straight into your BuckMe. No paper, no questions. Dents cost you. Wrecks I don\'t touch.'],
+ ['SALIM','And the green shutter next to mine? That is your crew\'s car locker. Bunty paid for it years ago.'],
+ ['SALIM','Any car you want to keep, drive it in and leave it in a bay. Nobody touches it.'],
+ ['YOU','And if I need one of them across town?'],
+ ['SALIM',save.phone?'Scooter Bros. My nephews. I have put their app on your phone.':'Scooter Bros. My nephews. Get a phone and I will put their app on it.'],
+ ['SALIM','Pick a car, pay the boys their fee, and one of them drives it to you. Never more than thirty seconds.'],
+ ['SALIM','And nobody follows you here. Ever. Samjhe?'],
  ['YOU','Samjha.'],
- driving?['SALIM','Good. Now, let me see what you brought me.']:['SALIM','Good. Now go. Come back with something on four wheels.']];
+ driving?['SALIM','Good. Now, sell it to me, or put it in your locker. Your choice.']:['SALIM','Good. Now go. Come back with something on four wheels.']];
 let salimCut=null,salimAt=null,salimWalk=null;   // salimCut: {lines,i,at}. salimAt: where he is right now. salimWalk: {to, then}
 function startSalimCut(){const g=GARAGE;salimAt={...g.salim};held.clear();salimCut={lines:SALIM_LINES(),i:0,at:performance.now()+1400};
  salimWalk={to:{x:Math.min(g.w-160,P.x+(driving?240:140)),y:P.y-(driving?230:170)},quick:1}}   // he comes out to look you over
@@ -112,8 +118,8 @@ function drawGarageInside(t){const g=GARAGE,wl=g.wall;
  if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.junker?'SALIM: "THAT\'S MY BIKE"':driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(driving.x-170,driving.y-driving.l/2-70,340,40,'rgba(0,0,0,.78)');gt(txt,driving.x,driving.y-driving.l/2-42,20,'#7ff0ad')}
   else if(fb!=null){const d=g.bays[fb];gt('PARK HERE',d.x+d.w/2,d.y+d.h+50,30,'rgba(232,184,32,.75)')}
   else gt('BOTH LIFTS ARE BUSY. COME BACK IN A BIT.',1300,1200,30,'rgba(232,184,32,.75)')}}
-function drawSalim(t){const g=GARAGE,s=salimAt||g.salim,moving=!!salimWalk&&Math.hypot(salimWalk.to.x-s.x,salimWalk.to.y-s.y)>4;
- const ang=moving?Math.atan2(salimWalk.to.y-s.y,salimWalk.to.x-s.x):salimCut?Math.atan2(P.y-s.y,P.x-s.x):Math.PI/2,step=moving?Math.sin(t*5)*.6:0,skin='#9a6a48';
+function drawSalim(t,s=salimAt||GARAGE.salim,sw=salimWalk){const moving=!!sw&&Math.hypot(sw.to.x-s.x,sw.to.y-s.y)>4;
+ const ang=moving?Math.atan2(sw.to.y-s.y,sw.to.x-s.x):salimCut?Math.atan2(P.y-s.y,P.x-s.x):Math.PI/2,step=moving?Math.sin(t*5)*.6:0,skin='#9a6a48';
  G.save();G.translate(s.x,s.y);G.rotate(ang);G.scale(SIZE,SIZE);ge(5,7,24,25,0,'rgba(0,0,0,.28)');
  for(const k of [-1,1]){const f=k*step*14;ge(2+f,k*11,11,6,0,'#4a3a2a')}                                  // slow shuffling feet in old sandals
  gl([[6,22],[30,26]],'#6a4a2a',5,'round');gd(30,26,4,'#4a3220');                                          // his walking stick
@@ -148,3 +154,21 @@ function garageScene(t){
  if(salimCut)salimCutHud();else{thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();vehicleHud();combatHud();joyDraw()}cheatsDraw();
  story(t);
  doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
+// ---------- meeting Salim in his yard ----------
+// The first time you come through the gate he is waiting outside his shutter: he shuffles over and tells you how it works,
+// the chop shop and the crew's car locker (js/locker.js), then goes back inside.
+let yardSalim=null;   // {x,y,to,quick,leaving}
+const yardFocus=()=>{if(!salimCut||!yardSalim||yardSalim.leaving)return null;const t=salimCut.lines[salimCut.i][1],D=t.includes('green shutter')||t.includes('in a bay')?CHOP.door2:t.includes('That shutter')||t.includes('No paper')?CHOP.door:null;   // the camera looks at whichever shutter he is talking about
+ return D?{x:D.x+D.w/2,y:D.y+110}:{x:(P.x+yardSalim.x)/2,y:(P.y+yardSalim.y)/2+60}};
+function salimYardTick(dt){if(area!=='dharavi'||!COUNTRY)return;
+ if(!save.metSalim&&!yardSalim)yardSalim={x:CHOP.door.x+CHOP.door.w+150,y:CHOP.door.y+120,to:null};   // waiting between the two shutters
+ if(save.metSalim&&!save.lockerTold&&save.phone){save.lockerTold=1;sms('SALIM','Beta, your crew has a car locker now. The green shutter next to mine. Park anything you want to keep in there. My nephews at Scooter Bros will bring any of them to you, for a fee. The app is on your phone.')}   // met him before the locker was built
+ const s=yardSalim;if(!s)return;
+ if(!save.metSalim&&!salimCut&&!doorFade&&!paused&&inside(P.x,P.y,CHOP.walls))startYardCut();
+ if(s.to){const d=Math.hypot(s.to.x-s.x,s.to.y-s.y);if(d<4){s.to=null;if(s.leaving)yardSalim=null}else{const v=Math.min(d,(s.quick?230:95)*dt);s.x+=(s.to.x-s.x)/d*v;s.y+=(s.to.y-s.y)/d*v}}}
+function startYardCut(){const s=yardSalim;held.clear();target=null;if(driving)driving.v0=0;
+ const dx=s.x-P.x,dy=s.y-P.y,d=Math.hypot(dx,dy)||1,k=driving?260:150;if(d>k)s.to={x:P.x+dx/d*k,y:P.y+dy/d*k};s.quick=1;   // he comes over to look you over
+ salimCut={lines:SALIM_LINES(),i:0,at:performance.now()+1400,end:()=>{save.metSalim=1;save.lockerTold=1;writeSave();
+  s.leaving=1;s.quick=0;s.to={x:CHOP.door.x+CHOP.door.w/2,y:CHOP.door.y+20};   // back inside, slowly
+  think(driving?'Sell it in his shop, or keep it in the green locker.':'Bring him a car.',3000)}}}
+function salimYardDraw(t){if(yardSalim)drawSalim(t,yardSalim,yardSalim.to?{to:yardSalim.to}:null)}

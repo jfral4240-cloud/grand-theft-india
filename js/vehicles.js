@@ -16,7 +16,7 @@ function inCar(px,py,c,pad=0){const p=vPos(c),dx=px-p.x,dy=py-p.y,f=dx*Math.cos(
 function outline(x0,y0,ang,c,shrink=0){const out=[],ca=Math.cos(ang),sa=Math.sin(ang),hl=c.l/2-shrink,hw=c.w/2-shrink;   // points all round the edge, no more than 35 apart
  const nl=Math.max(2,Math.ceil(hl*2/35)),nw=Math.max(1,Math.ceil(hw*2/35)),add=(f,s)=>out.push([x0+f*ca-s*sa,y0+f*sa+s*ca]);
  for(let i=0;i<=nl;i++){const f=-hl+2*hl*i/nl;add(f,hw);add(f,-hw);if(hw>40)add(f,0)}for(let i=1;i<nw;i++){const s=-hw+2*hw*i/nw;add(hl,s);add(-hl,s)}return out}
-const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='dharavi'||area==='garage';   // which area a vehicle is in
+const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='dharavi'||area==='garage'||area==='locker';   // which area a vehicle is in
 const trafficNear=(a,b)=>area!=='dharavi'?[]:[...CARS,...(GOV?GOV.cars:[])].filter(c=>{if(!carSolid(c))return false;const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500});
 const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
  trafficNear(a,b).some(c=>inCar(a,b,c,R-6)&&!inCar(P.x,P.y,c,R-6)));                  // and so is the traffic (you can always step out of one that has run into you)
@@ -37,12 +37,12 @@ function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!carSolid(c)||!inCa
  think(['Arre! Watch where you are driving!','Ow. He did not even slow down.','That was a car. Look both ways, idiot.'][Math.floor(Math.random()*3)],2600)}
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
- for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
+ for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||c.coming||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
   if(!inCar(P.x,P.y,c,R+45))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=c}}return best}
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
-function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
+function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);if(area==='locker')lockerSave();driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
 function takeFromTraffic(c){const p=carPos(c),i=GOV.cars.indexOf(c);if(i>=0)GOV.cars.splice(i,1);
  return Object.assign(c,{free:1,x:p.x,y:p.y,ang:p.ang,hp:c.hp??100,v0:0})}
 function driverOut(c){const p=vPos(c),side=c.k==='bike'?40:c.w/2+40,at={x:p.x-Math.sin(p.ang)*side,y:p.y+Math.cos(p.ang)*side,ang:p.ang};   // the driver sits on the right
@@ -60,7 +60,7 @@ function stealScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,30
  rect(bx+(steal.centre-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(steal.centre-g/2)*bw,by-30,g*bw,60,'#3fae5a');
  rect(bx+stealPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE IT',640,465,16,'#e8dcc0')}
 // ---------- getting out ----------
-function exitVehicle(quiet){const c=driving;if(!c)return;driving=null;c.empty=1;c.v0=0;c.zone=area;PARKED.push(c);
+function exitVehicle(quiet){const c=driving;if(!c)return;driving=null;c.empty=1;c.v0=0;c.zone=area;PARKED.push(c);if(area==='locker')lockerSnap(c);   // kept in the crew's locker (js/locker.js)
  const tries=[[0,1],[0,-1],[-1,0],[1,0]].map(([f,s])=>{const side=c.k==='bike'?55:c.w/2+R+12,end=c.l/2+R+12;return{x:c.x+Math.cos(c.ang)*f*end-Math.sin(c.ang)*s*side,y:c.y+Math.sin(c.ang)*f*end+Math.cos(c.ang)*s*side}});
  const spot=tries.find(q=>!blocked(q.x,q.y))||freeSpot(c.x,c.y,(a,b)=>blocked(a,b));
  P.x=spot.x;P.y=spot.y;dir=c.ang;held.clear();if(!quiet)think(c.wrecked?'Got out of the wreck.':'Parked.',1400)}
@@ -71,7 +71,7 @@ function breakStall(s){if(s.broken)return;s.broken=true;const ux=Math.cos(s.ang)
  SHOTS.push({x0:s.x,y0:s.y,at:performance.now(),kind:'pow'})}
 function hurtVehicle(c,n){c.hp=Math.max(0,(c.hp??100)-n);if(!c.hp&&!c.wrecked){c.wrecked=true;c.wreckAt=performance.now();if(c===driving)think('The engine died. It is wrecked.',2600)}}
 const SKIDS=[];   // tyre marks: [x1,y1,x2,y2,at]
-const solidPt=(a,b)=>area==='garage'?garageBlocked(a,b,2):worldBlocked(a,b,2);
+const solidPt=(a,b)=>area==='garage'?garageBlocked(a,b,2):area==='locker'?lockerBlocked(a,b,2):worldBlocked(a,b,2);
 const wallHits=(x0,y0,ang,c)=>{let n=0;for(const [a,b] of outline(x0,y0,ang,c,4))if(solidPt(a,b))n++;return n};   // how much of the vehicle is in a wall
 function wallAt(x0,y0,ang,c){return wallHits(x0,y0,ang,c)>0}
 function carAt(x0,y0,ang,c){const me={...c,free:1,x:x0,y:y0,ang};   // another vehicle in the way, if any
@@ -115,7 +115,7 @@ function driveTick(dt){const c=driving,D=DRIVE[c.k],on=(...k)=>k.some(v=>held.ha
  if(sp>120)for(const [p,q] of crowd()){if(p.mode==='down'||now-(p.runOverAt||0)<700||!inCar(q.x,q.y,c,14))continue;p.runOverAt=now;   // knocked flying
   hitPerson(p,q,Math.min(110,sp/6),false);if(p.pos){p.pos.x+=Math.cos(c.ang)*60;p.pos.y+=Math.sin(c.ang)*60}c.v0*=.85}
  P.x=c.x;P.y=c.y;dir=c.ang;if(Math.abs(c.v0)>1)movedAt=now;
- if(area==='garage')garageDoorCheck();else if(area==='dharavi'&&COUNTRY)chopDoorCheck()}   // drive in and out of Salim's
+ if(area==='garage')garageDoorCheck();else if(area==='locker')lockerDoorCheck();else if(area==='dharavi'&&COUNTRY)chopDoorCheck()}   // drive in and out of Salim's
 function unstick(c){   // nudge the vehicle to the nearest spot where it is clear of walls and other vehicles
  for(let r=30;r<=420;r+=30)for(let k=0;k<16;k++)for(const da of [0,.25,-.25]){const a=k/16*Math.PI*2,x0=c.x+Math.cos(a)*r,y0=c.y+Math.sin(a)*r;
   if(!wallAt(x0,y0,c.ang+da,c)&&!carAt(x0,y0,c.ang+da,c)){c.x=x0;c.y=y0;c.ang+=da;c.v0=0;return true}}return false}
@@ -137,5 +137,5 @@ function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs
 // ---------- keeping your ride across a reload ----------
 const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,mod:driving.mod,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};
 addEventListener('pagehide',keepRide);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRide()});
-function restoreRide(){const r=save.ride;driving=null;PARKED.length=0;SKIDS.length=0;if(!r||!roadArea())return;   // you were driving when you left: you still are
+function restoreRide(){const r=save.ride;driving=null;PARKED.length=0;SKIDS.length=0;if(area==='locker')lockerLoad();if(!r||!roadArea())return;   // you were driving when you left: you still are
  const c={...r,free:1,empty:1,x:P.x,y:P.y,v0:0,wrecked:r.hp<=0,zone:area};if(wallAt(c.x,c.y,c.ang,c))return;PARKED.push(c);getIn(c);thought=null}

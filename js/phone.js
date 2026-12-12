@@ -101,12 +101,12 @@ const CONTACTS=[['BUNTY','Crew']];
 for(const k of ['sms','txns'])if(save[k])save[k]=save[k].filter(m=>m.from!=='CUSTOMER CARE'&&m.to!=='CUSTOMER CARE');   // customer care is gone
 function callLines(who){
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
- if(save.motiTapu)return area==='island'?[['BUNTY','You are on the island already. Want me to send someone to walk you to your house?']]:[['BUNTY','Where are you? Never mind. Say the word and the Jai Malhar comes for you.'],['BUNTY','Straight to your own front door on Moti Tapu.']];   // after Moti Tapu: Bunty fetches you (js/island.js)
+ if(save.motiTapu)return area==='motihome'?[['BUNTY','You are in your own house and you are calling me? Go to sleep.']]:area==='island'?[['BUNTY','You are on the island already. Want me to send someone to walk you to your house?']]:[['BUNTY','Where are you? Never mind. Say the word and the Jai Malhar comes for you.'],['BUNTY','Straight to your own front door on Moti Tapu.']];   // after Moti Tapu: Bunty fetches you (js/island.js)
  if(save.buntyBriefed&&!saved()&&haveBoth())return [['BUNTY','Why are you calling me? Open BuckMe and put the ten thousand in savings.']];
  if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the ten thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹10,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find you?'],['BUNTY','Worli Dock station. Come out the front and I will find you. I have a boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock station. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not at Worli Dock? The crew is getting impatient.']]][save.buntyCalls%3]}
-function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now(),ride:who==='BUNTY'&&!!save.motiTapu}}
+function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now(),ride:who==='BUNTY'&&!!save.motiTapu&&area!=='motihome'}}
 function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
   if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}if(c.ride){ph.view='ride';ph.sel=0;ph.err='';ph.call=null;return}   // then the question: take me home?
   ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}

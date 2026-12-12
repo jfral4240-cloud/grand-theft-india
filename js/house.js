@@ -14,6 +14,7 @@ function house(t){
  valetTick();   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
  if(voyage){voyageScene(t);return}   // the boat trip to or from Moti Tapu (js/island.js)
  if(area==='island'){islandScene(t);return}
+ if(area==='motihome'){padScene(t);return}   // inside your house on Moti Tapu (js/motihome.js)
  if(area==='dharavi'){dharavi(t);return}
  if(area==='station'){stationScene(t);return}
  if(area==='garage'){garageScene(t);return}

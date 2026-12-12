@@ -255,6 +255,7 @@ function atYourHouse(){const h=ISL.homes[0];P.x=h.x+h.w+110;P.y=h.y+h.h/2+40;dir
 function rideHome(){
  if(voyage||doorFade||inChapter()||(cops&&cops.phase==='fight')||salimCut){ph.err='Not now.';return}
  closePhone();if(driving)exitVehicle(true);
+ if(area==='motihome'){closePhone();think('I am already home.',2000);return}
  if(area==='island'){atYourHouse();return}   // already here: straight to your door
  if(area==='locker')lockerLeave();
  startVoyage('island');voyage.home=1}

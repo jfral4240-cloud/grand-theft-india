@@ -38,11 +38,12 @@ function countryBuild(){const r=prng(4242),N=CTOP;
  const hut=(x,y)=>{const h={x,y,w:380+r()*220,h:280+r()*140,seed:Math.floor(r()*1e6)};if(tracks.some(t=>hit(h,t,90))||GOV.roads.some(q=>hit(h,q,60))||C.huts.some(o=>hit(h,o,70)))return;C.huts.push(h);fillRect(h,2)};
  for(let x=27400;x<38600;x+=900+r()*900)if(!GOV.roads.some(q=>q.v&&x>q.x-500&&x<q.x+q.w+300))hut(x,520+r()*500);
  for(let x=29600;x<36700;x+=560+r()*260){hut(x,-4500-120-300-r()*160);hut(x,-4000+100+r()*140)}   // the village: a row of houses each side of the cross track
- for(let n=0;n<260;n++){const x=26700+r()*15000,y=CTOP+300+r()*(4800-CTOP);if(!inCountry(x,y)||onTrack(x,y,160)||inside(x,y,grow(W2,300))||
+ for(let n=0;n<260;n++){const x=26700+r()*15000,y=CTOP+300+r()*(4800-CTOP);if(!inCountry(x,y)||onTrack(x,y,160)||inside(x,y,grow(W2,300))||inside(x,y,grow(DEVA.walls,300))||
   GOV.roads.some(q=>inside(x,y,q,120))||C.huts.some(h=>inside(x,y,h,160))||C.fields.some(o=>inside(x,y,o,40))||C.pans.some(o=>inside(x,y,o,60))||worldBlocked(x,y,60))continue;
   C.trees.push({x,y,r:90+r()*90,seed:n});fillCircle(x,y,28,2)}
  for(let y=CTOP+150;y<5100;y+=150+r()*170){const x=shoreX(y)-120-r()*320;if(C.pans.some(o=>inside(x,y,o,120)))continue;const m={x,y,r:80+r()*80,seed:Math.floor(r()*1e6)};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}
  for(let n=0;n<26;n++){const x=W2.x+W2.w+60+r()*1400,y=W2.y+r()*W2.h;if(x<shoreX(y)-150){const m={x,y,r:90+r()*90,seed:n+900};C.mangroves.push(m);fillCircle(x,y,m.r*.75,2)}}   // the compound is half hidden in them
+ devaBuild(C);   // Deva's truck yard (js/deva.js)
  for(const t of tracks)fillRect({x:t.x+20,y:t.y+20,w:t.w-40,h:t.h-40},0);   // keep every track open
  // painting
  for(let cx=24000;cx<WORLD.w;cx+=2048)for(let cy=CTOP;cy<GOV_H;cy+=2048){if(cy>5400&&cx+2048<42000)continue;const ch={x:cx,y:cy,w:2048,h:2048};add({...ch,layer:7.4,draw:()=>drawCountryChunk(ch)})}
@@ -104,14 +105,14 @@ function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+9
 const sellPrice=c=>c.mod?Math.round(modOf(c).price*(.4+.6*(c.hp??100)/100)/500)*500:Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
 function chopDoorCheck(){const D=CHOP.door,reach=driving?driving.l/2+70:R+30;   // into the chop shop through the shutter, on foot or driving
  if(!save.metSalim)return false;   // Salim meets you in the yard first
- if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){if(bigRide(driving)){if(!thought)think('Salim: "Trucks and buses I do not touch. Too big to strip, too easy to trace."',3200);return true}goThrough('garage');return true}
+ if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){if(bigRide(driving)){if(!thought)think(save.hijackStarted?'Salim: "Trucks and buses I do not touch. Take it to Deva\'s yard."':'Salim: "Trucks and buses I do not touch. Too big to strip, too easy to trace."',3200);return true}goThrough('garage');return true}
  const E=CHOP.door2;if(P.x>E.x&&P.x<E.x+E.w&&P.y<E.y+reach&&P.y>E.y-10){   // the green one: the syndicate's car locker (js/locker.js)
   if(driving&&driving.junker){if(!thought)think('Salim: "My bike stays in the yard, beta."',2400);return true}
   if(bigRide(driving)){if(!thought)think('Too big for the locker.',2200);return true}
   if(driving&&stored().length>=LOCKER.max){if(!thought)think(`The locker is full. ${LOCKER.max} cars is a lot of cars.`,2600);return true}
   goThrough('locker');return true}
  return false}
-function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(CHOP.walls,200)))return 'OUTSKIRTS · THE MANGROVES';const t=c.tracks.find(t=>inside(P.x,P.y,t,60));if(t)return t.name?'OUTSKIRTS · '+t.name:'OUTSKIRTS · MUD TRACK';
+function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(DEVA.walls,150)))return "OUTSKIRTS · DEVA'S TRUCK YARD";if(inside(P.x,P.y,grow(CHOP.walls,200)))return 'OUTSKIRTS · THE MANGROVES';const t=c.tracks.find(t=>inside(P.x,P.y,t,60));if(t)return t.name?'OUTSKIRTS · '+t.name:'OUTSKIRTS · MUD TRACK';
  if(c.pans.some(p=>inside(P.x,P.y,p,60)))return 'OUTSKIRTS · SALT PANS';if(c.fields.some(f=>inside(P.x,P.y,f)))return 'OUTSKIRTS · FIELDS';
  if(P.y>-5600&&P.y<-3200&&P.x>29500&&P.x<36600)return 'OUTSKIRTS · VILLAGE';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}
 // ---------- the minimap and big map ----------

@@ -68,18 +68,20 @@ const acPlace=()=>P.x<1100?(P.y>1075?'MOTI TAPU · CRIME ACADEMY · STUDY CORNER
 const skill=id=>!!(save.skills&&save.skills[id]);
 const bigRide=c=>c&&(c.k==='bus'||c.k==='truck');   // trucks and buses: only once you have passed the course
 const COURSES=[
- {id:'hijack',name:'HIJACKING: TRUCKS AND BUSES',desc:'Steal trucks and buses. Salim will not buy them.',done:'Exam passed: I can hijack trucks and buses now.',lines:[
+ {id:'hijack',name:'HIJACKING: TRUCKS AND BUSES',desc:'Steal trucks and buses, and sell them to Deva. Salim will not buy them.',done:'Exam passed: I can hijack trucks and buses now.',lines:[
   ['MASTERJI','Sit, sit. Hijacking 201. Cars are for children. Today: trucks and buses. Take notes, there is an exam.'],
   ['MASTERJI','Rule one. A bus driver is paid to stop. So you stand in front of the bus, he stops, you open his door.'],
   ['MASTERJI','Rule two. A truck is heavy. Brake early, turn wide.'],
   ['MASTERJI','Rule three. Never, never try to park a truck in a gully. You will be there until Diwali.'],
   ['YOU','And then I sell it to Salim?'],
-  ['MASTERJI','Salim will not touch them. Too big to strip, too easy to trace. And the locker is too small. Nobody buys them.'],
+  ['MASTERJI','Salim will not touch them. Too big to strip, too easy to trace. And the syndicate locker is too small.'],
+  ['MASTERJI','There is one man who buys them: Deva. Deva Transport, a truck yard in the outskirts, off Checkpoint Road.'],
+  ['MASTERJI','Drive it onto his weighbridge and he pays. New paint, new plates, and it is in Gujarat by morning. I have put him on your map.'],
   ['MASTERJI','That is the lesson. Now the exam. Three right out of four and you pass.']],
   exam:[['How do you stop a bus?',['Stand in front of it. The driver is paid to stop.','Shoot the tyres from a rickshaw.','Wave a ₹500 note at it.']],
    ['Driving a truck, you should…',['Brake early and turn wide.','Brake late and turn sharp.','Keep the horn pressed and pray.']],
    ['Where must you never park a truck?',['In a gully.','At the docks.','On the highway shoulder.']],
-   ['Who will buy a stolen bus off you?',['Nobody. Salim will not touch it.','Salim, at double the car price.','The syndicate locker.']]]},
+   ['Who will buy a stolen bus off you?',['Deva, at his truck yard off Checkpoint Road.','Salim, at double the car price.','The syndicate locker.']]]},
  {id:'carry',name:'PACKING HEAT',desc:'Carry 8 more guns and explosives: a second weapon wheel.',done:'Exam passed: 8 more slots. Left and right arrows switch weapon wheels.',lines:[
   ['MASTERJI','Packing Heat. Look at you: one pistol in the pocket and the rest you leave at home. Notebooks out.'],
   ['MASTERJI','A professional carries his whole kit. Pistol in the ankle holster, the rest in the shoulder rig and the jacket lining.'],
@@ -99,6 +101,7 @@ function closeCourses(){ac=null;page='main';resumeGame()}
 // Classes are free, but you have to sit the lesson (study) and then pass the exam. Fail and you study again.
 function enroll(i){const c=COURSES[i];if(!c)return;
  if(skill(c.id)){ac.msg='You have already passed this one.';return}
+ if(c.id==='hijack'&&!save.hijackStarted){save.hijackStarted=1;writeSave()}   // Deva's yard goes on the map (js/deva.js)
  closeCourses();const d=AC.desks[1];P.x=d.x+d.w/2;P.y=d.y+d.h+R+8;dir=-Math.PI/2;   // take a seat in the front row
  salimCut={lines:c.lines,i:0,at:performance.now()+300,end:()=>startExam(c)}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

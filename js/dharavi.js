@@ -475,8 +475,8 @@ const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
 // map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
 // the phone shop a white phone on blue, the stations a white train on slate
-const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],...(MAIN?MAIN.blips:[]),...(typeof buntyBlips==='function'?buntyBlips():[]),...(save.homeMoved?[]:[[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']])].filter(b=>b[0]);   // home last: on top when they stack at the edge
-const BLIP_COL={boat:'#1c7c9c',sight:'#a0781a',smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b',shop:'#2e8a6a'};
+const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),...devaBlip(),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],...(MAIN?MAIN.blips:[]),...(typeof buntyBlips==='function'?buntyBlips():[]),...(save.homeMoved?[]:[[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']])].filter(b=>b[0]);   // home last: on top when they stack at the edge
+const BLIP_COL={trucks:'#b8860b',boat:'#1c7c9c',sight:'#a0781a',smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b',shop:'#2e8a6a'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
@@ -488,6 +488,7 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  else if(kind==='train'){x.roundRect(-5.5,-7,11,11.5,3);x.fill();x.fillStyle=BLIP_COL.train;x.fillRect(-3.8,-5.2,7.6,4);x.beginPath();x.arc(-2.6,2,1.2,0,7);x.arc(2.6,2,1.2,0,7);x.fill();   // a train, head on
   x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(-3,4.5);x.lineTo(-5,7.5);x.moveTo(3,4.5);x.lineTo(5,7.5);x.stroke()}
  else if(kind==='mall'){x.fillRect(-5.5,-2.5,11,9.5);x.lineWidth=1.8;x.strokeStyle='#fff';x.beginPath();x.arc(0,-2.5,3.2,Math.PI,0);x.stroke()}   // a shopping bag
+ else if(kind==='trucks'){x.fillRect(-7.5,-4.5,9.5,8);x.fillRect(2.6,-2,4.9,5.5);x.fillStyle=BLIP_COL.trucks;x.fillRect(3.6,-1,2.6,2.2);x.beginPath();x.arc(-4.5,4.6,1.9,0,7);x.arc(4.6,4.6,1.9,0,7);x.fill()}   // a lorry, from the side: Deva's yard (js/deva.js)
  else if(kind==='medical'){x.fillRect(-2,-7,4,14);x.fillRect(-7,-2,14,4)}   // a cross
  else if(kind==='food'){x.arc(0,1,6.5,0,Math.PI);x.closePath();x.fill();x.fillRect(-7.5,-.5,15,1.8);x.lineWidth=1.4;x.strokeStyle='#fff';x.beginPath();x.moveTo(-2,-2);x.quadraticCurveTo(-3,-4.5,-1.5,-7);x.moveTo(2,-2);x.quadraticCurveTo(1,-4.5,2.5,-7);x.stroke()}   // a steaming bowl
  else if(kind==='home'){x.moveTo(0,-7);x.lineTo(7.5,0);x.lineTo(5,0);x.lineTo(5,6.5);x.lineTo(-5,6.5);x.lineTo(-5,0);x.lineTo(-7.5,0);x.closePath();x.fill();x.fillStyle=BLIP_COL.home;x.fillRect(-1.6,2,3.2,4.5)}   // a house with a door
@@ -514,7 +515,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261211k';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261211l';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -735,7 +736,7 @@ function dharavi(t){
   x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
- drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);salimYardDraw(wt);mainlandDraw(wt,v);southDraw(wt,v);buntyDraw(wt,v);worliDraw(wt);drawMob(wt);drawVehicles(wt);valetDraw(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
+ drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);salimYardDraw(wt);mainlandDraw(wt,v);southDraw(wt,v);buntyDraw(wt,v);worliDraw(wt);drawMob(wt);drawVehicles(wt);valetDraw(wt);devaDraw(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}
  if(typeof drawLodgeLive==='function')drawLodgeLive(wt);
  drawBlasts(wt);
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260&&!save.homeMoved)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');

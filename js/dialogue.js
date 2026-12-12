@@ -9,7 +9,8 @@ function pickupCard(){
 function advance(){
  if(salimCut){salimNext();return}   // talking with Salim
  if(boatE())return;
- if(padBedE())return;   // sleeping in your bed on Moti Tapu (js/motihome.js)   // getting on Bunty's boat (js/island.js)
+ if(padBedE())return;
+ if(academyE())return;   // courses and the gym (js/academy.js)   // sleeping in your bed on Moti Tapu (js/motihome.js)   // getting on Bunty's boat (js/island.js)
  if(driving){if(nearSmuggler())sellRide();else exitVehicle();return}   // in Salim's yard, E sells the vehicle
  if(nearDesk()){openCheckin();return}   // the trail lodge's front desk (js/lodge.js)
  if(atCounter()){openShop(inShop);return}   // inside a gun or explosives shop: talk to whoever is behind the counter (js/interiors.js)

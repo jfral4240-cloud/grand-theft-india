@@ -32,13 +32,23 @@ function trunk(t){
   if(near){x.strokeStyle='#ffe14d';x.lineWidth=3;x.strokeRect(X-3,Y-3,106,61)}x.restore()}}
 // ---------- weapons and the weapon wheel ----------
 const WEAPONS={fists:{name:'UNARMED',icon:fist},glock19:{name:'GLOCK 19',icon:pistol}};
-let SLOTS=8,WOUT=240;const WIN=84;   // wheel segments (more when you carry a lot), inner and outer radius
-const wheelSlots=()=>{const have=['fists'];for(const g of ownedGuns())if(carried(g))have.push(g);for(const m of save.melee||[])have.push(m.id);
- for(const b of Object.keys(save.bombs||{}))if(save.bombs[b]>0&&WEAPONS[b])have.push(b);   // explosives (js/bombs.js)
- SLOTS=have.length<=8?8:have.length<=12?12:16;WOUT=SLOTS===8?240:300;while(have.length<SLOTS)have.push(null);return have.slice(0,SLOTS)};
-const equipped=()=>GUNS[save.equipped]&&carried(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)||(save.bombs||{})[save.equipped]>0?save.equipped:'fists';
+let SLOTS=8,WOUT=240;const WIN=84;   // wheel segments, inner and outer radius
+// One wheel of 8 (your fists and 7 more). The academy's Packing Heat course adds a second wheel of 8: left and right switch.
+let wheelPage=0;
+const wheelAll=()=>{const have=['fists'];for(const g of ownedGuns())if(carried(g))have.push(g);for(const m of save.melee||[])have.push(m.id);
+ for(const b of Object.keys(save.bombs||{}))if(save.bombs[b]>0&&WEAPONS[b])have.push(b);return have};   // explosives (js/bombs.js)
+const wheelPages=()=>save.skills&&save.skills.carry?2:1;
+const onWheel=id=>wheelAll().slice(0,8*wheelPages()).includes(id);
+const wheelSlots=()=>{const all=wheelAll().slice(0,8*wheelPages()),pg=all.slice(wheelPage*8,wheelPage*8+8);while(pg.length<8)pg.push(null);return pg};
+const equipped=()=>(GUNS[save.equipped]&&carried(save.equipped)||(save.melee||[]).some(m=>m.id===save.equipped)||(save.bombs||{})[save.equipped]>0)&&onWheel(save.equipped)?save.equipped:'fists';
+function wheelFlip(){if(wheelPages()<2)return;wheelPage=(wheelPage+1)%2}
+const wheelArrowAt=(px,py)=>wheelPages()>1&&Math.abs(py-(360+WOUT+52))<24&&Math.abs(px-640)<170;
+const SLOT_ITEM={'Desi katta':'katta','.32 revolver':'revolver','Sawn-off shotgun':'sawnoff','Machine pistol':'smg','Bamboo lathi':'lathi','Kitchen knife':'knife','Iron rod':'rod'};
+function carryRefusal(item){const id=SLOT_ITEM[item]||(typeof BOMBS!=='undefined'?(Object.entries(BOMBS).find(([,b])=>b.shop===item)||[])[0]:null)||(item==='C4'?'remote':null);   // a new kind of weapon needs a free slot
+ if(!id||wheelAll().includes(id)||wheelAll().length<8*wheelPages())return null;
+ return skill('carry')?'You are carrying all you can. Put a gun away in your locker first.':'You cannot carry any more. The Crime Academy on Moti Tapu teaches you to pack more.'}
 function openWheel(){if(screen!=='game'||paused||call.phase==='talk'||inChapter())return;
- paused=performance.now();page='wheel';pick=wheelSlots().indexOf(equipped());held.clear();target=null}
+ paused=performance.now();page='wheel';const i=Math.max(0,wheelAll().indexOf(equipped()));wheelPage=Math.min(wheelPages()-1,Math.floor(i/8));pick=i%8;held.clear();target=null}
 function closeWheel(i){          // pass a slot to equip it, or nothing to leave things as they were
  const w=wheelSlots()[i];
  if(w){save.equipped=w;writeSave()}
@@ -49,6 +59,7 @@ function wheelAt(px,py){         // which segment is under the pointer, or -1
 function wheelKey(k){
  if(k==='escape'||k==='p')closeWheel();
  else if(k==='q'||k==='tab'||k==='enter'||k===' '||k==='e')closeWheel(pick);
+ else if(wheelPages()>1&&(k==='arrowleft'||k==='arrowright'))wheelFlip();   // two wheels: the arrows switch between them
  else if(['arrowright','arrowdown','d','s'].includes(k))pick=(pick+1)%SLOTS;
  else if(['arrowleft','arrowup','a','w'].includes(k))pick=(pick+SLOTS-1)%SLOTS}
 function fist(a,b,k){
@@ -67,4 +78,5 @@ function weaponWheel(){
    if(w===equipped())disc(640+Math.cos(mid)*(WIN+16),360+Math.sin(mid)*(WIN+16),6,'#7ff0ad')}
   else rect(a-14,b-2,28,4,on?'#6a4f20':'#4a3a22')});
  disc(640,360,WIN-GAP/2,'rgba(10,6,3,.92)');
- const w=slots[pick];label(w?WEAPONS[w].name+((save.bombs||{})[w]?' ×'+save.bombs[w]:''):'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a')}
+ const w=slots[pick];label(w?WEAPONS[w].name+((save.bombs||{})[w]?' ×'+save.bombs[w]:''):'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a');
+ if(wheelPages()>1){label(`◄   WHEEL ${wheelPage+1} OF 2   ►`,640,360+WOUT+58,20,'#ffe7a8');label('← → : SWITCH WHEELS',640,360+WOUT+80,13,'#e8dcc0')}}

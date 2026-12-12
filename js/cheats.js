@@ -33,7 +33,8 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJari')}),'MAINLAND','Jari Mari'],
  ['BEHRAMPADA',()=>({area:'dharavi',...stationOutside('mlBehram')}),'MAINLAND','Behrampada'],
  ['UDYOG YARD',()=>({area:'dharavi',x:UDYOG.x+UDYOG.w/2,y:UDYOG.y+UDYOG.h-500}),'MAINLAND','Udyog Yard'],
- ['WORLI DOCK',()=>({area:'dharavi',...stationOutside('slWorli')}),'SOUTH','Worli Dock']];
+ ['WORLI DOCK',()=>({area:'dharavi',...stationOutside('slWorli')}),'SOUTH','Worli Dock'],
+ ['CRIME ACADEMY',()=>({area:'academy',...AC.spawn}),'MOTI TAPU','Crime Academy']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);

@@ -256,11 +256,11 @@ function rideHome(){
  if(voyage||doorFade||inChapter()||(cops&&cops.phase==='fight')||salimCut){ph.err='Not now.';return}
  closePhone();if(driving)exitVehicle(true);
  if(area==='motihome'){closePhone();think('I am already home.',2000);return}
- if(area==='island'){atYourHouse();return}   // already here: straight to your door
+ if(area==='island'||area==='academy'){area='island';atYourHouse();return}   // already here: straight to your door
  if(area==='locker')lockerLeave();
  startVoyage('island');voyage.home=1}
 function rideScreen(s,top,T){rect(s.x,top,s.w,s.h-(top-s.y),'#1c1c1e');   // the question after Bunty's call
- label('BUNTY',s.x+s.w/2,top+60,24,'#fff');label(area==='island'?'Walk you to your house?':'Take you home to Moti Tapu?',s.x+s.w/2,top+100,16,'#a1a1a6');
+ label('BUNTY',s.x+s.w/2,top+60,24,'#fff');label(area==='island'||area==='academy'?'Walk you to your house?':'Take you home to Moti Tapu?',s.x+s.w/2,top+100,16,'#a1a1a6');
  if(ph.err)label(ph.err,s.x+s.w/2,top+128,14,'#ff8a80');
  [['Take me home','#34c759'],['Not now','#3a3a3c']].forEach(([t,col],i)=>{const r={x:s.x+24,y:top+160+i*70,w:s.w-48,h:54},on=ph.sel===i;
   rr(r.x,r.y,r.w,r.h,27,col,on?'#fff':null,3);label(t,r.x+r.w/2,r.y+35,18,'#fff');phHit(r,()=>{ph.sel=i;phoneSelect()})})}
@@ -276,7 +276,7 @@ function islandTick(dt){if(!isl.b)islandBunty();const b=isl.b;b.moving=false;
  else if(isl.mode==='door'){if(save.padTour){isl.b=null;isl.mode=null;return}const h=ISL.homes[0];b.ang=Math.hypot(P.x-b.x,P.y-b.y)<500?Math.atan2(P.y-b.y,P.x-b.x):Math.atan2(h.y+h.h/2-b.y,h.x+h.w-b.x);
   if(!isl.toldDoor&&Math.hypot(P.x-b.x,P.y-b.y)<280&&!salimCut){isl.toldDoor=1;held.clear();salimCut={lines:[['BUNTY','This one, with the blue roof. Your name is on the board. Go on, in you go.']],i:0,at:performance.now()+200,end:()=>{}}}}
  else if(isl.mode==='table')b.ang=Math.hypot(P.x-b.x,P.y-b.y)<500?Math.atan2(P.y-b.y,P.x-b.x):Math.atan2(ISL.table.y+100-b.y,ISL.table.x+190-b.x)}
-function islandPlace(){const I=ISL;const hm=I.homes.find(h=>inside(P.x,P.y,h,200));if(hm)return 'MOTI TAPU · '+(hm.who==='you'?'YOUR HOUSE':hm.name+"'S HOUSE");if(inside(P.x,P.y,I.wall))return 'MOTI TAPU · THE SYNDICATE COMPOUND';if(P.y>I.jetty.y+100&&Math.abs(P.x-2610)<200)return 'MOTI TAPU · THE JETTY';return 'MOTI TAPU · SYNDICATE TERRITORY'}
+function islandPlace(){const I=ISL;if(inside(P.x,P.y,I.house,140))return 'MOTI TAPU · THE CRIME ACADEMY';const hm=I.homes.find(h=>inside(P.x,P.y,h,200));if(hm)return 'MOTI TAPU · '+(hm.who==='you'?'YOUR HOUSE':hm.name+"'S HOUSE");if(inside(P.x,P.y,I.wall))return 'MOTI TAPU · THE SYNDICATE COMPOUND';if(P.y>I.jetty.y+100&&Math.abs(P.x-2610)<200)return 'MOTI TAPU · THE JETTY';return 'MOTI TAPU · SYNDICATE TERRITORY'}
 function drawIsland(wt,v){const I=ISL;
  gr(v.l,v.t,W,H,'#235d7a');   // the sea, and the swell over it
  for(let i=0;i<120;i++){const px=rnd(i)*I.w,py=rnd(i+.5)*I.h,dx=Math.sin(wt*.8+i)*30;if(px<v.l-200||px>v.r+200||py<v.t-50||py>v.b+50)continue;gl([[px+dx,py],[px+dx+60,py-8],[px+dx+120,py]],'rgba(200,235,245,.2)',4,'round')}
@@ -294,7 +294,8 @@ function drawIsland(wt,v){const I=ISL;
  gr(Wl.x+200,Wl.y+700,Wl.w-400,90,'rgba(0,0,0,.06)');
  const h=I.house;gr(h.x+30,h.y+30,h.w,h.h,'rgba(0,0,0,.3)');gr(h.x,h.y,h.w,h.h,'#a8432c');gr(h.x+20,h.y+h.h/2-6,h.w-40,12,'#7e2e1e');for(let xx=h.x;xx<h.x+h.w;xx+=40)gr(xx,h.y,3,h.h,'rgba(0,0,0,.12)');   // terracotta roof
  gr(h.x+h.w/2-120,h.y+h.h-10,240,90,'#e8dcc0');gr(h.x+h.w/2-80,h.y+h.h+60,160,20,'#7a5a3a');gr(h.x+h.w/2-60,h.y+h.h+10,120,40,'#4a3020');   // the verandah and the door
- gt('SYNDICATE',h.x+h.w/2,h.y+h.h/2-30,46,'rgba(255,235,200,.22)');
+ gt('CRIME ACADEMY',h.x+h.w/2,h.y+h.h/2-30,46,'rgba(255,235,200,.22)');
+ gr(h.x+h.w/2-150,h.y+h.h-60,300,46,'#1f3a2a');gt('CRIME ACADEMY',h.x+h.w/2,h.y+h.h-28,24,'#f1d58a');   // the board over the door
  for(const c of I.crates){gr(c.x,c.y,c.w,c.h,'#8a6a3e');gr(c.x+8,c.y+8,c.w-16,c.h-16,'#a07a48');gl([[c.x+8,c.y+8],[c.x+c.w-8,c.y+c.h-8]],'#6a4a28',8)}
  const t=I.table;gr(t.x+12,t.y+14,t.w,t.h,'rgba(0,0,0,.25)');gr(t.x,t.y,t.w,t.h,'#6a4a2a');gr(t.x+40,t.y+30,t.w-80,t.h-60,'#e8dcb8');   // the planning table, a chart of the harbour spread on it
  gl([[t.x+70,t.y+60],[t.x+170,t.y+90],[t.x+260,t.y+70],[t.x+320,t.y+130]],'#2f6f8f',5);gd(t.x+250,t.y+110,10,'#c0392b');gl([[t.x+240,t.y+100],[t.x+260,t.y+120]],'#c0392b',4);gl([[t.x+260,t.y+100],[t.x+240,t.y+120]],'#c0392b',4);

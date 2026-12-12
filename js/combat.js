@@ -9,7 +9,7 @@ const MOB=new Set(),SHOTS=[];          // SHOTS: tracers and hit flashes {x0,y0,
 let koAt=-1e9,pocket=null;             // pocket: the pickpocket skill check while it is open
 const DMG={fists:15,lathi:25,knife:40,rod:30,rodBent:25,glock19:55};
 const nowS=()=>(paused||performance.now())/1000;
-const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='locker'?lockerBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):area==='island'?islandBlocked(a,b,3):area==='motihome'?padBlocked(a,b,3):false;
+const solidAt=(a,b)=>area==='dharavi'?worldBlocked(a,b,3):area==='station'?stationBlocked(a,b,3):area==='garage'?garageBlocked(a,b,3):area==='locker'?lockerBlocked(a,b,3):area==='shop'?shopBlocked(a,b,3):area==='island'?islandBlocked(a,b,3):area==='motihome'?padBlocked(a,b,3):area==='academy'?acBlocked(a,b,3):false;
 function clearLine(a,b,c,d){const n=Math.ceil(Math.hypot(c-a,d-b)/20);for(let i=1;i<n;i++)if(solidAt(a+(c-a)*i/n,b+(d-b)*i/n))return false;return true}
 const zoneKey=()=>area==='station'?'st:'+save.station:area;
 // where someone is right now: their own spot if they are in MOB, otherwise along their walk (or where they stand)
@@ -73,7 +73,7 @@ function attack(){
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();hp=50;save.hp=50;   // your money stays with you
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
- if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}else if(area==='island'){Object.assign(P,ISL.spawn);followIsland(true)}else if(area==='motihome'){Object.assign(P,PAD.spawn);followPad(true)}
+ if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}else if(area==='island'){Object.assign(P,ISL.spawn);followIsland(true)}else if(area==='motihome'){Object.assign(P,PAD.spawn);followPad(true)}else if(area==='academy'){Object.assign(P,AC.spawn);followAc(true)}
  held.clear();writeSave();setTimeout(()=>think('Woke up outside. Everything hurts, but my money is still here.',3600),2600)}
 function stepTo(p,tx,ty,speed,dt){const dx=tx-p.pos.x,dy=ty-p.pos.y,d=Math.hypot(dx,dy);if(d<1)return d;p.pos.ang=Math.atan2(dy,dx);
  const s=Math.min(d,speed*dt),a=p.pos.x+dx/d*s,b=p.pos.y+dy/d*s;if(!blocked(a,p.pos.y))p.pos.x=a;if(!blocked(p.pos.x,b))p.pos.y=b;p.moving=1;return d}
@@ -182,4 +182,4 @@ function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300
 const REGEN={wait:8000,attackWait:5000,perSec:2};
 let hurtAt=-1e9;
 const inCombat=()=>{const now=performance.now();return now-hurtAt<REGEN.wait||now-Math.max(shotAt,swingAt)<REGEN.attackWait||[...MOB].some(p=>p.mode==='fight'&&!p.foe&&p.zone===zoneKey())};
-function regenTick(dt){if(hp>=100||inCombat()||FX.some(f=>f.hpPerSec<0))return;heal(REGEN.perSec*dt)}
+function regenTick(dt){if(hp>=maxHp()||inCombat()||FX.some(f=>f.hpPerSec<0))return;heal(REGEN.perSec*dt)}

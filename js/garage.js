@@ -68,7 +68,7 @@ function junkerTick(){if(area!=='dharavi'||!COUNTRY)return;const s=JUNK_SPOT;
  if(Math.hypot(s.x-camX-W/2,s.y-camY-H/2)<1400)return;   // only ever appears out of sight
  for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].junker)PARKED.splice(i,1);   // the old one, wherever you left it, goes back to Salim
  PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:s.x,y:s.y,ang:Math.PI/2,v0:0,zone:'dharavi',junker:1})}
-function sellRide(){const c=driving;if(c.junker){think('Salim: "That is MY bike, beta. Bring me someone else\'s."',2800);return}if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
+function sellRide(){const c=driving;if(bigRide(c)){think('Salim: "Trucks and buses I do not touch."',2600);return}if(c.junker){think('Salim: "That is MY bike, beta. Bring me someone else\'s."',2800);return}if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
  const price=sellPrice(c),g=GARAGE,bi=freeBay(),b=g.bays[bi],o=bayCentre(b);driving=null;save.money=(save.money||0)+price;save.txns=save.txns||[];save.txns.push({from:'SALIM',amt:price,at:Date.now()});
  Object.assign(c,{x:o.x,y:o.y,ang:c.ang>0?Math.PI/2:-Math.PI/2,v0:0,empty:1,braking:0});LIFTED.push({c,bay:bi,at:performance.now()});   // it stays: up on the lift
  const spot=freeSpot(b.x+b.w+90,b.y+b.h-40,(a,q)=>garageBlocked(a,q));P.x=spot.x;P.y=spot.y;dir=Math.PI;writeSave();rumble(150,.3,.3);

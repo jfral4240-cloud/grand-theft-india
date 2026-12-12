@@ -144,6 +144,7 @@ const CANT={   // things the shopkeeper will not sell you (before any money chan
  'Second-hand smartphone':()=>save.phone&&'You already have a phone, bhai.',
  '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
 function buy(){const row=itemsOf(shop.s)[shop.pick];if(!row)return;const [item,price]=row;shop.saidAt=performance.now();
+ const full=carryRefusal(item);if(full){shop.ok=0;shop.said=full;shop.tried=`${item} · ₹${price}`;return}   // no room on the weapon wheel (js/weapons.js)
  const no=CANT[item]&&CANT[item]();if(no){shop.ok=0;shop.said=no;shop.tried=`${item} · ₹${price}`;return}
  if(freeShop){USE[item]();shop.ok=1;shop.said='Bought it.';shop.tried=`${item} · ₹${price} (free: debug mode)`;return}
  if(save.money<price){shop.ok=0;shop.said=NO_MONEY[refusals++%NO_MONEY.length];shop.tried=`${item} · ₹${price}`+(phoneOn()?'':` · you have ₹${save.money}`);return}

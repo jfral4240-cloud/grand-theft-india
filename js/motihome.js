@@ -21,7 +21,7 @@ function followPad(snap){const p=PAD,f=tour?{x:(P.x+tour.b.x)/2,y:(P.y+tour.b.y)
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 // ---------- in and out ----------
 function padDoorOutside(){const h=padHouse(),dy=h.y+h.h/2;return P.x<h.x+h.w+R+16&&P.x>h.x+h.w&&Math.abs(P.y-dy)<55}
-function islandDoorCheck(){if(padDoorOutside())goThrough('motihome')}   // walk into your own front door
+function islandDoorCheck(){if(padDoorOutside())goThrough('motihome');else if(academyDoorOutside())goThrough('academy')}   // or the Crime Academy (js/academy.js)   // walk into your own front door
 function padArrive(){const p=PAD;P.x=p.spawn.x;P.y=p.spawn.y;dir=-Math.PI/2;followPad(true);
  if(!save.padSeen&&save.padTour){save.padSeen=1;writeSave();setTimeout(()=>{if(area==='motihome')think('My own place. Bunty was not joking.',3000)},500)}}
 function padOutside(){const h=padHouse();P.x=h.x+h.w+R+70;P.y=h.y+h.h/2;dir=0;followIsland(true)}   // back out onto the doorstep
@@ -29,7 +29,7 @@ function padDoorCheck(){const p=PAD;if(P.y>p.h-p.wall-R-6&&P.x>p.door.l&&P.x<p.d
 // ---------- the bed: E to sleep ----------
 let sleptAt=-1e9;
 const nearBed=()=>{if(area!=='motihome'||driving)return false;const b=PAD.bed;return P.x>b.x-30&&P.x<b.x+b.w+R+60&&P.y>b.y-30&&P.y<b.y+b.h+R+60};
-function padBedE(){if(!nearBed())return false;sleptAt=performance.now();held.clear();hp=100;save.hp=100;writeSave();
+function padBedE(){if(!nearBed())return false;sleptAt=performance.now();held.clear();hp=maxHp();save.hp=hp;writeSave();
  setTimeout(()=>think('Slept like a king. Full health.',2600),1200);return true}
 // ---------- drawing ----------
 function drawPad(t){const p=PAD,wl=p.wall;

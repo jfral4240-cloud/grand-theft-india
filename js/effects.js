@@ -13,7 +13,7 @@ const fxDrain=()=>fxMul('drain')*(feet&&feet.drain||1);         // stamina used 
 const fxSpeed=()=>fxMul('speed')*(feet&&feet.speed||1);         // walking speed
 const fxSprint=()=>feet&&feet.sprint||1;                         // extra sprint speed
 const fxCanSprint=()=>!FX.some(f=>f.noSprint);
-function heal(n){hp=Math.min(100,hp+n);save.hp=Math.round(hp);hpShownAt=performance.now()}
+function heal(n){hp=Math.min(maxHp(),hp+n);save.hp=Math.round(hp);hpShownAt=performance.now()}
 function hurt(n){hp=Math.max(5,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now()}   // nothing here can kill you outright
 function fxTick(dt){
  for(const f of [...FX]){f.left-=dt;if(f.hpPerSec)f.hpPerSec>0?heal(f.hpPerSec*dt):hurt(-f.hpPerSec*dt);
@@ -95,6 +95,6 @@ for(const [id,w] of Object.entries(MELEE))WEAPONS[id]={name:w.name,icon:(a,b,k)=
 function fxHud(){phoneRingHud();
  if(call.phase==='talk'||inChapter())return;
  let y=GAP+104;
- if(hp<100||performance.now()-hpShownAt<4000){const w=200;rect(GAP,y-14,w+GAP*2+60,28,'rgba(0,0,0,.6)');label('HEALTH',GAP+10,y+5,12,'#e8dcc0','left');
-  rect(GAP+70,y-5,w,10,'rgba(255,255,255,.15)');rect(GAP+70,y-5,w*hp/100,10,hp<35?'#ff5a3c':'#7ff0ad');y+=34}
+ if(hp<maxHp()||performance.now()-hpShownAt<4000){const w=200*maxHp()/100;   // longer the fitter you are (js/academy.js)rect(GAP,y-14,w+GAP*2+60,28,'rgba(0,0,0,.6)');label('HEALTH',GAP+10,y+5,12,'#e8dcc0','left');
+  rect(GAP+70,y-5,w,10,'rgba(255,255,255,.15)');rect(GAP+70,y-5,w*hp/maxHp(),10,hp<35?'#ff5a3c':'#7ff0ad');y+=34}
 }   // effects and footwear are never listed on screen: you only feel them

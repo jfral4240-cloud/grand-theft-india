@@ -11,10 +11,11 @@ const HOUSE={x:115,y:75,w:1050,h:600};
 function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*.9+a*.01)%1;
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
- valetTick();   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
+ valetTick();fitTick();   // the gym's fitness slips while you stay away (js/academy.js)   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
  if(voyage){voyageScene(t);return}   // the boat trip to or from Moti Tapu (js/island.js)
  if(area==='island'){islandScene(t);return}
- if(area==='motihome'){padScene(t);return}   // inside your house on Moti Tapu (js/motihome.js)
+ if(area==='motihome'){padScene(t);return}
+ if(area==='academy'){academyScene(t);return}   // the Crime Academy (js/academy.js)   // inside your house on Moti Tapu (js/motihome.js)
  if(area==='dharavi'){dharavi(t);return}
  if(area==='station'){stationScene(t);return}
  if(area==='garage'){garageScene(t);return}

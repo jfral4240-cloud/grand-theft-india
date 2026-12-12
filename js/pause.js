@@ -34,6 +34,7 @@ function pauseScreen(){
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}
  if(page==='stash'){stashScreen();return}
+ if(page==='courses'){coursesScreen();return}   // js/academy.js
  if(page==='steal'){stealScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'||page==='pad'?600:page==='touch'?460:380;panel(640-pw/2,m.y,pw,m.h);
  label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='debug'?'DEBUG':page==='touch'?'TOUCH':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');

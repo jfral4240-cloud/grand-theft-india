@@ -104,9 +104,10 @@ function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+9
 const sellPrice=c=>c.mod?Math.round(modOf(c).price*(.4+.6*(c.hp??100)/100)/500)*500:Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
 function chopDoorCheck(){const D=CHOP.door,reach=driving?driving.l/2+70:R+30;   // into the chop shop through the shutter, on foot or driving
  if(!save.metSalim)return false;   // Salim meets you in the yard first
- if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){goThrough('garage');return true}
+ if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){if(bigRide(driving)){if(!thought)think('Salim: "Trucks and buses I do not touch. Too big to strip, too easy to trace."',3200);return true}goThrough('garage');return true}
  const E=CHOP.door2;if(P.x>E.x&&P.x<E.x+E.w&&P.y<E.y+reach&&P.y>E.y-10){   // the green one: the syndicate's car locker (js/locker.js)
   if(driving&&driving.junker){if(!thought)think('Salim: "My bike stays in the yard, beta."',2400);return true}
+  if(bigRide(driving)){if(!thought)think('Too big for the locker.',2200);return true}
   if(driving&&stored().length>=LOCKER.max){if(!thought)think(`The locker is full. ${LOCKER.max} cars is a lot of cars.`,2600);return true}
   goThrough('locker');return true}
  return false}

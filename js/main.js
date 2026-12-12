@@ -89,7 +89,9 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='pick')pickGo();
   else if(paused&&page==='phone')phoneTap(px,py);
   else if(paused&&page==='stash')stashTap(px,py);
+  else if(paused&&page==='courses')coursesTap(px,py);
   else if(paused&&page==='steal')stealGo();
+  else if(paused&&page==='wheel'&&wheelArrowAt(px,py)){wheelFlip()}
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
@@ -130,6 +132,7 @@ addEventListener('keydown',e=>{
   else if(paused&&page==='pick')pickKey(k);
   else if(paused&&page==='phone')phoneKey(k);
   else if(paused&&page==='stash')stashKey(k);
+  else if(paused&&page==='courses')coursesKey(k);
   else if(paused&&page==='steal')stealKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;

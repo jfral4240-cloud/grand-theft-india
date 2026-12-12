@@ -6,7 +6,7 @@
 // other vehicles crumple and wreck, bazaar stalls get smashed flat, people get knocked down. House walls do not break;
 // your own vehicle takes damage too, then smokes, then is wrecked.
 const STEAL={green:.12,yellow:.12,speed:1.5};   // pickpocketing is .022 / .075 / 2.4
-const DRIVE={car:{max:850,acc:420,turn:1.9,tough:40},taxi:{max:800,acc:400,turn:1.9,tough:40},auto:{max:550,acc:320,turn:2.2,tough:26},bike:{max:950,acc:500,turn:2.6,tough:20}};   // gentle: easy to handle   // tough: speed per point of damage in a crash
+const DRIVE={car:{max:850,acc:420,turn:1.9,tough:40},taxi:{max:800,acc:400,turn:1.9,tough:40},auto:{max:550,acc:320,turn:2.2,tough:26},bike:{max:950,acc:500,turn:2.6,tough:20},bus:{max:560,acc:210,turn:1.15,tough:90},truck:{max:640,acc:250,turn:1.25,tough:80}};   // trucks and buses: only after the academy's hijacking course (js/academy.js)   // gentle: easy to handle   // tough: speed per point of damage in a crash
 const canSteal=c=>DRIVE[c.k]&&!c.wrecked;
 const PARKED=[];        // vehicles standing still: ones you got out of, and ones whose driver jumped out
 let driving=null,steal=null;   // driving: the vehicle you are in. steal: the skill check while it is open
@@ -37,12 +37,12 @@ function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!carSolid(c)||!inCa
  think(['Arre! Watch where you are driving!','Ow. He did not even slow down.','That was a car. Look both ways, idiot.'][Math.floor(Math.random()*3)],2600)}
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
- for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||c.coming||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
+ for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||c.coming||bigRide(c)&&!skill('hijack')||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
   if(!inCar(P.x,P.y,c,R+45))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=c}}return best}
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
-function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);if(area==='locker')lockerSave();driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
+function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);if(area==='locker')lockerSave();driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}! Salim would pay a fortune for this.`:c.k==='bus'?'A whole bus. Masterji would be proud.':c.k==='truck'?'Hijacked a truck.':c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
 function takeFromTraffic(c){const p=carPos(c),i=GOV.cars.indexOf(c);if(i>=0)GOV.cars.splice(i,1);
  return Object.assign(c,{free:1,x:p.x,y:p.y,ang:p.ang,hp:c.hp??100,v0:0})}
 function driverOut(c){const p=vPos(c),side=c.k==='bike'?40:c.w/2+40,at={x:p.x-Math.sin(p.ang)*side,y:p.y+Math.cos(p.ang)*side,ang:p.ang};   // the driver sits on the right
@@ -132,7 +132,7 @@ function drawVehicles(t){const now=performance.now();for(const [a,b,c2,d,at] of 
  const vt=vehicleTarget();if(vt&&!paused){const p=vPos(vt),txt=vt.free?(vt.wrecked?'WRECKED':K('E')+': GET IN'):K('E')+': STEAL';gr(p.x-80,p.y-vt.w/2-74,160,30,'rgba(0,0,0,.7)');gt(txt,p.x,p.y-vt.w/2-52,16,'#f1d58a')}}
 function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs(c.v0)/30*1.097),hp=c.hp??100;
  rect(640-150,H-GAP-60,300,50,'rgba(0,0,0,.65)');label(kmh+' km/h',640-130,H-GAP-26,22,'#fff4d6','left');
- rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*hp/100,10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
+ rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*Math.min(1,hp/maxHp()),10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
 
 // ---------- keeping your ride across a reload ----------
 const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,mod:driving.mod,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};

@@ -515,7 +515,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261211m';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261211n';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -718,9 +718,12 @@ function placeName(){
  return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?(save.homeMoved?'DHARAVI · YOUR OLD HOUSE':'DHARAVI · OUTSIDE HOME'):'DHARAVI · THE GULLIES'}
 // ---------- the Dharavi scene ----------
 function follow(snap){const yf=yardFocus();if(yf){const tx=Math.max(GX0,Math.min(WORLD.w-W,yf.x-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,yf.y-H/2));if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.12;camY+=(ty-camY)*.12}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S;return}   // meeting Salim: frame you both
- const lead=driving?Math.max(-120,Math.min(240,driving.v0*.3)):0,lx=driving?Math.cos(driving.ang)*lead:0,ly=driving?Math.sin(driving.ang)*lead:0;   // look ahead when driving
+ const lead=driving?Math.max(-120,Math.min(240,driving.v0*.3)):0;let lx=driving?Math.cos(driving.ang)*lead:0,ly=driving?Math.sin(driving.ang)*lead:0;   // look ahead when driving
+ const big=driving&&bigRide(driving);if(big){   // a truck or bus: the camera sits out past the cab, so you see the road in front (behind, when reversing)
+  const v=driving.v0||0,back=v<-20,a=driving.ang+(back?Math.PI:0),c=Math.cos(a),sn=Math.sin(a),want=back?80:40+Math.max(0,v)*.4,
+   cap=Math.min(Math.abs(c)>.01?(W/2-260)/Math.abs(c):1e9,Math.abs(sn)>.01?(H/2-215)/Math.abs(sn):1e9),k=driving.l/2+Math.min(want,cap);lx=c*k;ly=sn*k}
  const tx=Math.max(GX0,Math.min(WORLD.w-W,P.x+lx-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,P.y+ly-H/2));
- if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}
+ const ease=big?.08:.2;if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*ease;camY+=(ty-camY)*ease}
  camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 let worldAt=0;
 function prefetchTile(){const i0=Math.floor(camX/TILE)-1,i1=Math.floor((camX+W)/TILE)+1,j0=Math.floor(camY/TILE)-1,j1=Math.floor((camY+H)/TILE)+1;

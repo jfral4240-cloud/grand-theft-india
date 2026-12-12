@@ -9,7 +9,7 @@ const later=(s,fn)=>FX.push({name:'',left:s,hidden:1,onEnd:fn});
 function addFx(e){const old=FX.find(f=>f.name===e.name);if(old)Object.assign(old,e);else FX.push({...e})}
 const fxMul=k=>FX.reduce((m,f)=>m*(f[k]??1),1);
 const fxRegen=()=>fxMul('regen');                               // stamina refill speed
-const fxDrain=()=>fxMul('drain')*(feet&&feet.drain||1);         // stamina used while sprinting
+const fxDrain=()=>fxMul('drain')*(feet&&feet.drain||1)*cardioMul();   // the treadmill: js/academy.js         // stamina used while sprinting
 const fxSpeed=()=>fxMul('speed')*(feet&&feet.speed||1);         // walking speed
 const fxSprint=()=>feet&&feet.sprint||1;                         // extra sprint speed
 const fxCanSprint=()=>!FX.some(f=>f.noSprint);

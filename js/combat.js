@@ -63,12 +63,12 @@ function attack(){
    if(car)shootVehicle(car,x0+cx*end,y0+cy*end,g.dmg,ang)}
   if(now-witnessAt>300){witnessAt=now;witness(first?first[1].x:P.x,first?first[1].y:P.y,'shot',first&&first[0])}   // everyone who sees a gun go off reacts
   return}
- if(now-swingAt<350)return;
+ if(now-swingAt<350*punchCool())return;   // the heavy bag makes you quicker (js/academy.js)
  swing();   // punch, or swing what you hold (melee weapons can break)
  const reach=id==='fists'?72:id==='knife'?78:id==='lathi'?110:95;let best=null,bd=1e9;
  for(const [p,q] of crowd()){if(p.mode==='down')continue;const d=Math.hypot(q.x-P.x,q.y-P.y),off=Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-P.y,q.x-P.x)-dir),Math.cos(Math.atan2(q.y-P.y,q.x-P.x)-dir)));
   if(d<reach+24&&off<1&&d<bd){best=[p,q];bd=d}}
- if(best)hitPerson(best[0],best[1],DMG[id]??15,false)}
+ if(best)hitPerson(best[0],best[1],(DMG[id]??15)*strMul(),false)}   // and the weights make you hit harder
 // ---------- people hit back ----------
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();hp=50;save.hp=50;   // your money stays with you

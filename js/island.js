@@ -111,8 +111,8 @@ const voyLen=v=>VOY[v.to].reduce((a,b)=>a+b,0);
 function startVoyage(to){held.clear();target=null;triggerHeld=false;if(cops&&cops.phase!=='fight'){cops=null}else if(cops&&cops.phase==='won'){for(const o of cops.list)MOB.delete(o.mob);cops=null}
  bShout=null;voyage={at:performance.now(),to}}
 function skipVoyage(){if(!voyage)return;const t=(performance.now()-voyage.at)/1000,L=voyLen(voyage);if(t>1&&t<L-.8)voyage.at=performance.now()-(L-.8)*1000}
-function endVoyage(){const to=voyage.to;voyage=null;lastStep=performance.now();
- if(to==='island'){area='island';islandArrive()}
+function endVoyage(){const to=voyage.to,home=voyage.home;voyage=null;lastStep=performance.now();
+ if(to==='island'){area='island';islandArrive();if(home)atYourHouse()}
  else{area='dharavi';P.x=BUNTY_BERTH.x;P.y=BUNTY_BERTH.y-120;dir=-Math.PI/2;follow(true);think('Back at Worli Dock.',2400)}
  save.area=area;save.pos=herePos();saveGame()}
 function voyageKey(k){if(['x','enter',' ','e','escape'].includes(k))skipVoyage();return true}
@@ -188,6 +188,7 @@ function islandSil(cx,hz,k,wt){   // Moti Tapu from the sea: the rock, the wall,
  G.save();G.translate(cx,hz);G.scale(k,k);
  gp([[-520,6],[-430,-30],[-300,-70],[-120,-96],[80,-100],[260,-84],[420,-40],[540,6]],'#4a3a3a');gp([[-470,0],[-380,-34],[-220,-72],[0,-92],[220,-80],[400,-36],[500,0]],'#3c5a3a');
  gr(-210,-150,420,64,'#d8cbb0');gr(-210,-152,420,8,'#b8a888');for(let i=-200;i<200;i+=40)gr(i,-150,4,60,'rgba(0,0,0,.1)');   // the compound wall
+ for(const [hx,hc] of [[-300,'#3f6f9a'],[-262,'#4f7a3f'],[218,'#6a4c93'],[258,'#8a3a3a']]){gr(hx,-130,40,40,'#e8dcc0');gp([[hx-6,-130],[hx+20,-150],[hx+46,-130]],hc)}   // the crew's houses either side
  gr(-140,-232,280,90,'#e8dcc0');gp([[-160,-232],[0,-290],[160,-232]],'#a8432c');for(const wx of [-100,-40,20,80])gr(wx,-210,26,30,`rgba(255,214,140,${.6+.3*Math.sin(wt*2+wx)})`);   // the house, lights on
  gr(160,-260,22,120,'#7a6a52');gr(150,-282,42,26,'#5a4a3a');   // the watchtower
  gl([[-20,-290],[-20,-400]],'#555',5);gp([[-20,-400],[60,-388+Math.sin(wt*4)*8],[56,-360+Math.sin(wt*4+1)*6],[-20,-366]],'#2e8a4a');   // the green flag
@@ -213,10 +214,17 @@ const ISL=(()=>{const I={w:5400,h:4600,c:{x:2600,y:1850},solids:[],palms:[],rock
  I.crates=[{x:1880,y:1500,w:170,h:170},{x:1880,y:1690,w:170,h:170},{x:2070,y:1520,w:150,h:150}];I.gen={x:3190,y:1960,w:130,h:90};I.tank={x:3250,y:2170,r:75};
  I.solids.push(I.house,I.table,I.jeep,I.tower,...I.crates,I.gen);I.flag={x:2610,y:1530};
  I.fire={x:1150,y:2650};
- for(let n=0;n<200&&I.palms.length<26;n++){const p={x:I.c.x+(r()-.5)*4000,y:I.c.y+(r()-.5)*3000,r:150+r()*80,seed:n};if(!inPoly(I.grass,p.x,p.y)||inside(p.x,p.y,Wl,300)||Math.abs(p.x-2610)<260&&p.y>2200||Math.hypot(p.x-I.fire.x,p.y-I.fire.y)<400||I.palms.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<420))continue;I.palms.push(p)}
+ // every member of the gang has a house of his own round the compound, door facing the wall, his name on a board out front
+ const home=(name,who,x,y,w,h,door,roof,big)=>({name,who,x,y,w,h,door,roof,big});
+ I.homes=[home('YOUR HOUSE','you',1190,880,400,300,'e','#3f6f9a'),home('KAKA','crew0',1190,1380,400,300,'e','#8a5a3a'),home('PAPPU','crew1',1190,1880,400,300,'e','#4f7a3f'),
+  home('TIGER','crew2',3610,880,400,300,'w','#6a4c93'),home('SHANKAR','guard3',3610,1380,400,300,'w','#5a5a5a'),home('BALLU','guard4',3610,1880,400,300,'w','#7a6a3a'),home('RAJU','guard5',3610,2380,400,300,'w','#8a3a3a'),
+  {...home('BUNTY','bunty',2990,2740,560,360,'w','#1f6f8a',1),pathX:2700}];   // Bunty's, the biggest, just off the path up from the jetty
+ I.solids.push(...I.homes);
+ for(let n=0;n<200&&I.palms.length<26;n++){const p={x:I.c.x+(r()-.5)*4000,y:I.c.y+(r()-.5)*3000,r:150+r()*80,seed:n};if(!inPoly(I.grass,p.x,p.y)||inside(p.x,p.y,Wl,300)||Math.abs(p.x-2610)<260&&p.y>2200||Math.hypot(p.x-I.fire.x,p.y-I.fire.y)<400||I.homes.some(h=>inside(p.x,p.y,h,200))||I.palms.some(o=>Math.hypot(o.x-p.x,o.y-p.y)<420))continue;I.palms.push(p)}
  for(let i=0;i<48;i++){if(r()<.62)continue;const [px,py]=I.sand[i];if(Math.abs(px-2610)<600&&py>I.c.y)continue;const o=.01+r()*.06,n=1+Math.floor(r()*3);   // rocks in little clusters, a few out in the surf
   for(let k=0;k<n;k++)I.rocks.push({x:px+(px-I.c.x)*o+(r()-.5)*180,y:py+(py-I.c.y)*o+(r()-.5)*180,r:(k?30:55)+r()*(k?35:70),seed:i*7+k})}
- I.crew=[{x:2480,y:1820,shirt:'#7a3b2e',hair:'#8a8a86',v:0,ph:0,look:I.table},{x:2080,y:2010,shirt:'#3d6b3a',hair:'#17110d',v:0,ph:1,look:I.table},{x:2330,y:2010,shirt:'#5b4a8a',hair:'#2a1a10',v:0,ph:2,look:I.table},
+ I.crew=[{x:2480,y:1820,shirt:'#7a3b2e',hair:'#8a8a86',v:0,ph:0,look:I.table},   // Kaka, Pappu and Tiger at the table; Shankar, Ballu and Raju on guard
+ {x:2080,y:2010,shirt:'#3d6b3a',hair:'#17110d',v:0,ph:1,look:I.table},{x:2330,y:2010,shirt:'#5b4a8a',hair:'#2a1a10',v:0,ph:2,look:I.table},
   {x:2380,y:2390,shirt:'#2d2d2d',hair:'#17110d',v:0,ph:3,ang:Math.PI/2,guard:1},{x:2840,y:2390,shirt:'#2d2d2d',hair:'#17110d',v:0,ph:4,ang:Math.PI/2,guard:1},{x:3280,y:920,shirt:'#2d2d2d',hair:'#17110d',v:0,ph:5,ang:.6,guard:1,up:1}];
  for(const p of I.crew)if(p.look)p.ang=Math.atan2(p.look.y+p.look.h/2-p.y,p.look.x+p.look.w/2-p.x);
  I.table0={x:2250,y:1640};return I})();
@@ -240,12 +248,27 @@ function islandArrive(){P.x=ISL.spawn.x;P.y=ISL.spawn.y;dir=-Math.PI/2;followIsl
  if(!save.motiTapu){isl.b={x:ISL.spawn.x,y:ISL.spawn.y-170,ang:Math.PI/2};isl.mode='talk';held.clear();
   salimCut={lines:ARRIVE_LINES(),i:0,at:performance.now()+1200,end:()=>{save.motiTapu=1;writeSave();isl.mode='walk';isl.b.path=[{x:2610,y:ISL.spawn.y-500},{x:2610,y:2150},{x:2560,y:1640},{...ISL.table0}];isl.b.i=0;setTimeout(()=>think('COMING SOON',6000),800)}}}
  else islandBunty()}
+// ---------- fast travel: call Bunty, and the boat takes you home ----------
+// Once you have been to Moti Tapu, every call to Bunty ends with a question on the phone: take me home? Yes, from anywhere,
+// and the boat trip plays (skip it as before) and drops you at your own front door. On the island you are just walked there.
+function atYourHouse(){const h=ISL.homes[0];P.x=h.x+h.w+110;P.y=h.y+h.h/2+40;dir=Math.PI;followIsland(true);think('Home. Moti Tapu.',2600)}
+function rideHome(){
+ if(voyage||doorFade||inChapter()||(cops&&cops.phase==='fight')||salimCut){ph.err='Not now.';return}
+ closePhone();if(driving)exitVehicle(true);
+ if(area==='island'){atYourHouse();return}   // already here: straight to your door
+ if(area==='locker')lockerLeave();
+ startVoyage('island');voyage.home=1}
+function rideScreen(s,top,T){rect(s.x,top,s.w,s.h-(top-s.y),'#1c1c1e');   // the question after Bunty's call
+ label('BUNTY',s.x+s.w/2,top+60,24,'#fff');label(area==='island'?'Walk you to your house?':'Take you home to Moti Tapu?',s.x+s.w/2,top+100,16,'#a1a1a6');
+ if(ph.err)label(ph.err,s.x+s.w/2,top+128,14,'#ff8a80');
+ [['Take me home','#34c759'],['Not now','#3a3a3c']].forEach(([t,col],i)=>{const r={x:s.x+24,y:top+160+i*70,w:s.w-48,h:54},on=ph.sel===i;
+  rr(r.x,r.y,r.w,r.h,27,col,on?'#fff':null,3);label(t,r.x+r.w/2,r.y+35,18,'#fff');phHit(r,()=>{ph.sel=i;phoneSelect()})})}
 function islandBunty(){if(!isl.b||isl.mode!=='walk'&&isl.mode!=='talk'){isl.b={...ISL.table0,ang:Math.PI/2};isl.mode='table'}}
 function islandTick(dt){if(!isl.b)islandBunty();const b=isl.b;b.moving=false;
  if(isl.mode==='talk')b.ang=Math.atan2(P.y-b.y,P.x-b.x);
  else if(isl.mode==='walk'){if(copStep(b,dt,190)){isl.mode='table';b.ang=Math.PI/2}}
  else if(isl.mode==='table')b.ang=Math.hypot(P.x-b.x,P.y-b.y)<500?Math.atan2(P.y-b.y,P.x-b.x):Math.atan2(ISL.table.y+100-b.y,ISL.table.x+190-b.x)}
-function islandPlace(){const I=ISL;if(inside(P.x,P.y,I.wall))return 'MOTI TAPU · THE SYNDICATE COMPOUND';if(P.y>I.jetty.y+100&&Math.abs(P.x-2610)<200)return 'MOTI TAPU · THE JETTY';return 'MOTI TAPU · SYNDICATE TERRITORY'}
+function islandPlace(){const I=ISL;const hm=I.homes.find(h=>inside(P.x,P.y,h,200));if(hm)return 'MOTI TAPU · '+(hm.who==='you'?'YOUR HOUSE':hm.name+"'S HOUSE");if(inside(P.x,P.y,I.wall))return 'MOTI TAPU · THE SYNDICATE COMPOUND';if(P.y>I.jetty.y+100&&Math.abs(P.x-2610)<200)return 'MOTI TAPU · THE JETTY';return 'MOTI TAPU · SYNDICATE TERRITORY'}
 function drawIsland(wt,v){const I=ISL;
  gr(v.l,v.t,W,H,'#235d7a');   // the sea, and the swell over it
  for(let i=0;i<120;i++){const px=rnd(i)*I.w,py=rnd(i+.5)*I.h,dx=Math.sin(wt*.8+i)*30;if(px<v.l-200||px>v.r+200||py<v.t-50||py>v.b+50)continue;gl([[px+dx,py],[px+dx+60,py-8],[px+dx+120,py]],'rgba(200,235,245,.2)',4,'round')}
@@ -257,7 +280,7 @@ function drawIsland(wt,v){const I=ISL;
  gp([[2560,2300],[2660,2300],[2700,I.jetty.y+200],[2520,I.jetty.y+200]],'#c9b07a');   // the path down to the jetty
  const j=I.jetty;gr(j.x-10,j.y+170,j.w+20,I.end-j.y-160,'#3a2a1a');gr(j.x,j.y+160,j.w,I.end-j.y-160,'#7a5c3c');for(let y=j.y+170;y<I.end;y+=34)gr(j.x,y,j.w,5,'rgba(30,20,10,.4)');
  for(let y=j.y+400;y<I.end;y+=200)for(const xx of [j.x-6,j.x+j.w+6])gd(xx,y,14,'#2f2a24');
- drawFirePit(wt);
+ drawFirePit(wt);for(const h of I.homes)drawHome(h,wt);
  // the compound: walled, gravel yard, the house with the green flag in front of it
  const Wl=I.wall;gr(Wl.x,Wl.y,Wl.w,Wl.h,'#b8ab8c');for(let i=0;i<90;i++)gd(Wl.x+rnd(i+7)*Wl.w,Wl.y+rnd(i+8)*Wl.h,6+rnd(i)*8,'rgba(90,80,60,.25)');
  gr(Wl.x+200,Wl.y+700,Wl.w-400,90,'rgba(0,0,0,.06)');
@@ -276,6 +299,16 @@ function drawIsland(wt,v){const I=ISL;
  for(const gx of Wl.gate){gr(gx-40,Wl.y+Wl.h-70,80,90,'#9a8a6a');gd(gx,Wl.y+Wl.h-25,16,`rgba(255,220,140,${.7+.2*Math.sin(wt*3)})`)}
  const f=I.flag;gd(f.x,f.y,36,'#9a8a6a');gl([[f.x,f.y],[f.x,f.y-6]],'#555',10);   // the flag: seen from above, flapping off its pole
  G.save();G.translate(f.x,f.y);for(let k=0;k<8;k++){const w1=Math.sin(wt*5-k*.8)*10;gr(k*22,-60+w1,23,110,k%2?'#2e8a4a':'#38a057')}gd(90,-5+Math.sin(wt*5-4*.8)*10,18,'#f1d58a');G.restore();gd(f.x,f.y,10,'#3a3a3a')}
+function drawHome(h,wt){const e=h.door==='e',dx=e?h.x+h.w:h.x,dy=h.y+h.h/2,out=e?1:-1;   // a gang member's house: yard, roof, door, nameboard
+ gr(h.x-40,h.y-40,h.w+80,h.h+80,'rgba(120,100,60,.25)');   // swept earth round it
+ gl([[dx+out*40,dy],[h.pathX??(e?ISL.wall.x-10:ISL.wall.x+ISL.wall.w+10),dy]],'rgba(200,175,120,.7)',60,'round');   // a footpath to the compound wall
+ gr(h.x+24,h.y+24,h.w,h.h,'rgba(0,0,0,.3)');gr(h.x,h.y,h.w,h.h,h.roof);gr(h.x,h.y+h.h/2-5,h.w,10,'rgba(0,0,0,.25)');for(let xx=h.x;xx<h.x+h.w;xx+=34)gr(xx,h.y,3,h.h,'rgba(0,0,0,.1)');   // the roof
+ gr(e?h.x+h.w-6:h.x-24,dy-45,30,90,'#4a3020');gr(e?h.x+h.w+10:h.x-70,dy-70,60,140,'rgba(230,220,195,.8)');   // door and doorstep
+ gd(h.x+(e?60:h.w-60),h.y+60,26,'#d8d8d0');gd(h.x+(e?60:h.w-60),h.y+60,10,'#9a9a92');   // a dish on every roof
+ gr(h.x+(e?h.w-90:40),h.y+20,50,50,'#2a6fb0');   // and a water tank
+ if(h.big){gr(h.x+40,h.y+h.h-90,120,60,'#e8b21c');gd(h.x+h.w-120,h.y+80,30,'#38a057')}   // Bunty's: a bit bigger, a yellow awning, a green flag
+ const bx=dx+out*(h.pathX?120:95),by=dy-110;gl([[bx,by+40],[bx,by+70]],'#4a3020',8);gr(bx-76,by-6,152,48,'#2a2016');gr(bx-70,by,140,36,h.who==='you'?'#2e8a4a':'#5a4630');   // the nameboard
+ gt(h.name,bx,by+26,h.name.length>8?16:20,'#fff4d6')}
 function drawFirePit(wt){const f=ISL.fire;for(let k=0;k<6;k++){const a=k/6*Math.PI*2;gr(f.x+Math.cos(a)*170-40,f.y+Math.sin(a)*170-16,80,32,'#6a4a2a')}
  gd(f.x,f.y,80,'#4a4036');for(let k=0;k<8;k++){const a=k/8*Math.PI*2;gd(f.x+Math.cos(a)*80,f.y+Math.sin(a)*80,18,'#7a746a')}
  for(let k=0;k<5;k++){const fl=.6+.4*Math.sin(wt*9+k*2);gd(f.x+(rnd(k)-.5)*50,f.y+(rnd(k+1)-.5)*50,26*fl,k%2?'rgba(255,170,60,.9)':'rgba(255,220,120,.8)')}

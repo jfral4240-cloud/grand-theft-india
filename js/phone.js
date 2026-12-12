@@ -101,13 +101,15 @@ const CONTACTS=[['BUNTY','Crew']];
 for(const k of ['sms','txns'])if(save[k])save[k]=save[k].filter(m=>m.from!=='CUSTOMER CARE'&&m.to!=='CUSTOMER CARE');   // customer care is gone
 function callLines(who){
  save.buntyCalls=(save.buntyCalls||0)+1;writeSave();
+ if(save.motiTapu)return area==='island'?[['BUNTY','You are on the island already. Want me to send someone to walk you to your house?']]:[['BUNTY','Where are you? Never mind. Say the word and the Jai Malhar comes for you.'],['BUNTY','Straight to your own front door on Moti Tapu.']];   // after Moti Tapu: Bunty fetches you (js/island.js)
  if(save.buntyBriefed&&!saved()&&haveBoth())return [['BUNTY','Why are you calling me? Open BuckMe and put the ten thousand in savings.']];
  if(save.buntyBriefed&&!ready())return [[['BUNTY','Have you got the ten thousand and the machine pistol? No? Then why are you calling me?']],[['BUNTY','₹10,000 in BuckMe and Ramu\'s machine pistol. Not one rupee less.']]][save.buntyCalls%2];
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find you?'],['BUNTY','Worli Dock station. Come out the front and I will find you. I have a boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock station. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not at Worli Dock? The crew is getting impatient.']]][save.buntyCalls%3]}
-function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now()}}
+function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now(),ride:who==='BUNTY'&&!!save.motiTapu}}
 function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
-  if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
+  if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}if(c.ride){ph.view='ride';ph.sel=0;ph.err='';ph.call=null;return}   // then the question: take me home?
+  ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- BuckMe: sending money to your contacts ----------
 const PAY_MAX=999999;
 function sendMoney(){const amt=Number(ph.amt||0),who=ph.payee;
@@ -134,8 +136,9 @@ function phoneBack(){if(ph.view==='home')closePhone();else if(ph.view==='thread'
  else if(ph.view==='payTo'||ph.view==='paid'){ph.view='wallet';ph.sel=0}else if(ph.view==='payAmt'){ph.view='payTo';ph.err=''}
  else{ph.sel=Math.max(0,HOME_APPS_NOW().findIndex(a=>a[1]===ph.view));ph.view='home'}}
 const threads=()=>{const out=[];for(const m of save.sms||[])if(!out.includes(m.from))out.push(m.from);return out.reverse()};   // newest conversation first
-const viewCount=()=>ph.view==='valet'?(valet?0:stored().length):ph.view==='bombs'?(placedC4().length?placedC4().length+1:0):ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS_NOW().length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
+const viewCount=()=>ph.view==='ride'?2:ph.view==='valet'?(valet?0:stored().length):ph.view==='bombs'?(placedC4().length?placedC4().length+1:0):ph.view==='wallet'?(canSave()?2:1):ph.view==='payTo'?CONTACTS.length:ph.view==='home'?HOME_APPS_NOW().length:ph.view==='msgs'?threads().length:ph.view==='contacts'?CONTACTS.length:0;
 function phoneSelect(){
+ if(ph.view==='ride'){if(ph.sel===0)rideHome();else{ph.view=ph.back||'home';ph.sel=0}return}
  if(ph.view==='valet'){valetOrder(ph.sel);return}
  if(ph.view==='bombs'){const L=placedC4();if(!L.length)return;bombBrozFire(ph.sel===0?L:[L[ph.sel-1]]);return}
  if(ph.view==='wallet'){if(canSave()&&ph.sel===0)moveToSavings();else{ph.view='payTo';ph.sel=0}return}
@@ -204,7 +207,8 @@ function phoneScreenUI(){
     rr(r.x,r.y,r.w,r.h,10,hot?'#3a3a3c':'#2c2c2e',hot?'#ff3b30':null,2);x.beginPath();x.arc(r.x+18,r.y+r.h/2,6,0,7);x.fillStyle=blink?'#40ff70':'#1a5a2a';x.fill();
     label(`C4 #${i+1}`,r.x+34,r.y+18,15,'#fff','left');label(t.car?'stuck to a car':far,r.x+34,r.y+33,12,'#a1a1a6','left');label('BOOM',r.x+r.w-12,r.y+25,13,hot?'#ff3b30':'#8e8e93','right');
     phHit(r,()=>{ph.sel=i+1;phoneSelect()})})}}
- else if(ph.view==='valet')valetScreen(s,title('Scooter Bros'),T);   // js/locker.js
+ else if(ph.view==='valet')valetScreen(s,title('Scooter Bros'),T);
+ else if(ph.view==='ride')rideScreen(s,top,T);   // js/island.js   // js/locker.js
  else if(ph.view==='wallet'){const y=title('BuckMe');   // the wallet app: the only place your money shows once the phone is on
   label('Spending',s.x+14,y+20,14,T.sub,'left');label('₹'+(save.money??0),s.x+14,y+54,34,'#1a8f3c','left');
   // the savings account, apart from your spending money: a button to move the ₹10,000 in, once Bunty has asked

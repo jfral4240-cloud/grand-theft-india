@@ -99,7 +99,7 @@ function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+9
  person(s.x,s.y,Math.PI/2+Math.sin(t*.5)*.6,{shirt:'#2a2a2a',hair:'#17110d',v:0,ph:0},t,false);
  const dx=s.x+90,dy=s.y+40,wag=Math.sin(t*8)*.4;ge(dx,dy,34,16,0,'#8a6a4a');gd(dx+34,dy-4,13,'#7a5a3a');gl([[dx-32,dy],[dx-52,dy-10+wag*10]],'#7a5a3a',6,'round')}
 // ---------- selling to Salim (inside: js/garage.js) ----------
-const sellPrice=c=>c.mod?Math.round(MODS[c.mod.s].price*(.4+.6*(c.hp??100)/100)/500)*500:Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
+const sellPrice=c=>c.mod?Math.round(modOf(c).price*(.4+.6*(c.hp??100)/100)/500)*500:Math.round((PRICE[c.k]||1500)*(.3+.7*(c.hp??100)/100)/50)*50;
 function chopDoorCheck(){const D=CHOP.door,reach=driving?driving.l/2+70:R+30;   // into the chop shop through the shutter, on foot or driving
  if(P.x>D.x&&P.x<D.x+D.w&&P.y<D.y+reach&&P.y>D.y-10){goThrough('garage');return true}return false}
 function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(CHOP.walls,200)))return 'OUTSKIRTS · THE MANGROVES';const t=c.tracks.find(t=>inside(P.x,P.y,t,60));if(t)return t.name?'OUTSKIRTS · '+t.name:'OUTSKIRTS · MUD TRACK';

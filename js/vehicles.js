@@ -42,7 +42,7 @@ function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||i
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
-function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${MODS[c.mod.s].name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
+function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}! Salim would pay a fortune for this.`:c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
 function takeFromTraffic(c){const p=carPos(c),i=GOV.cars.indexOf(c);if(i>=0)GOV.cars.splice(i,1);
  return Object.assign(c,{free:1,x:p.x,y:p.y,ang:p.ang,hp:c.hp??100,v0:0})}
 function driverOut(c){const p=vPos(c),side=c.k==='bike'?40:c.w/2+40,at={x:p.x-Math.sin(p.ang)*side,y:p.y+Math.cos(p.ang)*side,ang:p.ang};   // the driver sits on the right

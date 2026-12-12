@@ -123,17 +123,39 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
   if(room){fillCircle(cx,cy,R,0);if(E.ext)fillCapsule(n.x,n.y,cx,cy,q.w/2,0)}
   const m=R+60;add({x:cx-m,y:cy-m,w:m*2,h:m*2,layer:7.385,road:1,draw:()=>rnDrawEnd(E)})}
  // 7. the vehicles, spread along every lane
- const light=KINDS.filter(k=>k.k==='auto'||k.k==='bike'),posh=KINDS.filter(k=>k.k==='car'||k.k==='taxi');
- const SOBO=['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].map(k=>KINDS.find(q=>q.k===k));   // South Bombay: no autos allowed, black-and-yellow taxis everywhere, red BEST buses
  for(const e of NET.edges)for(const dir of [1,-1]){const p=e.road,ln=rnLane(e,dir),L=lenOf(ln);
-  const gap=p.sobo?1300:p.zone==='main'?2600:p.zone==='gov'?(p.light?3800:2600):p.style==='blr'?(p.jam?700:1900):p.style==='lux'?3600:3000,
-   kinds=p.zone==='fort'||p.sobo?SOBO:p.light?light:p.style==='lux'?posh:KINDS;
-  for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const K=kinds[Math.floor(r()*kinds.length)];
-   const c={...K,v:K.v*(.85+r()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'][Math.floor(r()*8)],i:GOV.cars.length,zone:p.zone,kf:1,gf:1};
-   if((c.k==='car'||c.k==='bike')&&r()<(p.style==='lux'?.12:.03))modCar(c,r);   // very rarely a modded car or bike: someone's pride and joy (a little less rare in Appa Heights)
-   if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
+  const gap=p.sobo?1300:p.zone==='main'?2600:p.zone==='gov'?(p.light?3800:2600):p.style==='blr'?(p.jam?700:1900):p.style==='lux'?3600:3000;
+  for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const c={i:GOV.cars.length,kf:1,gf:1};rnFresh(c,p,r);
    const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);
    c.leg=rnLeg(N,ain,rnChoose(c,N,ain,r));c.route=c.leg.pts;c.len=c.leg.len;c.s=s;GOV.cars.push(c)}}}
+// what drives on a road: autos and bikes on the light ones, taxis and buses in South Bombay, cars and taxis in Appa Heights
+const RN_LIGHT=()=>KINDS.filter(k=>k.k==='auto'||k.k==='bike'),RN_POSH=()=>KINDS.filter(k=>k.k==='car'||k.k==='taxi');
+const RN_SOBO=()=>['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].map(k=>KINDS.find(q=>q.k===k));   // South Bombay: no autos allowed, black-and-yellow taxis everywhere, red BEST buses
+const rnKinds=p=>p.zone==='fort'||p.sobo?RN_SOBO():p.light?RN_LIGHT():p.style==='lux'?RN_POSH():KINDS;
+const RN_COLS=['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'];
+function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r()*kinds.length)];   // a brand-new vehicle (in place of whatever c was), for road p
+ for(const k of ['mod','livery','blr','wrecked','burnt','fuse','blastAt','wreckAt','stuck','honk','braking','goLeg','waitAt','offT','life'])delete c[k];
+ Object.assign(c,{...K,v:K.v*(.85+r()*.3),col:RN_COLS[Math.floor(r()*RN_COLS.length)],zone:p.zone,road:p,hp:100});
+ if((c.k==='car'||c.k==='bike')&&r()<(p.style==='lux'?.12:.03))modCar(c,r);   // very rarely a modded car or bike: someone's pride and joy (a little less rare in Appa Heights)
+ if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
+ return c}
+// ---------- keeping the traffic fresh ----------
+// Out of sight, every vehicle eventually turns off and another takes its place: after a while off screen it is swapped
+// for a new one that suits the road (with the same small chance of being modded). A car that has been stuck in a jam
+// off screen for a while is lifted out and put down somewhere clear on another road, so jams never set solid.
+const RECYCLE={swapped:0,unjammed:0};
+const rnOffView=(p,m=700)=>Math.abs(p.x-camX-W/2)>W/2+m||Math.abs(p.y-camY-H/2)>H/2+m;
+function rnSpot(c,grid,pos,CELL2){   // somewhere clear on a random lane, out of sight: [leg, s] or null
+ for(let t=0;t<12;t++){const e=NET.edges[Math.floor(Math.random()*NET.edges.length)],dir=Math.random()<.5?1:-1,ln=rnLane(e,dir),L=lenOf(ln);if(L<600)continue;
+  const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);if(ain<0)continue;
+  const leg=rnLeg(N,ain,rnChoose(c,N,ain)),s0=200+Math.random()*(L-500),q=along(leg.pts,s0);if(!rnOffView(q,1200))continue;
+  const ci=Math.floor(q.x/CELL2),cj=Math.floor(q.y/CELL2);let clear=true;
+  for(let i=ci-1;i<=ci+1&&clear;i++)for(let j=cj-1;j<=cj+1&&clear;j++)for(const m of grid.get(i+','+j)||[])if(Math.hypot(pos[m].x-q.x,pos[m].y-q.y)<700){clear=false;break}
+  if(clear)return[leg,s0,e.road]}return null}
+function rnRecycle(c,dt,p,grid,pos,CELL2){if(c.fuse||c.coming||c.free)return;
+ if(!rnOffView(p)){c.offT=0;return}c.offT=(c.offT||0)+dt;c.life??=30+Math.random()*60;
+ if((c.stuck||0)>10&&c.offT>8){const sp=rnSpot(c,grid,pos,CELL2);if(sp){const [leg,s0,road]=sp;rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;RECYCLE.unjammed++}return}   // stuck in a jam: lifted out
+ if(c.offT>c.life){const road=c.road||(c.leg&&c.leg.node.arms[c.leg.ain].road);if(!road)return;rnFresh(c,road);RECYCLE.swapped++}}   // turned off; a new one in its place
 function rnLane(e,dir){let ln=e.lanes[dir];if(ln)return ln;   // one direction's lane along an edge, from stop line to stop line
  const from=dir>0?e.a:e.b,to=dir>0?e.b:e.a,af=from.arms.find(a=>a.edge===e&&a.dir===dir),at=to.arms.find(a=>a.edge===e&&a.dir===-dir);
  const pts=dir>0?e.pts:e.pts.slice().reverse();let r0=af?af.r:0,r1=at?at.r:0;if(r0+r1>e.len-60){const k=(e.len-60)/(r0+r1);r0*=k;r1*=k}
@@ -175,6 +197,7 @@ function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
   if(dS<0){L.node.busy++;L.node.ins.push(pos[m])}else if(dS<800&&!L.node.arms[L.ain].stop&&!c.wrecked)L.node.near++});
  trafficTick++;const cx=camX+W/2,cy=camY+H/2;
  cars.forEach((c,n)=>{const p=pos[n];let dt1=dt;
+  rnRecycle(c,dt,p,grid,pos,CELL2);
   const fx0=Math.abs(p.x-cx),fy0=Math.abs(p.y-cy);
   if(fx0>9000||fy0>8000){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>3500||fy0>3000){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
   const fx=Math.cos(p.ang),fy=Math.sin(p.ang);

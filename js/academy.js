@@ -1,6 +1,6 @@
 // The Crime Academy: the big building in the middle of the syndicate compound on Moti Tapu (js/island.js). Its own area
 // ('academy'): walk in through the door under the CRIME ACADEMY board. On the left, Masterji's classroom: E at his desk
-// lists the courses. Pay the fee, sit through the lesson, and the skill is yours for good (save.skills):
+// lists the courses. They are free: sit through the lesson (study), then pass the exam (3 of 4) and the skill is yours for good (save.skills):
 //   HIJACKING: TRUCKS AND BUSES  you can steal them out of traffic (Salim will not buy them, the locker will not take them)
 //   PACKING HEAT                 8 more guns and explosives on you: a second weapon wheel (left and right arrows switch)
 // On the right, the gym: bench press, treadmill, punching bag, dumbbells. E starts a set; tap E for each rep. Every full
@@ -35,42 +35,76 @@ const acPlace=()=>P.y>820&&Math.abs(P.x-1200)<260?'MOTI TAPU · CRIME ACADEMY':P
 const skill=id=>!!(save.skills&&save.skills[id]);
 const bigRide=c=>c&&(c.k==='bus'||c.k==='truck');   // trucks and buses: only once you have passed the course
 const COURSES=[
- {id:'hijack',name:'HIJACKING: TRUCKS AND BUSES',fee:6000,desc:'Steal trucks and buses. Salim will not buy them.',done:'Course passed: I can hijack trucks and buses now.',lines:[
-  ['MASTERJI','Sit, sit. Hijacking 201. Cars are for children. Today: trucks and buses.'],
-  ['MASTERJI','A bus driver is paid to stop. So you stand in front of the bus, he stops, you open his door. Simple.'],
-  ['MASTERJI','A truck is heavy. Brake early, turn wide, and never, never try to park it in a gully.'],
+ {id:'hijack',name:'HIJACKING: TRUCKS AND BUSES',desc:'Steal trucks and buses. Salim will not buy them.',done:'Exam passed: I can hijack trucks and buses now.',lines:[
+  ['MASTERJI','Sit, sit. Hijacking 201. Cars are for children. Today: trucks and buses. Take notes, there is an exam.'],
+  ['MASTERJI','Rule one. A bus driver is paid to stop. So you stand in front of the bus, he stops, you open his door.'],
+  ['MASTERJI','Rule two. A truck is heavy. Brake early, turn wide.'],
+  ['MASTERJI','Rule three. Never, never try to park a truck in a gully. You will be there until Diwali.'],
   ['YOU','And then I sell it to Salim?'],
-  ['MASTERJI','Salim? Ha! He will not touch them. Too big to strip, too easy to trace. You take a bus for the ride, not the money.'],
-  ['MASTERJI','Pass. Go and practise. Gently.']]},
- {id:'carry',name:'PACKING HEAT',fee:8000,desc:'Carry 8 more guns and explosives: a second weapon wheel.',done:'Course passed: 8 more slots. Left and right arrows switch weapon wheels.',lines:[
-  ['MASTERJI','Packing Heat. Look at you: one pistol in the pocket and the rest you leave at home.'],
-  ['MASTERJI','A professional carries his whole kit. Shoulder rig, ankle holster, the jacket lining, the small of the back.'],
-  ['MASTERJI','Grenades in the belt, C4 in the bag, and you still walk like a tourist.'],
+  ['MASTERJI','Salim will not touch them. Too big to strip, too easy to trace. And the locker is too small. Nobody buys them.'],
+  ['MASTERJI','That is the lesson. Now the exam. Three right out of four and you pass.']],
+  exam:[['How do you stop a bus?',['Stand in front of it. The driver is paid to stop.','Shoot the tyres from a rickshaw.','Wave a ₹500 note at it.']],
+   ['Driving a truck, you should…',['Brake early and turn wide.','Brake late and turn sharp.','Keep the horn pressed and pray.']],
+   ['Where must you never park a truck?',['In a gully.','At the docks.','On the highway shoulder.']],
+   ['Who will buy a stolen bus off you?',['Nobody. Salim will not touch it.','Salim, at double the car price.','The syndicate locker.']]]},
+ {id:'carry',name:'PACKING HEAT',desc:'Carry 8 more guns and explosives: a second weapon wheel.',done:'Exam passed: 8 more slots. Left and right arrows switch weapon wheels.',lines:[
+  ['MASTERJI','Packing Heat. Look at you: one pistol in the pocket and the rest you leave at home. Notebooks out.'],
+  ['MASTERJI','A professional carries his whole kit. Pistol in the ankle holster, the rest in the shoulder rig and the jacket lining.'],
+  ['MASTERJI','Grenades go in the belt, pins taped. C4 goes in the bag. And you still walk like a tourist.'],
   ['YOU','How much more can I carry?'],
-  ['MASTERJI','Eight more than before. A second weapon wheel: the left and right arrows switch between them.'],
-  ['MASTERJI','Pass. Now nobody can say you came unprepared.']]}];
+  ['MASTERJI','Eight more than before. That is a second weapon wheel: the left and right arrows switch between the two.'],
+  ['MASTERJI','That is the lesson. Now the exam. Three right out of four and you pass.']],
+  exam:[['Where does a professional keep a spare pistol?',['In an ankle holster.','In his tiffin box.','In his hand, all day.']],
+   ['Where do the grenades go?',['In the belt, pins taped.','In the trouser pocket, pins loose.','In the bag with the C4.']],
+   ['How many more weapons does this course let you carry?',['Eight.','Two.','Twenty.']],
+   ['How do you switch between your two weapon wheels?',['The left and right arrows.','Jump twice.','Phone Masterji.']]]}];
+const PASS=3;   // out of 4
 const nearMaster=()=>area==='academy'&&!workout&&!salimCut&&P.x>AC.desk.x-50&&P.x<AC.desk.x+AC.desk.w+50&&P.y>AC.desk.y+AC.desk.h&&P.y<AC.desk.y+AC.desk.h+R+90;
-let ac=null;   // the course list: {pick, msg}
+let ac=null;   // the course list: {pick, msg}; during an exam also {exam:{c, q, right, order, picked, over}}
 function openCourses(){pauseGame();page='courses';ac={pick:0,msg:''};held.clear()}
 function closeCourses(){ac=null;page='main';resumeGame()}
+// Classes are free, but you have to sit the lesson (study) and then pass the exam. Fail and you study again.
 function enroll(i){const c=COURSES[i];if(!c)return;
  if(skill(c.id)){ac.msg='You have already passed this one.';return}
- if(!freeShop&&(save.money||0)<c.fee){ac.msg=`The fee is ₹${c.fee}. Come back when you have it.`;return}
- if(!freeShop){save.money-=c.fee;save.txns=save.txns||[];save.txns.push({to:'CRIME ACADEMY',amt:c.fee,at:Date.now()})}
- writeSave();closeCourses();
- salimCut={lines:c.lines,i:0,at:performance.now()+300,end:()=>{save.skills=save.skills||{};save.skills[c.id]=1;writeSave();think(c.done,4200)}}}
-function coursesKey(k){const n=COURSES.length;
+ closeCourses();const d=AC.desks[1];P.x=d.x+d.w/2;P.y=d.y+d.h+R+8;dir=-Math.PI/2;   // take a seat in the front row
+ salimCut={lines:c.lines,i:0,at:performance.now()+300,end:()=>startExam(c)}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startExam(c){openCourses();ac.exam={c,q:0,right:0,order:shuffle([0,1,2]),picked:-1,over:false,pick:0}}
+function answer(k){const e=ac.exam;if(e.picked>=0||e.over)return;e.picked=e.order[k];if(e.picked===0)e.right++;e.at=performance.now()}
+function examNext(){const e=ac.exam;
+ if(e.over){closeCourses();if(e.right>=PASS){save.skills=save.skills||{};save.skills[e.c.id]=1;writeSave();think(e.c.done,4200)}
+  else think('Failed. Back to the books. Masterji will teach it again.',3200);return}
+ if(e.picked<0)return;e.q++;e.picked=-1;e.pick=0;e.order=shuffle([0,1,2]);if(e.q>=e.c.exam.length)e.over=true}
+function examKey(k){const e=ac.exam;
+ if(e.over||e.picked>=0){if(['enter',' ','e'].includes(k))examNext();return}
+ if(['1','2','3'].includes(k))answer(+k-1);
+ else if(['arrowdown','s'].includes(k))e.pick=(e.pick+1)%3;else if(['arrowup','w'].includes(k))e.pick=(e.pick+2)%3;
+ else if(['enter',' ','e'].includes(k))answer(e.pick)}
+function coursesKey(k){if(ac.exam){examKey(k);return}const n=COURSES.length;
  if(['escape','p','q','backspace'].includes(k))closeCourses();
  else if(['arrowdown','s'].includes(k))ac.pick=(ac.pick+1)%n;else if(['arrowup','w'].includes(k))ac.pick=(ac.pick+n-1)%n;
  else if(['enter',' ','e'].includes(k))enroll(ac.pick)}
-const courseRowY=i=>250+i*110;
-function coursesTap(px,py){const i=COURSES.findIndex((_,i)=>Math.abs(py-courseRowY(i)-30)<50&&Math.abs(px-640)<340);if(i>=0){ac.pick=i;enroll(i)}else if(Math.abs(px-640)>360||py<150||py>courseRowY(COURSES.length)+60)closeCourses()}
-function coursesScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');const h=courseRowY(COURSES.length)-150+70;panel(640-360,140,720,h);
- label('THE CRIME ACADEMY',640,186,30,'#d8c98f');label('MASTERJI: "Pick a course. Fees in advance. No refunds."',640,214,15,'#e8dcc0');
+const courseRowY=i=>250+i*110,optY=i=>300+i*84;
+function coursesTap(px,py){
+ if(ac.exam){const e=ac.exam;if(e.over||e.picked>=0){examNext();return}const i=[0,1,2].find(i=>Math.abs(py-optY(i)-26)<38&&Math.abs(px-640)<340);if(i!==undefined){e.pick=i;answer(i)}return}
+ const i=COURSES.findIndex((_,i)=>Math.abs(py-courseRowY(i)-30)<50&&Math.abs(px-640)<340);if(i>=0){ac.pick=i;enroll(i)}else if(Math.abs(px-640)>360||py<150||py>courseRowY(COURSES.length)+60)closeCourses()}
+function examScreen(){const e=ac.exam,c=e.c,n=c.exam.length;rect(0,0,W,H,'rgba(8,5,2,.78)');panel(640-380,120,760,520);
+ label(`EXAM · ${c.name}`,640,166,22,'#d8c98f');
+ if(e.over){const ok=e.right>=PASS;label(`${e.right} OUT OF ${n}`,640,300,54,ok?'#7ff0ad':'#ff8a80');
+  label(ok?'PASSED':'FAILED',640,370,34,ok?'#7ff0ad':'#ff8a80');
+  label(ok?'MASTERJI: "Good. Now go and use it."':`MASTERJI: "You need ${PASS}. Sit the lesson again, and this time listen."`,640,430,16,'#e8dcc0');
+  label('ENTER OR TAP: CONTINUE',640,600,15,'#e8dcc0');return}
+ const [q,opts]=c.exam[e.q];label(`QUESTION ${e.q+1} OF ${n}`,640,200,15,'#e8dcc0');label(q,640,252,22,'#fff4d6');
+ e.order.forEach((o,i)=>{const y=optY(i),on=e.picked<0&&i===e.pick,mine=e.picked===o;
+  const bg=e.picked>=0?(o===0?'#2f6a44':mine?'#7a2a24':'#3a2c18'):on?'#b8903f':'#3a2c18';rect(640-340,y,680,60,bg);
+  label(`${i+1}.  ${opts[o]}`,640-320,y+37,18,on?'#17120d':'#fff4d6','left')});
+ label(e.picked<0?'1 2 3, OR ↑ ↓ AND ENTER, OR TAP':e.picked===0?'RIGHT!  ·  ENTER: NEXT':'WRONG.  ·  ENTER: NEXT',640,590,15,e.picked<0?'#e8dcc0':e.picked===0?'#7ff0ad':'#ff8a80')}
+function coursesScreen(){if(ac.exam){examScreen();return}rect(0,0,W,H,'rgba(8,5,2,.72)');const h=courseRowY(COURSES.length)-150+70;panel(640-360,140,720,h);
+ label('THE CRIME ACADEMY',640,186,30,'#d8c98f');label('MASTERJI: "Classes are free. Passing the exam is not."',640,214,15,'#e8dcc0');
  COURSES.forEach((c,i)=>{const y=courseRowY(i),on=i===ac.pick,done=skill(c.id);rect(640-340,y-10,680,90,on?'#b8903f':'#3a2c18');
   label(c.name,640-320,y+22,21,on?'#17120d':'#fff4d6','left');label(c.desc,640-320,y+50,14,on?'#3a2810':'#e8dcc0','left');
-  label(done?'PASSED ✓':'₹'+c.fee,640+320,y+22,18,done?(on?'#1a4a2a':'#7ff0ad'):(on?'#17120d':'#f1d58a'),'right')});
- const f=courseRowY(COURSES.length)+20;if(ac.msg)label(ac.msg,640,f,16,'#ff8a80');label('ENTER OR TAP: TAKE THE COURSE   ·   ESC: LEAVE',640,f+(ac.msg?26:0),15,'#e8dcc0')}
+  label(done?'PASSED ✓':'FREE',640+320,y+22,18,done?(on?'#1a4a2a':'#7ff0ad'):(on?'#17120d':'#f1d58a'),'right')});
+ const f=courseRowY(COURSES.length)+20;if(ac.msg)label(ac.msg,640,f,16,'#ff8a80');label('ENTER OR TAP: STUDY, THEN SIT THE EXAM   ·   ESC: LEAVE',640,f+(ac.msg?26:0),15,'#e8dcc0')}
 // ---------- the gym: 7 hidden fitness levels ----------
 const FIT_AT=[4,9,15,22,30,39,49];   // full sets needed for each level
 const gymFit=()=>save.fit||(save.fit={pts:0,idle:0});

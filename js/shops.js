@@ -27,7 +27,7 @@ const STOCK={
   ['Adidaas sports shoes',900,'Sprint faster and for longer','Knock-off brand: the sole peels off fast']]],
  // Govandi's mobile shop is a proper shop, not the bazaar: no catches.
  'MOBILE':['NEW SAI MOBILE',[
-  ['Second-hand smartphone',6500,'Calls and texts: the crew can reach you anywhere',''],
+  ['Second-hand smartphone',3500,'Calls and texts: the crew can reach you anywhere',''],
   ['1-month prepaid plan',239,'Needed to turn the phone on: a month of calls and texts','']]],
  // The rest of Govandi's shopping centre: proper little shops like the mobile shop, no catches (insides: js/interiors.js)
  'MEDICAL':['APNA MEDICAL',[

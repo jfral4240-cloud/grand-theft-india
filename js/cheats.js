@@ -8,7 +8,7 @@ let cheatsOpen=false;   // true while the window is open (not minimised or close
 function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}
 const mid=r=>({x:r.x+r.w/2,y:r.y+r.h/2});   // the middle of a place (teleporting finds the nearest open spot)
 const TELEPORTS=[   // [name, where, section, short name for the window]
- ['YOUR HOUSE',()=>({area:'house',x:250,y:225}),'DHARAVI','Your house'],
+ ['YOUR HOUSE',()=>save.homeMoved?{area:'motihome',...PAD.spawn}:{area:'house',x:250,y:225},'DHARAVI','Your house'],   // on Moti Tapu once you have moved
  ['OUTSIDE HOME',()=>({area:'dharavi',...OUTSIDE}),'DHARAVI','Outside home'],
  ['BAZAAR',()=>{const m=MARKET[Math.floor(MARKET.length/2)];return{area:'dharavi',x:m[0],y:m[1]}},'DHARAVI','Bazaar'],
  ['DHARAVI METRO',()=>({area:'dharavi',...stationOutside('metro')}),'DHARAVI','Dharavi Metro'],

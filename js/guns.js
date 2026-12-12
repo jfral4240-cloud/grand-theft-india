@@ -58,8 +58,8 @@ function stashTap(px,py){const list=ownedGuns(),i=list.findIndex((_,i)=>Math.abs
  if(i>=0){stash.pick=i;toggleStash(list[i])}else if(Math.abs(px-640)>320||py<140||py>stashRowY(list.length)+40)closeStash()}
 function stashScreen(){const list=ownedGuns(),h=stashRowY(list.length)-150+40;
  rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-320,140,640,h);
- label('STORAGE TRUNK',640,190,34,'#d8c98f');
+ label(area==='motihome'?'GUN LOCKER':'STORAGE TRUNK',640,190,34,'#d8c98f');
  list.forEach((id,i)=>{const y=stashRowY(i),on=i===stash.pick,inT=stashed(id);rect(640-300,y-28,600,56,on?'#b8903f':'#3a2c18');
   WEAPONS[id].icon(640-250,y-2,.9);label(WEAPONS[id].name,640-190,y+8,21,on?'#17120d':'#fff4d6','left');
-  label(inT?'IN THE TRUNK':'ON YOU',640+280,y+8,16,inT?(on?'#5a3a10':'#e8b860'):(on?'#1a4a2a':'#7ff0ad'),'right')});
+  label(inT?(area==='motihome'?'IN THE LOCKER':'IN THE TRUNK'):'ON YOU',640+280,y+8,16,inT?(on?'#5a3a10':'#e8b860'):(on?'#1a4a2a':'#7ff0ad'),'right')});
  label('ENTER OR TAP: PUT IN / TAKE OUT   ·   ESC: CLOSE',640,stashRowY(list.length)+10,15,'#e8dcc0')}

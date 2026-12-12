@@ -3,7 +3,7 @@
 const TRUNK={x:245,y:30,w:100,h:55};
 let gotAt=-1e9;
 const nearTrunk=()=>Math.hypot(P.x-Math.max(TRUNK.x,Math.min(P.x,TRUNK.x+TRUNK.w)),P.y-Math.max(TRUNK.y,Math.min(P.y,TRUNK.y+TRUNK.h)))<R+30;
-const canOpenTrunk=()=>area==='house'&&call.phase!=='talk'&&!inChapter()&&nearTrunk();   // before the Glock: take it. After: store guns
+const canOpenTrunk=()=>call.phase!=='talk'&&!inChapter()&&(area==='house'&&nearTrunk()||area==='motihome'&&!tour&&!salimCut&&nearLocker());   // the gun locker on Moti Tapu does the same (js/motihome.js)   // before the Glock: take it. After: store guns
 function openTrunk(){if(!canOpenTrunk())return;
  if(save.glock19){openStash();return}
  dir=Math.atan2(TRUNK.y+TRUNK.h/2-P.y,TRUNK.x+TRUNK.w/2-P.x);held.clear();target=null;

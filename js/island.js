@@ -243,11 +243,11 @@ function followIsland(snap){const I=ISL,s=salimCut&&isl.b,fx=s?(P.x+isl.b.x)/2:P
 const ARRIVE_LINES=()=>[['BUNTY','Moti Tapu. Welcome home.'],['YOU','Home? It is a rock with a wall round it.'],
  ['BUNTY','It is OUR rock. Every inch of it belongs to the syndicate. No police come out here. No Naag boys. Not even the fishermen.'],
  save.copsFought?['BUNTY','And after what you did on that jetty, the whole crew is already talking about you.']:['BUNTY','You got here two thousand lighter instead of in handcuffs. That is the kind of thinking we need.'],
- ['BUNTY','Come up to the house. The crew is at the table, and the plan never leaves this island.']];
+ ['BUNTY','The crew is up at the table, and the plan never leaves this island. But first, come. I want to show you something.']];
 function islandArrive(){P.x=ISL.spawn.x;P.y=ISL.spawn.y;dir=-Math.PI/2;followIsland(true);
  if(!save.motiTapu){isl.b={x:ISL.spawn.x,y:ISL.spawn.y-170,ang:Math.PI/2};isl.mode='talk';held.clear();
-  salimCut={lines:ARRIVE_LINES(),i:0,at:performance.now()+1200,end:()=>{save.motiTapu=1;writeSave();isl.mode='walk';isl.b.path=[{x:2610,y:ISL.spawn.y-500},{x:2610,y:2150},{x:2560,y:1640},{...ISL.table0}];isl.b.i=0;setTimeout(()=>think('COMING SOON',6000),800)}}}
- else islandBunty()}
+  salimCut={lines:ARRIVE_LINES(),i:0,at:performance.now()+1200,end:()=>{save.motiTapu=1;writeSave();leadHome()}}}
+ else if(!save.padTour)leadHome(true);else islandBunty()}
 // ---------- fast travel: call Bunty, and the boat takes you home ----------
 // Once you have been to Moti Tapu, every call to Bunty ends with a question on the phone: take me home? Yes, from anywhere,
 // and the boat trip plays (skip it as before) and drops you at your own front door. On the island you are just walked there.
@@ -264,10 +264,17 @@ function rideScreen(s,top,T){rect(s.x,top,s.w,s.h-(top-s.y),'#1c1c1e');   // the
  if(ph.err)label(ph.err,s.x+s.w/2,top+128,14,'#ff8a80');
  [['Take me home','#34c759'],['Not now','#3a3a3c']].forEach(([t,col],i)=>{const r={x:s.x+24,y:top+160+i*70,w:s.w-48,h:54},on=ph.sel===i;
   rr(r.x,r.y,r.w,r.h,27,col,on?'#fff':null,3);label(t,r.x+r.w/2,r.y+35,18,'#fff');phHit(r,()=>{ph.sel=i;phoneSelect()})})}
-function islandBunty(){if(!isl.b||isl.mode!=='walk'&&isl.mode!=='talk'){isl.b={...ISL.table0,ang:Math.PI/2};isl.mode='table'}}
+// Bunty takes you to your house the first time (and waits at its door until you go in: the tour is in js/motihome.js)
+const PAD_DOOR_SPOT={x:1700,y:1130};
+function leadHome(there){if(there){isl.b={...PAD_DOOR_SPOT,ang:Math.PI};isl.mode='door';return}
+ isl.mode='lead';isl.b.path=[{x:2610,y:ISL.spawn.y-500},{x:2610,y:2430},{x:1700,y:2430},{...PAD_DOOR_SPOT}];isl.b.i=0;think('Follow Bunty.',2400)}
+function islandBunty(){if(!isl.b||isl.mode!=='walk'&&isl.mode!=='talk'&&isl.mode!=='lead'&&isl.mode!=='door'){isl.b={...ISL.table0,ang:Math.PI/2};isl.mode='table'}}
 function islandTick(dt){if(!isl.b)islandBunty();const b=isl.b;b.moving=false;
  if(isl.mode==='talk')b.ang=Math.atan2(P.y-b.y,P.x-b.x);
  else if(isl.mode==='walk'){if(copStep(b,dt,190)){isl.mode='table';b.ang=Math.PI/2}}
+ else if(isl.mode==='lead'){if(Math.hypot(P.x-b.x,P.y-b.y)>650){b.moving=false;b.ang=Math.atan2(P.y-b.y,P.x-b.x)}else if(copStep(b,dt,200)){isl.mode='door'}}   // he waits if you fall behind
+ else if(isl.mode==='door'){if(save.padTour){isl.b=null;isl.mode=null;return}const h=ISL.homes[0];b.ang=Math.hypot(P.x-b.x,P.y-b.y)<500?Math.atan2(P.y-b.y,P.x-b.x):Math.atan2(h.y+h.h/2-b.y,h.x+h.w-b.x);
+  if(!isl.toldDoor&&Math.hypot(P.x-b.x,P.y-b.y)<280&&!salimCut){isl.toldDoor=1;held.clear();salimCut={lines:[['BUNTY','This one, with the blue roof. Your name is on the board. Go on, in you go.']],i:0,at:performance.now()+200,end:()=>{}}}}
  else if(isl.mode==='table')b.ang=Math.hypot(P.x-b.x,P.y-b.y)<500?Math.atan2(P.y-b.y,P.x-b.x):Math.atan2(ISL.table.y+100-b.y,ISL.table.x+190-b.x)}
 function islandPlace(){const I=ISL;const hm=I.homes.find(h=>inside(P.x,P.y,h,200));if(hm)return 'MOTI TAPU · '+(hm.who==='you'?'YOUR HOUSE':hm.name+"'S HOUSE");if(inside(P.x,P.y,I.wall))return 'MOTI TAPU · THE SYNDICATE COMPOUND';if(P.y>I.jetty.y+100&&Math.abs(P.x-2610)<200)return 'MOTI TAPU · THE JETTY';return 'MOTI TAPU · SYNDICATE TERRITORY'}
 function drawIsland(wt,v){const I=ISL;
@@ -327,7 +334,8 @@ function islandScene(t){const now=performance.now(),dt=paused?0:Math.min(.05,(no
  drawMob(wt);x.restore();
  drawPlayer();
  x.save();x.translate(-camX,-camY);G=x;drawIslandOver(wt);for(const p of ISL.crew)if(p.up){person(p.x,p.y,p.ang,p,wt,false);G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(14,-22,46,7,'#1e1f22');G.restore()}
- if(isl.b&&isl.mode==='walk'){const y=isl.b.y-70+Math.sin(wt*5)*6;gp([[isl.b.x-16,y-22],[isl.b.x+16,y-22],[isl.b.x,y]],'#7fc8f0');gt('BUNTY',isl.b.x,y-34,26,'#7fc8f0')}
+ if(isl.mode==='door'&&!salimCut){const h=ISL.homes[0],y=h.y+h.h/2-90+Math.sin(wt*5)*8;gp([[h.x+h.w+40,y-22],[h.x+h.w+40,y+22],[h.x+h.w+10,y]],'#7ff0ad');gt('GO IN',h.x+h.w+100,y+9,24,'#7ff0ad')}   // your door
+ if(isl.b&&(isl.mode==='walk'||isl.mode==='lead')){const y=isl.b.y-70+Math.sin(wt*5)*6;gp([[isl.b.x-16,y-22],[isl.b.x+16,y-22],[isl.b.x,y]],'#7fc8f0');gt('BUNTY',isl.b.x,y-34,26,'#7fc8f0')}
  x.restore();G=null;
  const glow=x.createLinearGradient(0,0,W,H);glow.addColorStop(0,'rgba(255,190,120,.14)');glow.addColorStop(1,'rgba(60,20,40,.2)');x.fillStyle=glow;x.fillRect(0,0,W,H);   // evening light
  if(salimCut)salimCutHud();else{boatPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw()}cheatsDraw();

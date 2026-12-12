@@ -102,6 +102,7 @@ c.addEventListener('pointerdown',e=>{
   else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
   else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
   else if(touchOn('tap')&&canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
+  else if(touchOn('tap')&&area==='motihome'&&canOpenTrunk()&&Math.hypot(px+camX-PAD.rack.x-PAD.rack.w/2,py+camY-PAD.rack.y-PAD.rack.h/2)<120)openTrunk();   // tap the gun locker
   else if(salimCut)salimNext();
   else attackAt(px,py);   // no more tap-to-walk: a click shoots or punches where you aim
   return}

@@ -70,7 +70,7 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and 17 teleports in four sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (Western Line, Central Line and Govandi platforms) and Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society) and the outskirts (Salim's yard, the coast road). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
+Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and teleports in sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (the Dharavi Metro and Govandi platforms), Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society), the outskirts (Salim's yard, the coast road), the mainland (Juhu Beach, Appa Heights, Filmi Nagar, Little Bengaluru, the Himshikhar lodge, Barfi Gaon, Jari Mari, Behrampada, Udyog Yard) and the south (Worli Dock). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
 
 ## Project layout
 

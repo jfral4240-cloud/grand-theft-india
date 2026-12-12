@@ -32,12 +32,13 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
  ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJari')}),'MAINLAND','Jari Mari'],
  ['BEHRAMPADA',()=>({area:'dharavi',...stationOutside('mlBehram')}),'MAINLAND','Behrampada'],
- ['UDYOG YARD',()=>({area:'dharavi',x:UDYOG.x+UDYOG.w/2,y:UDYOG.y+UDYOG.h-500}),'MAINLAND','Udyog Yard']];
+ ['UDYOG YARD',()=>({area:'dharavi',x:UDYOG.x+UDYOG.w/2,y:UDYOG.y+UDYOG.h-500}),'MAINLAND','Udyog Yard'],
+ ['WORLI DOCK',()=>({area:'dharavi',...stationOutside('slWorli')}),'SOUTH','Worli Dock']];
 function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
  const spot=d.area==='dharavi'?freeSpot(d.x,d.y,(a,b)=>worldBlocked(a,b)):d.area==='station'?freeSpot(d.x,d.y,(a,b)=>stationBlocked(a,b)):{x:d.x,y:d.y};
- P.x=spot.x;P.y=spot.y;gatePrevY=null;
+ P.x=spot.x;P.y=spot.y;gatePrevY=null;if(area==='dharavi'&&(inMainland(P.x,P.y)||inSouth(P.x,P.y)))tpFree=true;   // Bunty's leash does not drag a teleport back (js/phone.js)
  if(area==='dharavi')follow(true);else if(area==='station')followStation(true);
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
 // ---------- the options ----------

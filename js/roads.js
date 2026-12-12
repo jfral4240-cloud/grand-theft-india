@@ -101,6 +101,27 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
   const m=Math.max(...n.arms.map(a=>a.r))+(n.ctl==='round'?400:300),box={x:n.x-m,y:n.y-m,w:m*2,h:m*2,n};(NET.boxes[n.sys]=NET.boxes[n.sys]||[]).push(box);
   if(n.sys==='main')add({...box,layer:7.345,road:1,draw:()=>rnDrawNode(n)});
   if(n.ctl==='round')fillCircle(n.x,n.y,RN_ISLAND-25,2)}   // the island is kerbed and planted: you walk (or drive) round it
+ const ALLR=R;
+ // 6b. a town road that runs out at the edge of town ends in a kerbed turning circle, not a flat cut-off; where there's
+ // no room for one (buildings either side) the end gets a footpath across it, bollards and a DEAD END sign
+ NET.ends=[];
+ for(const n of NET.nodes){if(n.arms.length!==1)continue;const a=n.arms[0],q=a.road;if(!q.town)continue;
+  const ux=-Math.cos(a.ang),uy=-Math.sin(a.ang),beyond=[n.x+ux*500,n.y+uy*500];
+  if(inDharavi(...beyond)||inGovandi(...beyond)||MAIN.slums.some(S=>inPoly(S.poly||S,...beyond)))continue;   // a gate into a slum: the road carries on as its lanes
+  if(ALLR.some(o=>o!==q&&rnProj(o.pts,n.x+ux*250,n.y+uy*250).d<o.w/2))continue;   // another road carries straight on from here
+  if(MAIN.appaGates&&MAIN.appaGates.some(g=>Math.hypot(g.x-n.x,g.y-n.y)<1500))continue;
+  const R=Math.round(q.w*.8);let cx=n.x,cy=n.y,room=false;
+  const lat=R-q.w/2+20;
+  for(const [o,l] of [[-R*.5,0],[R*.35,0],[R+150,0],[-R*.5,lat],[-R*.5,-lat],[R*.2,lat],[R*.2,-lat]]){cx=n.x+ux*o-uy*l;cy=n.y+uy*o+ux*l;room=true;   // a lopsided bulb where one side is built up   // tuck the bulb into the road's end if it fits, else push it out onto the open ground past it
+   const back=[n.x-ux*3000,n.y-uy*3000];
+   for(let t=0;t<6.28&&room;t+=.12)for(let d=40;d<=R+30;d+=60){const x=cx+Math.cos(t)*d,y=cy+Math.sin(t)*d;
+    if(segDist(x,y,back[0],back[1],n.x+ux*Math.max(o,0),n.y+uy*Math.max(o,0))<q.w/2-20)continue;if(worldBlocked(x,y,0)){room=false;break}}
+   if(room&&o>0)for(let d=0;d<o&&room;d+=40)for(const sd of [-1,1])if(worldBlocked(n.x+ux*d-uy*sd*(q.w/2+20),n.y+uy*d+ux*sd*(q.w/2+20),0))room=false;
+   if(room)break}
+  if(!room){cx=n.x;cy=n.y}
+  const E={x:n.x,y:n.y,ux,uy,cx,cy,R,room,q,ext:Math.max(0,(cx-n.x)*ux+(cy-n.y)*uy),cu:(cx-n.x)*ux+(cy-n.y)*uy};NET.ends.push(E);n.end=E;
+  if(room){fillCircle(cx,cy,R,0);if(E.ext)fillCapsule(n.x,n.y,cx,cy,q.w/2,0)}
+  const m=R+60;add({x:cx-m,y:cy-m,w:m*2,h:m*2,layer:7.385,road:1,draw:()=>rnDrawEnd(E)})}
  // 7. the vehicles, spread along every lane
  const light=KINDS.filter(k=>k.k==='auto'||k.k==='bike'),posh=KINDS.filter(k=>k.k==='car'||k.k==='taxi');
  const SOBO=['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].map(k=>KINDS.find(q=>q.k===k));   // South Bombay: no autos allowed, black-and-yellow taxis everywhere, red BEST buses
@@ -180,6 +201,21 @@ const RN_TAR={main:'#3b3a37',mid:'#42403c',lux:'#363533',blr:'#3e3b37',gov:'#424
 const RN_KERB=st=>st==='lux'?['#ece8dc','#2b2926']:['#d4ae3e','#2b2926'];   // kerb stones painted in stripes, as on every Mumbai main road
 function rnPieces(s0,s1,gaps){let out=[[s0,s1]];   // the stretches of [s0,s1] not inside a junction
  for(const [g0,g1] of gaps){const nx=[];for(const [a,b] of out){if(g1<=a||g0>=b){nx.push([a,b]);continue}if(g0>a)nx.push([a,g0]);if(g1<b)nx.push([g1,b])}out=nx}return out}
+function rnDrawEnd(E){const {q,R,cx,cy,ux,uy}=E,k=q.kerb||110,st=q.style,tar=RN_TAR[st]||RN_TAR.mid,fp=st==='lux'?'#b3ab9a':st==='blr'?'#837c70':'#7d766a',[c1,c2]=RN_KERB(st);
+ const px=-uy,py=ux,hw=q.w/2,ang=Math.atan2(uy,ux);
+ if(E.room){if(E.ext){G.save();G.translate(E.x,E.y);G.rotate(ang);gr(-10,-hw,E.ext+10,q.w,fp);gr(-10,-hw+k,E.ext+10,q.w-2*k,tar);   // the road carries on a little way to its turning circle
+   for(const sy of [-hw+k-9,hw-k-9]){gr(-10,sy,E.ext+10,18,c1);for(let x=50;x<E.ext;x+=120)gr(x,sy,60,18,c2)}G.restore()}
+  gd(cx,cy,R,fp);for(let t=0;t<6.28;t+=.21)gl([[cx+Math.cos(t)*(R-k),cy+Math.sin(t)*(R-k)],[cx+Math.cos(t)*R,cy+Math.sin(t)*R]],'rgba(0,0,0,.12)',3);   // paving round the bulb
+  gd(cx,cy,R-k,tar);const kr=R-k+9;G.lineWidth=18;G.strokeStyle=c1;G.beginPath();G.arc(cx,cy,kr,0,Math.PI*2);G.stroke();G.setLineDash([60,60]);G.strokeStyle=c2;G.stroke();G.setLineDash([]);
+  G.save();G.translate(E.x,E.y);G.rotate(ang);gr(E.cu-R-30,-hw+k,R+30,q.w-k*2,tar);G.restore();   // the carriageway runs into the bulb
+  if(st==='lux'&&R-k>q.w*.55){gd(cx,cy,R*.24,'#c8c0ac');gd(cx,cy,R*.24-16,'#5f8a46');gd(cx,cy,R*.1,'#3f6e34')}   // a planted island in the posh ones
+  else if(R-k>320){G.strokeStyle='rgba(235,230,215,.55)';G.lineWidth=10;G.setLineDash([50,50]);G.beginPath();G.arc(cx,cy,(R-k)*.5,0,Math.PI*2);G.stroke();G.setLineDash([])}
+  return}
+ G.save();G.translate(E.x,E.y);G.rotate(ang);   // no room to turn: close the end off properly
+ gr(-k,-hw,k,q.w,fp);for(let y=-hw;y<hw;y+=60)gr(-k,y,k,3,'rgba(0,0,0,.12)');gr(-k-9,-hw+k,18,q.w-2*k,c1);
+ for(let y=-hw+k+60;y<hw-k-30;y+=150){gd(-k-60,y,20,'#2b2926');gd(-k-60,y,12,'#e8e2d0')}
+ gr(-k-160,-hw+k+20,12,q.w-2*k-40,'rgba(240,235,220,.55)');G.restore();
+ const sx=E.x-ux*(k+40)+px*(hw-k/2),sy=E.y-uy*(k+40)+py*(hw-k/2);gl([[sx,sy],[sx+ux*40,sy+uy*40]],'#2b2a27',10);gr(sx-40,sy-40,80,80,'#1d4f8f');gr(sx-30,sy-30,60,60,'#f0ece0');gr(sx-12,sy-30,24,42,'#c0392b')}
 function rnKerb(a,b,style,w=22){const [c1,c2]=RN_KERB(style);gl([a,b],c1,w);G.setLineDash([60,60]);gl([a,b],c2,w);G.setLineDash([])}
 function rnFoot(q,fp,style){const k=q.kerb;   // a town road's two footpaths: paving slabs, then the painted kerb stones
  const sides=q.v?[{x:q.x,y:q.y,w:k,h:q.h},{x:q.x+q.w-k,y:q.y,w:k,h:q.h}]:[{x:q.x,y:q.y,w:q.w,h:k},{x:q.x,y:q.y+q.h-k,w:q.w,h:k}];

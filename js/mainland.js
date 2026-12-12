@@ -203,16 +203,24 @@ function mainlandBuild(){const r=prng(9191);
   const arms={x:-10300,y:-46640,w:900,h:520,front:'n',name:'SHARMA EXPLOSIVES',boom:1};armsShop(arms,'EXPLOSIVES','SHARMA EXPLOSIVES','bomb');   // explosives, not guns (js/bombs.js)
   const garden={x:-17800,y:-44700,w:2400,h:1800};M.appaGarden=garden;for(let k=0;k<10;k++){const t={x:garden.x+200+r()*(garden.w-400),y:garden.y+200+r()*(garden.h-400),r:160+r()*90,seed:k+270};if(Math.hypot(t.x-garden.x-garden.w/2,t.y-garden.y-garden.h/2)<520)continue;M.trees.push(t)}
   M.appaGate={x:-8546,y:-47188};M.appaGates=[{x:-8546,y:-47188,w:900},{x:-14400,y:spanAt(P,false,-14400)[1],w:900}];
+  const pg=hRoad(-52000,700,'PALM GROVE ROAD'),sv=hRoad(-42800,700,'SEA VIEW ROAD');M.appaEast=[pg,sv];   // gates on the east wall: these two carry on out to Link Road
+  for(const q of M.appaEast)M.appaGates.push({x:spanAt(P,true,q.y+q.h/2)[1],y:q.y+q.h/2,w:q.h+160,vert:1});
   town({key:'appa',style:'lux',seed:7171,poly:P,margin:wall+20,
-   roads:[av,hRoad(-52000,700,'PALM GROVE ROAD'),hRoad(-42800,700,'SEA VIEW ROAD'),vRoad(-14400,800,'APPA BOULEVARD',{median:100})],
+   roads:[av,pg,sv,vRoad(-14400,800,'APPA BOULEVARD',{median:100})],
    lanes:[],landmarks:[{...pm,y:pm.y,h:pm.h+pm.lot.h+60,x:pm.lot.x,w:pm.lot.w},club,arms,garden,st.hall],obstacles:[]});
   // the compound wall round it all, open at the gates
   for(let k=0;k<P.length;k++){const [a,b]=P[k],[c,d]=P[(k+1)%P.length],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len;
    const cuts=M.appaGates.filter(g=>segDist(g.x,g.y,a,b,c,d)<40).map(g=>[(g.x-a)*ux+(g.y-b)*uy-g.w/2,(g.x-a)*ux+(g.y-b)*uy+g.w/2]).sort((p,q)=>p[0]-q[0]);
    let s0=0;for(const [l,h] of [...cuts,[len,len]]){if(l>s0)fillCapsule(a+ux*s0,b+uy*s0,a+ux*l,b+uy*l,60,2);s0=h}}}
+// a town road that would stop dead at the edge of town carries on to the nearest main road instead
+ const link=(q,end,toId,pre=[])=>{const T=MROADS.find(o=>o.id===toId),v=q.v,w=v?q.w:q.h,cx=v?q.x+q.w/2:q.x+q.w/2,cy=v?q.y+q.h/2:q.y+q.h/2;
+   const [dx,dy]=v?[0,end<0?-1:1]:[end<0?-1:1,0],e0=v?[cx,end<0?q.y:q.y+q.h]:[end<0?q.x:q.x+q.w,cy],start=[e0[0]-dx*300,e0[1]-dy*300],from=pre.length?pre[pre.length-1]:e0;
+   const [ex,ey]=pre.length>1?[from[0]-pre[pre.length-2][0],from[1]-pre[pre.length-2][1]].map((c,i,a)=>c/Math.hypot(a[0],a[1])):[dx,dy];
+   for(let s=0;s<16000;s+=10){const x=from[0]+ex*s,y=from[1]+ey*s;if(pathDist(T.pts,x,y)<12){const pts=[start,...pre,[x,y]];MROADS.push({id:'BL'+MROADS.length,name:q.name,w,pts,link:1});resLine(pts,w+260);return}}};
+ for(const q of M.appaEast)link(q,1,'A');
  // --- Little Bengaluru: where the map has the airport, a tech city packed far past what its roads can take ---
  {const P=BLR,st=M.stations.find(s=>s.name==='M.G. ROAD');
-  const vR=(cx,w,name,o={})=>{const [y0,y1]=spanAt(P,false,cx);return{x:cx-w/2,y:y0,w,h:y1-y0,v:1,kerb:o.kerb||110,median:o.median||0,name,light:o.light,jam:o.jam}};
+  const vR=(cx,w,name,o={})=>{const [y0,y1a]=spanAt(P,false,cx),y1=o.y1||y1a;return{x:cx-w/2,y:y0,w,h:y1-y0,v:1,kerb:o.kerb||110,median:o.median||0,name,light:o.light,jam:o.jam}};
   const hR=(cy,h,name,o={})=>{const [x0,x1]=spanAt(P,true,cy);return{x:x0,y:cy-h/2,w:x1-x0,h,kerb:o.kerb||110,median:o.median||0,name,light:o.light,jam:o.jam}};
   const sm={x:3600,y:-22800,w:3300,h:1500,front:'s',name:'SILK CITY MALL',seed:57};sm.lot={x:3500,y:-21250,w:3500,h:1650};sm.cars=lotCars(sm.lot,57);mall(sm);
   const lc={x:19650,y:-12450},lake=[...Array(32).keys()].map(i=>{const a=i/32*Math.PI*2,q=.84+vnoise(i*.45,1,9)*.2;return[lc.x+Math.cos(a)*1550*q,lc.y+Math.sin(a)*1050*q]});   // Bellandur-style: a lake that foams
@@ -222,9 +230,14 @@ function mainlandBuild(){const r=prng(9191);
   for(let n=0;n<60&&M.dump.heaps.length<9;n++){const h={x:M.dump.x+420+r()*(M.dump.w-840),y:M.dump.y+420+r()*(M.dump.h-840),r:200+r()*200,seed:n};
    if(M.dump.heaps.some(o=>Math.hypot(o.x-h.x,o.y-h.y)<o.r+h.r+180))continue;M.dump.heaps.push(h);fillCircle(h.x,h.y,h.r*.8,2);if(M.dump.heaps.length%2)M.smokes.push({x:h.x,y:h.y-h.r*.3,fire:1})}
   M.flyover={x0:8600,x1:17400,y:-18500,w:720,pillars:[]};M.tp.blr={x:12700,y:-20600};
-  const roads=[vR(3000,800,'BANNERGHATTA ROAD',{jam:1}),vR(7400,600,'BRIGADE ROAD',{light:1}),vR(13000,1000,'HOSUR ROAD',{median:120,kerb:130,jam:1}),vR(17600,600,'CHURCH STREET',{light:1}),vR(21800,800,'100 FEET ROAD'),
+  const roads=[vR(3000,800,'BANNERGHATTA ROAD',{jam:1}),vR(7400,600,'BRIGADE ROAD',{light:1}),vR(13000,1000,'HOSUR ROAD',{median:120,kerb:130,jam:1}),vR(17600,600,'CHURCH STREET',{light:1,y1:-10550}),vR(21800,800,'100 FEET ROAD',{y1:-10550}),   // these two stop at 80 Feet Road: Behrampada is right below
    hR(-26000,700,'MARATHAHALLI ROAD',{light:1}),hR(-23500,900,'M.G. ROAD',{median:120,jam:1}),hR(-18500,1100,'OUTER RING ROAD',{median:160,kerb:140,jam:1}),hR(-14000,700,'RESIDENCY ROAD',{light:1}),hR(-10900,700,'80 FEET ROAD',{light:1})];
-  town({key:'blr',style:'blr',seed:4141,poly:P,margin:80,roads,lanes:[],names:BLR_APTS,landmarks:[{x:sm.lot.x,y:sm.y,w:sm.lot.w,h:sm.lot.y+sm.lot.h-sm.y},M.lake.box,M.dump,st.hall],obstacles:[]})}
+  town({key:'blr',style:'blr',seed:4141,poly:P,margin:80,roads,lanes:[],names:BLR_APTS,landmarks:[{x:sm.lot.x,y:sm.y,w:sm.lot.w,h:sm.lot.y+sm.lot.h-sm.y},M.lake.box,M.dump,st.hall],obstacles:[]})
+  const RD=Object.fromEntries(roads.map(q=>[q.name,q]));
+  for(const n of ['MARATHAHALLI ROAD','M.G. ROAD','RESIDENCY ROAD','80 FEET ROAD']){link(RD[n],-1,'A');link(RD[n],1,'E')}   // west to Link Road, east to the Eastern Express Highway
+  for(const n of ['HOSUR ROAD','CHURCH STREET','100 FEET ROAD'])link(RD[n],-1,'B');   // north to Sahar Road
+  {const q=RD['BRIGADE ROAD'],t=q.y;link(q,-1,'B',[[7400,t-400],[8050,t-1050],[8050,t-1300]])}   // Brigade Road swings over to carry on as Filmi Link Road
+  for(const n of ['BANNERGHATTA ROAD','BRIGADE ROAD'])link(RD[n],1,'D')}   // south to L.B.S. Marg
  // --- Udyog Yard: a fenced industrial yard with sawtooth sheds, chimneys and stacked containers ---
  {const U=UDYOG,f=50;M.udyogFence=[[U.x,U.y,U.x+U.w,U.y],[U.x+U.w,U.y,U.x+U.w,U.y+U.h],[U.x+U.w,U.y+U.h,U.x,U.y+U.h],[U.x,U.y+U.h,U.x,U.y]];
   for(const [a,b,c,d] of M.udyogFence)fillCapsule(a,b,c,d,f,2);
@@ -810,7 +823,7 @@ function drawAppaWall(){G.save();G.lineJoin='miter';const gates=MAIN.appaGates;
   const run=(s,e)=>{if(e<=s)return;gl([[a+ux*s,b+uy*s],[a+ux*e,b+uy*e]],'#e8e0cc',60);gl([[a+ux*s,b+uy*s],[a+ux*e,b+uy*e]],'#c8b89a',20)};
   const cuts=gates.filter(g=>segDist(g.x,g.y,a,b,c,d)<40).map(g=>[(g.x-a)*ux+(g.y-b)*uy-g.w/2,(g.x-a)*ux+(g.y-b)*uy+g.w/2]).sort((p,q)=>p[0]-q[0]);
   let s0=0;for(const [l,h] of [...cuts,[len,len]]){run(s0,l);s0=h}}
- for(const g of gates){const vert=Math.abs(g.x+8546)<5;G.save();G.translate(g.x,g.y);if(!vert)G.rotate(Math.PI/2);
+ for(const g of gates){const vert=g.vert||Math.abs(g.x+8546)<5;G.save();G.translate(g.x,g.y);if(!vert)G.rotate(Math.PI/2);
   gr(-60,-g.w/2-70,120,70,'#c8b89a');gr(-60,g.w/2,120,70,'#c8b89a');gl([[0,-g.w/2],[-260,-g.w/2+230]],'#2a2a2a',14);gl([[0,g.w/2],[-260,g.w/2-230]],'#2a2a2a',14);   // wrought-iron gates, swung open
   G.rotate(-Math.PI/2);gt('APPA HEIGHTS',0,vert?-110:150,70,'rgba(255,244,214,.85)');G.restore()}
  G.restore()}

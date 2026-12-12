@@ -79,7 +79,8 @@ function southBuild(M,H){const r=prng(4545);
  const fort=[[11600,34200],[31600,34200],[31600,50300],[19800,50300],[18700,49000],[17410,47290],[16200,44290],[14910,40790],[13410,37390]];
  const WR={annie:RD({x:-6400,y:21600,w:16500,h:800,kerb:120,median:80,name:'DR. ANNIE BESANT ROAD'}),kadam:RD({x:-5350,y:28200,w:15450,h:700,kerb:100,name:'GANPATRAO KADAM MARG'}),
   pandu:RD({x:-3900,y:20600,w:700,h:12300,v:1,kerb:100,name:'PANDURANG BUDHKAR MARG',light:1}),senapati:RD({x:3300,y:top(3300,800),w:800,h:31800-top(3300,800),v:1,name:'SENAPATI BAPAT MARG'}),
-  tulsi:RD({x:8900,y:top(8900,1200),w:1200,h:32200-top(8900,1200),v:1,kerb:150,median:100,name:'TULSI PIPE ROAD'})};
+  tulsi:RD({x:8900,y:top(8900,1200),w:1200,h:32200-top(8900,1200),v:1,kerb:150,median:100,name:'TULSI PIPE ROAD'}),
+  ranade:RD({x:-700,y:20450,w:600,h:1300,v:1,kerb:90,name:'RANADE ROAD',light:1})};   // Mahim's Ranade Road carries on down to Annie Besant Road
  const PR={lalbaug:RD({x:10100,y:21600,w:20900,h:800,kerb:120,median:80,name:'LALBAUG ROAD'}),byculla:RD({x:10100,y:30300,w:20900,h:800,kerb:120,name:'BYCULLA ROAD'}),
   carnac:RD({x:10100,y:33500,w:20900,h:700,kerb:100,name:'CARNAC BUNDER ROAD'}),ambedkar:RD({x:13400,y:top(13400,1000),w:1000,h:34200-top(13400,1000),v:1,kerb:130,median:100,name:'DR. AMBEDKAR ROAD'}),
   antop:RD({x:19800,y:top(19800,800),w:800,h:22400-top(19800,800),v:1,kerb:100,name:'ANTOP HILL ROAD',light:1}),baigan:RD({x:26400,y:16719,w:600,h:34200-16719,v:1,kerb:60,name:'BAIGANWADI ROAD',light:1}),

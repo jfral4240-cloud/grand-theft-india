@@ -27,8 +27,10 @@ const JOBS_CALL=[['BUNTY','Back on the mainland? Good. Listen, the island did no
 const RAMU_JOB=[['RAMU','Bunty said you would come. Pull the curtain.'],
  ['RAMU','There is a man, Kaka Shetty, who has been squeezing my business for years. My suppliers, my customers, even my landlord.'],
  ['RAMU','He rides the Western Line, the red line, up and down all day. Grey hair, white safari suit.'],
- ['RAMU','Find him on the train. When you have eyes on him, I will call you and tell you what happens next.'],
- ['YOU','The red line. Grey hair, white suit.']];
+ ['RAMU','And you will need high explosives. Not my katta, not a sutli bomb: a hand grenade, gelatin sticks or plastic explosive.'],
+ ['RAMU','Sharma Explosives in Appa Heights sells all three. Buy before you go hunting.'],
+ ['RAMU','Find him on the train. When you have eyes on him, I will call you and tell you what to do with them.'],
+ ['YOU','High explosives, then the red line. Grey hair, white suit.']];
 const SALIM_JOB=[['SALIM','Bunty sent you? Good boy. I have a special order.'],
  ['SALIM','A client in Dubai wants a modded bike. Clean: 92% or better. Not one scratch more.'],
  ['SALIM','Bring me one like that and I pay you ₹40,000 extra, on top of the usual.'],
@@ -52,7 +54,7 @@ function jobDone(k){jobSet(k,DONE);const j=jobs();if(j.ramu===DONE&&j.salim===DO
 const inRamus=()=>area==='shop'&&!!inShop&&roomOf(inShop).keeper==='RAMU';
 let meetAt=0;
 function meetTick(){if(area!=='garage')bikeGreeted=false;if(salimCut||doorFade||paused){meetAt=performance.now()+700;return}if(performance.now()<meetAt)return;
- if(jobs().ramu===1&&inRamus()&&save.metRamu){held.clear();salimCut={lines:RAMU_JOB,i:0,at:performance.now()+300,end:()=>{jobSet('ramu',2);think('Kaka Shetty, on the red line. Worli Dock station is on it.',3400)}}}
+ if(jobs().ramu===1&&inRamus()&&save.metRamu){held.clear();salimCut={lines:RAMU_JOB,i:0,at:performance.now()+300,end:()=>{jobSet('ramu',2);think('High explosives from Sharma Explosives in Appa Heights, then find Shetty on the red line.',3800)}}}
  else if(area==='garage'&&met('salim')&&cleanBike(driving)&&!bikeGreeted&&save.metSalim)salimSeesBike();
  else if(jobs().salim===1&&area==='garage'&&save.metSalim){held.clear();salimCut={lines:SALIM_JOB,i:0,at:performance.now()+300,end:()=>{jobSet('salim',2);think('A modded bike, 92% or better. Appa Heights.',3200)}}}}
 // ride a modded bike into Salim's garage and he hurries over to look at it, and tells you what to do with it

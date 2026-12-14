@@ -51,9 +51,21 @@ function jobDone(k){jobSet(k,DONE);const j=jobs();if(j.ramu===DONE&&j.salim===DO
 // ---------- meeting Ramu (in his shop) and Salim (in his garage) ----------
 const inRamus=()=>area==='shop'&&!!inShop&&roomOf(inShop).keeper==='RAMU';
 let meetAt=0;
-function meetTick(){if(salimCut||doorFade||paused){meetAt=performance.now()+700;return}if(performance.now()<meetAt)return;
+function meetTick(){if(area!=='garage')bikeGreeted=false;if(salimCut||doorFade||paused){meetAt=performance.now()+700;return}if(performance.now()<meetAt)return;
  if(jobs().ramu===1&&inRamus()&&save.metRamu){held.clear();salimCut={lines:RAMU_JOB,i:0,at:performance.now()+300,end:()=>{jobSet('ramu',2);think('Kaka Shetty, on the red line. Worli Dock station is on it.',3400)}}}
+ else if(area==='garage'&&met('salim')&&cleanBike(driving)&&!bikeGreeted&&save.metSalim)salimSeesBike();
  else if(jobs().salim===1&&area==='garage'&&save.metSalim){held.clear();salimCut={lines:SALIM_JOB,i:0,at:performance.now()+300,end:()=>{jobSet('salim',2);think('A modded bike, 92% or better. Appa Heights.',3200)}}}}
+// ride a modded bike into Salim's garage and he hurries over to look at it, and tells you what to do with it
+let bikeGreeted=false;
+function salimSeesBike(){bikeGreeted=true;const h=hpOf(driving),g=GARAGE;salimAt=salimAt||{x:g.desk.x,y:g.desk.y+g.desk.h+60};   // he comes round from his deskheld.clear();
+ salimWalk={to:{x:Math.min(g.w-160,P.x+200),y:P.y-200},quick:1};
+ const L=h>=92?[['SALIM',`Arre! Wait, wait, let me look at it... ${h}%! Not a scratch on it.`],
+   ['SALIM','This is the one for my Dubai client. Ride it onto the empty lift, slowly, and press E.'],
+   ['SALIM',`I pay the usual price, and ₹${JOB_PAY.salim} extra on top, as promised. Straight into your BuckMe.`],
+   ['YOU','Onto the empty lift. Got it.']]
+  :[['SALIM',`A modded one! But look at it... ${h}%. My Dubai client wants 92 or better.`],
+   ['SALIM','Put it on the empty lift if you want and I will buy it, but no extra. Or go and find me a clean one.']];
+ salimCut={lines:L,i:0,at:performance.now()+4200,end:()=>{salimWalk={to:{...GARAGE.salim}};think(h>=92?`${K('E')} on the empty lift: hand it over to Salim.`:'A clean one is worth ₹40,000 more.',3200)}}}
 // ---------- Ramu: Kaka Shetty on the red line ----------
 const shettyOf=()=>STATIONS.train.people.find(p=>p.enemy);
 {const f0=fillCoach;fillCoach=function(st){f0(st);if(!met('ramu')||st.L!=='WESTERN')return;   // he is in your coach, whichever red line train you board

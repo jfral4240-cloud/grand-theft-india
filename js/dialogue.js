@@ -14,6 +14,7 @@ function advance(){
  if(driving){if(nearSmuggler())sellRide();else if(onBridge())sellBig();else exitVehicle();return}   // ...and on Deva's weighbridge, a truck or bus (js/deva.js)
  if(nearDeva()){devaTalk();return}
  if(typeof nearDon==='function'&&nearDon()){donTalk();return}   // Machhi Bhai at the fish auction (js/jobs.js)   // in Salim's yard, E sells the vehicle
+ if(nearDealer()){openDealer();return}   // the salesman at FILMI MOTORS (js/dealer.js)
  if(nearDesk()){openCheckin();return}   // the trail lodge's front desk (js/lodge.js)
  if(atCounter()){openShop(inShop);return}   // inside a gun or explosives shop: talk to whoever is behind the counter (js/interiors.js)
  if(nearShop()){useShop(nearShop());return}   // E at a market stall opens the shop (or takes you inside)

@@ -345,6 +345,10 @@ function vehicleModel(c,l,w){const k=c.k;
   for(const x0 of [-l*.28,-l*.12,l*.04])gl([[x0,-w/2+12],[x0,w/2-12]],'rgba(120,80,0,.35)',5);
   rnRound(l*.74,w-8,30);rnGlass([[l*.26,-w*.34],[l*.36,-w*.24],[l*.36,w*.24],[l*.26,w*.34]]);
   rnRR(-l/2,-w*.3,10,w*.6,4,c.braking?'#ff2a1a':'#8f1d16');return}
+ if(k==='bike'&&c.tuk){const cl=c.col||'#2a9d8f';rnWheels(l,w,[-l*.32],34,16);rnRR(l/2-44,-9,40,18,6,'#121214');   // a tuk tuk: the bike underneath, a little cabin and a striped canopy on top
+  rnPoly([[l/2,-w*.22],[l/2-14,-w*.48],[-l/2+6,-w*.62],[-l/2+6,w*.62],[l/2-14,w*.48],[l/2,w*.22]],'#1d1c20');gd(l/2-6,0,9,'#fff6d2');
+  rnRR(-l/2+2,-w*.66,l*.78,w*1.32,20,'#1c1b20');rnRR(-l/2+8,-w*.6,l*.72,w*1.2,16,cl);for(let i=0;i<4;i++)gr(-l/2+16+i*l*.17,-w*.6,l*.07,w*1.2,'rgba(255,255,255,.28)');   // the canopy, in stripes
+  gt('TUK',-l*.12,9,22,'rgba(255,255,255,.75)');rnRR(-l/2,-w*.4,8,w*.8,3,c.braking?'#ff2a1a':'#8f1d16');return}
  if(k==='bike'){rnRR(-l/2,-12,58,24,8,'#121214');rnRR(l/2-56,-11,54,22,8,'#121214');   // a motorbike: tyres, tank, seat, bars, and whoever is riding it
   rnRR(-l/2+40,-14,l-90,28,12,'#2a2a2e');rnRR(l*.04,-17,l*.22,34,14,c.col||'#c0392b');rnRR(-l*.26,-13,l*.28,26,10,'#17161a');
   gl([[l*.3,-w/2-8],[l*.3,w/2+8]],'#3a3d42',8,'round');gd(l/2-4,0,10,'#fff6d2');rnRR(-l/2-2,-7,8,14,3,c.braking?'#ff2a1a':'#8f1d16');

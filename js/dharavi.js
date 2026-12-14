@@ -476,13 +476,14 @@ const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<
 // map blips, drawn as flat round badges: home is a white house on gold, the gun shop a white pistol on dark red,
 // the phone shop a white phone on blue, the stations a white train on slate
 const BLIPS=()=>[...(save.buntyBriefed?[[SMUG,'smuggler','SALIM']]:[]),...devaBlip(),[STATION_DOOR,'train','DHARAVI METRO'],[GOV.stationDoor,'train','GOVANDI STATION'],[GUN_SHOP,'gun','GUN SHOP'],[GOV.shops.find(s=>s.sellable),'phone','PHONE SHOP'],...(MAIN?MAIN.blips:[]),...(typeof buntyBlips==='function'?buntyBlips():[]),...(typeof jobBlips==='function'?jobBlips():[]),...(save.homeMoved?[]:[[{x:HOME.x+HOME.w/2,y:HOME.y+HOME.h/2},'home','HOME']])].filter(b=>b[0]);   // home last: on top when they stack at the edge
-const BLIP_COL={job:'#d9480f',trucks:'#b8860b',boat:'#1c7c9c',sight:'#a0781a',smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b',shop:'#2e8a6a'};
+const BLIP_COL={dealer:'#c0392b',job:'#d9480f',trucks:'#b8860b',boat:'#1c7c9c',sight:'#a0781a',smuggler:'#2e7d32',home:'#c8901a',gun:'#8f1d1d',bomb:'#c4501a',phone:'#1d5fa8',train:'#33414e',mall:'#7b3fa0',medical:'#c62828',food:'#d9822b',shop:'#2e8a6a'};
 function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.beginPath();x.arc(0,0,r+2,0,7);x.fillStyle='#000';x.fill();x.beginPath();x.arc(0,0,r,0,7);x.fillStyle=BLIP_COL[kind];x.fill();
  x.strokeStyle='#fff';x.lineWidth=Math.max(1.5,r*.14);x.stroke();
  const s=r/11;x.scale(s,s);x.fillStyle='#fff';x.beginPath();
  if(kind==='gun'){   // pistol silhouette, pointing right
   x.moveTo(-6.5,-4.5);x.lineTo(7,-4.5);x.lineTo(7,-1);x.lineTo(-1,-1);x.lineTo(-2,1);x.lineTo(-3,6);x.lineTo(-7,6);x.lineTo(-5,-1);x.lineTo(-6.5,-1);x.closePath();x.fill();x.fillRect(-1.5,-1,1.4,2.8)}
+ else if(kind==='dealer'){x.roundRect(-7.5,-2,15,6.5,2.5);x.fill();x.beginPath();x.moveTo(-4.5,-2);x.lineTo(-2.5,-6.5);x.lineTo(3,-6.5);x.lineTo(5,-2);x.closePath();x.fill();x.fillStyle=BLIP_COL.dealer;x.fillRect(-1,-1,2,3);x.fillStyle='#fff';x.font='bold 7px sans-serif';x.textAlign='center';x.fillText('₹',0,4)}   // a car with a price: FILMI MOTORS (js/dealer.js)
  else if(kind==='job'){x.fillRect(-1.7,-7.5,3.4,9.5);x.arc(0,5.2,2,0,7);x.fill()}   // an exclamation mark: a side job (js/jobs.js)
  else if(kind==='bomb'){x.arc(-1,2,5.5,0,7);x.fill();x.lineWidth=1.8;x.strokeStyle='#fff';x.beginPath();x.moveTo(3,-2);x.lineTo(6,-6);x.stroke();x.beginPath();x.arc(6.5,-6.5,1.6,0,7);x.fill()}   // a round bomb with a lit fuse
  else if(kind==='smuggler'){x.roundRect(-7,-3.5,14,6,2.5);x.fill();x.beginPath();x.moveTo(-4,-3.5);x.lineTo(-2,-7);x.lineTo(3,-7);x.lineTo(5,-3.5);x.closePath();x.fill();x.fillStyle=BLIP_COL.smuggler;x.beginPath();x.arc(-4,3,2,0,7);x.arc(4,3,2,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(-4,3,1.2,0,7);x.fill();x.beginPath();x.arc(4,3,1.2,0,7);x.fill()}   // a car: he buys them
@@ -516,7 +517,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261212g';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261212h';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and

@@ -191,7 +191,8 @@ function mainlandBuild(){const r=prng(9191);
     {x:3145,y:-48190,w:F.w,h:900,kerb:120,median:0,name:'FILM CITY ROAD'},{x:3145,y:-44322,w:F.w,h:900,kerb:120,median:0,name:'METRO ROAD'},
     {x:3145,y:F.y+F.h-700,w:F.w,h:700,kerb:100,median:0,name:'GOREGAON ROAD',light:1}],
    lanes:[{x:3845,y:-53200,w:8350,h:600},{x:3845,y:-41300+400,w:3755,h:600,v:0},{x:8500,y:-41300,w:3695,h:600},{x:10100,y:-43422,w:600,h:4927,v:1}],
-   landmarks:[studios,{...fm,y:fm.y,h:fm.h+fm.lot.h+30},hosp,park,schoolF,st.hall],obstacles:[]})}
+   landmarks:[studios,{...fm,y:fm.y,h:fm.h+fm.lot.h+30},hosp,park,schoolF,st.hall,DEALER],obstacles:[]});
+  dealerBuild(M)}   // FILMI MOTORS, the car dealership (js/dealer.js)
  {const st=M.stations.find(s=>s.name==='APPA HEIGHTS'),P=APPA,wall=60;
   const hRoad=(cy,h,name,o={})=>{const [x0,x1]=spanAt(P,true,cy);return{x:x0+wall,y:cy-h/2,w:x1-x0-wall*2,h,kerb:o.kerb||110,median:o.median||0,name,light:o.light}};
   const vRoad=(cx,w,name,o={})=>{const [y0,y1]=spanAt(P,false,cx);return{x:cx-w/2,y:y0+wall,w,h:y1-y0-wall*2,v:1,kerb:o.kerb||110,median:o.median||0,name}};

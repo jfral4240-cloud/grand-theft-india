@@ -31,6 +31,7 @@ function pauseScreen(){
  if(page==='shop'){shopScreen();return}
  if(page==='fare'){fareScreen();return}
  if(page==='checkin'){checkinScreen();return}
+ if(page==='dealer'){dealerScreen();return}
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}
  if(page==='stash'){stashScreen();return}

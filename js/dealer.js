@@ -61,6 +61,7 @@ function dealerInside(m,t){const wl=m.wall,c=m.counter;
  if(atCounter()&&!paused){gr(c.x+c.w/2-170,c.y+c.h+30,340,40,'rgba(0,0,0,.78)');gt(`${K('E')}: TALK TO PAPPU`,c.x+c.w/2,c.y+c.h+58,20,'#ffe7a8')}}
 // ---------- the catalogue ----------
 let deal=null;
+const dealerOpen=()=>!!save.motiTapu||!!(typeof cheats!=='undefined'&&cheats.roam);   // the showroom opens once you have been to Moti Tapu
 function openDealer(){pauseGame();page='dealer';deal={i:0,col:DEAL_STOCK.map(()=>0),said:'',saidAt:-1e9}}
 function closeDealer(){deal=null;page='main';resumeGame()}
 const dealSay=s=>{deal.said=s;deal.saidAt=performance.now()};

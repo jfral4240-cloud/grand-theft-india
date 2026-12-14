@@ -43,9 +43,11 @@ const RAMU_CALL=[['RAMU','You found him? That is Shetty, sitting there like he o
  ['RAMU','He rides it all day. Buy it, get back on, find him, and set it off inside the coach.'],
  ['YOU','Leave it to me.']];
 function jobCall(){const j=jobs();if(!j.ring)return null;if(performance.now()<jobDueAt)return null;
- return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:null}
+ return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:j.ring==='salim'?{who:'SALIM',lines:salimTrainCall(),id:'salim'}:null}
+// Salim rings after the train comes off the rails: he heard it on the news
 function jobCallDone(id){save.jobs.ring=0;
  if(id==='bunty'){save.jobs.called=1;for(const k of ['ramu','salim','don'])if(!save.jobs[k])save.jobs[k]=1;writeSave();setTimeout(()=>think('Ramu, Salim and Machhi Bhai want to see me in person. They are on my map.',4200),400)}
+ else if(id==='salim'){writeSave();if(jobs().salim===1)setTimeout(()=>think('Salim wants to see me. His garage, up the coast.',3200),400);else if(met('salim'))setTimeout(()=>think('A clean modded bike for Salim. Appa Heights.',3200),400)}
  else{writeSave();setTimeout(()=>think('Hand grenade, gelatin or plastic explosive from Sharma Explosives in Appa Heights. Then back on the red line.',4200),400)}}
 function ringJob(who,ms){save.jobs=save.jobs||{};save.jobs.ring=who;writeSave();jobDueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,jobDueAt)}
 function paid(from,amt,text){save.money=(save.money||0)+amt;save.txns=save.txns||[];save.txns.push({from,amt,at:Date.now()});writeSave();if(save.phone)sms(from,text)}
@@ -68,6 +70,12 @@ function salimSeesBike(){bikeGreeted=true;const h=hpOf(driving),g=GARAGE;salimAt
   :[['SALIM',`A modded one! But look at it... ${h}%. My Dubai client wants 92 or better.`],
    ['SALIM','Put it on the empty lift if you want and I will buy it, but no extra. Or go and find me a clean one.']];
  salimCut={lines:L,i:0,at:performance.now()+4200,end:()=>{salimWalk={to:{...GARAGE.salim}};think(h>=92?`${K('E')} on the empty lift: hand it over to Salim.`:'A clean one is worth ₹40,000 more.',3200)}}}
+function salimTrainCall(){const j=jobs(),L=[['SALIM','Beta! Is that you on the news? A whole Western Line train, off the rails!'],
+ ['YOU','Ramu asked. I helped.'],['SALIM','Hai Allah. Remind me never to get on Ramu\'s bad side. Or yours.']];
+ if(j.salim===1)L.push(['SALIM','Listen, I have a job for you too. A quiet one: no trains. Come and see me at the garage.'],['YOU','On my way.']);
+ else if(met('salim'))L.push(['SALIM','Now, my Dubai client is still waiting. A modded bike, 92% or better. Appa Heights is full of them.'],['YOU','I\'m on it.']);
+ else L.push(['SALIM','That bike you brought me is already in Dubai. Come by any time, beta.']);
+ return L}
 // ---------- Ramu: Kaka Shetty on the red line ----------
 const shettyOf=()=>STATIONS.train.people.find(p=>p.enemy);
 {const f0=fillCoach;fillCoach=function(st){f0(st);if(!met('ramu')||st.L!=='WESTERN')return;   // he is in your coach, whichever red line train you board
@@ -81,7 +89,7 @@ function shettyOver(t){const p=shettyOf();if(!p||!ride||ride.L!=='WESTERN'||jobs
 function shettyTick(){if(area!=='station'||!ride||ride.L!=='WESTERN'||jobs().ramu!==2)return;const p=shettyOf();if(!p)return;
  const q=posOf(p,nowS());if(Math.hypot(q.x-P.x,q.y-P.y)<420){jobSet('ramu',3);think('Grey hair, white safari suit. That is Shetty.',3000);ringJob('ramu',3200)}}
 {const d0=derail;derail=function(id){const hit=jobs().ramu===3&&ride&&ride.L==='WESTERN'&&!!shettyOf();d0(id);
- if(hit){jobDone('ramu');setTimeout(()=>{paid('RAMU',JOB_PAY.ramu,`Shetty was on that train. Whole Dharavi is talking. ₹${JOB_PAY.ramu} sent. You need a key cut, it is free.`);think(`Ramu sent ₹${JOB_PAY.ramu}. Shetty won't squeeze anyone again.`,4000)},7000)}}}
+ if(hit){jobDone('ramu');setTimeout(()=>{paid('RAMU',JOB_PAY.ramu,`Shetty was on that train. Whole Dharavi is talking. ₹${JOB_PAY.ramu} sent. You need a key cut, it is free.`);think(`Ramu sent ₹${JOB_PAY.ramu}. Shetty won't squeeze anyone again.`,4000);ringJob('salim',12000)},7000)}}}
 // ---------- Salim: a clean modded bike ----------
 const cleanBike=c=>!!c&&!!c.mod&&!!c.mod.b&&!c.junker&&!c.wrecked;
 const hpOf=c=>Math.round(c.hp??100);

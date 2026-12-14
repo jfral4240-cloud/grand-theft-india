@@ -163,7 +163,7 @@ const PH_BODY={x:490,y:60,w:300,h:600},PH_SCREEN={x:504,y:104,w:272,h:510};
 function phWrap(txt,w,size){x.font=`bold ${size}px system-ui,sans-serif`;const out=[];let line='';
  for(const word of txt.split(' ')){const t=line?line+' '+word:word;if(x.measureText(t).width>w&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
 const phHit=(r,act)=>ph.hits.push({r,act});
-const clock=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const clock=()=>gameClock();   // the game's own time (js/daynight.js)
 function phoneScreenUI(){
  const s=PH_SCREEN,T={bg:'#f2f2f7',fg:'#111',sub:'#6e6e73',hi:'#0a84ff',hiFg:'#fff',row:52};
  x.save();x.beginPath();x.roundRect(s.x,s.y,s.w,s.h,18);x.clip();rect(s.x,s.y,s.w,s.h,T.bg);

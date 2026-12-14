@@ -414,6 +414,6 @@ function islandScene(t){const now=performance.now(),dt=paused?0:Math.min(.05,(no
  if(isl.mode==='door'&&!salimCut){const h=ISL.homes[0],y=h.y+h.h/2-90+Math.sin(wt*5)*8;gp([[h.x+h.w+40,y-22],[h.x+h.w+40,y+22],[h.x+h.w+10,y]],'#7ff0ad');gt('GO IN',h.x+h.w+100,y+9,24,'#7ff0ad')}   // your door
  if(isl.b&&(isl.mode==='walk'||isl.mode==='lead')){const y=isl.b.y-70+Math.sin(wt*5)*6;gp([[isl.b.x-16,y-22],[isl.b.x+16,y-22],[isl.b.x,y]],'#7fc8f0');gt('BUNTY',isl.b.x,y-34,26,'#7fc8f0')}
  x.restore();G=null;
- const glow=x.createLinearGradient(0,0,W,H);glow.addColorStop(0,'rgba(255,190,120,.14)');glow.addColorStop(1,'rgba(60,20,40,.2)');x.fillStyle=glow;x.fillRect(0,0,W,H);   // evening light
+ skyLight('island');   // the time of day (js/daynight.js)
  if(salimCut)salimCutHud();else{boatPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw()}cheatsDraw();
  story(t);doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

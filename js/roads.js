@@ -372,26 +372,40 @@ function vehicleModel(c,l,w){const k=c.k;
 // ---------- modded cars: rare, loud, fast, and worth a fortune to Salim ----------
 const MODS=[{name:'STREET RACER',col:'#7ed321',stripe:'#141414',glow:'rgba(110,255,80,',price:60000},
  {name:'DRIFT KING',col:'#e0218a',stripe:'#f4f4f4',glow:'rgba(255,60,190,',price:75000},
- {name:'TURBO TIGER',col:'#f2780c',stripe:'#141414',glow:'rgba(255,150,40,',price:80000,tiger:1},
+ {name:'TURBO TIGER',col:'#f2780c',stripe:'#141414',glow:'rgba(255,150,40,',price:80000,tiger:1,time:'day'},
  {name:'MIDNIGHT',col:'#17171d',stripe:'#d4a72c',glow:'rgba(150,80,255,',price:90000},
- {name:'CHROME BABY',col:'#c9d2da',stripe:'#2fb8e8',glow:'rgba(60,220,255,',price:120000,chrome:1}];
+ {name:'CHROME BABY',col:'#c9d2da',stripe:'#2fb8e8',glow:'rgba(60,220,255,',price:120000,chrome:1},
+ {name:'NIGHT CRAWLER',col:'#0e0e14',stripe:'#22f0ff',glow:'rgba(40,240,255,',price:110000,neon:1,time:'night'},   // matte black, neon tubes: only after dark
+ {name:'DAYBREAK',col:'#f7c6a3',stripe:'#ff6b4a',glow:'rgba(255,170,110,',price:100000,sunrise:1,time:'dawn'}];   // pearl peach, a rising sun on the bonnet: only at dawn
 const BIKE_MODS=[{name:'NITRO NINJA',col:'#39d353',stripe:'#141414',glow:'rgba(90,255,110,',price:30000},
  {name:'RED DEVIL',col:'#d01c1c',stripe:'#141414',glow:'rgba(255,50,40,',price:38000,flames:1},
  {name:'GHOST RIDER',col:'#eef2f5',stripe:'#25c4ee',glow:'rgba(80,220,255,',price:45000},
- {name:'GOLD RUSH',col:'#d9a520',stripe:'#141414',glow:'rgba(255,200,60,',price:60000,chrome:1}];
+ {name:'GOLD RUSH',col:'#d9a520',stripe:'#141414',glow:'rgba(255,200,60,',price:60000,chrome:1,time:'day'},
+ {name:'SUNSET RIDER',col:'#ff5a1f',stripe:'#5a2a8a',glow:'rgba(255,100,60,',price:55000,sunset:1,time:'dusk'},
+ {name:'MOON RIDER',col:'#151b38',stripe:'#a99bff',glow:'rgba(130,110,255,',price:52000,moon:1,time:'night'}];   // midnight blue, a glowing crescent moon and violet neon: only at night   // orange fading to purple, a setting sun on the fairing: only at dusk
 const modOf=c=>(c.mod.b?BIKE_MODS:MODS)[c.mod.s];
-function modCar(c,r){const b=c.k==='bike',L=b?BIKE_MODS:MODS,s=Math.floor(Math.pow(r(),1.6)*L.length);c.mod=b?{s,b:1}:{s};c.col=L[s].col;c.v*=b?1.15:1.25}   // the pricier ones are rarer
+function modCar(c,r){const b=c.k==='bike',L=b?BIKE_MODS:MODS,tod=typeof timeOfDay==='function'?timeOfDay():'day',ok=L.map((M,i)=>i).filter(i=>!L[i].time||L[i].time===tod),s=ok[Math.floor(Math.pow(r(),1.6)*ok.length)];   // some only come out at one time of day (js/daynight.js)
+ c.mod=b?{s,b:1}:{s};c.col=L[s].col;c.v*=b?1.15:1.25}   // the pricier ones are rarer
 function rnMod(c,l,w){const M=modOf(c);
  if(M.chrome)for(let i=0;i<5;i++)gl([[-l*.4+i*l*.18,-w*.42],[-l*.3+i*l*.18,w*.42]],'rgba(255,255,255,.28)',10);   // mirror shine
- if(M.tiger)for(let i=0;i<7;i++){const x0=-l*.42+i*l*.13;for(const sg of [-1,1])gp([[x0,sg*w/2],[x0+20,sg*w/2],[x0+34,sg*w*.18],[x0+12,sg*w*.26]],M.stripe)}
+ if(M.neon){G.save();G.globalCompositeOperation='lighter';for(const [wd,al] of [[16,.18],[5,.95]])for(const sg of [-1,1]){gl([[-l*.44,sg*w*.44],[l*.42,sg*w*.44]],`rgba(34,240,255,${al})`,wd);gl([[-l*.3,sg*w*.2],[-l*.05,sg*w*.06],[l*.2,sg*w*.2]],`rgba(255,47,214,${al})`,wd*.7)}G.restore();   // neon tubes down the sides, magenta chevrons on top
+  for(const sg of [-1,1])for(const fx of [-l*.3,l*.3])gd(fx,sg*(w/2+3),9,'#22f0ff')}   // glowing wheel rims
+ else if(M.sunrise){const sx=l*.36;G.save();G.beginPath();G.arc(sx,0,w*.2,-Math.PI/2,Math.PI/2);G.closePath();G.fillStyle='#ffb627';G.fill();
+  for(let i=0;i<7;i++){const a=-Math.PI/2+i*Math.PI/6;gl([[sx+Math.cos(a)*w*.26,Math.sin(a)*w*.26],[sx+Math.cos(a)*w*.4,Math.sin(a)*w*.4]],'#ff8a5c',5)}G.restore();   // the rising sun on the bonnet
+  for(const sg of [-1,1]){gl([[-l*.44,sg*w*.36],[l*.18,sg*w*.36]],'#ff6b4a',6);gl([[-l*.44,sg*w*.28],[l*.12,sg*w*.28]],'#ffd36b',5)}}   // pink and gold bands, like the sky at six
+ else if(M.tiger)for(let i=0;i<7;i++){const x0=-l*.42+i*l*.13;for(const sg of [-1,1])gp([[x0,sg*w/2],[x0+20,sg*w/2],[x0+34,sg*w*.18],[x0+12,sg*w*.26]],M.stripe)}
  else for(const y0 of [-w*.09,w*.09])for(const [x0,x1] of [[-l/2+8,-l*.35],[-l*.23,l*.09],[l*.26,l/2-8]])gl([[x0,y0],[x1,y0]],M.stripe,w*.09);   // on the boot, the roof and the bonnet, not the glass   // racing stripes, nose to tail
  for(const sg of [-1,1])rnRR(-l*.36,sg*(w/2+2)-(sg>0?10:0),l*.7,10,4,rnShade(M.col,.45));   // side skirts
  gr(-l/2-14,-w/2-6,26,w+12,'#141414');gr(-l/2-10,-w/2-2,18,w+4,M.stripe);for(const sg of [-1,1])gr(-l/2+2,sg*w*.36-6,22,12,'#2a2a2a');   // the spoiler on its stands
- rnRR(l*.3,-w*.13,l*.11,w*.26,6,'#141414');   // a bonnet scoop
+ if(!M.sunrise)rnRR(l*.3,-w*.13,l*.11,w*.26,6,'#141414');   // a bonnet scoop (not over the DAYBREAK's sun)
  for(const sg of [-1,1]){gd(-l/2-4,sg*w*.2,9,'#9aa0a6');gd(-l/2-4,sg*w*.2,5,'#222')}}   // fat exhaust tips
 function rnModBike(c,l,w){const M=modOf(c);   // a modded bike: a fairing over the front, a stripe down the tank, a tail tidy, a big can
  rnPoly([[l/2-6,0],[l*.3,-w*.36],[l*.1,-w*.32],[l*.1,w*.32],[l*.3,w*.36]],M.col);rnPoly([[l/2-14,0],[l*.32,-w*.2],[l*.18,-w*.18],[l*.18,w*.18],[l*.32,w*.2]],'rgba(40,60,80,.85)');   // the fairing, its tinted screen
- if(M.flames)for(const sg of [-1,1])gp([[l*.04,sg*12],[l*.2,sg*15],[l*.14,sg*8],[l*.24,sg*6],[l*.08,sg*3]],'#f2a81c');else gl([[l*.04,0],[l*.24,0]],M.stripe,6);
+ if(M.moon){G.save();G.globalCompositeOperation='lighter';for(const [wd,al] of [[12,.2],[4,.95]])gl([[l*.02,0],[l*.26,0]],`rgba(169,155,255,${al})`,wd);G.restore();   // violet neon down the tank
+  G.save();G.beginPath();G.arc(l*.37,0,w*.15,0,7);G.fillStyle='#f4f0d8';G.fill();G.beginPath();G.arc(l*.40,-w*.05,w*.13,0,7);G.fillStyle=M.col;G.fill();G.restore()}   // the crescent moon on the fairing
+ else if(M.sunset){for(const [x0,cl] of [[l*.04,'#ff8a1f'],[l*.1,'#ff4f6a'],[l*.16,'#a8327e'],[l*.22,'#5a2a8a']])gr(x0,-15,l*.06,30,cl);   // the tank fades orange to purple
+  G.save();G.beginPath();G.arc(l*.36,0,w*.14,Math.PI/2,Math.PI*1.5);G.closePath();G.fillStyle='#ffc23a';G.fill();G.restore()}   // the sun going down on the fairing
+ else if(M.flames)for(const sg of [-1,1])gp([[l*.04,sg*12],[l*.2,sg*15],[l*.14,sg*8],[l*.24,sg*6],[l*.08,sg*3]],'#f2a81c');else gl([[l*.04,0],[l*.24,0]],M.stripe,6);
  if(M.chrome)gl([[l*.05,-10],[l*.22,-6]],'rgba(255,255,255,.5)',4);
  rnRR(-l/2+6,-w*.28,30,w*.56,6,M.col);rnRR(-l/2+2,-w*.18,6,w*.36,2,c.braking?'#ff2a1a':'#c0392b');   // tail tidy and the light
  rnRR(-l*.38,w*.18,l*.3,12,5,'#9aa0a6');gd(-l*.38,w*.18+6,6,'#222')}   // the big exhaust can

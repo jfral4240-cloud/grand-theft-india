@@ -17,7 +17,7 @@ const jobs=()=>save.jobs||{};
 const DONE=9,jobOn=k=>(jobs()[k]||0)>0&&jobs()[k]<DONE,met=k=>jobOn(k)&&jobs()[k]>=2;
 if(save.jobs&&!save.jobs.v){const o=save.jobs;save.jobs={v:2};for(const k of ['ramu','salim','don'])if(o[k]===3)save.jobs[k]=DONE;writeSave()}   // the first version gave the jobs over the phone: Bunty rings again
 const jobSet=(k,v)=>{save.jobs=save.jobs||{};save.jobs[k]=v;writeSave()};
-let jobDueAt=0,remindAt=0,jobLast=0;
+let jobQueueAt=0,jobDueAt=0,remindAt=0,jobLast=0;
 // ---------- the calls ----------
 const JOBS_CALL=[['BUNTY','Back on the mainland? Good. Listen, the island did not build itself.'],
  ['BUNTY','Three friends helped me get you to Moti Tapu. Now they need a favour, and they want to see your face, not hear your voice.'],
@@ -43,13 +43,15 @@ const RAMU_CALL=[['RAMU','You found him? That is Shetty, sitting there like he o
  ['RAMU','He rides it all day. Buy it, get back on, find him, and set it off inside the coach.'],
  ['YOU','Leave it to me.']];
 function jobCall(){const j=jobs();if(!j.ring)return null;if(performance.now()<jobDueAt)return null;
- return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:j.ring==='salim'?{who:'SALIM',lines:salimTrainCall(),id:'salim'}:null}
+ return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:j.ring==='salim'?{who:'SALIM',lines:salimTrainCall(),id:'salim'}:j.ring==='don'?{who:'MACHHI BHAI',lines:DON_CALL,id:'don'}:null}
 // Salim rings after the train comes off the rails: he heard it on the news
-function jobCallDone(id){save.jobs.ring=0;
+function jobCallDone(id){save.jobs.ring=0;jobQueueAt=performance.now()+8000;   // the next waiting call rings a little later (in the tick below)
+ if(id==='don'){paid('MACHHI BHAI',JOB_PAY.don,`₹${JOB_PAY.don}, as promised. Come for fish any time.`);setTimeout(()=>think(`Machhi Bhai sent ₹${JOB_PAY.don}.`,3200),400);return}
  if(id==='bunty'){save.jobs.called=1;for(const k of ['ramu','salim','don'])if(!save.jobs[k])save.jobs[k]=1;writeSave();setTimeout(()=>think('Ramu, Salim and Machhi Bhai want to see me in person. They are on my map.',4200),400)}
  else if(id==='salim'){writeSave();if(jobs().salim===1)setTimeout(()=>think('Salim wants to see me. His garage, up the coast.',3200),400);else if(met('salim'))setTimeout(()=>think('A clean modded bike for Salim. Appa Heights.',3200),400)}
  else{writeSave();setTimeout(()=>think('Hand grenade, gelatin or plastic explosive from Sharma Explosives in Appa Heights. Then back on the red line.',4200),400)}}
-function ringJob(who,ms){save.jobs=save.jobs||{};save.jobs.ring=who;writeSave();jobDueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,jobDueAt)}
+function ringJob(who,ms){save.jobs=save.jobs||{};if(save.jobs.ring&&save.jobs.ring!==who){save.jobs.queue=[...(save.jobs.queue||[]),who];writeSave();return}save.jobs.ring=who;   // one call at a time: the rest wait their turn
+writeSave();jobDueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,jobDueAt)}
 function paid(from,amt,text){save.money=(save.money||0)+amt;save.txns=save.txns||[];save.txns.push({from,amt,at:Date.now()});writeSave();if(save.phone)sms(from,text)}
 function jobDone(k){jobSet(k,DONE);const j=jobs();if(j.ramu===DONE&&j.salim===DONE&&j.don===DONE&&save.phone)setTimeout(()=>{sms('BUNTY','Ramu, Salim and Machhi Bhai are all happy. You made me look good, bhai.');think('New message from Bunty.',2400)},5000)}
 // ---------- meeting Ramu (in his shop) and Salim (in his garage) ----------
@@ -109,10 +111,15 @@ function donTalk(){const j=jobs(),L=j.don===1?[['MACHHI BHAI','So you are Bunty\
   ['YOU','And what do I get?'],['MACHHI BHAI',`₹${JOB_PAY.don}. I have put his truck on your map. Go.`]]
  :j.don===2?[['MACHHI BHAI','Pinto\'s truck is still running. Sassoon Dock, Colaba. Go!']]   :[['MACHHI BHAI',['Pinto is crying into his ice. Good work.','Want fish? For you, today, free.','When I need you again, Bunty will know.'][Math.floor(Math.random()*3)]]];
  if(j.don===1)jobSet('don',2);salimCut={lines:L,i:0,at:performance.now()+200,end:()=>{if(jobs().don===2&&L.length>1)think('Pinto\'s ice truck, Sassoon Dock. Burn it.',3200)}}}
+const DON_CALL=[['MACHHI BHAI','My boys at Sassoon Dock just called me. Black smoke over the whole dock, they said.'],
+ ['MACHHI BHAI','Pinto is standing next to what is left of his truck, crying into his ice. Ha!'],
+ ['YOU','He won\'t be carrying your fish anywhere now.'],
+ ['MACHHI BHAI',`No he will not. ₹${JOB_PAY.don} is going into your BuckMe right now.`],
+ ['MACHHI BHAI','And come to the auction any time. For you, the best pomfret, free. Bunty chose well.']];
 const pintoTruck=()=>PARKED.find(c=>c.pinto);
 function pintoTick(){if(area!=='dharavi'||jobs().don!==2)return;let c=pintoTruck();
  if(!c){PARKED.push(c={k:'truck',l:750,w:240,col:'#e8eef2',hp:100,free:1,empty:1,x:PINTO.x,y:PINTO.y,ang:PINTO.ang,v0:0,zone:'dharavi',pinto:1,locked:1});return}
- if((c.hp??100)<=0||c.wrecked||c.burnt||c.fuse){jobDone('don');setTimeout(()=>{paid('MACHHI BHAI',JOB_PAY.don,`Pinto's truck is ash. ₹${JOB_PAY.don} in your BuckMe. Come for fish any time.`);think(`Pinto's truck is done. Machhi Bhai sent ₹${JOB_PAY.don}.`,3800)},2500)}}
+ if((c.hp??100)<=0||c.wrecked||c.burnt||c.fuse){jobDone('don');setTimeout(()=>think("Pinto's truck is done. Machhi Bhai will hear about this.",3200),1500);ringJob('don',9000)}}
 const DON_LOOK={shirt:'#1d1d1d',hair:'#17110d',v:0,ph:0};
 function jobsDraw(t){if(area!=='dharavi')return;
  if(jobs().don>0&&Math.abs(DON.x-camX-W/2)<W&&Math.abs(DON.y-camY-H/2)<H){gd(DON.x+8,DON.y+10,30,'rgba(0,0,0,.25)');person(DON.x,DON.y,DON.ang,DON_LOOK,t,false);
@@ -133,5 +140,6 @@ function jobsGoal(){const j=jobs(),w=(k,n)=>jobOn(k)&&(j[k]===1?'SEE '+n:n),left
 // ---------- every frame ----------
 (function tick(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){
   if(save.padTour&&!jobs().called&&!jobs().ring&&area==='dharavi'&&!voyage&&!salimCut&&!doorFade)ringJob('bunty',5000);   // back from Moti Tapu: Bunty rings
+  {const j=jobs();if(j.queue&&j.queue.length&&!j.ring&&performance.now()>jobQueueAt)ringJob(j.queue.shift(),2000)}
   meetTick();shettyTick();bikeRemind();pintoTick()}
  jobLast=now;requestAnimationFrame(tick)})(performance.now());

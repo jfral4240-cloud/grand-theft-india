@@ -334,10 +334,11 @@ function rnLamps(c,l,w,inset,y0){const now=performance.now(),blink=Math.floor(no
  for(const sg of [-1,1]){rnRR(l/2-inset-10,sg*y0-14,14,28,5,'#fff6d2');rnRR(-l/2+inset-4,sg*y0-15,12,30,4,c.braking?'#ff2a1a':'#8f1d16');
   if(c.braking){const g=G.createRadialGradient(-l/2,sg*y0,0,-l/2,sg*y0,60);g.addColorStop(0,'rgba(255,40,20,.45)');g.addColorStop(1,'rgba(255,40,20,0)');G.fillStyle=g;G.beginPath();G.arc(-l/2,sg*y0,60,0,7);G.fill()}}
  const L=c.leg;if(L&&L.turn&&blink&&!c.wrecked&&c.s>L.stopS-900){const sg=L.turn;for(const x0 of [l/2-inset-4,-l/2+inset+2]){G.fillStyle='rgba(255,170,20,.35)';G.beginPath();G.arc(x0,sg*(w/2-8),34,0,7);G.fill();rnRR(x0-9,sg*(w/2-8)-9,18,18,6,'#ffb020')}}}
+function rnTint(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}   // lighter (k>0) or darker (k<0)
 function rnWheels(l,w,xs,len=58,th=24){for(const x0 of xs)for(const sg of [-1,1])rnRR(x0-len/2,sg*(w/2-th/2+4)-th/2,len,th,6,'#121214')}
 function vehicleModel(c,l,w){const k=c.k;
  if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=(c.mod.b?.75:.45)+.12*Math.sin(performance.now()/260+(c.i||0));g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
- G.save();G.translate(14,20);rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow
+ G.save();G.translate(14,20);if(c.tuk)rnRR(-l/2,-w*.66,l*.8,w*1.32,18,'rgba(0,0,0,.28)');else rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow (a tuk tuk's roof is wider than the bike under it)
  if(k==='auto'){   // an auto rickshaw: one wheel in front, the black-and-yellow canopy, a green nose
   rnWheels(l,w,[-l*.3],50,22);rnRR(l/2-60,-11,46,22,6,'#121214');
   rnPoly([[l/2,-w*.2],[l/2-10,-w*.32],[l*.12,-w*.46],[-l/2+8,-w/2+2],[-l/2+8,w/2-2],[l*.12,w*.46],[l/2-10,w*.32],[l/2,w*.2]],'#1f3d2a');   // the body, Mumbai green
@@ -346,10 +347,22 @@ function vehicleModel(c,l,w){const k=c.k;
   for(const x0 of [-l*.28,-l*.12,l*.04])gl([[x0,-w/2+12],[x0,w/2-12]],'rgba(120,80,0,.35)',5);
   rnRound(l*.74,w-8,30);rnGlass([[l*.26,-w*.34],[l*.36,-w*.24],[l*.36,w*.24],[l*.26,w*.34]]);
   rnRR(-l/2,-w*.3,10,w*.6,4,c.braking?'#ff2a1a':'#8f1d16');return}
- if(k==='bike'&&c.tuk){const cl=c.col||'#2a9d8f';rnWheels(l,w,[-l*.32],34,16);rnRR(l/2-44,-9,40,18,6,'#121214');   // a tuk tuk: the bike underneath, a little cabin and a striped canopy on top
-  rnPoly([[l/2,-w*.22],[l/2-14,-w*.48],[-l/2+6,-w*.62],[-l/2+6,w*.62],[l/2-14,w*.48],[l/2,w*.22]],'#1d1c20');gd(l/2-6,0,9,'#fff6d2');
-  rnRR(-l/2+2,-w*.66,l*.78,w*1.32,20,'#1c1b20');rnRR(-l/2+8,-w*.6,l*.72,w*1.2,16,cl);for(let i=0;i<4;i++)gr(-l/2+16+i*l*.17,-w*.6,l*.07,w*1.2,'rgba(255,255,255,.28)');   // the canopy, in stripes
-  gt('TUK',-l*.12,9,22,'rgba(255,255,255,.75)');rnRR(-l/2,-w*.4,8,w*.8,3,c.braking?'#ff2a1a':'#8f1d16');return}
+ if(k==='bike'&&c.tuk){const cl=c.col||'#2a9d8f',dk=rnTint(cl,-.38),lt=rnTint(cl,.35),hw=w*.62,rx=-l/2,fx=l*.27;   // a tuk tuk: three wheels, a painted tub, a soft-top roof with a fringe
+  for(const sg of [-1,1])rnRR(-l*.33-17,sg*hw-9,34,18,6,'#121214');rnRR(l/2-42,-8,32,16,6,'#121214');   // two wheels at the back, one in front
+  rnPoly([[l/2-4,-w*.15],[l*.36,-w*.3],[l*.12,-hw+6],[rx+4,-hw+4],[rx+4,hw-4],[l*.12,hw-6],[l*.36,w*.3],[l/2-4,w*.15]],dk);   // the tub, wide at the back and narrowing to the nose
+  rnPoly([[l/2-9,-w*.1],[l*.35,-w*.24],[l*.13,-hw+11],[rx+8,-hw+9],[rx+8,hw-9],[l*.13,hw-11],[l*.35,w*.24],[l/2-9,w*.1]],cl);
+  rnPoly([[l/2-14,-w*.05],[l*.36,-w*.13],[l*.3,w*.0],[l*.36,w*.13],[l/2-14,w*.05]],lt);   // a shine along the nose
+  gl([[l*.34,-w*.44],[l*.34,w*.44]],'#2a2a2e',6,'round');for(const sg of [-1,1]){gl([[l*.34,sg*w*.44],[l*.39,sg*w*.52]],'#2a2a2e',3,'round');gd(l*.39,sg*w*.53,5,'#c8ccd0')}   // handlebars and mirrors
+  gd(l/2-8,0,10,'#c8ccd0');gd(l/2-8,0,7,'#fff6d2');   // the headlamp in its chrome ring
+  rnGlass([[fx-2,-w*.5],[fx+12,-w*.38],[fx+16,0],[fx+12,w*.38],[fx-2,w*.5]]);   // the windscreen
+  rnRR(rx-3,-hw-4,fx-rx+3,hw*2+8,16,'#17161a');rnRR(rx+1,-hw,fx-rx-3,hw*2,13,cl);   // the roof
+  G.save();G.translate((rx+fx)/2,0);rnRound(fx-rx-3,hw*2,13);G.restore();
+  rnRR(rx+10,-hw*.62,fx-rx-24,hw*.4,10,'rgba(255,255,255,.16)');   // the light catching the top of it
+  for(let i=1;i<4;i++){const x0=rx+(fx-rx)*i/4;gl([[x0,-hw+3],[x0,hw-3]],'rgba(0,0,0,.22)',4);gl([[x0+3,-hw+5],[x0+3,hw-5]],'rgba(255,255,255,.12)',2)}   // the hoops under the canvas
+  for(const sg of [-1,1]){gr(rx+6,sg*hw-(sg>0?5:0),fx-rx-14,5,'#f2c218');for(let x0=rx+12;x0<fx-8;x0+=12){G.fillStyle=(x0/12|0)%2?'#e23a2e':'#fff4d6';G.beginPath();G.arc(x0,sg*(hw+1),3.4,0,7);G.fill()}}   // gold trim and a red-and-white fringe down each side
+  gl([[rx-2,-hw*.6],[rx-2,hw*.6]],'#c8ccd0',4,'round');for(const sg of [-1,1])rnRR(rx-5,sg*hw*.72-6,7,12,2,c.braking?'#ff2a1a':'#8f1d16');   // the back bumper and tail lamps
+  if(c.braking)for(const sg of [-1,1]){const g=G.createRadialGradient(rx,sg*hw*.72,0,rx,sg*hw*.72,40);g.addColorStop(0,'rgba(255,40,20,.4)');g.addColorStop(1,'rgba(255,40,20,0)');G.fillStyle=g;G.beginPath();G.arc(rx,sg*hw*.72,40,0,7);G.fill()}
+  return}
  if(k==='bike'){rnRR(-l/2,-12,58,24,8,'#121214');rnRR(l/2-56,-11,54,22,8,'#121214');   // a motorbike: tyres, tank, seat, bars, and whoever is riding it
   rnRR(-l/2+40,-14,l-90,28,12,'#2a2a2e');rnRR(l*.04,-17,l*.22,34,14,c.col||'#c0392b');rnRR(-l*.26,-13,l*.28,26,10,'#17161a');
   gl([[l*.3,-w/2-8],[l*.3,w/2+8]],'#3a3d42',8,'round');gd(l/2-4,0,10,'#fff6d2');rnRR(-l/2-2,-7,8,14,3,c.braking?'#ff2a1a':'#8f1d16');

@@ -59,7 +59,10 @@ const TP_LAYOUT=(()=>{const bw=(CW.w-CW.pad*2-16)/3,rects=[],heads=[];let y=0,co
   rects.push({x:CW.pad+col*(bw+8),y,w:bw,h:30});if(++col===3){col=0;y+=36}});
  if(col)y+=36;return{rects,heads,h:y}})();
 const tpRect=i=>{const r=TP_LAYOUT.rects[i];return{...r,y:r.y+tpTop()}};
-const winH=()=>tpTop()+TP_LAYOUT.h+CW.pad-10;
+const winH=()=>tpTop()+TP_LAYOUT.h+CW.pad-10;   // everything in it
+const viewH=()=>Math.max(CW.bar+160,Math.min(winH(),H-8-win.y));   // as much as fits on screen: the rest scrolls
+const cheatMax=()=>Math.max(0,winH()-viewH());
+function cheatScroll(d){win.scroll=Math.max(0,Math.min(cheatMax(),(win.scroll||0)+d))}
 const LIGHTS=[['close','#ff5f57','#e0443e'],['min','#febc2e','#dea123'],['home','#28c840','#1aab29']];
 const lightAt=i=>({x:22+i*24,y:CW.bar/2});
 function anim(kind){win.anim={kind,at:performance.now()}}
@@ -70,29 +73,30 @@ function toggleCheats(){if(!debug)return;win.state==='open'?closeCheats():openCh
 const inR=(px,py,r)=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h;
 function cheatHit(px,py){if(!debug||screen!=='game')return false;
  if(win.state==='min')return inR(px,py,TAB);
- return win.state==='open'&&inR(px,py,{x:win.x,y:win.y,w:CW.w,h:winH()})}
+ return win.state==='open'&&inR(px,py,{x:win.x,y:win.y,w:CW.w,h:viewH()})}
 function cheatTap(px,py){
  if(win.state==='min'){openCheats();return}
- const lx=px-win.x,ly=py-win.y;
+ const lx=px-win.x,ly0=py-win.y,ly=ly0<CW.bar?ly0:ly0+(win.scroll||0);   // below the title bar, the contents are scrolled
  for(let i=0;i<3;i++){const l=lightAt(i);if(Math.hypot(lx-l.x,ly-l.y)<11){[closeCheats,minCheats,()=>{win.x=CW.home.x;win.y=CW.home.y}][i]();return}}
  if(ly<CW.bar){win.drag={dx:lx,dy:ly};return}   // grab the title bar
  SWITCHES.forEach((s,i)=>{if(Math.abs(ly-swY(i))<20)s[2]()});
  TELEPORTS.forEach((_,i)=>{if(inR(lx,ly,tpRect(i)))teleport(i)})}
 let cheatMouse={x:-1,y:-1};
-c.addEventListener('pointermove',e=>{const d=devicePixelRatio||1,px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;cheatMouse={x:px,y:py};
+c.addEventListener('pointermove',e=>{const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;cheatMouse={x:px,y:py};
  if(win.drag){win.x=Math.max(0,Math.min(W-CW.w,px-win.drag.dx));win.y=Math.max(0,Math.min(H-CW.bar,py-win.drag.dy))}});
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>win.drag=null);
 // ---------- drawing ----------
 function keycap(k,a,b){if(!k)return;rr(a,b-11,20,22,5,'rgba(255,255,255,.08)','rgba(255,255,255,.22)');label(k,a+10,b+5,12,'#cfd6d2')}
-function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y,over=!win.drag&&inR(cheatMouse.x,cheatMouse.y,{x:win.x,y:win.y,w:CW.w,h});
+function windowBody(){cheatScroll(0);const h=viewH(),sc=win.scroll||0,mx=cheatMouse.x-win.x,my0=cheatMouse.y-win.y,over=!win.drag&&inR(cheatMouse.x,cheatMouse.y,{x:win.x,y:win.y,w:CW.w,h}),my=my0<CW.bar?-1e9:my0+sc;
  x.save();x.shadowColor='rgba(0,0,0,.55)';x.shadowBlur=30;x.shadowOffsetY=10;rr(0,0,CW.w,h,12,'#1e2124');x.restore();
  x.save();x.beginPath();x.roundRect(0,0,CW.w,h,12);x.clip();
  const g=x.createLinearGradient(0,0,0,CW.bar);g.addColorStop(0,'#3a3e43');g.addColorStop(1,'#2c3034');x.fillStyle=g;x.fillRect(0,0,CW.w,CW.bar);
  rect(0,CW.bar-1,CW.w,1,'#121416');x.restore();rr(.5,.5,CW.w-1,h-1,12,null,'rgba(255,255,255,.12)');
- const nearLights=over&&my<CW.bar&&mx<90;
+ const nearLights=over&&my0<CW.bar&&mx<90;
  LIGHTS.forEach(([id,col,edge],i)=>{const l=lightAt(i);x.beginPath();x.arc(l.x,l.y,7,0,7);x.fillStyle=col;x.fill();x.strokeStyle=edge;x.lineWidth=1;x.stroke();
   if(nearLights)label(['×','−','+'][i],l.x,l.y+(i===0?4.5:4.5),i===0?13:14,'rgba(60,20,10,.75)')});
  label('Cheats',CW.w/2,CW.bar/2+6,15,'#e6e8ea');
+ x.save();x.beginPath();x.rect(0,CW.bar,CW.w,h-CW.bar);x.clip();x.translate(0,-sc);   // the contents, scrolled
  label('PLAYER',CW.pad,CW.bar+CW.pad+6,11,'#8a9096','left');
  SWITCHES.forEach(([name,on],i)=>{const y=swY(i),hov=over&&Math.abs(my-y)<20&&my>CW.bar;if(hov)rr(8,y-20,CW.w-16,40,8,'rgba(255,255,255,.05)');
   keycap(CHEAT_KEYS[i],CW.pad,y);label(name,CW.pad+32,y+5,15,'#e6e8ea','left');
@@ -103,7 +107,9 @@ function windowBody(){const h=winH(),mx=cheatMouse.x-win.x,my=cheatMouse.y-win.y
  for(const [h,y] of TP_LAYOUT.heads)label(h,CW.pad,tpTop()+y,10,'#5f666c','left');
  TELEPORTS.forEach((_,i)=>{const r=tpRect(i),hov=over&&inR(mx,my,r);
   rr(r.x,r.y,r.w,r.h,8,hov?'#0a84ff':'#2b2f33',hov?null:'rgba(255,255,255,.08)');
-  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+8,r.y+r.h/2);label(TELEPORTS[i][3],r.x+(CHEAT_KEYS[i+SWITCHES.length]?34:12),r.y+r.h/2+5,13,hov?'#fff':'#e6e8ea','left')})}
+  keycap(CHEAT_KEYS[i+SWITCHES.length],r.x+8,r.y+r.h/2);label(TELEPORTS[i][3],r.x+(CHEAT_KEYS[i+SWITCHES.length]?34:12),r.y+r.h/2+5,13,hov?'#fff':'#e6e8ea','left')})
+ x.restore();
+ if(cheatMax()>0){const vis=h-CW.bar-8,th=Math.max(30,vis*vis/winH()),ty=CW.bar+4+(vis-th)*sc/cheatMax();rr(CW.w-9,ty,5,th,2.5,'rgba(255,255,255,.28)')}}   // a scroll bar
 function cheatTab(){const any=cheats.stamina||freeShop||cheats.roam,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
  x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
  rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');
@@ -112,7 +118,7 @@ function cheatsDraw(){if(!debug||screen!=='game')return;
  const a=win.anim,k=a?ease(cl((performance.now()-a.at)/(a.kind==='min'||a.kind==='restore'?260:170))):1;if(a&&k>=1)win.anim=null;
  if(win.state==='min'&&(!a||a.kind!=='min'||k>=1))cheatTab();
  const showing=win.state==='open'||(a&&k<1&&(a.kind==='close'||a.kind==='min'));if(!showing)return;
- let s=1,al=1,tx=win.x,ty=win.y;const h=winH();
+ let s=1,al=1,tx=win.x,ty=win.y;const h=viewH();
  if(a&&k<1){const q=a.kind==='close'||a.kind==='min'?k:1-k;   // q: 0 = the window, 1 = gone
   if(a.kind==='open'||a.kind==='close'){s=1-.08*q;al=1-q}
   else{s=1-.8*q;al=1-.7*q;tx=win.x+(TAB.x+TAB.w/2-CW.w*s/2-win.x)*q;ty=win.y+(TAB.y+TAB.h/2-h*s/2-win.y)*q}}   // shrinks into the tab

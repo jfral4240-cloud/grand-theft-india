@@ -153,7 +153,8 @@ function phoneKey(k){
  if(ph.view==='payAmt'&&payKey(k))return;
  if(['escape','backspace','p','q'].includes(k)){phoneBack();return}
  if(['enter','e',' '].includes(k)){phoneSelect();return}
- const n=viewCount();if(!n)return;const cols=ph.view==='home'?2:1;
+ if(ph.view==='thread'&&['arrowdown','s','arrowup','w'].includes(k)){ph.scroll=Math.min(ph.scroll??0,1e8)+(['arrowdown','s'].includes(k)?80:-80);return}   // reading back through a conversation
+ const n=viewCount();if(!n)return;const cols=ph.view==='home'?2:1;ph.follow=true;
  if(['arrowdown','s'].includes(k))ph.sel=Math.min(n-1,ph.sel+cols);else if(['arrowup','w'].includes(k))ph.sel=Math.max(0,ph.sel-cols);
  else if(cols>1&&['arrowright','d'].includes(k))ph.sel=(ph.sel+1)%n;else if(cols>1&&['arrowleft','a'].includes(k))ph.sel=(ph.sel+n-1)%n}
 function phoneTap(px,py){const h=ph.hits.find(h=>px>=h.r.x&&px<=h.r.x+h.r.w&&py>=h.r.y&&py<=h.r.y+h.r.h);if(h){h.act();return}
@@ -163,9 +164,11 @@ const PH_BODY={x:490,y:60,w:300,h:600},PH_SCREEN={x:504,y:104,w:272,h:510};
 function phWrap(txt,w,size){x.font=`bold ${size}px system-ui,sans-serif`;const out=[];let line='';
  for(const word of txt.split(' ')){const t=line?line+' '+word:word;if(x.measureText(t).width>w&&line){out.push(line);line=word}else line=t}if(line)out.push(line);return out}
 const phHit=(r,act)=>ph.hits.push({r,act});
+function phScrollBar(s,y0,vis,total){if(total<=vis)return;const h=Math.max(30,vis*vis/total),y=y0+(vis-h)*cl(ph.scroll/(total-vis));rr(s.x+s.w-7,y,4,h,2,'rgba(0,0,0,.3)')}   // only when there is more to see
 const clock=()=>gameClock();   // the game's own time (js/daynight.js)
 function phoneScreenUI(){
  const s=PH_SCREEN,T={bg:'#f2f2f7',fg:'#111',sub:'#6e6e73',hi:'#0a84ff',hiFg:'#fff',row:52};
+ if(ph.sv!==ph.view){ph.sv=ph.view;ph.scroll=ph.view==='thread'?1e9:0;ph.follow=true}   // a new screen starts at the top (a conversation: at the newest message)
  x.save();x.beginPath();x.roundRect(s.x,s.y,s.w,s.h,18);x.clip();rect(s.x,s.y,s.w,s.h,T.bg);
  // status bar: signal, the time, battery
  const sb=24;rect(s.x,s.y,s.w,sb,'rgba(0,0,0,.04)');label(clock(),s.x+s.w/2,s.y+sb-6,13,T.fg);
@@ -173,10 +176,14 @@ function phoneScreenUI(){
  x.strokeStyle=T.fg;x.lineWidth=1.5;x.strokeRect(s.x+s.w-30,s.y+sb-15,20,10);rect(s.x+s.w-28,s.y+sb-13,10,6,T.fg);
  const top=s.y+sb,title=t=>{rect(s.x,top,s.w,40,'#fff');label(t,s.x+s.w/2,top+27,17,T.fg);
   label('‹ Back',s.x+10,top+27,15,T.hi,'left');phHit({x:s.x,y:top,w:90,h:40},phoneBack);return top+48};
- const list=(items,y0)=>items.forEach(([a,b,badge],i)=>{const y=y0+i*T.row,on=i===ph.sel,r={x:s.x+6,y,w:s.w-12,h:T.row-6};
-  rr(r.x,r.y,r.w,r.h,10,on?T.hi:'#fff');label(a,r.x+10,y+22,17,on?T.hiFg:T.fg,'left');if(b)label(b,r.x+10,y+40,12,on?T.hiFg:T.sub,'left');
-  if(badge){x.beginPath();x.arc(r.x+r.w-16,y+r.h/2,10,0,7);x.fillStyle='#ff3b30';x.fill();label(String(badge),r.x+r.w-16,y+r.h/2+5,12,'#fff')}
-  phHit(r,()=>{ph.sel=i;phoneSelect()})});
+ const list=(items,y0)=>{const vis=s.y+s.h-6-y0,total=items.length*T.row,max=Math.max(0,total-vis);   // a list that scrolls when it is longer than the screen
+  if(ph.follow!==false){const sy=ph.sel*T.row;if(sy<ph.scroll)ph.scroll=sy;if(sy+T.row>ph.scroll+vis)ph.scroll=sy+T.row-vis}   // keys: keep the picked row in sight
+  ph.scroll=Math.max(0,Math.min(max,ph.scroll||0));x.save();x.beginPath();x.rect(s.x,y0-4,s.w,vis+4);x.clip();
+  items.forEach(([a,b,badge],i)=>{const y=y0+i*T.row-ph.scroll,on=i===ph.sel,r={x:s.x+6,y,w:s.w-12,h:T.row-6};if(y+T.row<y0||y>y0+vis)return;
+   rr(r.x,r.y,r.w,r.h,10,on?T.hi:'#fff');label(a,r.x+10,y+22,17,on?T.hiFg:T.fg,'left');if(b)label(b,r.x+10,y+40,12,on?T.hiFg:T.sub,'left');
+   if(badge){x.beginPath();x.arc(r.x+r.w-16,y+r.h/2,10,0,7);x.fillStyle='#ff3b30';x.fill();label(String(badge),r.x+r.w-16,y+r.h/2+5,12,'#fff')}
+   const t0=Math.max(r.y,y0),t1=Math.min(r.y+r.h,y0+vis);if(t1>t0)phHit({x:r.x,y:t0,w:r.w,h:t1-t0},()=>{ph.sel=i;phoneSelect()})});
+  x.restore();phScrollBar(s,y0,vis,total)};
  if(ph.view==='home'){const g=x.createLinearGradient(0,s.y,0,s.y+s.h);g.addColorStop(0,'#1f3b73');g.addColorStop(1,'#7a3f8c');x.fillStyle=g;x.fillRect(s.x,top,s.w,s.h-sb);
   label(clock(),s.x+s.w/2,top+70,48,'#fff');label('Grand Theft India',s.x+s.w/2,top+96,13,'rgba(255,255,255,.7)');
   HOME_APPS_NOW().forEach(([n,v,col,icon],i)=>{const last=i===HOME_APPS_NOW().length-1&&HOME_APPS_NOW().length%2,cx=s.x+s.w/2+(last?0:i%2?62:-62),cy=top+170+Math.floor(i/2)*120,r={x:cx-40,y:cy-40,w:80,h:100};
@@ -188,9 +195,11 @@ function phoneScreenUI(){
  else if(ph.view==='msgs'){const y=title('Messages'),t=threads();
   if(!t.length)label('No messages',s.x+s.w/2,y+40,17,T.sub);
   list(t.map(f=>{const ms=save.sms.filter(m=>m.from===f),last=ms[ms.length-1].text;return[f,last.length>28?last.slice(0,28)+'…':last,ms.filter(m=>!m.read).length]}),y)}
- else if(ph.view==='thread'){let y=title(ph.thread);   // the conversation, as bubbles
-  for(const m of save.sms.filter(m=>m.from===ph.thread)){const ls=phWrap(m.text,s.w-70,15),bh=ls.length*19+14;
-   rr(s.x+8,y,s.w-50,bh,14,'#e5e5ea');ls.forEach((l,i)=>label(l,s.x+20,y+24+i*19,15,T.fg,'left'));y+=bh+8}
+ else if(ph.view==='thread'){const y0=title(ph.thread),vis=s.y+s.h-(ph.thread==='BUNTY'?56:6)-y0;   // the conversation, as bubbles: scrolls, newest at the bottom
+  const ms=save.sms.filter(m=>m.from===ph.thread).map(m=>{const ls=phWrap(m.text,s.w-70,15);return{ls,bh:ls.length*19+14}}),total=ms.reduce((a,m)=>a+m.bh+8,0),max=Math.max(0,total-vis);
+  ph.scroll=Math.max(0,Math.min(max,ph.scroll??max));let y=y0-ph.scroll;x.save();x.beginPath();x.rect(s.x,y0-4,s.w,vis+4);x.clip();
+  for(const m of ms){if(y+m.bh>y0-4&&y<y0+vis){rr(s.x+8,y,s.w-50,m.bh,14,'#e5e5ea');m.ls.forEach((l,i)=>label(l,s.x+20,y+24+i*19,15,T.fg,'left'))}y+=m.bh+8}
+  x.restore();phScrollBar(s,y0,vis,total);
   if(ph.thread==='BUNTY'){const r={x:s.x+8,y:s.y+s.h-50,w:s.w-16,h:40};rr(r.x,r.y,r.w,r.h,20,T.hi);label('✆  Call Bunty',r.x+r.w/2,r.y+26,15,T.hiFg);phHit(r,phoneSelect)}}
  else if(ph.view==='contacts'){list(CONTACTS,title('Phone'))}
  else if(ph.view==='bombs'){const y=title('Bomb Broz'),L=placedC4();   // the detonator: every C4 you have planted, how far and which way, and the big red button
@@ -241,3 +250,19 @@ function phoneScreenDraw(){ph.hits=[];rect(0,0,W,H,'rgba(8,5,2,.6)');const b=PH_
  rr(b.x+2,b.y+2,b.w-4,b.h-4,38,null,'#3a3a3c',2);rr(b.x+b.w/2-40,b.y+18,80,14,7,'#000');   // the slab and its camera notch
  phoneScreenUI();
  label(ph.view==='payAmt'?'TYPE AN AMOUNT · ENTER: SEND · BACKSPACE: DELETE · ESC: BACK':'ARROWS / CLICK · ENTER: OPEN · ESC: BACK · M: PUT AWAY',640,H-14,13,'#e8dcc0')}
+// ---------- scrolling: the mouse wheel, or drag the screen (a tap still taps) ----------
+// Caught on the window before the canvas sees it, so a drag that starts on a row scrolls instead of opening it.
+const gamePt=e=>{const d=pxr();return{px:(e.clientX*d-ox)/S,py:(e.clientY*d-oy)/S}};
+const onPhoneScreen=(px,py)=>screen==='game'&&paused&&page==='phone'&&ph&&inR(px,py,PH_SCREEN);
+let scrollPress=null;   // {kind:'phone'|'cheats', x, y, s0, moved}
+addEventListener('wheel',e=>{if(screen!=='game')return;const {px,py}=gamePt(e),d=(e.deltaMode===1?40:e.deltaMode===2?400:1)*e.deltaY*.6;
+ if(onPhoneScreen(px,py)){e.preventDefault();ph.scroll=(ph.scroll>=1e8?0:ph.scroll||0)+d;ph.follow=false;return}
+ if(!paused&&cheatHit(px,py)&&win.state==='open'){e.preventDefault();cheatScroll(d)}},{passive:false});
+addEventListener('pointerdown',e=>{if(screen!=='game')return;const {px,py}=gamePt(e);
+ if(onPhoneScreen(px,py)){e.stopPropagation();scrollPress={kind:'phone',x:px,y:py,s0:Math.min(ph.scroll||0,1e8),moved:false};return}
+ if(!paused&&win.state==='open'&&cheatHit(px,py)&&py-win.y>CW.bar){e.stopPropagation();scrollPress={kind:'cheats',x:px,y:py,s0:win.scroll||0,moved:false}}},{capture:true});
+addEventListener('pointermove',e=>{const p=scrollPress;if(!p)return;const {px,py}=gamePt(e),dy=py-p.y;if(Math.abs(dy)>8)p.moved=true;if(!p.moved)return;
+ if(p.kind==='phone'&&ph){ph.scroll=p.s0-dy;ph.follow=false}else if(p.kind==='cheats'){win.scroll=p.s0;cheatScroll(-dy)}},{capture:true});
+addEventListener('pointerup',()=>{const p=scrollPress;scrollPress=null;if(!p||p.moved)return;   // it never moved: a tap
+ if(p.kind==='phone'&&ph)phoneTap(p.x,p.y);else if(p.kind==='cheats')cheatTap(p.x,p.y)},{capture:true});
+addEventListener('pointercancel',()=>scrollPress=null,{capture:true});

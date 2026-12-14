@@ -43,9 +43,10 @@ const RAMU_CALL=[['RAMU','You found him? That is Shetty, sitting there like he o
  ['RAMU','He rides it all day. Buy it, get back on, find him, and set it off inside the coach.'],
  ['YOU','Leave it to me.']];
 function jobCall(){const j=jobs();if(!j.ring)return null;if(performance.now()<jobDueAt)return null;
- return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:j.ring==='salim'?{who:'SALIM',lines:salimTrainCall(),id:'salim'}:j.ring==='don'?{who:'MACHHI BHAI',lines:DON_CALL,id:'don'}:null}
+ return j.ring==='bunty'?{who:'BUNTY',lines:JOBS_CALL,id:'bunty'}:j.ring==='ramu'?{who:'RAMU',lines:RAMU_CALL,id:'ramu'}:j.ring==='salim'?{who:'SALIM',lines:salimTrainCall(),id:'salim'}:j.ring==='don'?{who:'MACHHI BHAI',lines:DON_CALL,id:'don'}:j.ring==='back'?{who:'BUNTY',lines:BACK_CALL,id:'back',ride:true}:null}
 // Salim rings after the train comes off the rails: he heard it on the news
 function jobCallDone(id){save.jobs.ring=0;jobQueueAt=performance.now()+8000;   // the next waiting call rings a little later (in the tick below)
+ if(id==='back'){save.jobs.backCall=1;writeSave();return}   // then the question: shall the boat come? (js/phone.js)
  if(id==='don'){paid('MACHHI BHAI',JOB_PAY.don,`₹${JOB_PAY.don}, as promised. Come for fish any time.`);setTimeout(()=>think(`Machhi Bhai sent ₹${JOB_PAY.don}.`,3200),400);return}
  if(id==='bunty'){save.jobs.called=1;for(const k of ['ramu','salim','don'])if(!save.jobs[k])save.jobs[k]=1;writeSave();setTimeout(()=>think('Ramu, Salim and Machhi Bhai want to see me in person. They are on my map.',4200),400)}
  else if(id==='salim'){writeSave();if(jobs().salim===1)setTimeout(()=>think('Salim wants to see me. His garage, up the coast.',3200),400);else if(met('salim'))setTimeout(()=>think('A clean modded bike for Salim. Appa Heights.',3200),400)}
@@ -53,7 +54,14 @@ function jobCallDone(id){save.jobs.ring=0;jobQueueAt=performance.now()+8000;   /
 function ringJob(who,ms){save.jobs=save.jobs||{};if(save.jobs.ring&&save.jobs.ring!==who){save.jobs.queue=[...(save.jobs.queue||[]),who];writeSave();return}save.jobs.ring=who;   // one call at a time: the rest wait their turn
 writeSave();jobDueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,jobDueAt)}
 function paid(from,amt,text){save.money=(save.money||0)+amt;save.txns=save.txns||[];save.txns.push({from,amt,at:Date.now()});writeSave();if(save.phone)sms(from,text)}
-function jobDone(k){jobSet(k,DONE);const j=jobs();if(j.ramu===DONE&&j.salim===DONE&&j.don===DONE&&save.phone)setTimeout(()=>{sms('BUNTY','Ramu, Salim and Machhi Bhai are all happy. You made me look good, bhai.');think('New message from Bunty.',2400)},5000)}
+function jobDone(k){jobSet(k,DONE)}
+const allDone=()=>{const j=jobs();return j.ramu===DONE&&j.salim===DONE&&j.don===DONE};
+// all three done: Bunty rings (after any thank-you call still waiting) and wants you back on Moti Tapu
+const BACK_CALL=[['BUNTY','Ramu, Salim and Machhi Bhai. All three of them called me today, bhai. All three happy.'],
+ ['BUNTY','A train, a bike and a truck. Half of Mumbai is talking about you, and the other half is scared to.'],
+ ['YOU','So what now?'],
+ ['BUNTY','Now you get back to the island. The crew is meeting on Moti Tapu, and the big job does not wait.'],
+ ['BUNTY','Take the Jai Malhar from Worli Dock, or say the word and I send her to you.']];
 // ---------- meeting Ramu (in his shop) and Salim (in his garage) ----------
 const inRamus=()=>area==='shop'&&!!inShop&&roomOf(inShop).keeper==='RAMU';
 let meetAt=0;
@@ -136,10 +144,11 @@ function jobBlips(){const j=jobs(),out=[];if(!save.motiTapu)return out;
  if(j.salim===1)out.push([SMUG,'job','SEE SALIM']);else if(jobOn('salim'))out.push(cleanBike(driving)?[SMUG,'job','SALIM: DELIVER THE BIKE']:[appaHeights(),'job','SALIM: MODDED BIKE (APPA HEIGHTS)']);
  if(jobOn('don'))out.push(j.don===2?[pintoTruck()||PINTO,'job',"MACHHI BHAI: PINTO'S TRUCK"]:[DON,'job','SEE MACHHI BHAI']);
  return out.filter(b=>b[0])}
-function jobsGoal(){const j=jobs(),w=(k,n)=>jobOn(k)&&(j[k]===1?'SEE '+n:n),left=[w('ramu','RAMU'),w('salim','SALIM'),w('don','MACHHI BHAI')].filter(Boolean);return left.length?'SIDE JOBS: '+left.join(' · '):j.ramu===DONE?'ALL SIDE JOBS DONE':null}
+function jobsGoal(){const j=jobs(),w=(k,n)=>jobOn(k)&&(j[k]===1?'SEE '+n:n),left=[w('ramu','RAMU'),w('salim','SALIM'),w('don','MACHHI BHAI')].filter(Boolean);return left.length?'SIDE JOBS: '+left.join(' · '):allDone()?(j.back?null:'GOAL: GET BACK TO MOTI TAPU'):null}
 // ---------- every frame ----------
 (function tick(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){
   if(save.padTour&&!jobs().called&&!jobs().ring&&area==='dharavi'&&!voyage&&!salimCut&&!doorFade)ringJob('bunty',5000);   // back from Moti Tapu: Bunty rings
   {const j=jobs();if(j.queue&&j.queue.length&&!j.ring&&performance.now()>jobQueueAt)ringJob(j.queue.shift(),2000)}
+  {const j=jobs();if(allDone()&&!j.backCall&&j.ring!=='back'&&!(j.queue||[]).includes('back')&&!j.back)ringJob('back',6000);if(allDone()&&!j.back&&(area==='island'||area==='motihome')){save.jobs.back=1;save.jobs.queue=(j.queue||[]).filter(k=>k!=='back');if(j.ring==='back')save.jobs.ring=0;writeSave()}}   // already back: no need for the call
   meetTick();shettyTick();bikeRemind();pintoTick()}
  jobLast=now;requestAnimationFrame(tick)})(performance.now());

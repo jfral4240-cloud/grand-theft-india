@@ -125,7 +125,7 @@ const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';  
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
  if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]};
- if(ringing()&&typeof jobCall==='function'&&jobCall()){const jc=jobCall();ph.back='home';ph.view='call';ph.call={who:jc.who,lines:jc.lines,i:0,at:performance.now(),job:jc.id};return}   // a side-job call (js/jobs.js)
+ if(ringing()&&typeof jobCall==='function'&&jobCall()){const jc=jobCall();ph.back='home';ph.view='call';ph.call={who:jc.who,lines:jc.lines,i:0,at:performance.now(),job:jc.id,ride:!!jc.ride&&area!=='motihome'};return}   // a side-job call (js/jobs.js)
  if(ringing()){const first=!save.buntyBriefed;ph.back='home';ph.view='call';ph.call={who:'BUNTY',lines:first?BRIEFING:SAVINGS_CALL,i:0,at:performance.now(),briefing:first,savings:!first}}}   // answering Bunty's call
 function closePhone(){ph=null;page='main';resumeGame()}
 function bombBrozFire(list){if(area!=='dharavi'){ph.err='No signal in here. Get outside.';return}   // set off from Bomb Broz: put the phone away and watch

@@ -51,8 +51,8 @@ const stealPos=()=>{const q=((performance.now()-steal.t0)/1000*STEAL.speed)%2;re
 function stealGo(){const d=Math.abs(stealPos()-steal.centre),{c}=steal;steal=null;page='main';resumeGame();
  const zone=d<=STEAL.green/2?'green':d<=STEAL.green/2+STEAL.yellow?'yellow':'red';
  takeFromTraffic(c);const [driver,at]=driverOut(c);
- if(zone==='red'){c.empty=1;PARKED.push(c);provoke(driver,at);witness(at.x,at.y,'hit',driver);think('He jumped out swinging!',2600);return}
- getIn(c);if(zone==='green'){flee(driver,at);think('Pulled him out. He ran.',2400)}else{provoke(driver,at);witness(at.x,at.y,'hit',driver);think('Got it... but he is coming for me!',2600)}}
+ if(zone==='red'){c.empty=1;PARKED.push(c);react(driver,at);witness(at.x,at.y,'hit',driver);think(driver.mode==='flee'?'He jumped out and ran.':'He jumped out swinging!',2600);return}
+ getIn(c);if(zone==='green'){flee(driver,at);think('Pulled him out. He ran.',2400)}else{react(driver,at);witness(at.x,at.y,'hit',driver);think(driver.mode==='flee'?'Got it. He took one look at the weapon and ran.':'Got it... but he is coming for me!',2600)}}
 function stealKey(k){if([' ','enter','e','f'].includes(k))stealGo();else if(['escape','p','q'].includes(k)){steal=null;page='main';resumeGame()}}
 function stealScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
  label('STEAL IT',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: the driver comes after you. Red: he fights you.',640,292,19,'#e8dcc0');

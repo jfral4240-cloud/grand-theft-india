@@ -27,18 +27,21 @@ function enlist(p,at){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}}
 const GIVE_UP=12000;   // someone after you gives up if 12 seconds pass without either of you landing a hit
 function provoke(p,at){enlist(p,at);p.mode='fight';p.foe=null;p.side=null;p.calmAt=performance.now()+30000;p.contactAt=performance.now();p.hitAt=p.hitAt||0}   // after you
 function defend(p,at,foe){enlist(p,at);p.mode='fight';p.foe=foe;p.side='you';p.calmAt=performance.now()+30000;p.hitAt=0}       // on your side, against foe
+// with a weapon out (anything but your fists), only people with a weapon of their own (and the police) come for you: the rest run
+const armedNow=()=>equipped()!=='fists';
+function react(p,at){if(armedNow()&&!carries(p)&&!p.cop)flee(p,at);else provoke(p,at)}
 function flee(p,at){enlist(p,at);p.mode='flee';p.foe=null;p.fleeUntil=performance.now()+6000+Math.random()*3000}
 // people who see it happen: help the victim (go for you) or run. kind: 'shot' (heard and seen further) or 'hit'
 function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
  for(const [p,q] of crowd()){if(p.mode||p===victim)continue;const d=Math.min(Math.hypot(q.x-ex,q.y-ey),Math.hypot(q.x-P.x,q.y-P.y));
   if(d>r||!clearLine(q.x,q.y,P.x,P.y))continue;p.saw=true;
-  if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else provoke(p,q)}}
+  if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else react(p,q)}}
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
  if(p.mode==='down')return;if(p.cop)copHit(p);attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
  p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});if(!selfDefence&&!shot)witness(at.x,at.y,'hit',p);
  if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
- provoke(p,at)}
+ react(p,at)}
 function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
  dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);aimDist=Math.hypot(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack();aimDist=null}
@@ -84,14 +87,17 @@ function npcHits(foe,by,dmg,shot){if(foe.mode==='down')return;foe.hp=(foe.hp??10
 const backingOff=(pos,vx,vy,from)=>{const s=Math.hypot(vx,vy),dx=pos.x-from.x,dy=pos.y-from.y,d=Math.hypot(dx,dy)||1;return s>60&&(vx*dx+vy*dy)/(s*d)>.5};
 let lastP=null,judgeAt=0,seenAt=0;
 // a weapon out (anything but your fists) is only a problem once you have attacked: fired a shot or hit someone in the
-// last 20 seconds. Then anyone who sees you with it comes for you, even people fighting on your side; people already
-// running keep running, kids run. Until you attack, nobody minds the weapon. Put it away with the weapon wheel (fists).
+// last 20 seconds. Then anyone who sees you with it reacts: people with a weapon of their own come for you, everyone
+// else runs. Until you attack, nobody minds the weapon. Put it away with the weapon wheel (fists). Pull one in the middle
+// of a fist fight and the unarmed ones after you break off and run.
 let attackedAt=-1e9;
-function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500||now-attackedAt>20000)return;seenAt=now;let any=false;
+function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500)return;seenAt=now;
+ for(const p of MOB)if(p.zone===zoneKey()&&p.mode==='fight'&&!p.foe&&!p.cop&&!carries(p)&&Math.hypot(p.pos.x-P.x,p.pos.y-P.y)<900)flee(p,p.pos);   // you pulled a weapon on them
+ if(now-attackedAt>20000)return;let any=false,ran=false;
  for(const [p,q] of crowd()){if(p.mode==='down'||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;
   if(Math.hypot(q.x-P.x,q.y-P.y)>480||!clearLine(q.x,q.y,P.x,P.y)||Math.random()<.4)continue;   // not everyone notices at the same moment
-  p.saw=true;if(p.kid)flee(p,q);else{provoke(p,q);any=true}}
- if(any&&now-(weaponSeen.said??-1e9)>15000){weaponSeen.said=now;think('They saw the weapon!',2200)}}
+  p.saw=true;if(p.kid||!carries(p)&&!p.cop){flee(p,q);ran=true}else{provoke(p,q);any=true}}
+ if((any||ran)&&now-(weaponSeen.said??-1e9)>15000){weaponSeen.said=now;think(any?'They saw the weapon! That one is armed.':'They saw the weapon. Everyone is running!',2200)}}
 function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed the start see who is backing off?
  if(now-judgeAt<500)return;judgeAt=now;const near=crowd().filter(([p,q])=>!p.mode&&!p.saw&&!p.kid&&Math.hypot(q.x-P.x,q.y-P.y)<520&&clearLine(q.x,q.y,P.x,P.y));
  const s=Math.hypot(vx,vy),chasing=[...MOB].some(f=>f.mode==='flee'&&f.zone===zoneKey()&&Math.hypot(f.pos.x-P.x,f.pos.y-P.y)<450&&s>60&&(vx*(f.pos.x-P.x)+vy*(f.pos.y-P.y))/(s*(Math.hypot(f.pos.x-P.x,f.pos.y-P.y)||1))>.5);
@@ -100,7 +106,7 @@ function bystandersJudge(now,vx,vy){   // twice a second: does anyone who missed
    let helpers=[...MOB].filter(h=>h.foe===c&&h.mode==='fight').length;
    for(const [p,q] of near){if(helpers>=2)break;if(Math.random()<.3){defend(p,q,c);helpers++;if(!c.helped){c.helped=1;think('Someone is stepping in for me!',2400)}}}}
   if(c.mode==='flee'&&chasing&&Math.hypot(c.pos.x-P.x,c.pos.y-P.y)<450){let n=[...MOB].filter(h=>h.mode==='fight'&&!h.foe&&h.zone===zoneKey()).length;   // at most 3 come after you this way
-   for(const [p,q] of near){if(n>=3)break;if(Math.random()<.2){provoke(p,q);n++}}}}}   // you are chasing someone who is running
+   for(const [p,q] of near){if(n>=3)break;if(Math.random()<.2){react(p,q);n++}}}}}   // you are chasing someone who is running
 function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(combatTick.at||now))/1000);combatTick.at=now;if(!dt)return;
  const t=now/1000,busy=call.phase==='talk'||inChapter()||doorFade;
  const vx=lastP?(P.x-lastP.x)/dt:0,vy=lastP?(P.y-lastP.y)/dt:0;lastP={x:P.x,y:P.y};
@@ -168,7 +174,7 @@ function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;
  const zone=d<=PICK.green/2?'green':d<=PICK.green/2+PICK.yellow?'yellow':'red';
  if(zone!=='red'){const cash=pickCash(q);save.money+=cash;writeSave();think(zone==='green'?`Got ₹${cash}. Didn't feel a thing.`:`Got ₹${cash}... but he felt it!`,3000)}
  else think('He caught my hand!',2600);
- if(zone!=='green')provoke(p,q)}
+ if(zone!=='green')react(p,q)}
 function pickKey(k){if([' ','enter','e','f'].includes(k))pickGo();else if(['escape','p','q'].includes(k)){pocket=null;page='main';resumeGame()}}
 function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
  label(PICK===PICK_TRAIN?'PICKPOCKET · PACKED TRAIN':'PICKPOCKET',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');

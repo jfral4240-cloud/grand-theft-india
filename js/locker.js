@@ -9,10 +9,10 @@ const LOCKER={w:2400,h:1600,wall:40,door:{l:1000,r:1400},spawn:{x:1200,y:1470},b
  for(let i=0;i<4;i++)L.bays.push({x:1430+i*230,y:1080,w:210,h:470,n:13+i})}
 const stored=()=>save.locker||(save.locker=[]);
 const lockerOutside=()=>{const D=CHOP.door2;return{x:D.x+D.w/2,y:D.y+(driving?driving.l/2+80:R+90),dir:Math.PI/2}};
-const lockerCar=c=>({k:c.k,l:c.l,w:c.w,col:c.col,mod:c.mod,tuk:c.tuk,hp:Math.round(c.hp??100),x:Math.round(c.x),y:Math.round(c.y),ang:c.ang});
+const lockerCar=c=>({k:c.k,l:c.l,w:c.w,col:c.col,mod:c.mod,tuk:c.tuk,hp:Math.round(c.hp??100),x:Math.round(c.x),y:Math.round(c.y),ang:c.ang,reg:1});   // reg: registered with the crew (see the end of this file)
 function valetUndo(){if(save.valet&&!valet){stored().push(save.valet);save.valet=null;writeSave()}}   // the page closed while a car was on its way: it never left the locker
 function lockerLoad(){valetUndo();for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].zone==='locker')PARKED.splice(i,1);   // the cars in the locker, out of the save
- for(const s of stored())PARKED.push({...s,free:1,empty:1,v0:0,zone:'locker',wrecked:(s.hp??100)<=0})}
+ for(const s of stored())PARKED.push({...s,reg:1,free:1,empty:1,v0:0,zone:'locker',wrecked:(s.hp??100)<=0})}
 function lockerLeave(){lockerSave();for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].zone==='locker')PARKED.splice(i,1)}   // they stay in the save, not out on the streets
 function lockerSave(){save.locker=PARKED.filter(c=>c.zone==='locker'&&!c.junker).map(lockerCar);writeSave()}
 function lockerSnap(c){const b=LOCKER.bays.find(b=>inside(c.x,c.y,b));   // left in a bay: straightened up in it
@@ -89,7 +89,7 @@ function valetSpot(c){   // somewhere clear near you with a straight run-up behi
    if(back>=360)return{x:x0,y:y0,ang,back}}}
  const f=freeSpot(P.x+260,P.y,(a,b)=>wallAt(a,b,0,c));return{x:f.x,y:f.y,ang:0,back:0}}
 function valetArrive(){const s=valetSpot(valet.car),ca=Math.cos(s.ang),sa=Math.sin(s.ang);
- const c={...valet.car,free:1,empty:0,shirt:'#ff9f0a',v0:500,zone:'dharavi',x:s.x-ca*s.back,y:s.y-sa*s.back,ang:s.ang,coming:1,wrecked:(valet.car.hp??100)<=0};
+ const c={...valet.car,reg:1,free:1,empty:0,shirt:'#ff9f0a',v0:500,zone:'dharavi',x:s.x-ca*s.back,y:s.y-sa*s.back,ang:s.ang,coming:1,wrecked:(valet.car.hp??100)<=0};
  PARKED.push(c);save.valet=null;writeSave();Object.assign(valet,{c,from:{x:c.x,y:c.y},to:{x:s.x,y:s.y},p:0,dur:Math.max(.3,s.back/420)})}
 function valetHandOver(c){c.coming=0;c.empty=1;c.v0=0;   // the driver hops out on the side away from you and scoots off
  const side=(c.k==='bike'?50:c.w/2+40),sd=(-(P.x-c.x)*Math.sin(c.ang)+(P.y-c.y)*Math.cos(c.ang))>0?-1:1;
@@ -120,3 +120,18 @@ function valetScreen(s,y,T){const L=stored();   // the app: what is in the locke
   label(carName(c),r.x+44,r.y+20,15,on?'#fff':T.fg,'left');label(`${c.k==='bike'?'Bike':c.k==='auto'?'Auto':'Car'} · ${c.hp??100}% condition`,r.x+44,r.y+36,11,on?'#fff3e0':T.sub,'left');
   label(out?'':'₹'+q.fee,r.x+r.w-10,r.y+27,14,on?'#fff':'#c26a00','right');
   phHit(r,()=>{ph.sel=i;phoneSelect()})})}
+// ---------- registered cars stay where you park them ----------
+// Every car that has been in the locker (a car you drove in, one bought from FILMI MOTORS, one Scooter Bros brought you)
+// is registered with the crew: c.reg. Park one anywhere out on the streets and it is still standing there after you
+// reload (save.street), until you drive it again, put it back in the locker, sell it, or it burns.
+let regReady=false,regAt=0;
+function regSync(){if(!regReady)return;
+ const list=PARKED.filter(c=>c.reg&&zoneOf(c)==='dharavi'&&!c.burnt&&!c.junker);
+ const rec=list.map(c=>{c.regId=c.regId||Math.random().toString(36).slice(2,9);return{...lockerCar(c),id:c.regId}}),j=JSON.stringify(rec);
+ if(j!==JSON.stringify(save.street||[])){save.street=rec;writeSave()}}
+{const e0=exitVehicle;exitVehicle=function(q){e0(q);regSync()}}
+{const g0=getIn;getIn=function(c){g0(c);regSync()}}
+{const v0=valetHandOver;valetHandOver=function(c){v0(c);regSync()}}
+{const r0=restoreRide;restoreRide=function(){r0();regReady=true;   // after a reload: the registered cars are back where you left them
+ for(const s of save.street||[]){if(driving&&driving.regId===s.id)continue;const {id,...q}=s;PARKED.push({...q,free:1,empty:1,v0:0,zone:'dharavi',wrecked:(s.hp??100)<=0,reg:1,regId:id})}}}
+(function regTick(now){if(now-regAt>4000){regAt=now;if(typeof screen!=='undefined'&&screen==='game')regSync()}requestAnimationFrame(regTick)})(0);   // pushed about, shot at or blown up while parked

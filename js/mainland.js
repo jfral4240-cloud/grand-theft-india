@@ -208,7 +208,8 @@ function mainlandBuild(){const r=prng(9191);
   for(const q of M.appaEast)M.appaGates.push({x:spanAt(P,true,q.y+q.h/2)[1],y:q.y+q.h/2,w:q.h+160,vert:1});
   town({key:'appa',style:'lux',seed:7171,poly:P,margin:wall+20,
    roads:[av,pg,sv,vRoad(-14400,800,'APPA BOULEVARD',{median:100})],
-   lanes:[],landmarks:[{...pm,y:pm.y,h:pm.h+pm.lot.h+60,x:pm.lot.x,w:pm.lot.w},club,arms,garden,st.hall],obstacles:[]});
+   lanes:[],landmarks:[{...pm,y:pm.y,h:pm.h+pm.lot.h+60,x:pm.lot.x,w:pm.lot.w},club,arms,garden,st.hall,BANK],obstacles:[]});
+  bankBuild(M);   // THE GRAND APPA BANK (js/bank.js)
   // the compound wall round it all, open at the gates
   for(let k=0;k<P.length;k++){const [a,b]=P[k],[c,d]=P[(k+1)%P.length],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len;
    const cuts=M.appaGates.filter(g=>segDist(g.x,g.y,a,b,c,d)<40).map(g=>[(g.x-a)*ux+(g.y-b)*uy-g.w/2,(g.x-a)*ux+(g.y-b)*uy+g.w/2]).sort((p,q)=>p[0]-q[0]);
@@ -946,7 +947,7 @@ function mainlandMinimap(){const M=MAIN;if(!M)return;
 function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  polyPath(M.lake.poly);G.fillStyle='#9fb8a8';G.fill();gr(M.dump.x,M.dump.y,M.dump.w,M.dump.h,'#6e5e46');
  for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
- for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house])gr(q.x,q.y,q.w,q.h,'#fff4d6');
+ for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house,BANK.hall])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  for(const rd of MROADS)gl(rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}   // the roundabouts
  G.restore()}

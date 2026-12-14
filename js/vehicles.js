@@ -135,7 +135,7 @@ function vehicleHud(){if(!driving)return;const c=driving,kmh=Math.round(Math.abs
  rect(640+10,H-GAP-40,120,10,'rgba(255,255,255,.15)');rect(640+10,H-GAP-40,120*Math.min(1,hp/maxHp()),10,hp<35?'#ff5a3c':'#e8b820');label(K('E')+': GET OUT',640+70,H-GAP-16,11,'#e8dcc0')}
 
 // ---------- keeping your ride across a reload ----------
-const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,mod:driving.mod,tuk:driving.tuk,hp:driving.hp??100,ang:driving.ang,junker:driving.junker}:null;writeSave()};
+const keepRide=()=>{save.ride=driving&&roadArea()?{k:driving.k,l:driving.l,w:driving.w,col:driving.col,mod:driving.mod,tuk:driving.tuk,hp:driving.hp??100,ang:driving.ang,junker:driving.junker,reg:driving.reg,regId:driving.regId}:null;writeSave()};
 addEventListener('pagehide',keepRide);document.addEventListener('visibilitychange',()=>{if(document.hidden)keepRide()});
 function restoreRide(){const r=save.ride;driving=null;PARKED.length=0;SKIDS.length=0;if(area==='locker')lockerLoad();if(!r||!roadArea())return;   // you were driving when you left: you still are
  const c={...r,free:1,empty:1,x:P.x,y:P.y,v0:0,wrecked:r.hp<=0,zone:area};if(wallAt(c.x,c.y,c.ang,c))return;PARKED.push(c);getIn(c);thought=null}

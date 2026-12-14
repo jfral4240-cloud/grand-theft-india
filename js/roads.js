@@ -136,7 +136,7 @@ const RN_COLS=['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6
 function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r()*kinds.length)];   // a brand-new vehicle (in place of whatever c was), for road p
  for(const k of ['mod','tuk','livery','blr','wrecked','burnt','fuse','blastAt','wreckAt','stuck','honk','braking','goLeg','waitAt','offT','life'])delete c[k];
  Object.assign(c,{...K,v:K.v*(.85+r()*.3),col:RN_COLS[Math.floor(r()*RN_COLS.length)],zone:p.zone,road:p,hp:100});
- if((c.k==='car'||c.k==='bike')&&((save.jobs||{}).salim||0)>=2&&r()<(c.k==='bike'?(p.style==='lux'?.35:.06):(p.style==='lux'?.2:.02)))modCar(c,r);   // only once Salim has asked you for one (js/jobs.js). Cars: 1 in 50 (1 in 5 in Appa Heights); bikes: 3 in 50 (about 1 in 3 there)
+ if((c.k==='car'||c.k==='bike')&&(((save.jobs||{}).salim||0)>=2||((save.heist||{}).stage||0)>=1)&&r()<(c.k==='bike'?(p.style==='lux'?.35:.06):(p.style==='lux'?.2:.02)))modCar(c,r);   // only once Salim has asked you for one (js/jobs.js). Cars: 1 in 50 (1 in 5 in Appa Heights); bikes: 3 in 50 (about 1 in 3 there)
    // very rarely a modded car or bike: someone's pride and joy (in rich Appa Heights, about one car in three)
  if(c.k==='bike'&&!c.mod&&r()<.3){c.tuk=1;c.col=['#2a9d8f','#e76f51','#e9c46a','#8a3ffc','#2f9d44','#d62f5a'][Math.floor(r()*6)]}   // about one bike in three is a tuk tuk (the three-wheeler from FILMI MOTORS, js/dealer.js)
  if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}

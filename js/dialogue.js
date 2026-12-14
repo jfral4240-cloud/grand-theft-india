@@ -10,7 +10,8 @@ function advance(){
  if(salimCut){salimNext();return}   // talking with Salim
  if(boatE())return;
  if(padBedE())return;
- if(academyE())return;   // courses and the gym (js/academy.js)   // sleeping in your bed on Moti Tapu (js/motihome.js)   // getting on Bunty's boat (js/island.js)
+ if(academyE())return;
+ if(typeof heistE==='function'&&heistE())return;   // the crew's plan for the bank, at the table on Moti Tapu (js/heist.js)   // courses and the gym (js/academy.js)   // sleeping in your bed on Moti Tapu (js/motihome.js)   // getting on Bunty's boat (js/island.js)
  if(driving){if(nearSmuggler())sellRide();else if(onBridge())sellBig();else exitVehicle();return}   // ...and on Deva's weighbridge, a truck or bus (js/deva.js)
  if(nearDeva()){devaTalk();return}
  if(typeof nearDon==='function'&&nearDon()){donTalk();return}   // Machhi Bhai at the fish auction (js/jobs.js)   // in Salim's yard, E sells the vehicle

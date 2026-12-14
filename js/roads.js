@@ -317,7 +317,8 @@ function roadFurniture(t){if(!NET)return;const v={l:camX-600,r:camX+W+600,t:camY
    else if(a.stop){const p=rnArmPt(n,a,a.r+10,h+60);if(p[0]<v.l||p[0]>v.r||p[1]<v.t||p[1]>v.b)continue;   // a stop sign at the kerb
     gl([[p[0],p[1]],[p[0]+22,p[1]+30]],'rgba(0,0,0,.25)',8);gd(p[0]+26,p[1]+34,30,'rgba(0,0,0,.2)');gl([[p[0],p[1]+46],[p[0],p[1]]],'#8a8d90',8);
     const oct=r0=>[...Array(8).keys()].map(i=>{const g=Math.PI/8+i*Math.PI/4;return[p[0]+Math.cos(g)*r0,p[1]+Math.sin(g)*r0]});
-    gp(oct(40),'#f4f1ea');gp(oct(35),'#c62828');gt('STOP',p[0],p[1]+8,22,'#fff')}}}}
+    gp(oct(40),'#f4f1ea');gp(oct(35),'#c62828');gt('STOP',p[0],p[1]+8,22,'#fff')}}}
+ if(typeof lampsDraw==='function')lampsDraw()}   // the street lamps (js/daynight.js)
 
 // ---------- the vehicles, seen from above (local frame: +x is forward, +y is the driver's right) ----------
 function rnShade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=k<0?0:255,t=Math.abs(k);

@@ -32,8 +32,30 @@ function skyLight(where){const [r,g,b,a]=skyAt(gameMin),d=darkness();
    const hx=q.x+ca*(f+150),hy=q.y+sa*(f+150);skyGlow(hx,hy,c.k==='bike'?150:220,'rgba(255,236,190,',.34*k);   // the pool of the headlights on the road ahead
    for(const s of c.k==='bike'?[0]:[-1,1]){const lx=q.x+ca*f-sa*s*c.w*.32,ly=q.y+sa*f+ca*s*c.w*.32;skyGlow(lx,ly,40,'rgba(255,245,210,',.6*k)}
    skyGlow(q.x-ca*f,q.y-sa*f,50,'rgba(255,40,30,',.3*k)}   // tail lamps
-  if(SOUTH)for(const l of SOUTH.lamps){const q=sc(l);if(on(q))skyGlow(q.x,q.y,260,'rgba(255,205,130,',.32*k)}
+  lampsBuild();if(LAMPS)for(const L of lampsIn(camX-400,camY-400,camX+W+400,camY+H+400)){const q=sc({x:L.hx,y:L.hy});skyGlow(q.x,q.y,280,'rgba(255,200,120,',.3*k);skyGlow(q.x,q.y,40,'rgba(255,240,200,',.7*k)}   // every street lamp: a warm pool of light and a bright head
  }
  if(where==='island'&&typeof ISL!=='undefined')for(const l of ISL.lamps||[]){const q=sc(l);if(on(q))skyGlow(q.x,q.y,(l.r||150)*1.8,'rgba(255,205,130,',.3*k)}
  skyGlow(P.x-camX,P.y-camY,170,'rgba(255,235,200,',.12*k);   // enough to see where you are going
  x.restore()}
+// ---------- street lamps: along every road in the road network (js/roads.js), both sides, staggered ----------
+// Built once the network exists. Each lamp: the post on the kerb (x, y) and its head out over the road (hx, hy).
+// The Sea Link's and Marine Drive's own lamps (drawn with them, js/south.js) join the list so they light up too.
+let LAMPS=null;const LAMP_CELL=2000,LAMP_GRID=new Map();
+function lampsBuild(){if(LAMPS||typeof NET==='undefined'||!NET)return;LAMPS=[];
+ const near=(x,y,d)=>{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const L of LAMP_GRID.get((Math.floor(x/LAMP_CELL)+i)+','+(Math.floor(y/LAMP_CELL)+j))||[])if(Math.hypot(L.hx-x,L.hy-y)<d)return true;return false};
+ const add=(x,y,hx,hy,post)=>{const L={x,y,hx,hy,post};LAMPS.push(L);const k=Math.floor(hx/LAMP_CELL)+','+Math.floor(hy/LAMP_CELL);if(!LAMP_GRID.has(k))LAMP_GRID.set(k,[]);LAMP_GRID.get(k).push(L)};
+ if(typeof MAIN!=='undefined'&&MAIN)for(const T of MAIN.towns)for(const L of T.lights||[]){const ax=L.v?(L.side?-70:70):0,ay=L.v?0:(L.side?-70:70);add(L.x,L.y,L.x+ax,L.y+ay,0)}   // the towns' own street lights (js/mainland.js)
+ for(const e of NET.edges){const q=e.road;if(q.mroad&&q.mroad.bridge)continue;const half=q.w/2,end=Math.max(q.w/2+350,500);let i=0;
+  for(let s=end;s<e.len-end;s+=1100,i++){const p=along(e.pts,s),o=i%2?1:-1,nx=-Math.sin(p.ang)*o,ny=Math.cos(p.ang)*o;
+   if(Math.hypot(p.x-e.a.x,p.y-e.a.y)<end||Math.hypot(p.x-e.b.x,p.y-e.b.y)<end)continue;
+   const bx=p.x+nx*(half-(q.kerb||75)*.4),by=p.y+ny*(half-(q.kerb||75)*.4),hx=p.x+nx*(q.cw/2-40),hy=p.y+ny*(q.cw/2-40);
+   if(near(hx,hy,500)||worldBlocked(bx,by,8))continue;add(bx,by,hx,hy,1)}}
+ if(typeof SEA_LINK!=='undefined'&&SOUTH){const L=SEA_LINK.pts;for(let k=1;k<L.length;k++){const [a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b);if(!len)continue;const ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
+  for(let s=300;s<len;s+=900)for(const o of [-1,1]){const x=a+ux*s+nx*o*520,y=b+uy*s+ny*o*520;add(x,y,x-nx*o*40,y-ny*o*40,0)}}}
+ if(SOUTH)for(const l of SOUTH.lamps)add(l.x,l.y,l.x,l.y,0)}
+function lampsIn(l,t,r,b){const out=[];for(let i=Math.floor(l/LAMP_CELL);i<=Math.floor(r/LAMP_CELL);i++)for(let j=Math.floor(t/LAMP_CELL);j<=Math.floor(b/LAMP_CELL);j++)for(const L of LAMP_GRID.get(i+','+j)||[])out.push(L);return out}
+function lampsDraw(){lampsBuild();if(!LAMPS)return;const lit=darkness()>.3;   // the posts and heads (G is the world, translated)
+ for(const L of lampsIn(camX-300,camY-300,camX+W+300,camY+H+300)){if(!L.post)continue;
+  gl([[L.x+14,L.y+18],[L.hx+14,L.hy+18]],'rgba(0,0,0,.2)',8);gd(L.x+10,L.y+12,16,'rgba(0,0,0,.22)');   // its shadow
+  gl([[L.x,L.y],[L.hx,L.hy]],'#4a4f55',8);gd(L.x,L.y,14,'#3a3f44');gd(L.x,L.y,7,'#5d6268');
+  gd(L.hx,L.hy,15,'#2f3337');gd(L.hx,L.hy,10,lit?'#ffe6a8':'#cfc9b8')}}

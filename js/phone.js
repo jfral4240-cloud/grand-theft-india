@@ -60,7 +60,8 @@ function buntyLeashHud(){const now=performance.now(),f=1-(now-leashAt)/600;if(f>
  x.save();x.globalAlpha=a;panel(GAP,540,W-GAP*2,160);face('BUNTY',GAP*2,560);label('BUNTY',180,576,22,'#ff6a4a','left');
  x.font='bold 27px system-ui,sans-serif';x.fillStyle='#fff4d6';x.textAlign='left';wrap(buntySays.text,180,620,W-180-GAP*2,36);x.restore()}
 let dueSeen=false;
-function callDue(){if(!save.buntyBriefed)return true;const d=savingsDue()&&!save.savingsCall;
+function callDue(){if(!save.buntyBriefed)return true;if(typeof jobCall==='function'&&jobCall())return true;   // a side-job call (js/jobs.js)
+const d=savingsDue()&&!save.savingsCall;
  if(d&&!dueSeen)ringFrom=Math.max(ringFrom,performance.now()+4000);dueSeen=d;return d}   // he rings a few seconds after you have both
 const ringing=()=>phoneOn()&&callDue()&&performance.now()>ringFrom&&screen==='game'&&call.phase==='done'&&!inChapter();
 const BRIEFING=[['BUNTY','Finally, a phone that works. Listen carefully.'],
@@ -86,14 +87,14 @@ function goalText(){
  if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
  if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹10,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
  if(!ready())return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
- if(save.motiTapu)return 'COMING SOON';
+ if(save.motiTapu)return (typeof jobsGoal==='function'&&jobsGoal())||'COMING SOON';
  if(save.copsDone)return 'GOAL: TAKE THE BOAT TO MOTI TAPU';
  if(save.atBoat)return 'GOAL: GET ON THE BOAT';
  if(save.buntyMet)return 'GOAL: FOLLOW BUNTY TO THE BOAT';
  return 'GOAL: TAKE THE TRAIN TO WORLI DOCK'}
 function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);
  ringSound();if(now-ringRumbleAt>2600){ringRumbleAt=now;rumble(400,.25,.35)}
- const txt=`BUNTY CALLING  ·  ${K('M')}: ANSWER`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
+ const jc=typeof jobCall==='function'&&jobCall(),txt=`${jc?jc.who:'BUNTY'} CALLING  ·  ${K('M')}: ANSWER`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
  rect(640-w/2,GAP,w,40,'rgba(0,0,0,.8)');rect(640-w/2,GAP,w,3,`rgba(52,199,89,${.5+pulse*.5})`);
  x.beginPath();x.arc(640-w/2+24,GAP+20,11,0,7);x.fillStyle='#34c759';x.fill();label('✆',640-w/2+24,GAP+25,14,'#fff');label(txt,640+14,GAP+26,18,'#fff4d6')}
 // ---------- calls ----------
@@ -107,7 +108,7 @@ function callLines(who){
  if(save.buntyCalls===1)return[['BUNTY','Look who has a phone now!'],['YOU','Where exactly do I find you?'],['BUNTY','Worli Dock station. Come out the front and I will find you. I have a boat.'],['BUNTY','And come alone. If anyone follows you, the job is off.'],['YOU','Got it.']];
  return [[['BUNTY','Why are you calling me? Worli Dock station. Go!']],[['BUNTY','Every call is a call someone can listen to. Just get here.']],[['BUNTY','Still not at Worli Dock? The crew is getting impatient.']]][save.buntyCalls%3]}
 function startCall(who){ph.view='call';ph.call={who,lines:callLines(who),i:0,at:performance.now(),ride:who==='BUNTY'&&!!save.motiTapu&&area!=='motihome'}}
-function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
+function callNext(){const c=ph.call;if(performance.now()-c.at<500)return;if(++c.i>=c.lines.length){if(c.job)jobCallDone(c.job);if(c.briefing){save.buntyBriefed=true;writeSave();setTimeout(()=>think('₹10,000 and a machine pistol. Salim\'s place is on the map.',3400),400)}
   if(c.savings){save.savingsCall=1;writeSave();setTimeout(()=>think('Move the ₹10,000 into savings: the BuckMe app on my phone.',3400),400)}if(c.ride){ph.view='ride';ph.sel=0;ph.err='';ph.call=null;return}   // then the question: take me home?
   ph.view=ph.back||'home';ph.call=null;return}c.at=performance.now()}
 // ---------- BuckMe: sending money to your contacts ----------
@@ -128,6 +129,7 @@ const BUCKME_ICON=new Image();BUCKME_ICON.src='assets/buckme.png?v=20261202c';  
 function openPhone(){if(!save.phone||screen!=='game'||call.phase==='talk'||inChapter()||doorFade)return;
  if(!phoneOn()){think("It won't turn on. I need the 1-month prepaid plan from the phone shop.",3000);return}
  if(!paused)pauseGame();page='phone';ph={view:'home',sel:0,hits:[]};
+ if(ringing()&&typeof jobCall==='function'&&jobCall()){const jc=jobCall();ph.back='home';ph.view='call';ph.call={who:jc.who,lines:jc.lines,i:0,at:performance.now(),job:jc.id};return}   // a side-job call (js/jobs.js)
  if(ringing()){const first=!save.buntyBriefed;ph.back='home';ph.view='call';ph.call={who:'BUNTY',lines:first?BRIEFING:SAVINGS_CALL,i:0,at:performance.now(),briefing:first,savings:!first}}}   // answering Bunty's call
 function closePhone(){ph=null;page='main';resumeGame()}
 function bombBrozFire(list){if(area!=='dharavi'){ph.err='No signal in here. Get outside.';return}   // set off from Bomb Broz: put the phone away and watch

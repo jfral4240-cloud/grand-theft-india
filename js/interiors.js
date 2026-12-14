@@ -7,7 +7,7 @@
 // Ramu gets the Salim treatment (js/garage.js): the first time you come in he comes out from behind his counter, looks
 // you over and tells you who he is, in a letterboxed cutscene.
 let inShop=null,keeperAt=null,keeperWalk=null;   // inShop: the outdoor shop you came in from. keeperAt: where the shopkeeper is. keeperWalk: [points]
-const INSIDE_WORDS=['GUNS','KATTA','ARMS','EXPLOSIVES'];
+const INSIDE_WORDS=['GUNS','KATTA','ARMS','EXPLOSIVES','CARS'];   // CARS: the FILMI MOTORS showroom (js/dealer.js)
 // The mainland's proper stores, in real buildings: the malls' food courts, pharmacies and sports stores, the hospitals and
 // Little Bengaluru's darshinis. (Not the dhabas, which are roadside sheds, nor the slum and bazaar stalls.)
 const BUILDING_WORDS=['FOOD COURT','PHARMACY','SPORTS','CLINIC','DARSHINI','MOBILE','MEDICAL','SWEETS','XEROX','KIRANA','SALON','DHABA','BAKERY','CAFE','JUICE','BOUTIQUE','FISH'];   // FISH: the Koli fish stall at Worli Dock (js/south.js)   // BAKERY..BOUTIQUE: the corner shops (js/corners.js)   // MOBILE..SALON: Govandi's shopping centre; DHABA: the highway dhabas
@@ -26,6 +26,7 @@ function roomOf(s){const prem=premiumShop(s),k=stallWord(s)+(s.name||'')+(prem?'
   r={w:1600,h:1200,door:{l:700,r:900},counter:{x:560,y:330,w:480,h:70},home:{x:800,y:250},keeper:'RAMU',shirt:'#6a3a2a',
    walls:[{x:40,y:660,w:660,h:34},{x:900,y:660,w:660,h:34}],keys:{x:110,y:820,w:380,h:90},
    crates:[{x:1240,y:120,w:150,h:130},{x:1400,y:120,w:120,h:130},{x:1260,y:280,w:140,h:110},{x:1300,y:470,w:200,h:120}],cot:{x:110,y:420,w:300,h:150}}}
+ else if(w0==='CARS')r=dealerRoom();   // FILMI MOTORS (js/dealer.js)
  else if(w0==='KATTA')r={w:1300,h:1000,door:{l:550,r:750},counter:{x:420,y:290,w:460,h:70},home:{x:650,y:215},keeper:(s.name||'MUNNA').split(' ')[0],shirt:'#2f4a3a',walls:[],
   crates:[{x:90,y:110,w:150,h:130},{x:1050,y:110,w:150,h:120},{x:1060,y:260,w:130,h:110},{x:100,y:640,w:180,h:120}],cot:{x:950,y:620,w:260,h:140}};
  else if(w0==='ARMS')r={w:1600,h:1000,door:{l:700,r:900},counter:{x:420,y:300,w:760,h:80},home:{x:800,y:220},keeper:'DESAI',shirt:'#3a4a6a',walls:[],
@@ -109,6 +110,7 @@ const GREET={'FOOD COURT':k=>`${nice(k)} at the counter: "Token number? ...Just 
  SALON:k=>`${nice(k)}, snipping the air: "Haircut? Shave? Sit, sit, no waiting today."`,BAKERY:k=>`${nice(k)}, dusted in flour: "Puff? Bun maska? Cake fresh today."`,CAFE:k=>`${nice(k)} over the hiss of the milk: "Hot or cold? Sit anywhere."`,
  JUICE:k=>`${nice(k)}, mid-squeeze: "Mosambi, mango, coconut. Fresh, no ice, no water."`,BOUTIQUE:k=>`${nice(k)}: "Hi. Everything here is handloom. Try anything."`,
  DHABA:k=>`${nice(k)}, wiping his hands: "Aao ji! Paratha fresh, dal hot, lassi cold."`,CLINIC:k=>'The receptionist, without looking up: "Take a seat. Or come to the desk."',DARSHINI:k=>'"Dosa? Coffee? Quick, quick, rush hour."',
+ CARS:k=>'Pappu jumps up from his desk, straightening his tie. "Welcome to Filmi Motors, sir! Come, come, see the catalogue."',
  GUNS:k=>'Ramu looks up from his newspaper. "Back again?"',KATTA:k=>`${nice(k)} pulls the curtain shut behind me. "Jaldi bolo. Quick."`,
  ARMS:k=>'"Good afternoon. Licence and Aadhaar, please. ...Never mind. Cash is fine."',EXPLOSIVES:k=>'Sharma ji, in a hard hat: "No smoking. No phones. No questions."'};
 function shopOutside(){const s=inShop;if(!s)return{...OUTSIDE,dir:Math.PI/2};
@@ -298,6 +300,7 @@ function storeProps(m){const p=m.prem;
    for(let i=0;i<(along?b.w:b.h)/26;i++){const col=['#7a1424','#ece6da','#1d3a5a','#c9a227','#3a5a3a','#d8b8a8'][(i*5+b.x)%6];along?gr(b.x+4+i*26,b.y+6,20,b.h-12,col):gr(b.x+6,b.y+4+i*26,b.w-12,20,col)}}   // clothes on hangers
   else if(q.kind==='cooler'){gr(b.x,b.y,b.w,b.h,'#e8ecee');gd(b.x+b.w/2,b.y+b.h/2,24,'rgba(90,170,230,.8)')}}}
 function drawShopInside(t){const m=roomOf(inShop),wl=m.wall,c=m.counter;
+ if(m.word==='CARS'){dealerInside(m,t);return}   // the showroom (js/dealer.js)
  gr(-2000,-2000,m.w+4000,m.h+4000,'#100d0b');
  if(m.prem)premFloor(m);else if(BUILDING_WORDS.includes(m.word))storeFloor(m);
  else{const floor={GUNS:'#4a4238',KATTA:'#463c30',ARMS:'#b8b4aa',EXPLOSIVES:'#5a5850'}[m.word];gr(0,0,m.w,m.h,floor);

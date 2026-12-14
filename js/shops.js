@@ -4,6 +4,7 @@
 // Everything in the bazaar is low quality: each item is [name, price in rupees, what it is supposed to do, the catch].
 // The catch is never shown in the shop; the player finds out the hard way.
 const STOCK={
+ 'CARS':['FILMI MOTORS',[]],   // the car dealership: its own catalogue (js/dealer.js)
  'चाय':['CHAI STALL',[
   ['Cutting chai',15,'Stamina refills faster for a while','Watered down: wears off quickly'],
   ['Masala chai',20,'Stamina refills faster for longer','Four sugars: you crash and slow down after'],
@@ -136,7 +137,8 @@ function nearShop(){                   // the closest stall you can shop at, if 
  let best=null,bd=150;
  for(const s of [...STALLS,...GOV.shops,...(GUN_SHOP?[GUN_SHOP]:[]),...(MAIN?MAIN.shops:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
-function openShop(s){if(!s||paused)return;dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
+function openShop(s){if(!s||paused)return;if(stallWord(s)==='CARS'){openDealer();return}   // FILMI MOTORS has its own catalogue (js/dealer.js)
+ dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
 const CANT={   // things the shopkeeper will not sell you (before any money changes hands)
  'Desi katta':()=>ownsGun('katta')&&'You already have one.','.32 revolver':()=>ownsGun('revolver')&&'You already have one.',

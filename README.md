@@ -83,7 +83,7 @@ Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG →
 index.html        page shell; loads the scripts in order
 css/style.css     full-screen canvas
 assets/           music.mp3, favicon.svg and mumbai-map.webp (the city map)
-js/engine.js      canvas, scaling (the render resolution drops automatically, down to half, if a slow machine cannot keep 60 fps), shared drawing helpers
+js/engine.js      canvas, scaling (always the screen's full resolution, up to about 2560x1600: the picture never goes blurry to save frames), shared drawing helpers
 js/title.js       title screen artwork
 js/house.js       the player's house in Dharavi
 js/phone-call.js  Chapter 1 phone call script

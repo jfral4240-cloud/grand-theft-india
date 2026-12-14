@@ -278,14 +278,14 @@ function nearCam(m){const out=[];for(let i=Math.floor((camX-BIG)/BIG);i<=Math.fl
 // ---------- tiles ----------
 const tiles=new Map(),TILE_AT={x:0,y:0};let tileK=0,G=null;   // TILE_AT: the tile being painted
 function tileCanvas(i,j){
- const k=Math.min(2,Math.max(.5,Math.round(S*2)/2));if(k!==tileK){tiles.clear();tileK=k}
+ const k=Math.min(2.5,Math.max(1,S));if(k!==tileK){tiles.clear();tileK=k}   // painted at exactly the screen's scale: drawn 1:1, never stretched
  const id=i+','+j;let t=tiles.get(id);
  if(t){tiles.delete(id);tiles.set(id,t);return t}
  t=document.createElement('canvas');t.width=t.height=Math.ceil(TILE*k);
  G=t.getContext('2d');G.scale(k,k);G.translate(-i*TILE,-j*TILE);TILE_AT.x=i*TILE;TILE_AT.y=j*TILE;cullable(G);G._mv=0;
  G.fillStyle='#5f5444';G.fillRect(i*TILE,j*TILE,TILE,TILE);CULL=TILE_AT;
  for(const o of TILE_OBJ.get(id)||[])o.draw();
- CULL=null;G=null;tiles.set(id,t);if(tiles.size>60)tiles.delete(tiles.keys().next().value);
+ CULL=null;G=null;tiles.set(id,t);if(tiles.size>Math.max(30,Math.floor(1.6e8/(t.width*t.height*4))))tiles.delete(tiles.keys().next().value);   // about 160 MB of tiles at most
  return t}
 // drawing helpers for the current target (a tile while painting, the screen otherwise)
 // While a tile is being painted, shapes that fall wholly outside it are skipped (big things like a town's roads are
@@ -517,7 +517,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261212j';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261212k';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -738,7 +738,8 @@ function dharavi(t){
  buntyLeash();unshake();follow(false);shakeCam();moveCars(dt);govandiTraffic(dt);buntyTick(dt);copsTick(dt);salimYardTick(dt);
  base(null);   // the ground tiles cover the whole picture
  for(let i=Math.floor(camX/TILE);i<=Math.floor((camX+W)/TILE);i++)for(let j=Math.floor(camY/TILE);j<=Math.floor((camY+H)/TILE);j++)
-  x.drawImage(tileCanvas(i,j),i*TILE-camX,j*TILE-camY,TILE+.6,TILE+.6);
+  {const t=tileCanvas(i,j),a=Math.round(ox+(i*TILE-camX)*S),b=Math.round(oy+(j*TILE-camY)*S),a2=Math.round(ox+((i+1)*TILE-camX)*S),b2=Math.round(oy+((j+1)*TILE-camY)*S);   // on whole screen pixels: crisp
+   x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(t,0,0,Math.min(t.width,TILE*tileK*(a2-a)/(TILE*S)),Math.min(t.height,TILE*tileK*(b2-b)/(TILE*S)),a,b,a2-a,b2-b);x.restore()}
  const v={l:camX,r:camX+W,t:camY,b:camY+H},wt=(paused||now)/1000;
  x.save();x.translate(-camX,-camY);G=x;
  drawScorch();drawGunShop(wt);drawPeople(wt,v);govandiDraw(wt,v);drawSmuggler(wt);salimYardDraw(wt);mainlandDraw(wt,v);southDraw(wt,v);buntyDraw(wt,v);worliDraw(wt);drawMob(wt);drawVehicles(wt);valetDraw(wt);devaDraw(wt);for(const c of CARS){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&inGovandi(p.x,p.y))drawCar(c)}

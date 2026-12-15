@@ -104,14 +104,41 @@ const copCar=()=>({k:'car',l:390,w:165,col:'#f4f4f2',hp:170,free:1,empty:0,locke
 function carSpot(c){const tr=HR.chase.trail;let d=0;   // somewhere back along the way you came, out of sight
  for(let i=tr.length-1;i>0;i--){d+=Math.hypot(tr[i].x-tr[i-1].x,tr[i].y-tr[i-1].y);if(d<1300)continue;if(d>4200)break;const q=tr[i-1],ang=Math.atan2(tr[i].y-q.y,tr[i].x-q.x);
   if(!inView(q.x,q.y,220)&&!wallAt(q.x,q.y,ang,c)&&!carAt(q.x,q.y,ang,c))return{x:q.x,y:q.y,ang,ti:i}}
+ if(Math.hypot(P.x-BANK.cx,P.y-BANK.y)>6000)return roadSpot(c);   // far from the bank (you came up out of a station): on a road round you, out of sight
  const sv=MAIN.appaEast&&MAIN.appaEast[1],y0=sv?sv.y+sv.h/2:BANK.y-500;   // just out of the bank: along Sea View Road
  for(const dx of [2600,-2600,3400,-3400,1900,-1900]){const q={x:BANK.cx+dx,y:y0},ang=dx>0?Math.PI:0;if(!inView(q.x,q.y,220)&&!wallAt(q.x,q.y,ang,c)&&!carAt(q.x,q.y,ang,c))return{...q,ang,ti:tr.length-1}}
  return null}
-function placeCar(c){const s=carSpot(c);if(!s)return false;c.x=s.x;c.y=s.y;c.ang=s.ang;c.ti=s.ti;c.v0=600;c.stuckT=0;c.wrecked=false;c.hp=170;c.prog=null;return true}
+function roadSpot(c){if(typeof NET==='undefined'||!NET)return null;   // a proper road near you, out of sight: best of all one with a straight run at you
+ const near=NET.edges.map(e=>({e,q:rnProj(e.pts,P.x,P.y)})).filter(o=>o.q.d<2600).sort((u,v)=>u.q.d-v.q.d).slice(0,14);let far=null;
+ for(const {e,q} of near)for(const ds of [800,-800,1000,-1000,1300,-1300,1800,-1800,2600,-2600]){const s0=q.s+ds;if(s0<0)continue;const pr=rnSub(e.pts,s0,s0+40);if(pr.length<2)continue;
+  const [[x1,y1],[x2,y2]]=pr,d=Math.hypot(x1-P.x,y1-P.y);if(d<700||d>3400)continue;let ang=Math.atan2(y2-y1,x2-x1);if(Math.cos(ang-Math.atan2(P.y-y1,P.x-x1))<0)ang+=Math.PI;
+  if(inView(x1,y1,220)||wallAt(x1,y1,ang,c)||carAt(x1,y1,ang,c))continue;const at={x:x1,y:y1,ang,ti:HR.chase.trail.length-1};
+  if(d<1100&&clearLine(x1,y1,P.x,P.y))return at;if(!far)far=at}
+ if(far){far.road=1;return far}
+ for(const r of [1300,1700,2200,2800])for(let g=Math.random()*6.28,i=0;i<18;i++,g+=.35){const x1=P.x+Math.cos(g)*r,y1=P.y+Math.sin(g)*r,ang=g+Math.PI;   // no proper road near: open ground round about, facing you
+  if(!inView(x1,y1,220)&&!wallAt(x1,y1,ang,c)&&!carAt(x1,y1,ang,c))return{x:x1,y:y1,ang,ti:HR.chase.trail.length-1}}
+ return null}
+function netRoute(x0,y0,x1,y1){   // the way along the roads from one spot to another: the shortest, through the junctions
+ const proj=(x,y)=>{let b=null;for(const e of NET.edges){const q=rnProj(e.pts,x,y);if(!b||q.d<b.q.d)b={e,q}}return b};
+ const A=proj(x0,y0),B=proj(x1,y1);if(!A||!B)return null;
+ const part=(e,s0,s1)=>s0<=s1?rnSub(e.pts,s0,s1):rnSub(e.pts,s1,s0).reverse();
+ if(A.e===B.e)return[...part(A.e,A.q.s,B.q.s),[x1,y1]];
+ const dist=new Map(),prev=new Map(),done=new Set();dist.set(A.e.a,A.q.s);dist.set(A.e.b,A.e.len-A.q.s);
+ const endCost=n=>n===B.e.a?B.q.s:n===B.e.b?B.e.len-B.q.s:null;let best=null,bc=1e18;
+ for(;;){let n=null,nc=1e18;for(const [k,v] of dist)if(!done.has(k)&&v<nc){n=k;nc=v}if(!n||nc>=bc)break;done.add(n);
+  const ec=endCost(n);if(ec!==null&&nc+ec<bc){bc=nc+ec;best=n}
+  for(const a of n.arms){const o=a.edge.a===n?a.edge.b:a.edge.a,c=nc+a.edge.len;if(!done.has(o)&&c<(dist.has(o)?dist.get(o):1e18)){dist.set(o,c);prev.set(o,{n,e:a.edge})}}}
+ if(!best)return null;const chain=[];for(let n=best;prev.has(n);n=prev.get(n).n)chain.unshift({to:n,e:prev.get(n).e});
+ const start=chain.length?(prev.get(chain[0].to).n):best;
+ const out=[...part(A.e,A.q.s,start===A.e.a?0:A.e.len)];
+ for(const {to,e} of chain)out.push(...(e.b===to?e.pts:e.pts.slice().reverse()));
+ out.push(...part(B.e,best===B.e.a?0:B.e.len,B.q.s),[x1,y1]);return out}
+function placeCar(c){const now=performance.now();if(c.tryAt>now)return false;const s=carSpot(c);if(!s){c.tryAt=now+500;return false}c.route=s.road?netRoute(s.x,s.y,P.x,P.y):null;c.ri=0;c.x=s.x;c.y=s.y;c.ang=s.ang;c.ti=s.ti;c.v0=600;c.stuckT=0;c.wrecked=false;c.hp=170;c.prog=null;return true}   // c.route: you came up out of a station, so they drive the roads to you
 const touching=(a,b)=>outline(a.x,a.y,a.ang,a,4).some(([u,v])=>inCar(u,v,b))||outline(b.x,b.y,b.ang,b,4).some(([u,v])=>inCar(u,v,a));
 function nearestTrail(c){const tr=HR.chase.trail;let bi=tr.length-1,bd=1e9;for(let i=Math.max(0,tr.length-60);i<tr.length;i++){const d=Math.hypot(tr[i].x-c.x,tr[i].y-c.y);if(d<bd){bd=d;bi=i}}return bi}
 function copCarTick(c,dt,now){const ch=HR.chase,tr=ch.trail,dP=Math.hypot(P.x-c.x,P.y-c.y),see=dP<1150&&clearLine(c.x,c.y,P.x,P.y);
- let tx,ty;if(see){tx=P.x;ty=P.y;c.saw=1}
+ let tx,ty;if(see){tx=P.x;ty=P.y;c.saw=1;c.route=null}
+ else if(c.route){const r=c.route;while(c.ri<r.length-1&&Math.hypot(r[c.ri][0]-c.x,r[c.ri][1]-c.y)<260)c.ri++;tx=r[c.ri][0];ty=r[c.ri][1];if(c.ri>=r.length-1){c.route=null;c.ti=nearestTrail(c)}}
  else{if(c.saw){c.saw=0;c.ti=nearestTrail(c)}while(c.ti<tr.length-1&&Math.hypot(tr[c.ti].x-c.x,tr[c.ti].y-c.y)<300)c.ti++;tx=tr[c.ti].x;ty=tr[c.ti].y}
  if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);c.ang+=(c.revDir||1)*1.6*dt}
  else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));c.ang+=Math.max(-HEIST_CAR.turn*dt,Math.min(HEIST_CAR.turn*dt,diff));
@@ -139,10 +166,10 @@ function chaseTick(dt,now){const ch=HR.chase;chaseTrail();
  for(let i=ch.cars.length-1;i>=0;i--){const c=ch.cars[i];
   if(c.wrecked||c.burnt){c.deadAt=c.deadAt||now;if(now-c.deadAt>9000&&!inView(c.x,c.y,200)){const k=PARKED.indexOf(c);if(k>=0)PARKED.splice(k,1);ch.cars.splice(i,1)}continue}
   copCarTick(c,dt,now)}
- if(ch.cars.filter(c=>!c.wrecked&&!c.burnt).length<want&&now>ch.spawnAt){ch.spawnAt=now+1300;const c=copCar();if(placeCar(c)){PARKED.push(c);ch.cars.push(c)}}
+ if(ch.cars.filter(c=>!c.wrecked&&!c.burnt).length<want&&now>ch.spawnAt){ch.spawnAt=now+1300;const c=copCar();if(placeCar(c)){PARKED.push(c);ch.cars.push(c);if(ch.lostAt){ch.lostAt=0;heistSaid=0;heistThink('Sirens again! They worked out which train I took.',2800)}}}
  if(!ch.dock&&Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)<9000){ch.dock=true;   // and the dock is crawling with them
   for(let i=0,n=0;i<90&&n<8;i++){const a=Math.random()*Math.PI*2,r=700+Math.random()*900,q={x:BUNTY_BERTH.x+Math.cos(a)*r,y:BUNTY_BERTH.y-400+Math.sin(a)*r};if(worldBlocked(q.x,q.y,R+6))continue;
-   const p={...COP_LOOK,x:q.x,y:q.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};provoke(p,q);HR.cops.push(p);n++}
+   const p={...COP_LOOK,x:q.x,y:q.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,dockCop:1,spd:HEIST.copSpd};provoke(p,q);HR.cops.push(p);n++}
   think('They are waiting at the dock too! Straight through to the boat!',3000)}
  if(Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)<460)heistEscape()}
 function chaseClear(){for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].police)PARKED.splice(i,1);if(HR)for(const p of HR.cops)MOB.delete(p)}
@@ -152,7 +179,31 @@ function heistReset(){chaseClear();const B=BANK;HR=null;B.open=false;fillRect(B.
  for(const p of [...B.guards,...B.customers]){MOB.delete(p);p.mode=null;p.dead=false;p.hp=p.guard?130:100;p.saw=false;p.foe=null}}
 {const k0=knockedOut;knockedOut=function(){const on=HR&&HR.on,bars=on?HR.bars:0;k0();if(!on)return;heistReset();
  setTimeout(()=>think(bars?`The police took all ${bars} gold bars back. The bank job is still on... if I dare.`:'The bank job went wrong. I can try again when I am ready.',4200),6400)}}
-{const g0=goThrough;goThrough=function(to){if(HR&&HR.on&&area==='dharavi'&&to!=='dharavi'){heistThink(HR.chase?'No time! The police are right behind me!':'Not now. I am in the middle of a bank job.',2000);return}g0(to)}}
+{const g0=goThrough;goThrough=function(to){if(HR&&HR.on&&area==='dharavi'&&to!=='dharavi'&&!(to==='station'&&HR.chase)){heistThink(HR.chase?'No time! The police are right behind me!':'Not now. I am in the middle of a bank job.',2000);return}g0(to)}}
+// ---------- the train: the police cars can't follow you underground ----------
+// During the chase the station doors open. Down on the platform and on the train the chase waits; the HUD stays up. Come
+// out at the same station and they are still there. Come out anywhere else and you have lost them for a few seconds:
+// the cars left behind and the police on foot are dropped, then new cars find you on the roads round about.
+{const g1=goThrough;goThrough=function(to){const ch=HR&&HR.on&&HR.chase;if(ch&&area==='dharavi'&&to==='station'&&!doorFade){
+  ch.under={x:P.x,y:P.y,at:performance.now()};if(driving)exitVehicle(true);heistThink('Into the station! They can\'t follow me down here in a car.',3000)}g1(to)}}
+{const e0=enterArea;enterArea=function(to){const from=area,wasTrain=from==='station'&&save.station==='train';e0(to);const ch=HR&&HR.on&&HR.chase;if(!ch||!ch.under)return;
+ if(to==='station'&&wasTrain&&save.station!=='train'){stationCops();return}   // off the train: they radioed ahead
+ if(to!=='dharavi'||from!=='station')return;
+ const u=ch.under,now=performance.now();ch.under=null;
+ if(Math.hypot(P.x-u.x,P.y-u.y)<2500){ch.trail.push({x:P.x,y:P.y});setTimeout(()=>{heistSaid=performance.now();think('They are still out here!',2400)},400);return}   // back up where you went in
+ for(const c of ch.cars){const k=PARKED.indexOf(c);if(k>=0)PARKED.splice(k,1)}ch.cars=[];ch.trail=[{x:P.x,y:P.y}];
+ const lost=Math.min(14000,6000+(now-u.at)/12);ch.spawnAt=now+lost;   // the longer the ride, the longer they take to find you
+ HR.cops=HR.cops.filter(p=>{if(!p.dockCop&&Math.hypot(p.pos.x-P.x,p.pos.y-P.y)>3000){MOB.delete(p);return false}return true});
+ ch.lostAt=now;setTimeout(()=>{heistSaid=performance.now();think('Lost them... for now.',2600)},500)}}
+function stationCops(){const s=stationOf(),now=performance.now(),n=Math.min(6,4+Math.floor((now-HR.chase.at)/60000));   // armed police between the platform and the street
+ const spots=[[1250,s.wallY+330],[1750,s.wallY+330],[1500,s.gatesY-90],[1150,s.gatesY+260],[1850,s.gatesY+260],[1500,s.gatesY+420]];let k=0;
+ for(const [a,b] of spots){if(k>=n)break;if(stationBlocked(a,b,R+6))continue;const q={x:a,y:b},p={...COP_LOOK,x:a,y:b,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};
+  provoke(p,q);HR.cops.push(p);k++}
+ setTimeout(()=>{heistSaid=performance.now();think('Police on the platform! They radioed ahead!',2800)},500)}
+let heistUnder={at:0,km:0};
+function heistKm(){if(area==='dharavi')return Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)/30*1.097/1000;   // how far to the dock, from wherever you are
+ const now=performance.now();if(now-heistUnder.at>1000){const o=stationOutside(save.station);heistUnder={at:now,km:Math.hypot(o.x-BUNTY_BERTH.x,o.y-BUNTY_BERTH.y)/30*1.097/1000}}return heistUnder.km}
+{const b0=buntyLeashHud;buntyLeashHud=function(){if(area==='station')heistHud();b0()}}
 {const r0=rideHome;rideHome=function(){if(HR&&HR.on){ph.err='Not now. Get to Worli Dock!';return}r0()}}
 
 // ---------- home with the gold: the crew counts it ----------
@@ -187,20 +238,21 @@ function heistDraw(t){if(area!=='dharavi'||!HR)return;
  if(HR.stuck){const s=HR.stuck,k=Math.sin(t*16)>0;G.save();G.translate(s.x,s.y);gd(0,0,20,'#6a2a8a');gd(-5,-4,7,'#8a4aaa');gd(0,0,5,k?'#ff3030':'#5a1010');G.restore()}   // the sticky bomb on the vault door, blinking
  if(HR.alarm&&!HR.chase&&inView(BANK.cx,BANK.y+BANK.h/2,BANK.w)){const h=BANK.hall,k=.5+.5*Math.sin(t*12);for(const [a,b] of [[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]]){G.globalAlpha=.25+.35*k;gd(a,b,90+60*k,'#ff2a1a');G.globalAlpha=1;gd(a,b,22,k>.5?'#ff6a4a':'#8a1010')}}}   // the alarm lights on the roof
 {const d0=devaDraw;devaDraw=function(wt){d0(wt);heistDraw(wt)}}
-function heistHud(){if(!HR||area!=='dharavi')return;const now=performance.now(),k=.5+.5*Math.sin(now/110);
+function heistHud(){if(!HR||area!=='dharavi'&&area!=='station')return;const under=area==='station',onTrain=under&&stationOf().isTrain;const now=performance.now(),k=.5+.5*Math.sin(now/110);
  if(HR.alarm||HR.chase){const red=!HR.chase||Math.floor(now/260)%2===0,col=red?`rgba(255,40,30,${.18+.22*k})`:`rgba(40,110,255,${.18+.22*k})`,e=16;   // the screen edges flash
   rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}
- if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=H-GAP-ph;   // bottom left, clear of the speedometer and the minimap
+ if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=H-GAP-ph-(onTrain?120:0);   // bottom left, clear of the speedometer and the minimap (and above the train's route strip)
  rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle='#c9a227';x.lineWidth=2;x.strokeRect(px,py,pw,ph);
  label('GOLD',px+16,py+34,13,'#b89a4a','left');label(`${HR.bars} BAR${HR.bars===1?'':'S'}`,px+70,py+35,20+pop*6,'#f0d36a','left');label(rupees(HR.bars*HEIST.bar),px+pw-16,py+35,20+pop*6,'#f0d36a','right');
  if(HR.chase||HR.alarm)rect(px+16,py+50,pw-32,1,'rgba(201,162,39,.35)');
- if(HR.chase){label('★ ★ ★ ★ ★',px+16,py+77,20,Math.floor(now/200)%2?'#ff4030':'#fff4d6','left');const km=Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)/30*1.097/1000;label(`WORLI DOCK  ${km.toFixed(1)} KM`,px+pw-16,py+76,15,'#e8dcc0','right')}
+ if(HR.chase){label('★ ★ ★ ★ ★',px+16,py+77,20,Math.floor(now/200)%2?'#ff4030':'#fff4d6','left');const km=heistKm();if(under){rect(px+pw-176,py-26,176,26,'rgba(10,8,6,.85)');label("UNDERGROUND · CARS CAN'T FOLLOW",px+pw-10,py-8,11,'#7fb0ff','right')}label(`WORLI DOCK  ${km.toFixed(1)} KM`,px+pw-16,py+76,15,'#e8dcc0','right')}
  else if(HR.alarm)label('ALARM',px+16,py+77,18,`rgba(255,80,60,${.5+.5*k})`,'left')}
 {const h0=worliHud;worliHud=function(){h0();heistHud()}}
 
 // ---------- every frame ----------
 (function tick(now){const dt=Math.min(.05,(now-(tick.at||now))/1000);tick.at=now;
  if(typeof screen!=='undefined'&&screen==='game'&&!paused){
+  if(area==='station'&&HR&&HR.chase&&!doorFade)for(const p of HR.cops)if(MOB.has(p)&&p.mode==='fight'&&p.zone===zoneKey())p.contactAt=now;   // the police in the station don't give up
   if(area==='dharavi'&&!voyage&&!doorFade){bankDoorCheck();if(HR&&HR.on&&!salimCut){bankTick(now);if(HR&&HR.chase)chaseTick(dt,now)}}
   if(area==='island'&&(save.heist||{}).pay&&!salimCut&&!voyage&&!doorFade)heistPayout()}
  requestAnimationFrame(tick)})(performance.now());

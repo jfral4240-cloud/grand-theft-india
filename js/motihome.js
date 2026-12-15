@@ -24,6 +24,12 @@ function padDoorOutside(){const h=padHouse(),dy=h.y+h.h/2;return P.x<h.x+h.w+R+1
 function islandDoorCheck(){if(padDoorOutside())goThrough('motihome');else if(academyDoorOutside())goThrough('academy')}   // or the Crime Academy (js/academy.js)   // walk into your own front door
 function padArrive(){const p=PAD;P.x=p.spawn.x;P.y=p.spawn.y;dir=-Math.PI/2;followPad(true);
  if(!save.padSeen&&save.padTour){save.padSeen=1;writeSave();setTimeout(()=>{if(area==='motihome')think('My own place. Bunty was not joking.',3000)},500)}}
+function wakeAtPad(){   // knocked out anywhere off the island once you have moved here: you wake up in your own bed
+ if(area==='locker')lockerLeave();if(area==='station')ride=null;doorFade=null;
+ area='motihome';held.clear();target=null;lastStep=performance.now();koAt=performance.now()-300;   // straight to black: no peek at the bedroom first
+ const b=PAD.bed;P.x=b.x+b.w+R+40;P.y=b.y+b.h/2+40;dir=Math.PI;followPad(true);
+ save.area=area;save.pos=herePos();saveGame();
+ setTimeout(()=>{if(area==='motihome')think('Woke up in my own bed on Moti Tapu. The crew must have brought me home.',3800)},2600)}
 function padOutside(){const h=padHouse();P.x=h.x+h.w+R+70;P.y=h.y+h.h/2;dir=0;followIsland(true)}   // back out onto the doorstep
 function padDoorCheck(){const p=PAD;if(P.y>p.h-p.wall-R-6&&P.x>p.door.l&&P.x<p.door.r)goThrough('island')}
 // ---------- the bed: E to sleep ----------

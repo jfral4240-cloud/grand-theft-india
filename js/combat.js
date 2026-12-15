@@ -76,6 +76,7 @@ function attack(){
 function hurtPlayer(n){if(koAt>performance.now()-2500)return;rumble(160,.8,.4);hurtAt=performance.now();hp=Math.max(0,hp-n*fxMul('dmg'));save.hp=Math.round(hp);hpShownAt=performance.now();if(hp<=0)knockedOut()}
 function knockedOut(){if(driving)exitVehicle(true);koAt=performance.now();hp=50;save.hp=50;   // your money stays with you
  for(const p of MOB)if(p.mode==='fight'||p.mode==='flee')p.mode='back';
+ if(save.homeMoved&&area!=='academy'&&!(area==='island'&&raidOn())){wakeAtPad();return}   // you live on Moti Tapu now: the crew bring you home to bed (js/motihome.js; the raid has its own)
  if(area==='dharavi'){Object.assign(P,OUTSIDE);follow(true)}else if(area==='station'){const s=stationOf();P.x=s.spawn.x;P.y=s.spawn.y;followStation(true)}else if(area==='island'){Object.assign(P,ISL.spawn);followIsland(true)}else if(area==='motihome'){Object.assign(P,PAD.spawn);followPad(true)}else if(area==='academy'){Object.assign(P,AC.spawn);followAc(true)}
  held.clear();writeSave();setTimeout(()=>think('Woke up outside. Everything hurts, but my money is still here.',3600),2600)}
 function stepTo(p,tx,ty,speed,dt){const dx=tx-p.pos.x,dy=ty-p.pos.y,d=Math.hypot(dx,dy);if(d<1)return d;p.pos.ang=Math.atan2(dy,dx);

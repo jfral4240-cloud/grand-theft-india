@@ -190,11 +190,12 @@ function heistDraw(t){if(area!=='dharavi'||!HR)return;
 function heistHud(){if(!HR||area!=='dharavi')return;const now=performance.now(),k=.5+.5*Math.sin(now/110);
  if(HR.alarm||HR.chase){const red=!HR.chase||Math.floor(now/260)%2===0,col=red?`rgba(255,40,30,${.18+.22*k})`:`rgba(40,110,255,${.18+.22*k})`,e=16;   // the screen edges flash
   rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}
- if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),h0=HR.chase?96:56;
- rect(640-230,112,460,h0,'rgba(10,8,6,.85)');x.strokeStyle='#c9a227';x.lineWidth=2;x.strokeRect(640-230,112,460,h0);
- label(`GOLD  ${HR.bars} BAR${HR.bars===1?'':'S'} · ${rupees(HR.bars*HEIST.bar)}`,640,148,22+pop*6,'#f0d36a');
- if(HR.chase){label('★ ★ ★ ★ ★',640,182,24,Math.floor(now/200)%2?'#ff4030':'#fff4d6');const km=Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)/30*1.097/1000;label(`WORLI DOCK ${km.toFixed(1)} KM`,640+150,182,15,'#e8dcc0')}
- else if(HR.alarm)label('ALARM',640,128+h0+22,18,`rgba(255,80,60,${.5+.5*k})`)}
+ if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=H-GAP-ph;   // bottom left, clear of the speedometer and the minimap
+ rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle='#c9a227';x.lineWidth=2;x.strokeRect(px,py,pw,ph);
+ label('GOLD',px+16,py+34,13,'#b89a4a','left');label(`${HR.bars} BAR${HR.bars===1?'':'S'}`,px+70,py+35,20+pop*6,'#f0d36a','left');label(rupees(HR.bars*HEIST.bar),px+pw-16,py+35,20+pop*6,'#f0d36a','right');
+ if(HR.chase||HR.alarm)rect(px+16,py+50,pw-32,1,'rgba(201,162,39,.35)');
+ if(HR.chase){label('★ ★ ★ ★ ★',px+16,py+77,20,Math.floor(now/200)%2?'#ff4030':'#fff4d6','left');const km=Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)/30*1.097/1000;label(`WORLI DOCK  ${km.toFixed(1)} KM`,px+pw-16,py+76,15,'#e8dcc0','right')}
+ else if(HR.alarm)label('ALARM',px+16,py+77,18,`rgba(255,80,60,${.5+.5*k})`,'left')}
 {const h0=worliHud;worliHud=function(){h0();heistHud()}}
 
 // ---------- every frame ----------

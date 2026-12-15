@@ -75,7 +75,8 @@ USE['C4']=()=>{giveBomb('remote');if(!save.bombBroz){save.bombBroz=1;writeSave()
 CANT['C4']=()=>!phoneOn()?'No phone, no detonator. The C4 goes off from an app, bhai. Get a phone first.':bombCount('remote')>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`;
 const shopNote=item=>{const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB_MAX}`:''};   // how many you have, next to the name
 // ---------- derailing a train ----------
-// A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train. You are thrown out
+// A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train: a short film plays
+// (js/derail.js), then you are thrown out
 // wherever the train had got to on the line (between stops, or at a platform), next to the wreck, and the line is closed
 // for a while: no trains in the tunnels, and the station boards say so. The line runs underground, so the coaches
 // burst up out of it: they lie in a crater on the street, burning, until the line opens again.
@@ -105,9 +106,10 @@ function derail(id){const st=rideState();if(!st){ride=null;return}const S=st.S,b
  WRECKS.splice(0,WRECKS.length,...WRECKS.filter(w=>w.L!==S.L));WRECKS.push({L:S.L,x:wx,y:wy,ang:p.ang+side*(.25+Math.random()*.3),col:S.col,seed:Math.random()*1e4});
  const spot=clearSpot(wx,wy,Math.max(640,br*1.15),p.ang),near=st.docked?st.c.k:(st.into<st.left?st.c.k:st.nx.k);
  save.station=near;ride=null;writeSave();
- goThrough('dharavi');doorFade.out={x:spot.x,y:spot.y,dir:Math.atan2(wy-spot.y,wx-spot.x),after:()=>{
+ startDerailCut({id,col:S.col,L:S.L,done:()=>{goThrough('dharavi');doorFade.at=performance.now()-350;   // the film (js/derail.js), then straight out of the black into the street
+ doorFade.out={x:spot.x,y:spot.y,dir:Math.atan2(wy-spot.y,wx-spot.x),after:()=>{
   blastAt(wx,wy,br,{pal:b.pal,pops:b.pops+2,shakeK:1.4});hurtPlayer(15);
-  setTimeout(()=>think(`The train came off the rails${st.docked?' at '+nice(stopName(st.c.k)):' between '+nice(stopName(st.c.k))+' and '+nice(stopName(st.nx.k))}. The ${nice(S.L)} Line won't be running for a while.`,4600),900)}}}
+  setTimeout(()=>think(`The train came off the rails${st.docked?' at '+nice(stopName(st.c.k)):' between '+nice(stopName(st.c.k))+' and '+nice(stopName(st.nx.k))}. The ${nice(S.L)} Line won't be running for a while.`,4600),900)}}}})}
 function drawWrecks(t){for(const w of WRECKS){if(!lineClosed(w.L)||!inView(w.x,w.y,2600))continue;
  G.save();G.translate(w.x,w.y);G.rotate(w.ang);ge(0,0,3150,520,0,'#6a5a48');ge(0,0,3000,450,0,'#2a221c');ge(0,0,2800,380,0,'#15110e');   // the crater it tore open, the tunnel showing at the bottom
  for(let i=0;i<40;i++){const a=rnd(i+w.seed)*6.28,d=.9+rnd(i+w.seed+.5)*.25;gr(Math.cos(a)*3050*d-30,Math.sin(a)*490*d-20,60+rnd(i)*70,40+rnd(i+.3)*50,i%3?'#7a6a58':'#5a5048')}   // broken road round the rim

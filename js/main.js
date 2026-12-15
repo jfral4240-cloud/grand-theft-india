@@ -80,6 +80,7 @@ c.addEventListener('pointerdown',e=>{
  const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
+  if(derailCut){skipDerail();return}
   if(voyage){skipVoyage();return}
   if(copChoice&&!paused){choiceTap(px,py);return}
   if(paused&&page==='map')mapDown(e,px,py);
@@ -124,6 +125,7 @@ addEventListener('keydown',e=>{
  if(k==='m'){if(screen==='game'&&save.phone&&(!paused||page==='phone')){page==='phone'&&paused?closePhone():openPhone();return}   // M: your phone, once you have one
   if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
+  if(derailCut){derailKey(k);return}   // the train blowing up (js/derail.js)
   if(voyage){voyageKey(k);return}   // the boat trip (js/island.js)
   if(copChoice&&!paused&&choiceKey(k))return;
   if(paused&&page==='map')mapKey(k);

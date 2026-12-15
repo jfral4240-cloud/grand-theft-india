@@ -12,6 +12,7 @@ function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
  valetTick();fitTick();   // the gym's fitness slips while you stay away (js/academy.js)   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
+ if(derailCut){derailScene(t);return}   // the train blowing up, as a film (js/derail.js)
  if(voyage){voyageScene(t);return}   // the boat trip to or from Moti Tapu (js/island.js)
  if(area==='island'){islandScene(t);return}
  if(area==='motihome'){padScene(t);return}

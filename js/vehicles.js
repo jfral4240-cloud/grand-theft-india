@@ -42,7 +42,7 @@ function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||i
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
-function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);if(area==='locker')lockerSave();driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod?`A modded ${modOf(c).name}!${modOf(c).time?' You only see these '+{day:'in the daytime',night:'at night',dawn:'at dawn',dusk:'at dusk'}[modOf(c).time]+'.':''} Salim would pay a fortune for this.`:c.k==='bus'?'A whole bus. Masterji would be proud.':c.k==='truck'?'Hijacked a truck.':c.tuk?'A tuk tuk. Beep beep!':c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
+function getIn(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);if(area==='locker')lockerSave();driving=c;c.free=1;c.empty=0;c.shirt='#4f7f78';c.v0=c.v0||0;held.clear();P.x=c.x;P.y=c.y;think(c.mod&&armorOf(c)>1?`The ${modOf(c).name}! Armour plate all round: bullets just bounce off it. Salim would sell his own mother for this.`:c.mod?`A modded ${modOf(c).name}!${modOf(c).time?' You only see these '+{day:'in the daytime',night:'at night',dawn:'at dawn',dusk:'at dusk'}[modOf(c).time]+'.':''} Salim would pay a fortune for this.`:c.k==='bus'?'A whole bus. Masterji would be proud.':c.k==='truck'?'Hijacked a truck.':c.tuk?'A tuk tuk. Beep beep!':c.k==='bike'?'Hold on tight.':'Nice ride.',c.mod?3200:1600)}
 function takeFromTraffic(c){const p=carPos(c),i=GOV.cars.indexOf(c);if(i>=0)GOV.cars.splice(i,1);
  return Object.assign(c,{free:1,x:p.x,y:p.y,ang:p.ang,hp:c.hp??100,v0:0})}
 function driverOut(c){const p=vPos(c),side=c.k==='bike'?40:c.w/2+40,at={x:p.x-Math.sin(p.ang)*side,y:p.y+Math.cos(p.ang)*side,ang:p.ang};   // the driver sits on the right
@@ -69,7 +69,8 @@ let crashAt=-1e9;
 function breakStall(s){if(s.broken)return;s.broken=true;const ux=Math.cos(s.ang),uy=Math.sin(s.ang);fillCapsule(s.x-ux*62,s.y-uy*62,s.x+ux*62,s.y+uy*62,84,0);
  for(const id of [...tiles.keys()]){const [i,j]=id.split(',').map(Number);if(i*TILE<s.x+140&&(i+1)*TILE>s.x-140&&j*TILE<s.y+140&&(j+1)*TILE>s.y-140)tiles.delete(id)}   // repaint it smashed
  SHOTS.push({x0:s.x,y0:s.y,at:performance.now(),kind:'pow'})}
-function hurtVehicle(c,n){c.hp=Math.max(0,(c.hp??100)-n);if(!c.hp&&!c.wrecked){c.wrecked=true;c.wreckAt=performance.now();if(c===driving)think('The engine died. It is wrecked.',2600)}}
+const armorOf=c=>c&&c.mod&&!c.mod.b&&MODS[c.mod.s]&&MODS[c.mod.s].armor||1;   // the KAALI CHEEL takes a fifth of the damage (js/roads.js)
+function hurtVehicle(c,n){n/=armorOf(c);c.hp=Math.max(0,(c.hp??100)-n);if(!c.hp&&!c.wrecked){c.wrecked=true;c.wreckAt=performance.now();if(c===driving)think('The engine died. It is wrecked.',2600)}}
 const SKIDS=[];   // tyre marks: [x1,y1,x2,y2,at]
 const solidPt=(a,b)=>area==='garage'?garageBlocked(a,b,2):area==='locker'?lockerBlocked(a,b,2):worldBlocked(a,b,2);
 const wallHits=(x0,y0,ang,c)=>{let n=0;for(const [a,b] of outline(x0,y0,ang,c,4))if(solidPt(a,b))n++;return n};   // how much of the vehicle is in a wall

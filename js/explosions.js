@@ -22,7 +22,7 @@ function shootVehicle(c,x,y,dmg,ang){const now=performance.now();
  for(let i=0;i<7;i++){const a=ang+Math.PI+(Math.random()-.5)*2.2,v=250+Math.random()*450;SPARKS.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:now,life:180+Math.random()*220})}
  if(c.fuse)return;
  if(c.wrecked){light(c,250);return}   // already a wreck: one more bullet in the tank
- c.hp=Math.max(0,(c.hp??100)-dmg*SHOT_TO_CAR);c.hitAt=now;
+ c.hp=Math.max(0,(c.hp??100)-dmg*SHOT_TO_CAR/armorOf(c));c.hitAt=now;
  if(!c.hp){c.wrecked=true;c.wreckAt=now;light(c,900)}}
 const puffsFor=n=>Array.from({length:n},(_,i)=>({a:i/n*Math.PI*2+Math.random()*.4,d:i<Math.ceil(n/4)?Math.random()*.15:.2+Math.random()*.55,s:.28+Math.random()*.3,dl:Math.random()*120}));
 function retile(r){for(let i=Math.floor((r.x-60)/TILE);i<=Math.floor((r.x+r.w+60)/TILE);i++)for(let j=Math.floor((r.y-60)/TILE);j<=Math.floor((r.y+r.h+60)/TILE);j++)tiles.delete(i+','+j)}   // repaint the map under a parked car
@@ -41,7 +41,7 @@ function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.p
  witness(p.x,p.y,'shot');
  if(dp<r*1.1){if(driving){hurtVehicle(driving,50*(1-dp/(r*1.1))+10);if(!driving.hp&&!driving.burnt)light(driving,600)}else hurtPlayer(Math.round(35*(1-dp/(r*1.1))+8))}   // too close: it hurts
  for(const q of carsNear(p.x,p.y,r*1.3)){if(q.c===o.self||q.c.fuse||q.c.burnt)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>r*1.3)continue;   // the cars right next to it can go up too
-  q.c.hp=Math.max(0,(q.c.hp??100)-(75*(1-d/(r*1.3))+10));q.c.hitAt=now;if(!q.c.hp){q.c.wrecked=true;q.c.wreckAt=now;light(q.c,250+Math.random()*450)}}
+  q.c.hp=Math.max(0,(q.c.hp??100)-(75*(1-d/(r*1.3))+10)/armorOf(q.c));q.c.hitAt=now;if(!q.c.hp){q.c.wrecked=true;q.c.wreckAt=now;light(q.c,250+Math.random()*450)}}
  if(typeof STALLS!=='undefined')for(const s of STALLS)if(!s.broken&&Math.hypot(s.x-p.x,s.y-p.y)<r*1.2)breakStall(s)}
 function explode(c){const now=performance.now(),p=vPos(c),r=BLAST_R[c.k]||340;FUSES.delete(c);c.fuse=0;
  c.burnt=true;c.wrecked=true;c.hp=0;c.wreckAt=now;c.blastAt=now;c.seed=c.seed??Math.random()*1e4;

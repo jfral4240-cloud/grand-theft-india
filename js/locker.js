@@ -9,7 +9,7 @@ const LOCKER={w:2400,h:1600,wall:40,door:{l:1000,r:1400},spawn:{x:1200,y:1470},b
  for(let i=0;i<4;i++)L.bays.push({x:1430+i*230,y:1080,w:210,h:470,n:13+i})}
 const stored=()=>save.locker||(save.locker=[]);
 const lockerOutside=()=>{const D=CHOP.door2;return{x:D.x+D.w/2,y:D.y+(driving?driving.l/2+80:R+90),dir:Math.PI/2}};
-const lockerCar=c=>({k:c.k,l:c.l,w:c.w,col:c.col,mod:c.mod,tuk:c.tuk,hp:Math.round(c.hp??100),x:Math.round(c.x),y:Math.round(c.y),ang:c.ang,reg:1});   // reg: registered with the crew (see the end of this file)
+const lockerCar=c=>({k:c.k,l:c.l,w:c.w,col:c.col,mod:c.mod,tuk:c.tuk,cop:c.cop,hp:Math.round(c.hp??100),x:Math.round(c.x),y:Math.round(c.y),ang:c.ang,reg:1});   // reg: registered with the crew (see the end of this file)
 function valetUndo(){if(save.valet&&!valet){stored().push(save.valet);save.valet=null;writeSave()}}   // the page closed while a car was on its way: it never left the locker
 function lockerLoad(){valetUndo();for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].zone==='locker')PARKED.splice(i,1);   // the cars in the locker, out of the save
  for(const s of stored())PARKED.push({...s,reg:1,free:1,empty:1,v0:0,zone:'locker',wrecked:(s.hp??100)<=0})}

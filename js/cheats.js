@@ -4,7 +4,7 @@
 // Open or close it with the ` key, or from DEBUG in the pause menu. Five tabs along the top (click one, or [ and ]):
 //  PLAYER    god mode, stamina, free shopping, free roam; heal, money, fitness, every academy skill
 //  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none
-//  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a sports car, and every
+//  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a police car (five liveries), and every
 //            modded car and bike; an indestructible ride, and a repair
 //  WORLD     the time of day, stopping the clock, calling off the police
 //  TELEPORT  everywhere worth going, by district
@@ -77,12 +77,12 @@ const SPAWNS=[
  ['Auto rickshaw','auto',()=>({...kind('auto')})],
  ['Motorbike','bike',()=>({...kind('bike'),col:CAR_COLS[Math.floor(Math.random()*CAR_COLS.length)]})],
  ['Tuk tuk','tuk',()=>({...kind('bike'),tuk:1,col:TUK_COLS[Math.floor(Math.random()*TUK_COLS.length)]})],
- ['Sports car','sports',()=>({k:'car',l:390,w:165,col:'#f4f4f2',hp:170})],
+ ['Police car','police',()=>({k:'car',l:390,w:165,col:'#f4f4f2',cop:Math.floor(Math.random()*COP_LIVERY.length),hp:170})],
  ['BEST bus','bus',()=>({...kind('bus')})],
  ['Truck','truck',()=>({...kind('truck')})]];
 const modSpawn=(M,s,bike)=>bike?{k:'bike',l:195,w:70,mod:{s,b:1},col:M.col}:{k:'car',l:M.l||390,w:M.w||165,mod:{s},col:M.col};
-function spawnRide(make){if(area!=='dharavi'||doorFade||voyage){said('I can only do that out on the streets.');return}
- const c={hp:100,...make(),free:1,empty:1,v0:0,zone:'dharavi',ang:driving?driving.ang:dir};delete c.v;
+function spawnRide(make,id){if(area!=='dharavi'||doorFade||voyage){said('I can only do that out on the streets.');return}
+ const c={hp:100,...(id?sampleOf(id,make):make()),free:1,empty:1,v0:0,zone:'dharavi',ang:driving?driving.ang:dir};delete c.v;
  const ok=(a,b,g)=>!wallAt(a,b,g,c)&&!carAt(a,b,g,c)&&!(driving&&outline(a,b,g,c,4).some(([u,v])=>inCar(u,v,driving,30)));   // not in a wall, another car, or the one you're in
  let at=null,far=false;const ca=Math.cos(c.ang),sa=Math.sin(c.ang);
  for(const d of [c.l/2+R+40,c.l/2+R+160])if(ok(P.x+ca*d,P.y+sa*d,c.ang)){at={x:P.x+ca*d,y:P.y+sa*d,ang:c.ang};break}   // just ahead
@@ -93,12 +93,15 @@ function spawnRide(make){if(area!=='dharavi'||doorFade||voyage){said('I can only
   for(const {e,q} of near){if(at)break;for(const ds of [0,300,-300,700,-700]){const pr=rnSub(e.pts,Math.max(0,q.s+ds),Math.max(0,q.s+ds)+40);if(pr.length<2)continue;
    const [[x1,y1],[x2,y2]]=pr,g=Math.atan2(y2-y1,x2-x1);if(ok(x1,y1,g)){at={x:x1,y:y1,ang:g};break}}}}
  if(!at){said('No room for it anywhere near here.');return}
+ if(id)SAMPLE.delete(id);   // the button rolls a new colour for next time
  if(driving)exitVehicle(true);c.x=at.x;c.y=at.y;c.ang=at.ang;c.cheat=1;
  {const mine=PARKED.filter(q=>q.cheat&&!q.reg);for(const q of mine.slice(0,Math.max(0,mine.length-5)))PARKED.splice(PARKED.indexOf(q),1)}   // only the last few spawned rides stay about
  PARKED.push(c);getIn(c);follow(true);
  if(far)think('Too tight for it in these lanes: it was waiting on the nearest road.',2600)}
 function repairRide(){const c=driving;if(!c){said('I am not in anything.');return}c.hp=100;c.wrecked=false;c.burnt=false;c.fuse=0;c.wreckAt=0;said('Fixed up like new.')}
-const vIcon=make=>{const c={hp:100,empty:1,...make()};return(a,b)=>{const G0=G,k=Math.min(96/c.l,40/c.w);x.save();x.translate(a,b);x.scale(k,k);x.rotate(0);G=x;vehicleModel(c,c.l,c.w);G=G0;x.restore()}};
+const SAMPLE=new Map();   // the colour a button shows is the one you get: rolled once, and again after each spawn (not every frame)
+const sampleOf=(id,make)=>{if(!SAMPLE.has(id))SAMPLE.set(id,make());return SAMPLE.get(id)};
+const vIcon=(id,make)=>{const c={hp:100,empty:1,...sampleOf(id,make)};return(a,b)=>{const G0=G,k=Math.min(96/c.l,40/c.w);x.save();x.translate(a,b);x.scale(k,k);x.rotate(0);G=x;vehicleModel(c,c.l,c.w);G=G0;x.restore()}};
 // ---------- the world ----------
 function setClock(m,what){gameMin=m;save.clock=m;cheats.frozenAt=m;writeSave();said(`It is ${what} now.`)}
 function calmDown(){const now=performance.now();for(const p of [...MOB]){if(p.cop&&!p.guard)MOB.delete(p);else if(p.mode==='fight'||p.mode==='flee')p.mode='back'}
@@ -123,9 +126,9 @@ const CTABS=[
  ['VEHICLES',()=>[{k:'head',name:'YOUR RIDE'},
    {k:'sw',name:'Indestructible ride',on:()=>cheats.tank,go:()=>{cheats.tank=!cheats.tank}},
    {k:'btn',name:'Repair my ride',sub:'Back to 100%',cols:2,go:repairRide},{k:'btn',name:'Get out',sub:'Leave it parked',cols:2,go:()=>{if(driving)exitVehicle()}},
-   {k:'head',name:'SPAWN AND GET IN'},...SPAWNS.map(([n,id,make])=>({k:'btn',name:n,icon:vIcon(make),cols:3,h:70,go:()=>spawnRide(make)})),
-   {k:'head',name:'MODDED CARS'},...MODS.map((M,s)=>({k:'btn',name:M.name,sub:M.armor?'Armoured':null,icon:vIcon(()=>modSpawn(M,s,false)),cols:3,h:70,go:()=>spawnRide(()=>modSpawn(M,s,false))})),
-   {k:'head',name:'MODDED BIKES'},...BIKE_MODS.map((M,s)=>({k:'btn',name:M.name,icon:vIcon(()=>modSpawn(M,s,true)),cols:3,h:70,go:()=>spawnRide(()=>modSpawn(M,s,true))}))]],
+   {k:'head',name:'SPAWN AND GET IN'},...SPAWNS.map(([n,id,make])=>({k:'btn',name:n,sub:id==='police'?COP_LIVERY[sampleOf(id,make).cop].name:null,icon:vIcon(id,make),cols:3,h:70,go:()=>spawnRide(make,id)})),
+   {k:'head',name:'MODDED CARS'},...MODS.map((M,s)=>({k:'btn',name:M.name,sub:M.armor?'Armoured':null,icon:vIcon('mod'+s,()=>modSpawn(M,s,false)),cols:3,h:70,go:()=>spawnRide(()=>modSpawn(M,s,false))})),
+   {k:'head',name:'MODDED BIKES'},...BIKE_MODS.map((M,s)=>({k:'btn',name:M.name,icon:vIcon('bmod'+s,()=>modSpawn(M,s,true)),cols:3,h:70,go:()=>spawnRide(()=>modSpawn(M,s,true))}))]],
  ['WORLD',()=>[{k:'head',name:'TIME OF DAY  ·  NOW '+gameClock()},
    {k:'sw',name:'Stop the clock',on:()=>cheats.freeze,go:()=>{cheats.freeze=!cheats.freeze;cheats.frozenAt=gameMin}},
    ...[['Dawn','06:00',360,'dawn'],['Morning','09:00',540,'morning'],['Noon','12:00',720,'noon'],['Dusk','18:00',1080,'dusk'],['Night','22:00',1320,'night'],['Midnight','00:00',0,'midnight']].map(([n,t,m,w])=>({k:'btn',name:n,sub:t,cols:3,go:()=>setClock(m,w)})),

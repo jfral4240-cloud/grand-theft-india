@@ -379,16 +379,31 @@ function vehicleModel(c,l,w){const k=c.k;
   rnRR(l/2-160,-w/2+6,160,w-12,26,cab);rnRound(l,w,20);rnGlass([[l/2-54,-w/2+16],[l/2-18,-w/2+26],[l/2-18,w/2-26],[l/2-54,w/2-16]]);rnRR(l/2-140,-w*.3,70,w*.6,10,rnShade(cab,.25));rnLamps(c,l,w,6,w/2-30);return}
  if(c.mod&&!c.mod.b&&modOf(c).armor){rnArmored(c,l,w);return}   // the KAALI CHEEL: a model of its own
  // a car or a kaali-peeli taxi
- const taxi=k==='taxi',body=taxi?'#18181c':c.col||'#8a8a8a',shape=(c.i|0)%3;rnWheels(l,w,[l*.29,-l*.3]);
- rnRR(-l/2,-w/2,l,w,w*.3,body);
+ const taxi=k==='taxi',cop=c.cop!=null&&!c.wrecked?COP_LIVERY[c.cop%COP_LIVERY.length]:null,body=taxi?'#18181c':cop?cop.body:c.col||'#8a8a8a',shape=cop?1:(c.i|0)%3;rnWheels(l,w,[l*.29,-l*.3]);
+ rnRR(-l/2,-w/2,l,w,w*.3,body);if(cop)rnCopSides(l,w,cop);
  for(const sg of [-1,1])ge(l*.13,sg*(w/2+6),12,9,0,body);   // wing mirrors
  const rf=shape===1?l*.05:0,rb=shape===2?-l*.04:0;   // hatchback, saloon, estate: the cabin sits a little differently
  rnGlass([[l*.1+rf,-w*.39],[l*.25+rf,-w*.31],[l*.25+rf,w*.31],[l*.1+rf,w*.39]]);
- rnRR(-l*.24+rb,-w*.38,l*.34+rf-rb,w*.76,20,taxi?'#f4c21a':rnShade(body,.1));   // the roof
+ rnRR(-l*.24+rb,-w*.38,l*.34+rf-rb,w*.76,20,taxi?'#f4c21a':cop&&cop.roof||rnShade(body,.1));   // the roof
+ if(cop)rnCopTop(c,l,w,cop,rb,rf);
  if(taxi){for(const y0 of [-w*.2,w*.2])gl([[-l*.18+rb,y0],[l*.04+rf,y0]],'#8a8a86',6);for(let x0=-l*.15+rb;x0<l*.04+rf;x0+=40)gl([[x0,-w*.22],[x0,w*.22]],'#9a9a96',4)}   // its luggage rack
  rnGlass([[-l*.24+rb,-w*.36],[-l*.34+rb,-w*.31],[-l*.34+rb,w*.31],[-l*.24+rb,w*.36]]);
  gl([[l*.27+rf,0],[l/2-16,0]],'rgba(255,255,255,.08)',10);   // the crease down the bonnet
  rnRound(l,w,w*.3);rnLamps(c,l,w,4,w/2-24);if(c.mod)rnMod(c,l,w)}
+// ---------- police cars (spawned from the cheats): c.cop picks the livery ----------
+const COP_LIVERY=[
+ {name:'City patrol',body:'#f4f4f2',band:'#1d4fa8',text:'#1d4fa8',word:'POLICE'},
+ {name:'Highway patrol',body:'#f4f4f2',band:'#e8b10f',band2:'#1a1a1a',text:'#1a1a1a',roof:'#1d4fa8',word:'HIGHWAY'},
+ {name:'Interceptor',body:'#1b2a4a',band:'#f4f4f2',text:'#f4f4f2',roof:'#14203a',word:'POLICE'},
+ {name:'Traffic',body:'#f4f4f2',band:'#1d4fa8',band2:'#f2d21a',text:'#1d4fa8',word:'TRAFFIC'},
+ {name:'Rural',body:'#c9b48a',band:'#8a1a1a',text:'#6a1010',roof:'#b39c70',word:'POLICE'}];
+function rnCopSides(l,w,L){   // the band down each side: plain, or blocks of two colours
+ for(const sg of [-1,1]){const y0=sg<0?-w/2+3:w/2-15;
+  if(L.band2){const n=10,bw=l*.8/n;for(let i=0;i<n;i++)gr(-l*.4+i*bw,y0,bw+.5,12,i%2?L.band2:L.band)}else gr(-l*.4,y0,l*.8,12,L.band)}}
+function rnCopTop(c,l,w,L,rb,rf){const mx=(-l*.24+rb+l*.1+rf)/2,live=c===driving&&!c.wrecked,on=live?Math.floor(performance.now()/140)%2:-1;   // the light bar on the roof (flashing while you drive it) and the word on the bonnet
+ gr(mx-18,-w*.36,36,w*.72,'#202124');gr(mx-14,-w*.34,28,w*.33,on===1?'#ff2a1a':on===0?'#5a1010':'#c8301f');gr(mx-14,w*.01,28,w*.33,on===0?'#2a7aff':on===1?'#1a3a6a':'#2a5ad0');
+ if(live){G.globalAlpha=.35;gd(mx,on?-w*.2:w*.2,90,on?'#ff3020':'#3080ff');G.globalAlpha=1}
+ G.save();G.translate(l*.385,0);G.rotate(Math.PI/2);gt(L.word,0,9,26,L.text,'center',w*.68);G.restore()}   // reads across the bonnet
 // ---------- modded cars: rare, loud, fast, and worth a fortune to Salim ----------
 const MODS=[{name:'STREET RACER',col:'#7ed321',stripe:'#141414',glow:'rgba(110,255,80,',price:60000},
  {name:'DRIFT KING',col:'#e0218a',stripe:'#f4f4f4',glow:'rgba(255,60,190,',price:75000},

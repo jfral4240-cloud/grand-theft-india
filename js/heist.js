@@ -160,7 +160,7 @@ function copCarTick(c,dt,now){const ch=HR.chase,tr=ch.trail,dP=Math.hypot(P.x-c.
 function copMove(c,dt){const n=Math.max(1,Math.ceil(Math.abs(c.v0)*dt/14)),ca=Math.cos(c.ang),sa=Math.sin(c.ang);   // small steps, sliding along walls
  for(let i=0;i<n;i++){const nx=c.x+ca*c.v0*dt/n,ny=c.y+sa*c.v0*dt/n,ok=(a,b)=>!wallAt(a,b,c.ang,c)&&!carAt(a,b,c.ang,c);
   if(ok(nx,ny)){c.x=nx;c.y=ny;continue}if(ok(nx,c.y)){c.x=nx;c.v0*=.99;continue}if(ok(c.x,ny)){c.y=ny;c.v0*=.99;continue}
-  const o=carAt(nx,ny,c.ang,c);if(Math.abs(c.v0)>400){hurtVehicle(c,3);if(o&&!o.police)hurtVehicle(o,Math.abs(c.v0)/20)}c.v0*=-.25;return}}
+  const o=carAt(nx,ny,c.ang,c);if(Math.abs(c.v0)>400){hurtVehicle(c,3);if(o&&!o.police&&!o.wcar)hurtVehicle(o,c.wcar?(WS.stars>=2?Math.min(10,Math.abs(c.v0)/110):0):Math.abs(c.v0)/20)}c.v0*=-.25;return}}   // police don't wreck each other; a wanted-level car rams for less than the heist's
 function chaseTick(dt,now){const ch=HR.chase;chaseTrail();
  const want=Math.min(9,4+Math.floor((now-ch.at)/18000));   // more join the longer it goes on
  for(let i=ch.cars.length-1;i>=0;i--){const c=ch.cars[i];

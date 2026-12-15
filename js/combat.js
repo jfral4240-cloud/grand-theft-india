@@ -149,7 +149,7 @@ function lyingDown(q,p,who){   // flat on the ground, seen from above: head one 
 function drawMob(t){const now=performance.now();
  for(const p of MOB){if(p.zone!==zoneKey())continue;const q=p.pos,look={v:p.v||70,ph:p.ph||0,shirt:p.shirt,hair:p.hair||'#17110d',saree:p.saree,kid:p.kid};
   if(p.mode==='down'){lyingDown(q,look,p);continue}
-  person(q.x,q.y,q.ang,look,t,p.moving);if(p.cop)copCap(q.x,q.y,q.ang);
+  person(q.x,q.y,q.ang,look,t,p.moving);if(p.cop)copCap(q.x,q.y,q.ang,p.qrt);
   if(p.mode==='fight'){G.save();G.translate(q.x,q.y);G.rotate(q.ang);
    if(p.wpn)npcGun(p.wpn);else if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about
    else if(now-(p.punchAt||0)<200)gd(40,10,6,'#a96f48');                                               // a fist coming at you

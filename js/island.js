@@ -94,7 +94,7 @@ function copsTick(dt){if(area!=='dharavi'||!cops)return;const now=performance.no
  if(!cops.used.smg&&equipped()!=='smg'&&now-cops.nagAt>6500){cops.nagAt=now;shoutB(NAGS[Math.floor(Math.random()*NAGS.length)],1)}}
 function copsDraw(t){if(!cops||cops.phase==='fight'||cops.phase==='won')return;
  for(const o of cops.list){if(cops.phase==='leave'&&Math.hypot(o.x-P.x,o.y-P.y)>1300)continue;person(o.x,o.y,o.ang,COP_LOOK,t,o.moving);copCap(o.x,o.y,o.ang)}}
-function copCap(px,py,ang){G.save();G.translate(px,py);G.rotate(ang);G.scale(SIZE,SIZE);ge(-1,0,14,15,0,'#8a6f3c');ge(6,0,6,13,0,'#6b5530');gd(-3,0,3,'#c0392b');G.restore()}   // the khaki beret
+function copCap(px,py,ang,qrt){G.save();G.translate(px,py);G.rotate(ang);G.scale(SIZE,SIZE);if(qrt){ge(-1,0,15,16,0,'#121417');ge(7,0,6,14,0,'#1d2026');gd(-4,0,3,'#e8b820')}else{ge(-1,0,14,15,0,'#8a6f3c');ge(6,0,6,13,0,'#6b5530');gd(-3,0,3,'#c0392b')}G.restore()}   // the khaki beret (the QRT: a black cap)
 function shoutDraw(t){if(!bShout||!bt)return;const age=performance.now()-bShout.at;if(age>3200)return;
  G.save();G.globalAlpha=cl(Math.min(age/120,(3200-age)/300));G.font='bold 30px system-ui,sans-serif';const tw=G.measureText(bShout.text).width+40,y=bt.y-200;
  gr(bt.x-tw/2,y-36,tw,56,'rgba(18,13,8,.9)');gp([[bt.x-10,y+20],[bt.x+10,y+20],[bt.x,y+36]],'rgba(18,13,8,.9)');gt(bShout.text,bt.x,y+2,30,bShout.big?'#ff8a5a':'#fff4d6');G.restore()}

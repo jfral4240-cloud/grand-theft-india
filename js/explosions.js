@@ -29,20 +29,20 @@ function retile(r){for(let i=Math.floor((r.x-60)/TILE);i<=Math.floor((r.x+r.w+60
 function light(c,ms){c.fuse=performance.now()+ms;FUSES.add(c)}   // it burns for a moment, then goes up
 // ---------- the explosion ----------
 // any explosion at (x0, y0) with blast radius r. o: {pal (its colour), pops (smaller blasts a moment later), self (the vehicle going up)}
-function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.pal||null,zone=area;   // o.crew: one of the crew's grenades: it only hurts the police
+function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.pal||null,zone=area;   // o.crew: one of the crew's grenades: it only hurts the police. o.cop: a police grenade (js/wanted.js): it only hurts you
  BLASTS.push({x:p.x,y:p.y,r,at:now,pal,zone,puffs:puffsFor(18),
   pops:Array.from({length:o.pops??3},()=>{const a=Math.random()*7,d=r*(.35+Math.random()*.45);return{x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:r*(.32+Math.random()*.18),dl:140+Math.random()*520,puffs:puffsFor(9)}})});   // the fuel tank and tyres (or whatever else) going a moment later
  if(zone==='dharavi'){SCORCH.push({x:p.x,y:p.y,r:r*.9,at:now,seed:Math.random()*1e4});if(SCORCH.length>24)SCORCH.shift()}
  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=300+Math.random()*1100;SPARKS.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:now,life:400+Math.random()*700,ember:Math.random()<.4,pal,zone})}
  const dp=Math.hypot(P.x-p.x,P.y-p.y);shake=Math.max(shake,Math.max(6,40*(1-dp/2200)*(o.shakeK??1)));rumble(500,Math.max(.2,1-dp/1800),1);boomSound(dp);
  // what the blast does to everything round it
- blastNow=true;for(const [q,at] of crowd()){if(q.mode==='down'||q.ally||o.crew&&!q.raidCop)continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
+ blastNow=true;for(const [q,at] of crowd()){if(o.cop||q.mode==='down'||q.ally||o.crew&&!q.raidCop)continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
   hitPerson(q,at,d<r*.8?200:70,d<r*.8);if(q.pos){const k=(r*1.5-d)/(r*1.5)*140,u=Math.atan2(at.y-p.y,at.x-p.x);q.pos.x+=Math.cos(u)*k;q.pos.y+=Math.sin(u)*k}}blastNow=false;   // (js/island.js: the police know it was a bomb)
- witness(p.x,p.y,'shot');
+ if(!o.cop)witness(p.x,p.y,'shot');
  if(!o.crew&&dp<r*1.1){if(driving){hurtVehicle(driving,50*(1-dp/(r*1.1))+10);if(!driving.hp&&!driving.burnt)light(driving,600)}else hurtPlayer(Math.round(35*(1-dp/(r*1.1))+8))}   // too close: it hurts
- for(const q of carsNear(p.x,p.y,r*1.3)){if(q.c===o.self||q.c.fuse||q.c.burnt)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>r*1.3)continue;   // the cars right next to it can go up too
+ for(const q of carsNear(p.x,p.y,r*1.3)){if(o.cop||q.c===o.self||q.c.fuse||q.c.burnt)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>r*1.3)continue;   // the cars right next to it can go up too
   q.c.hp=Math.max(0,(q.c.hp??100)-(75*(1-d/(r*1.3))+10)/armorOf(q.c));q.c.hitAt=now;if(!q.c.hp){q.c.wrecked=true;q.c.wreckAt=now;light(q.c,250+Math.random()*450)}}
- if(zone==='dharavi'&&typeof STALLS!=='undefined')for(const s of STALLS)if(!s.broken&&Math.hypot(s.x-p.x,s.y-p.y)<r*1.2)breakStall(s)}
+ if(zone==='dharavi'&&!o.cop&&typeof STALLS!=='undefined')for(const s of STALLS)if(!s.broken&&Math.hypot(s.x-p.x,s.y-p.y)<r*1.2)breakStall(s)}
 function explode(c){const now=performance.now(),p=vPos(c),r=BLAST_R[c.k]||340;FUSES.delete(c);c.fuse=0;
  c.burnt=true;c.wrecked=true;c.hp=0;c.wreckAt=now;c.blastAt=now;c.seed=c.seed??Math.random()*1e4;
  if(c.prop)retile(c.prop);

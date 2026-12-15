@@ -19,6 +19,7 @@
 //     and have been using it. Let one stand next to you for a moment and you are BUSTED (a fine, and out on bail).
 //  2  more cars and police; they shoot, and the cars ram you. A car stops beside you and the police get out (and leave
 //     the car: steal it).
+//     Police on foot lob hand grenades and gelatin sticks at you (they only hurt you: see copNade).
 //  3  more again; they shoot out of the car windows.
 //  4  roadblocks across the road ahead of you (two cars and a stinger: drive over it and the tyres go), and a
 //     helicopter with a searchlight.
@@ -69,7 +70,7 @@ const CRIMES={
  heli:{pts:30,min:5,name:'HELICOPTER DOWN'}};
 const WS={stars:0,heat:0,sawAt:-1e9,last:null,lastZone:'dharavi',cool:0,reports:[],popAt:0,lostAt:-1e9,crimeK:null,lostK:null,trail:[],bust:0,
  bustedAt:-1e9,fine:0,cars:[],carAt:0,footAt:0,heli:null,heliBack:0,rb:null,rbAt:0,stZone:null,stAt:0,said:{},under:null,derail:null,shotsAt:0,
- desc:null,hitrun:0,crashAt:0,mPrev:1,seenPrev:false};   // desc: what they're looking for (the ride and the weapon they last saw you with); hitrun: a car crime, so a bigger search
+ desc:null,hitrun:0,crashAt:0,mPrev:1,seenPrev:false,nadeAt:0};   // desc: what they're looking for (the ride and the weapon they last saw you with); hitrun: a car crime, so a bigger search
 const wSeen=(now=performance.now())=>now-WS.sawAt<450;
 const wUnits=()=>[...MOB].filter(p=>p.wunit&&p.zone===zoneKey()&&p.mode!=='down'&&p.mode!=='back'&&!p.leave);
 function wantedOff(){return !!(cheats.noWanted||typeof HR!=='undefined'&&HR&&HR.on||typeof cops!=='undefined'&&cops||voyage||typeof derailCut!=='undefined'&&derailCut||inChapter()||area!=='dharavi'&&area!=='station')}
@@ -139,7 +140,7 @@ function joinUnit(p,q){if(p.wunit&&p.ai)return;if(!p.mode)provoke(p,q);else{p.mo
  if(sp>=240&&now-WS.crashAt>(cop?4000:2500)){WS.crashAt=now;crime(cop?'ramcop':'crash',q.x,q.y,{loud:drv||cop})}}}
 let wBlast=false;
 {const w0=witness;witness=function(ex,ey,kind,victim){w0(ex,ey,kind,victim);if(kind!=='shot'||wBlast)return;const now=performance.now();if(now-WS.shotsAt<1200)return;WS.shotsAt=now;crime('shots',P.x,P.y,{loud:1})}}
-{const b0=blastAt;blastAt=function(x0,y0,r,o={}){wBlast=true;try{b0(x0,y0,r,o)}finally{wBlast=false}if(!o.crew&&!o.self&&!o.noCrime)crime('bomb',x0,y0,{loud:1})}}
+{const b0=blastAt;blastAt=function(x0,y0,r,o={}){wBlast=true;try{b0(x0,y0,r,o)}finally{wBlast=false}if(!o.crew&&!o.self&&!o.noCrime&&!o.cop)crime('bomb',x0,y0,{loud:1})}}
 {const e0=explode;explode=function(c){const p=vPos(c),mine=c===driving||c.reg;e0(c);if(!mine)crime(c.cop!=null||c.wcar?'policecar':'blowup',p.x,p.y,{loud:1})}}
 {const s0=stealGo;stealGo=function(){const c=steal&&steal.c,cop=c&&c.cop!=null,p=c&&carPos(c);s0();if(p)crime(cop?'copcar':'carjack',p.x,p.y,{victim:null})}}
 {const g0=getIn;getIn=function(c){const i=WS.cars.indexOf(c);if(i>=0)WS.cars.splice(i,1);const cop=c.wcar&&!c.taken;if(cop){c.taken=1;c.siren=0;c.locked=0}g0(c);if(cop)crime('copcar',c.x,c.y)}}
@@ -173,6 +174,22 @@ function wCopShoot(p,d,now){const smg=p.wpn==='smg',cd=(smg?300:1350-WS.stars*90
  const hit=Math.random()<(driving?.26:.4)+WS.stars*.03-(d>380?.1:0),ang=p.pos.ang+(hit?0:(Math.random()-.5)*.5);
  SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:hit?P.x:p.pos.x+Math.cos(ang)*(d+300),y1:hit?P.y:p.pos.y+Math.sin(ang)*(d+300),at:now,kind:'tracer'});
  if(!hit)return;if(driving){hurtVehicle(driving,smg?1.5:3);hurtPlayer(smg?1:3)}else{hurtPlayer(Math.round([0,6,7,8,9,10][WS.stars]*(smg?.55:1)));SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}
+// ---------- police explosives (two stars and up) ----------
+// A policeman on foot who can see you lobs a hand grenade, or at four stars and up often a bundle of gelatin sticks,
+// at you: on foot or in something going slowly (no use against a car flat out). They land with the fuse burning and a
+// red ring round them, so you have a moment to get clear. They only hurt you (and what you're in): never anyone else,
+// another car or a stall (blastAt's o.cop in js/explosions.js), and they're not a crime of yours.
+const NADE_GAP=[0,0,6500,5000,4000,3000];   // the least time between police explosives, by stars
+function copNade(p,d,now){if(WS.stars<2||area!=='dharavi'||d<260||d>720||now<(p.nadeAt||0)||now<WS.nadeAt||now-WS.popAt<3000)return false;
+ if(driving&&Math.abs(driving.v0)>220)return false;
+ const id=Math.random()<(WS.stars>=4?.45:.25)?'gelatin':'grenade',fly=250+d*.8,lead=driving?driving.v0*(fly+BOMBS[id].fuse*.5)/1000:0,ang=driving?driving.ang:0,
+  tx=P.x+Math.cos(ang)*lead+(Math.random()-.5)*140,ty=P.y+Math.sin(ang)*lead+(Math.random()-.5)*140,a=Math.atan2(ty-p.pos.y,tx-p.pos.x);
+ THROWN.push({id,x0:p.pos.x+Math.cos(a)*30,y0:p.pos.y+Math.sin(a)*30,x:tx,y:ty,age:0,fly,h:40+fly*.18,spin:Math.random()*7,zone:'dharavi',cop:1});
+ p.nadeAt=now+9000+Math.random()*6000;WS.nadeAt=now+NADE_GAP[WS.stars]*(.8+Math.random()*.4);p.pos.ang=a;
+ wThink(id==='gelatin'?'Gelatin sticks! Get away from them!':'Grenade! Move!',2000,'nade');return true}
+function nadeRings(){if(area!=='dharavi')return;const now=performance.now();   // where a police explosive is about to go off
+ for(const t of THROWN){if(!t.cop||(t.zone||'dharavi')!=='dharavi'||t.age<t.fly*.6||!inView(t.x,t.y,500))continue;const b=BOMBS[t.id],left=Math.max(0,1-(t.age-t.fly)/b.fuse),r=b.r*1.1,pulse=.5+.5*Math.sin(now/(60+left*140));
+  G.save();G.globalAlpha=.08+.1*pulse;gd(t.x,t.y,r,'#ff2a1a');G.globalAlpha=.55+.35*pulse;G.strokeStyle='#ff3a24';G.lineWidth=5;G.setLineDash([26,18]);G.beginPath();G.arc(t.x,t.y,r,0,7);G.stroke();G.setLineDash([]);G.restore()}}
 function wCopAI(p,dt,now){const d=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);
  if(!WS.stars||p.leave){p.leave=1;if(p.a){p.ai=null;p.mode='back';return}   // stood down: a patrolman goes back to his beat; the rest walk off
   const ux=(p.pos.x-P.x)/(d||1),uy=(p.pos.y-P.y)/(d||1);wCopStep(p,p.pos.x+ux*80,p.pos.y+uy*80,dt);
@@ -182,6 +199,7 @@ function wCopAI(p,dt,now){const d=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);
  if(p.sees){WS.sawAt=now;p.ti=null;p.pos.ang=Math.atan2(P.y-p.pos.y,P.x-p.pos.x);
   const angry=WS.stars>=2||armedNow()&&now-attackedAt<20000;
   if(!driving&&WS.stars<=2&&d<62){p.cuffAt=now;return}   // cuffs on
+  if(angry&&copNade(p,d,now))return;
   if(angry&&!(WS.stars<=2&&!driving&&d<260)){const range=p.wpn==='smg'?520:430;if(d>range)wCopStep(p,P.x,P.y,dt);else if(d<180)wCopStep(p,p.pos.x-(P.x-p.pos.x)/d*60,p.pos.y-(P.y-p.pos.y)/d*60,dt);wCopShoot(p,d,now);return}
   wCopStep(p,P.x,P.y,dt);return}
  const tr=WS.trail;   // can't see you: along the way you went while they could, then round where you were last seen
@@ -400,7 +418,7 @@ function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  x.restore()}}
 
 // ---------- drawing in the world ----------
-{const s0=drawScorch;drawScorch=function(){s0();drawSpikes()}}                 // the stinger, flat on the road
+{const s0=drawScorch;drawScorch=function(){s0();drawSpikes();nadeRings()}}                 // the stinger, flat on the road
 {const m0=mainlandStations;mainlandStations=function(){m0();heliDraw()}}       // the helicopter, over the rooftops
 {const s0=skyLight;skyLight=function(kind){s0(kind);if(kind==='street')heliLight()}}   // its searchlight, bright against the night
 // patrolmen on the beat: about one person in twenty on the streets is a policeman in khaki, with a beret and a lathi

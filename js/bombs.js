@@ -42,7 +42,7 @@ function stuckTick(t,dt){
 function bombTick(dt){   // called from fxTick, so it only runs while you are out in the world and not paused
  for(let i=THROWN.length-1;i>=0;i--){const t=THROWN[i];if((t.zone||'dharavi')!==area)continue;t.age+=dt*1000;const b=BOMBS[t.id];stuckTick(t,dt);
   if(b.remote?t.goAt&&performance.now()>=t.goAt:t.age>=t.fly+b.fuse){THROWN.splice(i,1);if(b.remote)saveC4();const c=t.car;if(c&&!c.burnt&&!c.fuse&&armorOf(c)>1)hurtVehicle(c,150);else if(c&&!c.burnt&&!c.fuse){c.hp=0;c.wrecked=true;c.wreckAt=performance.now();light(c,150)}   // the car it is stuck to always goes up
-   blastAt(t.x,t.y,b.r,{pal:b.pal,pops:b.pops,shakeK:b.r/340*(t.crew?.5:1),crew:t.crew})}}}
+   blastAt(t.x,t.y,b.r,{pal:b.pal,pops:b.pops,shakeK:b.r/340*(t.crew?.5:1),crew:t.crew,cop:t.cop})}}}
 // ---------- drawing: in the air, on the ground, in your hand, in the wheel and the shop ----------
 function bombShape(id,c,t){   // about 32 x 26, centred, drawn on context c
  const f=(col,fn)=>{c.fillStyle=col;c.beginPath();fn();c.fill()},st=(col,w,pts)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.stroke()};

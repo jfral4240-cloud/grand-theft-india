@@ -38,7 +38,7 @@ function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
   if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else react(p,q)}}
 // ---------- the player hits people ----------
 function hitPerson(p,at,dmg,shot){
- if(p.mode==='down')return;if(p.cop)copHit(p);attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
+ if(p.mode==='down'||p.ally)return;if(p.cop)copHit(p);attackedAt=performance.now();const selfDefence=p.mode==='fight'&&!p.foe;   // hitting someone already after you: nobody minds
  p.hp=(p.hp??100)-dmg;SHOTS.push({x0:at.x,y0:at.y,at:performance.now(),kind:shot?'blood':'pow'});if(!selfDefence&&!shot)witness(at.x,at.y,'hit',p);
  if(p.hp<=0){if(!p.mode){p.pos={...at};p.zone=zoneKey();MOB.add(p)}p.mode='down';p.dead=shot;p.fellAt=performance.now();p.upAt=shot?Infinity:performance.now()+15000;p.pos.ang=Math.random()*7;return}
  react(p,at)}
@@ -60,7 +60,7 @@ function attack(){
   for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null,car=null;
    for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;const v=cars.find(o=>inBox(a,b,o));if(v){end=d;car=v.c;break}   // vehicles stop bullets (and blow up: explosions.js); a parked one is solid, so it comes first
     if(solidAt(a,b)){end=d;break}
-    const h=list.find(([p,q])=>p.mode!=='down'&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
+    const h=list.find(([p,q])=>p.mode!=='down'&&!p.ally&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
    SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
    if(hit){hitPerson(hit[0],hit[1],g.dmg,true);first=first||hit}
    if(car)shootVehicle(car,x0+cx*end,y0+cy*end,g.dmg,ang)}
@@ -69,7 +69,7 @@ function attack(){
  if(now-swingAt<350*punchCool())return;   // the heavy bag makes you quicker (js/academy.js)
  swing();   // punch, or swing what you hold (melee weapons can break)
  const reach=id==='fists'?72:id==='knife'?78:id==='lathi'?110:95;let best=null,bd=1e9;
- for(const [p,q] of crowd()){if(p.mode==='down')continue;const d=Math.hypot(q.x-P.x,q.y-P.y),off=Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-P.y,q.x-P.x)-dir),Math.cos(Math.atan2(q.y-P.y,q.x-P.x)-dir)));
+ for(const [p,q] of crowd()){if(p.mode==='down'||p.ally)continue;const d=Math.hypot(q.x-P.x,q.y-P.y),off=Math.abs(Math.atan2(Math.sin(Math.atan2(q.y-P.y,q.x-P.x)-dir),Math.cos(Math.atan2(q.y-P.y,q.x-P.x)-dir)));
   if(d<reach+24&&off<1&&d<bd){best=[p,q];bd=d}}
  if(best)hitPerson(best[0],best[1],(DMG[id]??15)*strMul(),false)}   // and the weights make you hit harder
 // ---------- people hit back ----------
@@ -94,7 +94,7 @@ let attackedAt=-1e9;
 function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500)return;seenAt=now;
  for(const p of MOB)if(p.zone===zoneKey()&&p.mode==='fight'&&!p.foe&&!p.cop&&!carries(p)&&Math.hypot(p.pos.x-P.x,p.pos.y-P.y)<900)flee(p,p.pos);   // you pulled a weapon on them
  if(now-attackedAt>20000)return;let any=false,ran=false;
- for(const [p,q] of crowd()){if(p.mode==='down'||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;
+ for(const [p,q] of crowd()){if(p.mode==='down'||p.ally||p.ai||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;
   if(Math.hypot(q.x-P.x,q.y-P.y)>480||!clearLine(q.x,q.y,P.x,P.y)||Math.random()<.4)continue;   // not everyone notices at the same moment
   p.saw=true;if(p.kid||!carries(p)&&!p.cop){flee(p,q);ran=true}else{provoke(p,q);any=true}}
  if((any||ran)&&now-(weaponSeen.said??-1e9)>15000){weaponSeen.said=now;think(any?'They saw the weapon! That one is armed.':'They saw the weapon. Everyone is running!',2200)}}
@@ -113,6 +113,7 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
  if(!busy){bystandersJudge(now,vx,vy);weaponSeen(now);autoFire()}
  for(const p of MOB){if(p.zone!==zoneKey())continue;p.moving=0;
   if(p.mode==='down'){if(now>p.upAt){p.hp=40;p.mode='fight';p.foe=null;p.calmAt=now+30000;p.contactAt=now}continue}
+  if(p.ai&&p.mode!=='back'){if(!busy)p.ai(p,dt,now);continue}   // someone with a mind of their own (the raid on Moti Tapu: js/raid.js)
   if(p.mode==='back'){const h=routinePos(p,t);if(stepTo(p,h.x,h.y,150,dt)<20){p.mode=null;MOB.delete(p)}continue}
   if(p.mode==='flee'){const dx=p.pos.x-P.x,dy=p.pos.y-P.y,d=Math.hypot(dx,dy)||1;   // run away from you
    if(now>p.fleeUntil&&d>700){p.mode='back';continue}
@@ -126,11 +127,11 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
   p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);if(busy)continue;
   const hurt=(n,shot)=>{if(p.foe)npcHits(p.foe,p,shot?55:n*2,shot);else{p.contactAt=now;hurtPlayer(n)}};   // people hit each other harder than they hit you
   if(carries(p)){   // pulls a Glock: keeps some distance and shoots
-   if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,165,dt);
+   if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,p.spd||165,dt);
    else if(now-p.hitAt>(p.cd||1150)){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);
     SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):T.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):T.y,at:now,kind:'tracer'});
     if(!miss){hurt(Math.round(16*(p.dmgK||1)),true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
-  else if(d>52)stepTo(p,T.x,T.y,175,dt);
+  else if(d>52)stepTo(p,T.x,T.y,p.spd||175,dt);
   else if(now-p.hitAt>900&&!(driving&&!p.foe)){p.hitAt=now;p.punchAt=now;hurt(7,false);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'pow'})}}
  for(let i=SHOTS.length-1;i>=0;i--)if(now-SHOTS[i].at>600)SHOTS.splice(i,1)}
 // ---------- drawing (world coordinates, G = the screen) ----------
@@ -150,9 +151,9 @@ function drawMob(t){const now=performance.now();
   if(p.mode==='down'){lyingDown(q,look,p);continue}
   person(q.x,q.y,q.ang,look,t,p.moving);if(p.cop)copCap(q.x,q.y,q.ang);
   if(p.mode==='fight'){G.save();G.translate(q.x,q.y);G.rotate(q.ang);
-   if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about
+   if(p.wpn)npcGun(p.wpn);else if(carries(p)){gr(22,-3,22,7,'#202124');gr(22,-3,22,2,'#4a4e55')}                                   // the Glock nobody knew about
    else if(now-(p.punchAt||0)<200)gd(40,10,6,'#a96f48');                                               // a fist coming at you
-   G.restore();gd(q.x,q.y-46,5,p.foe?(p.side==='you'?'#4fc3f7':'#ffb020'):'#ff4030')}}                // red: after you. blue: on your side. orange: fighting your helper
+   G.restore();gd(q.x,q.y-46,5,p.ally?'#4fc3f7':p.foe?(p.side==='you'?'#4fc3f7':'#ffb020'):'#ff4030')}}                // red: after you. blue: on your side. orange: fighting your helper
  for(const s of SHOTS){const a=1-(now-s.at)/600;
   if(s.kind==='tracer'){if(now-s.at>140)continue;gl([[s.x0,s.y0],[s.x1,s.y1]],`rgba(255,230,150,${a})`,3);gd(s.x0,s.y0,10,`rgba(255,200,80,${a})`)}
   else if(s.kind==='blood')gd(s.x0,s.y0,14*(2-a),`rgba(170,20,20,${a*.7})`);

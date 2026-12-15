@@ -104,7 +104,8 @@ const sampleOf=(id,make)=>{if(!SAMPLE.has(id))SAMPLE.set(id,make());return SAMPL
 const vIcon=(id,make)=>{const c={hp:100,empty:1,...sampleOf(id,make)};return(a,b)=>{const G0=G,k=Math.min(96/c.l,40/c.w);x.save();x.translate(a,b);x.scale(k,k);x.rotate(0);G=x;vehicleModel(c,c.l,c.w);G=G0;x.restore()}};
 // ---------- the world ----------
 function setClock(m,what){gameMin=m;save.clock=m;cheats.frozenAt=m;writeSave();said(`It is ${what} now.`)}
-function calmDown(){const now=performance.now();for(const p of [...MOB]){if(p.cop&&!p.guard)MOB.delete(p);else if(p.mode==='fight'||p.mode==='flee')p.mode='back'}
+function calmDown(){const now=performance.now();if(typeof raidCalm==='function')raidCalm();   // the raid on Moti Tapu ends as a win (js/raid.js)
+ for(const p of [...MOB]){if(p.ai)continue;if(p.cop&&!p.guard)MOB.delete(p);else if(p.mode==='fight'||p.mode==='flee')p.mode='back'}
  if(typeof HR!=='undefined'&&HR&&HR.chase){for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].police&&HR.chase.cars.includes(PARKED[i]))PARKED.splice(i,1);HR.chase.cars=[];HR.chase.spawnAt=now+20000}
  if(typeof cops!=='undefined'&&cops&&cops.phase==='fight'){for(const o of cops.list)MOB.delete(o.mob);cops=null}
  said('Everybody calm down. Nobody is after me.')}
@@ -132,7 +133,7 @@ const CTABS=[
  ['WORLD',()=>[{k:'head',name:'TIME OF DAY  ·  NOW '+gameClock()},
    {k:'sw',name:'Stop the clock',on:()=>cheats.freeze,go:()=>{cheats.freeze=!cheats.freeze;cheats.frozenAt=gameMin}},
    ...[['Dawn','06:00',360,'dawn'],['Morning','09:00',540,'morning'],['Noon','12:00',720,'noon'],['Dusk','18:00',1080,'dusk'],['Night','22:00',1320,'night'],['Midnight','00:00',0,'midnight']].map(([n,t,m,w])=>({k:'btn',name:n,sub:t,cols:3,go:()=>setClock(m,w)})),
-   {k:'head',name:'TROUBLE'},{k:'btn',name:'Call off the police',sub:'And everyone after you',cols:2,go:calmDown},{k:'btn',name:'Tow the wrecks',sub:'Burnt-out cars gone',cols:2,go:()=>{let n=0;for(let i=PARKED.length-1;i>=0;i--){const q=PARKED[i];if((q.wrecked||q.burnt)&&q!==driving&&!q.reg){PARKED.splice(i,1);n++}}said(n?`Towed ${n} wreck${n===1?'':'s'} away.`:'No wrecks around.')}}]],
+   {k:'head',name:'TROUBLE'},{k:'btn',name:'Police raid on Moti Tapu',sub:'A launch full of coast police',cols:2,go:()=>{if(area!=='island'){said('Only on Moti Tapu.');return}if(raidOn()){said('They are already here!');return}raidStart(performance.now())}},{k:'btn',name:'Call off the police',sub:'And everyone after you',cols:2,go:calmDown},{k:'btn',name:'Tow the wrecks',sub:'Burnt-out cars gone',cols:2,go:()=>{let n=0;for(let i=PARKED.length-1;i>=0;i--){const q=PARKED[i];if((q.wrecked||q.burnt)&&q!==driving&&!q.reg){PARKED.splice(i,1);n++}}said(n?`Towed ${n} wreck${n===1?'':'s'} away.`:'No wrecks around.')}}]],
  ['TELEPORT',()=>{const out=[];let sec=null;TELEPORTS.forEach((tp,i)=>{if(tp[2]!==sec){sec=tp[2];out.push({k:'head',name:sec})}out.push({k:'btn',name:tp[3],cols:3,go:()=>teleport(i)})});return out}]];
 const CHEAT_KEYS='1234567890';
 const cheatItems=()=>CTABS[win.tab||0][1]();

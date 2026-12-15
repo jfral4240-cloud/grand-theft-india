@@ -29,20 +29,20 @@ function retile(r){for(let i=Math.floor((r.x-60)/TILE);i<=Math.floor((r.x+r.w+60
 function light(c,ms){c.fuse=performance.now()+ms;FUSES.add(c)}   // it burns for a moment, then goes up
 // ---------- the explosion ----------
 // any explosion at (x0, y0) with blast radius r. o: {pal (its colour), pops (smaller blasts a moment later), self (the vehicle going up)}
-function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.pal||null;
- BLASTS.push({x:p.x,y:p.y,r,at:now,pal,puffs:puffsFor(18),
+function blastAt(x0,y0,r,o={}){const now=performance.now(),p={x:x0,y:y0},pal=o.pal||null,zone=area;   // o.crew: one of the crew's grenades: it only hurts the police
+ BLASTS.push({x:p.x,y:p.y,r,at:now,pal,zone,puffs:puffsFor(18),
   pops:Array.from({length:o.pops??3},()=>{const a=Math.random()*7,d=r*(.35+Math.random()*.45);return{x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:r*(.32+Math.random()*.18),dl:140+Math.random()*520,puffs:puffsFor(9)}})});   // the fuel tank and tyres (or whatever else) going a moment later
- SCORCH.push({x:p.x,y:p.y,r:r*.9,at:now,seed:Math.random()*1e4});if(SCORCH.length>24)SCORCH.shift();
- for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=300+Math.random()*1100;SPARKS.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:now,life:400+Math.random()*700,ember:Math.random()<.4,pal})}
+ if(zone==='dharavi'){SCORCH.push({x:p.x,y:p.y,r:r*.9,at:now,seed:Math.random()*1e4});if(SCORCH.length>24)SCORCH.shift()}
+ for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=300+Math.random()*1100;SPARKS.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:now,life:400+Math.random()*700,ember:Math.random()<.4,pal,zone})}
  const dp=Math.hypot(P.x-p.x,P.y-p.y);shake=Math.max(shake,Math.max(6,40*(1-dp/2200)*(o.shakeK??1)));rumble(500,Math.max(.2,1-dp/1800),1);boomSound(dp);
  // what the blast does to everything round it
- blastNow=true;for(const [q,at] of crowd()){if(q.mode==='down')continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
+ blastNow=true;for(const [q,at] of crowd()){if(q.mode==='down'||q.ally||o.crew&&!q.raidCop)continue;const d=Math.hypot(at.x-p.x,at.y-p.y);if(d>r*1.5)continue;
   hitPerson(q,at,d<r*.8?200:70,d<r*.8);if(q.pos){const k=(r*1.5-d)/(r*1.5)*140,u=Math.atan2(at.y-p.y,at.x-p.x);q.pos.x+=Math.cos(u)*k;q.pos.y+=Math.sin(u)*k}}blastNow=false;   // (js/island.js: the police know it was a bomb)
  witness(p.x,p.y,'shot');
- if(dp<r*1.1){if(driving){hurtVehicle(driving,50*(1-dp/(r*1.1))+10);if(!driving.hp&&!driving.burnt)light(driving,600)}else hurtPlayer(Math.round(35*(1-dp/(r*1.1))+8))}   // too close: it hurts
+ if(!o.crew&&dp<r*1.1){if(driving){hurtVehicle(driving,50*(1-dp/(r*1.1))+10);if(!driving.hp&&!driving.burnt)light(driving,600)}else hurtPlayer(Math.round(35*(1-dp/(r*1.1))+8))}   // too close: it hurts
  for(const q of carsNear(p.x,p.y,r*1.3)){if(q.c===o.self||q.c.fuse||q.c.burnt)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d>r*1.3)continue;   // the cars right next to it can go up too
   q.c.hp=Math.max(0,(q.c.hp??100)-(75*(1-d/(r*1.3))+10)/armorOf(q.c));q.c.hitAt=now;if(!q.c.hp){q.c.wrecked=true;q.c.wreckAt=now;light(q.c,250+Math.random()*450)}}
- if(typeof STALLS!=='undefined')for(const s of STALLS)if(!s.broken&&Math.hypot(s.x-p.x,s.y-p.y)<r*1.2)breakStall(s)}
+ if(zone==='dharavi'&&typeof STALLS!=='undefined')for(const s of STALLS)if(!s.broken&&Math.hypot(s.x-p.x,s.y-p.y)<r*1.2)breakStall(s)}
 function explode(c){const now=performance.now(),p=vPos(c),r=BLAST_R[c.k]||340;FUSES.delete(c);c.fuse=0;
  c.burnt=true;c.wrecked=true;c.hp=0;c.wreckAt=now;c.blastAt=now;c.seed=c.seed??Math.random()*1e4;
  if(c.prop)retile(c.prop);
@@ -66,7 +66,7 @@ function shakeCam(){if(shake<.5||paused){shake=paused?shake:0;return}shook={x:(M
 // ---------- each frame ----------
 function fxTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(fxAt||now))/1000);fxAt=now;if(!dt)return;
  if(typeof bombTick==='function')bombTick(dt);
- for(const c of [...FUSES])if(now>=c.fuse){if(c===driving){exitVehicle(true);hurtPlayer(35)}explode(c)}
+ if(area==='dharavi')for(const c of [...FUSES])if(now>=c.fuse){if(c===driving){exitVehicle(true);hurtPlayer(35)}explode(c)}
  for(const s of SPARKS){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=1-3*dt;s.vy*=1-3*dt;if(s.ember)s.vy-=60*dt}
  for(let i=SPARKS.length-1;i>=0;i--)if(now-SPARKS[i].at>SPARKS[i].life)SPARKS.splice(i,1);
  for(const d of DEBRIS){if(d.z<=0&&!d.vz)continue;const nx=d.x+d.vx*dt,ny=d.y+d.vy*dt;
@@ -109,9 +109,9 @@ function flame(x,y,s,t,seed){G.save();G.globalCompositeOperation='lighter';
   G.quadraticCurveTo(cx-wd*.9,y-h*.55,cx+f*s*.7,y-h);G.quadraticCurveTo(cx+wd*.9,y-h*.55,cx+wd,y);G.arc(cx,y,wd,0,Math.PI);G.fill()}G.restore()}
 function glow(x,y,r,a,pal){G.save();G.globalCompositeOperation='lighter';const g=G.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,fxCol(pal,255,150,50,a));g.addColorStop(1,fxCol(pal,255,90,20,0));
  G.fillStyle=g;G.beginPath();G.arc(x,y,r,0,7);G.fill();G.restore()}
-function drawBlasts(t){if(area!=='dharavi')return;fxTick();const now=performance.now();
+function drawBlasts(t){if(area!=='dharavi'&&area!=='island')return;fxTick();const now=performance.now(),city=area==='dharavi';   // on Moti Tapu: only the raid's explosions (js/raid.js)
  // vehicles on fire: a hurt engine, one about to go, and burnt-out wrecks still burning
- for(const c of [...PARKED.filter(here),...(driving?[driving]:[]),...(GOV?GOV.cars:[]),...CARS,...PROPCARS]){const h=c.hp??100;if(h>=35&&!c.fuse&&!c.burnt)continue;
+ if(city)for(const c of [...PARKED.filter(here),...(driving?[driving]:[]),...(GOV?GOV.cars:[]),...CARS,...PROPCARS]){const h=c.hp??100;if(h>=35&&!c.fuse&&!c.burnt)continue;
   const p=vPos(c);if(!inView(p.x,p.y))continue;const ca=Math.cos(p.ang),sa=Math.sin(p.ang),seed=(c.l+c.w+(c.i||0))*1.7;
   if(c.burnt){const age=now-c.blastAt,k=1-age/25000;if(k<=0)continue;
    glow(p.x,p.y,c.l*.9,.35*k*(0.8+Math.sin(t*17+seed)*.2));
@@ -120,9 +120,9 @@ function drawBlasts(t){if(area!=='dharavi')return;fxTick();const now=performance
   else{const big=!!c.fuse,fx=p.x+ca*c.l*.32,fy=p.y+sa*c.l*.32;   // the engine end
    if(big){glow(fx,fy,220,.45);flame(fx,fy,36+Math.sin(t*30)*6,t,seed);flame(p.x,p.y,24,t,seed+3)}
    else flame(fx,fy,14+(35-h)*.5,t,seed)}}
- if(typeof drawThrown==='function'){drawWrecks(t);drawThrown(t)}   // explosives in the air or burning down (js/bombs.js)
+ if(typeof drawThrown==='function'){if(city)drawWrecks(t);drawThrown(t)}   // explosives in the air or burning down (js/bombs.js)
  // the explosions: light thrown on everything round it, black smoke behind, the fireball, the fuel tank going after
- for(const b of BLASTS){const e=now-b.at;if(!inView(b.x,b.y,b.r*3))continue;const r=b.r;
+ for(const b of BLASTS){const e=now-b.at;if((b.zone||'dharavi')!==area||!inView(b.x,b.y,b.r*3))continue;const r=b.r;
   if(e<1400)glow(b.x,b.y,r*3,.5*Math.pow(1-e/1400,1.5),b.pal);   // orange light on the road and the buildings
   smokeOf(b.x,b.y,r,b.puffs,e,1);for(const p of b.pops)smokeOf(p.x,p.y,p.r,p.puffs,e-p.dl,.7);
   fireball(b.x,b.y,r,b.puffs,e,b.pal);for(const p of b.pops){fireball(p.x,p.y,p.r,p.puffs,e-p.dl,b.pal);if(e-p.dl>0&&e-p.dl<500)glow(p.x,p.y,p.r*2.2,.35*(1-(e-p.dl)/500),b.pal)}
@@ -131,11 +131,11 @@ function drawBlasts(t){if(area!=='dharavi')return;fxTick();const now=performance
   if(e<480){const q=e/480,rr=r*.4+r*2.4*(1-Math.pow(1-q,2));G.strokeStyle=`rgba(255,240,215,${.75*(1-q)})`;G.lineWidth=40*(1-q)+2;G.beginPath();G.arc(b.x,b.y,rr,0,7);G.stroke();   // the shockwave, and the dust it kicks up
    G.strokeStyle=`rgba(120,105,85,${.35*(1-q)})`;G.lineWidth=90*(1-q);G.beginPath();G.arc(b.x,b.y,rr+50,0,7);G.stroke()}
   if(e<160){const d=Math.hypot(P.x-b.x,P.y-b.y);G.fillStyle=`rgba(255,244,214,${.5*(1-e/160)*Math.max(0,1-d/2500)})`;G.fillRect(camX,camY,W,H)}}   // the flash
- for(const s of SMOKE){if(!inView(s.x,s.y,100))continue;const q=(now-s.at)/s.life;G.globalAlpha=(1-q)*.5;gd(s.x,s.y,s.r*(1+q*2.5),s.fire&&q<.25?'#a2501e':'#2c2622');G.globalAlpha=1}
+ if(city)for(const s of SMOKE){if(!inView(s.x,s.y,100))continue;const q=(now-s.at)/s.life;G.globalAlpha=(1-q)*.5;gd(s.x,s.y,s.r*(1+q*2.5),s.fire&&q<.25?'#a2501e':'#2c2622');G.globalAlpha=1}
  // sparks and flying wreckage
- for(const s of SPARKS){if(!inView(s.x,s.y,100))continue;const a=1-(now-s.at)/s.life;
+ for(const s of SPARKS){if((s.zone||'dharavi')!==area||!inView(s.x,s.y,100))continue;const a=1-(now-s.at)/s.life;
   if(s.ember)gd(s.x,s.y,3+a*3,fxCol(s.pal,255,120+a*100,40,a));else gl([[s.x,s.y],[s.x-s.vx*.03,s.y-s.vy*.03]],fxCol(s.pal,255,200+a*55,120,a),4,'round')}
- for(const d of DEBRIS){if(!inView(d.x,d.y,200))continue;const fade=Math.min(1,(14000-(now-d.at))/2000);G.globalAlpha=fade;
+ if(city)for(const d of DEBRIS){if(!inView(d.x,d.y,200))continue;const fade=Math.min(1,(14000-(now-d.at))/2000);G.globalAlpha=fade;
   if(d.z>2)ge(d.x+d.z*.15,d.y+d.z*.25,d.w*.45,d.h*.45,d.ang,'rgba(0,0,0,.22)');   // its shadow on the ground
   G.save();G.translate(d.x,d.y-d.z);G.rotate(d.ang);const s=1+d.z/900;G.scale(s,s);
   if(d.kind==='tyre'){gd(0,0,d.w/2,'#141210');gd(0,0,d.w/4,'#55504a')}else{gr(-d.w/2,-d.h/2,d.w,d.h,d.col);if(d.kind==='panel')gr(-d.w/2,-d.h/2,d.w,3,'rgba(0,0,0,.4)')}

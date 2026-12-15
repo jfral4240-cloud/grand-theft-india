@@ -13,8 +13,8 @@
 //     the bank is put right, and you can try again.
 // save.heist = {stage, pay, bars, total}: stage 0 not yet, 1 briefed (the job is on), 2 done. pay: bars still to be
 // counted on the island (a reload during the boat trip keeps them). HR: the robbery in progress (never saved).
-const HEIST={bar:50000,waveMs:12000,waveMax:8};
-const HEIST_CAR={max:1500,acc:760,turn:2.7,tough:90};   // the police cars
+const HEIST={bar:50000,waveMs:9000,waveMax:12,copSpd:240};   // copSpd: the foot police run faster than anyone else in the city (165)
+const HEIST_CAR={max:1950,acc:1250,turn:3.2,tough:90};   // faster than any modded ride (a modded bike tops out near 1,280)   // the police cars
 let HR=null,heistSaid=0;
 const heistStage=()=>(save.heist||{}).stage||0;
 const heistSet=o=>{save.heist={...(save.heist||{}),...o};writeSave()};
@@ -44,7 +44,7 @@ const AGAIN_LINES=()=>[['KAKA','The bank is still standing, and the gold is stil
  ['PAPPU',bombCount('sticky')?'You have a sticky bomb. Good. Throw it right at the vault door, then get back.':'And you still have no sticky bomb. Sharma Explosives, Appa Avenue.'],
  ['BUNTY','A modded bike by the gates, the gold in your pocket, and ride for Worli Dock. We will be waiting.']];
 const DONE_LINES=()=>[['KAKA',`I still dream about it. ${(save.heist||{}).bars||0} bars of gold, on this table.`],['TIGER','Every channel in the city is still talking about it. Nobody knows it was us.'],['BUNTY','Lie low for a while, bhai. When the next big one comes, you will hear it here first.']];
-const nearCrew=()=>area==='island'&&!salimCut&&!voyage&&!driving&&Math.hypot(P.x-(ISL.table.x+ISL.table.w/2),P.y-(ISL.table.y+ISL.table.h/2))<430;
+const nearCrew=()=>area==='island'&&!(typeof raidOn==='function'&&raidOn())&&!salimCut&&!voyage&&!driving&&Math.hypot(P.x-(ISL.table.x+ISL.table.w/2),P.y-(ISL.table.y+ISL.table.h/2))<430;
 function heistE(){if(!nearCrew()||!heistOpen()||(save.heist||{}).pay)return false;held.clear();target=null;const st=heistStage();
  salimCut={lines:st===0?BRIEF_LINES:st===1?AGAIN_LINES():DONE_LINES(),i:0,at:performance.now()+200,end:()=>{if(heistStage()===0){heistSet({stage:1});
   think(`The Grand Appa Bank. A sticky bomb from Sharma Explosives, and a modded bike.`,4200)}}};return true}
@@ -68,7 +68,7 @@ function soundAlarm(why){if(!HR||HR.alarm)return;const now=performance.now(),t=n
  shake=Math.max(shake,8);think(why||'The alarm! Every guard in the bank is coming for me!',3000)}
 function copWave(n){const B=BANK,now=performance.now();HR.cops=HR.cops.filter(p=>MOB.has(p));const alive=HR.cops.filter(p=>p.mode!=='down').length;
  for(let i=0;i<Math.min(n,HEIST.waveMax-alive);i++){const s=freeSpot(B.cx+(i-1)*170,B.y-260,(a,b)=>worldBlocked(a,b,R+4));
-  const p={...COP_LOOK,x:s.x,y:s.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.35,cd:1500,hp:100,heistCop:1};provoke(p,s);HR.cops.push(p)}
+  const p={...COP_LOOK,x:s.x,y:s.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.35,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};provoke(p,s);HR.cops.push(p)}
  if(!HR.copsSaid){HR.copsSaid=1;setTimeout(()=>think('Police at the gates!',2000),300)}}
 function vaultTick(){const d=BANK.vaultDoor,m=vaultMid();
  for(const t of THROWN){if(t.hv||t.age<t.fly||t.car||Math.hypot(t.x-m.x,t.y-m.y)>340)continue;t.hv=1;
@@ -91,13 +91,13 @@ function guardsTick(now){const t=nowS(),inBank=inside(P.x,P.y,BANK,500);
 function bankTick(now){const B=BANK;
  if(!HR.alarm&&(now-attackedAt<600&&inside(P.x,P.y,B,400)||B.guards.some(g=>g.mode==='fight'||g.mode==='down')))soundAlarm();
  if(!HR.alarm&&P.y>B.counter.y+B.counter.h+10&&inside(P.x,P.y,B.hall,0))soundAlarm('"Staff only, sir! STOP!" The alarm is ringing!');
- if(HR.alarm&&!HR.chase&&now>HR.waveAt){HR.waveAt=now+HEIST.waveMs;copWave(3)}
+ if(HR.alarm&&!HR.chase&&now>HR.waveAt){HR.waveAt=now+HEIST.waveMs;copWave(4)}
  vaultTick();goldTick();guardsTick(now);
  if(HR.bars>0&&!HR.chase&&!inside(P.x,P.y,B,0))chaseStart();
  if(!HR.bars&&!inside(P.x,P.y,B,5000)){heistReset();think('Walked away from the bank. The job is still on, whenever I am ready.',3400)}}
 
 // ---------- the chase: every police car in the city, all the way to Worli Dock ----------
-function chaseStart(){const now=performance.now();HR.chase={at:now,trail:[{x:P.x,y:P.y}],cars:[],spawnAt:now+1800,dock:false};
+function chaseStart(){const now=performance.now();HR.chase={at:now,trail:[{x:P.x,y:P.y}],cars:[],spawnAt:now+900,dock:false};
  think('Police cars! Ride! Worli Dock: the boat is waiting!',3600)}
 function chaseTrail(){const tr=HR.chase.trail,l=tr[tr.length-1];if(Math.hypot(P.x-l.x,P.y-l.y)>150){tr.push({x:P.x,y:P.y});if(tr.length>900)tr.shift()}}
 const copCar=()=>({k:'car',l:390,w:165,col:'#f4f4f2',hp:170,free:1,empty:0,locked:1,police:1,zone:'dharavi',v0:0,ang:0,x:0,y:0,shotAt:0,ramAt:0,stuckT:0,ti:0});
@@ -115,7 +115,7 @@ function copCarTick(c,dt,now){const ch=HR.chase,tr=ch.trail,dP=Math.hypot(P.x-c.
  else{if(c.saw){c.saw=0;c.ti=nearestTrail(c)}while(c.ti<tr.length-1&&Math.hypot(tr[c.ti].x-c.x,tr[c.ti].y-c.y)<300)c.ti++;tx=tr[c.ti].x;ty=tr[c.ti].y}
  if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);c.ang+=(c.revDir||1)*1.6*dt}
  else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));c.ang+=Math.max(-HEIST_CAR.turn*dt,Math.min(HEIST_CAR.turn*dt,diff));
-  const you=driving?Math.abs(driving.v0):0;let want=dP>1800?HEIST_CAR.max:dP>650?1250:Math.max(380,you+260);
+  const you=driving?Math.abs(driving.v0):0;let want=dP>1800?HEIST_CAR.max:dP>650?1650:Math.max(520,you+360);
   if(Math.abs(diff)>1)want*=.4;else if(Math.abs(diff)>.5)want*=.7;
   c.v0+=Math.max(-2200*dt,Math.min(HEIST_CAR.acc*dt,want-c.v0))}
  const bx=c.x,by=c.y;copMove(c,dt);
@@ -135,14 +135,14 @@ function copMove(c,dt){const n=Math.max(1,Math.ceil(Math.abs(c.v0)*dt/14)),ca=Ma
   if(ok(nx,ny)){c.x=nx;c.y=ny;continue}if(ok(nx,c.y)){c.x=nx;c.v0*=.99;continue}if(ok(c.x,ny)){c.y=ny;c.v0*=.99;continue}
   const o=carAt(nx,ny,c.ang,c);if(Math.abs(c.v0)>400){hurtVehicle(c,3);if(o&&!o.police)hurtVehicle(o,Math.abs(c.v0)/20)}c.v0*=-.25;return}}
 function chaseTick(dt,now){const ch=HR.chase;chaseTrail();
- const want=Math.min(6,3+Math.floor((now-ch.at)/25000));   // more join the longer it goes on
+ const want=Math.min(9,4+Math.floor((now-ch.at)/18000));   // more join the longer it goes on
  for(let i=ch.cars.length-1;i>=0;i--){const c=ch.cars[i];
   if(c.wrecked||c.burnt){c.deadAt=c.deadAt||now;if(now-c.deadAt>9000&&!inView(c.x,c.y,200)){const k=PARKED.indexOf(c);if(k>=0)PARKED.splice(k,1);ch.cars.splice(i,1)}continue}
   copCarTick(c,dt,now)}
- if(ch.cars.filter(c=>!c.wrecked&&!c.burnt).length<want&&now>ch.spawnAt){ch.spawnAt=now+2200;const c=copCar();if(placeCar(c)){PARKED.push(c);ch.cars.push(c)}}
+ if(ch.cars.filter(c=>!c.wrecked&&!c.burnt).length<want&&now>ch.spawnAt){ch.spawnAt=now+1300;const c=copCar();if(placeCar(c)){PARKED.push(c);ch.cars.push(c)}}
  if(!ch.dock&&Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)<9000){ch.dock=true;   // and the dock is crawling with them
-  for(let i=0,n=0;i<60&&n<5;i++){const a=Math.random()*Math.PI*2,r=700+Math.random()*900,q={x:BUNTY_BERTH.x+Math.cos(a)*r,y:BUNTY_BERTH.y-400+Math.sin(a)*r};if(worldBlocked(q.x,q.y,R+6))continue;
-   const p={...COP_LOOK,x:q.x,y:q.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1};provoke(p,q);HR.cops.push(p);n++}
+  for(let i=0,n=0;i<90&&n<8;i++){const a=Math.random()*Math.PI*2,r=700+Math.random()*900,q={x:BUNTY_BERTH.x+Math.cos(a)*r,y:BUNTY_BERTH.y-400+Math.sin(a)*r};if(worldBlocked(q.x,q.y,R+6))continue;
+   const p={...COP_LOOK,x:q.x,y:q.y,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};provoke(p,q);HR.cops.push(p);n++}
   think('They are waiting at the dock too! Straight through to the boat!',3000)}
  if(Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)<460)heistEscape()}
 function chaseClear(){for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].police)PARKED.splice(i,1);if(HR)for(const p of HR.cops)MOB.delete(p)}

@@ -18,7 +18,7 @@ const BOARD_R=300;
 const atWorliBoat=()=>area==='dharavi'&&!!SOUTH&&save.atBoat&&Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)<BOARD_R;
 const holdStill=()=>!!(voyage||copChoice||cops&&(cops.phase==='come'||cops.phase==='talk'||cops.phase==='search'));
 // ---------- the prompt and E ----------
-function boatPromptText(){if(paused||salimCut||driving||voyage||cops||doorFade)return null;
+function boatPromptText(){if(paused||salimCut||driving||voyage||cops||doorFade||typeof raidOn==='function'&&raidOn())return null;
  if(atWorliBoat())return save.motiTapu?'TAKE THE BOAT TO MOTI TAPU':'GET ON THE BOAT';
  if(area==='island'&&atIslandBoat()&&isl.mode!=='talk')return 'TAKE THE BOAT BACK TO WORLI';return null}
 function boatE(){const t=boatPromptText();if(!t)return false;
@@ -240,8 +240,8 @@ function islandBlocked(a,b,r=R){const I=ISL;if(a<r||b<r||a>I.w-r||b>I.h-r)return
  const rr=q=>Math.hypot(a-Math.max(q.x,Math.min(a,q.x+q.w)),b-Math.max(q.y,Math.min(b,q.y+q.h)))<r;
  if(I.solids.some(rr)||Math.hypot(a-I.tank.x,b-I.tank.y)<I.tank.r+r)return true;
  if(I.palms.some(p=>Math.hypot(a-p.x,b-p.y)<30+r))return true;
- if(I.crew.some(p=>!p.up&&Math.hypot(a-p.x,b-p.y)<26+r))return true;
- return !!(isl.b&&Math.hypot(a-isl.b.x,b-isl.b.y)<26+r)}
+ if(I.crew.some(p=>!p.up&&!p.out&&Math.hypot(a-p.x,b-p.y)<26+r))return true;   // p.out, isl.out: off fighting the police (js/raid.js)
+ return !!(isl.b&&!isl.out&&Math.hypot(a-isl.b.x,b-isl.b.y)<26+r)}
 function followIsland(snap){const I=ISL,s=salimCut&&isl.b,fx=s?(P.x+isl.b.x)/2:P.x,fy=s?(P.y+isl.b.y)/2-80:P.y-160;
  const tx=Math.max(0,Math.min(I.w-W,fx-W/2)),ty=Math.max(0,Math.min(I.h-H,fy-H/2));if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
 const ARRIVE_LINES=()=>[['BUNTY','Moti Tapu. Welcome home.'],['YOU','Home? It is a rock with a wall round it.'],
@@ -406,13 +406,13 @@ function islandScene(t){const now=performance.now(),dt=paused?0:Math.min(.05,(no
  walk();combatTick();if(!paused)islandTick(dt);followIsland(false);const wt=(paused||now)/1000,v={l:camX,r:camX+W,t:camY,b:camY+H};
  base('#235d7a');x.save();x.translate(-camX,-camY);G=x;drawIsland(wt,v);
  boatTop(ISL.boat.x,ISL.boat.y+Math.sin(wt*1.5)*5,ISL.boat.ang+Math.sin(wt*1.1)*.02,ISL.boat.l,CREW_BOAT.name);
- for(const p of ISL.crew)if(!p.up){person(p.x,p.y,p.ang,p,wt,false);if(p.guard){G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(14,-22,46,7,'#1e1f22');G.restore()}}
- if(isl.b){person(isl.b.x,isl.b.y,isl.b.ang,BUNTY_LOOK,wt,isl.b.moving)}
+ for(const p of ISL.crew)if(!p.up&&!p.out){person(p.x,p.y,p.ang,p,wt,false);if(p.guard){G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(14,-22,46,7,'#1e1f22');G.restore()}}
+ if(isl.b&&!isl.out){person(isl.b.x,isl.b.y,isl.b.ang,BUNTY_LOOK,wt,isl.b.moving)}
  drawMob(wt);x.restore();
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;drawIslandOver(wt);for(const p of ISL.crew)if(p.up){person(p.x,p.y,p.ang,p,wt,false);G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(14,-22,46,7,'#1e1f22');G.restore()}
+ x.save();x.translate(-camX,-camY);G=x;drawIslandOver(wt);for(const p of ISL.crew)if(p.up&&!p.out){person(p.x,p.y,p.ang,p,wt,false);G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(14,-22,46,7,'#1e1f22');G.restore()}
  if(isl.mode==='door'&&!salimCut){const h=ISL.homes[0],y=h.y+h.h/2-90+Math.sin(wt*5)*8;gp([[h.x+h.w+40,y-22],[h.x+h.w+40,y+22],[h.x+h.w+10,y]],'#7ff0ad');gt('GO IN',h.x+h.w+100,y+9,24,'#7ff0ad')}   // your door
- if(isl.b&&(isl.mode==='walk'||isl.mode==='lead')){const y=isl.b.y-70+Math.sin(wt*5)*6;gp([[isl.b.x-16,y-22],[isl.b.x+16,y-22],[isl.b.x,y]],'#7fc8f0');gt('BUNTY',isl.b.x,y-34,26,'#7fc8f0')}
+ if(isl.b&&!isl.out&&(isl.mode==='walk'||isl.mode==='lead')){const y=isl.b.y-70+Math.sin(wt*5)*6;gp([[isl.b.x-16,y-22],[isl.b.x+16,y-22],[isl.b.x,y]],'#7fc8f0');gt('BUNTY',isl.b.x,y-34,26,'#7fc8f0')}
  x.restore();G=null;
  skyLight('island');   // the time of day (js/daynight.js)
  if(salimCut)salimCutHud();else{boatPrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw()}cheatsDraw();

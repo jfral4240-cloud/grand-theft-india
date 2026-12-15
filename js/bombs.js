@@ -21,14 +21,14 @@ const bombOf=item=>Object.keys(BOMBS).find(id=>BOMBS[id].shop===item);
 function giveBomb(id){save.bombs=save.bombs||{};save.bombs[id]=Math.min(BOMB_MAX,bombCount(id)+1);save.equipped=id;writeSave()}
 function throwBomb(id){const now=performance.now();if(now-throwAt<700)return;
  if(area==='station'&&stationOf().isTrain&&ride){if(BOMBS[id].remote){if(!thought)think('No signal down in the tunnel. Plant it up on the street.',3000);return}trainBomb(id);return}   // on a train: the big ones derail it
- if(area!=='dharavi'){if(!thought)think('Not in here. Too many people, and no way out.',2600);return}
+ if(area!=='dharavi'&&!(area==='island'&&typeof raidOn==='function'&&raidOn())){if(!thought)think('Not in here. Too many people, and no way out.',2600);return}   // on Moti Tapu only while the police are raiding it (js/raid.js)
  throwAt=now;save.bombs[id]--;if(!save.bombs[id]){delete save.bombs[id];save.equipped='fists'}writeSave();
  const d=Math.max(120,Math.min(560,aimDist??420)),cx=Math.cos(dir),cy=Math.sin(dir);aimDist=null;
  let tx=P.x+cx*40,ty=P.y+cy*40,car=null;for(let k=40;k<=d;k+=10){const a=P.x+cx*k,b=P.y+cy*k;
   if(BOMBS[id].sticks){const q=carsNear(a,b,400).find(o=>!o.c.burnt&&inBox(a,b,o));if(q){tx=a;ty=b;car=q;break}}   // a sticky bomb stops on the first car in its way
-  if(worldBlocked(a,b,6))break;tx=a;ty=b}   // it stops at the first wall
+  if(area==='dharavi'?worldBlocked(a,b,6):solidAt(a,b))break;tx=a;ty=b}   // it stops at the first wall
  const fly=250+Math.hypot(tx-P.x,ty-P.y)*.8;
- const T0={id,x0:P.x+cx*30,y0:P.y+cy*30,x:tx,y:ty,age:0,fly,h:40+fly*.18,spin:Math.random()*7};THROWN.push(T0);if(car)stick(T0,car);
+ const T0={id,x0:P.x+cx*30,y0:P.y+cy*30,x:tx,y:ty,age:0,fly,h:40+fly*.18,spin:Math.random()*7,zone:area};THROWN.push(T0);if(car)stick(T0,car);
  if(BOMBS[id].remote){saveC4();setTimeout(()=>{if(!thought)think('C4 planted. Set it off from Bomb Broz on my phone.',2600)},700)}
  swingAt=now;attackedAt=now;rumble(80,.3,.2);witness(P.x,P.y,'hit')}
 // a sticky bomb on a car keeps its spot on the car: (lx, ly) along and across it
@@ -40,9 +40,9 @@ function stuckTick(t,dt){
  if(t.age<t.fly){const u=t.age/t.fly,e=u*u*(3-2*u);t.x0=nx;t.y0=ny;t.fly=t.age;t.h=0}   // caught mid-air: it is on the car now
  t.x=nx;t.y=ny}
 function bombTick(dt){   // called from fxTick, so it only runs while you are out in the world and not paused
- for(let i=THROWN.length-1;i>=0;i--){const t=THROWN[i];t.age+=dt*1000;const b=BOMBS[t.id];stuckTick(t,dt);
+ for(let i=THROWN.length-1;i>=0;i--){const t=THROWN[i];if((t.zone||'dharavi')!==area)continue;t.age+=dt*1000;const b=BOMBS[t.id];stuckTick(t,dt);
   if(b.remote?t.goAt&&performance.now()>=t.goAt:t.age>=t.fly+b.fuse){THROWN.splice(i,1);if(b.remote)saveC4();const c=t.car;if(c&&!c.burnt&&!c.fuse&&armorOf(c)>1)hurtVehicle(c,150);else if(c&&!c.burnt&&!c.fuse){c.hp=0;c.wrecked=true;c.wreckAt=performance.now();light(c,150)}   // the car it is stuck to always goes up
-   blastAt(t.x,t.y,b.r,{pal:b.pal,pops:b.pops,shakeK:b.r/340})}}}
+   blastAt(t.x,t.y,b.r,{pal:b.pal,pops:b.pops,shakeK:b.r/340*(t.crew?.5:1),crew:t.crew})}}}
 // ---------- drawing: in the air, on the ground, in your hand, in the wheel and the shop ----------
 function bombShape(id,c,t){   // about 32 x 26, centred, drawn on context c
  const f=(col,fn)=>{c.fillStyle=col;c.beginPath();fn();c.fill()},st=(col,w,pts)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.stroke()};
@@ -62,7 +62,7 @@ function fuseSpark(c,a,b,t){   // the lit fuse: a flickering spark
  const q=.6+.4*Math.sin(t*40);c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,200,80,${.5*q})`;c.beginPath();c.arc(a,b,9*q,0,7);c.fill();
  c.fillStyle='#fff6c0';c.beginPath();c.arc(a,b,2.5,0,7);c.fill();c.restore()}
 const FUSE_TIP={sutli:[12,-17],pipe:[5,-16],grenade:[11,-4],gelatin:[4,-19],c4:[0,-4.5],sticky:[0,1]};   // C4 has no fuse: it blinks
-function drawThrown(t){for(const q of THROWN){const b=BOMBS[q.id],u=Math.min(1,q.age/q.fly),e=u*u*(3-2*u);
+function drawThrown(t){for(const q of THROWN){if((q.zone||'dharavi')!==area)continue;const b=BOMBS[q.id],u=Math.min(1,q.age/q.fly),e=u*u*(3-2*u);
  const gx=q.x0+(q.x-q.x0)*e,gy=q.y0+(q.y-q.y0)*e,z=Math.sin(Math.PI*u)*q.h;if(!inView(gx,gy,200))continue;
  ge(gx+z*.15+4,gy+z*.25+6,14,8,0,'rgba(0,0,0,.3)');   // its shadow
  G.save();G.translate(gx,gy-z);G.rotate(q.spin+(u<1?q.age/90:q.fly/90));G.scale(.8,.8);bombShape(q.id,G,t);if(FUSE_TIP[q.id]){const [fx,fy]=FUSE_TIP[q.id];fuseSpark(G,fx,fy,t)}G.restore();

@@ -10,7 +10,7 @@ function resetGame(){   // wipe all progress (keeping your settings) and start a
  for(const k of Object.keys(save))if(!KEEP_ON_RESET.includes(k))delete save[k];writeSave();wiping=true;paused=0;location.reload()}
 function pauseItems(){
  if(page==='reset')return[['YES, ERASE MY GAME',resetGame],['NO, GO BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='RESET GAME')}]];
- if(page==='debug')return[['CHEATS (` KEY)',()=>{resumeGame();openCheats()}],['GIVE ₹1000',()=>{save.money+=1000;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
+ if(page==='debug')return[['CHEATS (` KEY)',()=>{resumeGame();openCheats()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  if(page==='pad')return[['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='CONTROLLER')}]];
  if(page==='touch'){const all=TOUCH.every(([k])=>touchOn(k));return[...TOUCH.map(([k,n])=>[n+': '+(touchOn(k)?'ON':'OFF'),()=>toggleTouch(k)]),

@@ -76,7 +76,15 @@ Then open http://localhost:8000.
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back): infinite stamina, free shopping, and teleports in sections: Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (the Dharavi Metro and Govandi platforms), Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society), the outskirts (Salim's yard, the coast road), the mainland (Juhu Beach, Appa Heights, Filmi Nagar, Little Bengaluru, the Himshikhar lodge, Barfi Gaon, Jari Mari, Behrampada, Udyog Yard) and the south (Worli Dock). Pick with the number keys or a click. **DEBUG** also has **RESET GAME** and **GIVE ₹1000**.
+Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back). It has five tabs (click one, or **[** and **]**); the number keys pick the first ten options in the open tab, and the mouse wheel or a drag scrolls a long one:
+
+| Tab | What's in it |
+|---|---|
+| PLAYER | Switches for god mode (nothing hurts you), infinite stamina, free shopping and free roam (trains on, no Bunty). Heal, top fitness, every Crime Academy skill. Money: +₹1,000, ₹10,000, ₹1,00,000 or ₹10,00,000 into BuckMe. |
+| WEAPONS | Any single weapon: every gun, melee weapon and explosive (explosives come as a full stack of 16), with a dot on the ones you already have. Or every weapon at once (both wheels), or take them all away. |
+| VEHICLES | Spawn any vehicle and get straight in: car, taxi, auto rickshaw, motorbike, tuk tuk, police car, BEST bus, truck, every modded car (KAALI CHEEL included) and every modded bike. In lanes too tight for it, it waits on the nearest road. An indestructible-ride switch, a repair, and get out. |
+| WORLD | Set the time (dawn, morning, noon, dusk, night, midnight), stop the clock, call off the police, tow away burnt-out wrecks. |
+| TELEPORT | Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (the Dharavi Metro and Govandi platforms), Govandi (the station, the phone shop, Nana-Nani Park, the BEST depot, the BMC school, a housing society), the outskirts (Salim's yard, the coast road), the mainland (Juhu Beach, Appa Heights, Filmi Nagar, Little Bengaluru, the Himshikhar lodge, Barfi Gaon, Jari Mari, Behrampada, Udyog Yard), the south (Worli Dock) and Moti Tapu (the Crime Academy). |
 
 ## Project layout
 

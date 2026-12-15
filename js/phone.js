@@ -260,7 +260,7 @@ addEventListener('wheel',e=>{if(screen!=='game')return;const {px,py}=gamePt(e),d
  if(!paused&&cheatHit(px,py)&&win.state==='open'){e.preventDefault();cheatScroll(d)}},{passive:false});
 addEventListener('pointerdown',e=>{if(screen!=='game')return;const {px,py}=gamePt(e);
  if(onPhoneScreen(px,py)){e.stopPropagation();scrollPress={kind:'phone',x:px,y:py,s0:Math.min(ph.scroll||0,1e8),moved:false};return}
- if(!paused&&win.state==='open'&&cheatHit(px,py)&&py-win.y>CW.bar){e.stopPropagation();scrollPress={kind:'cheats',x:px,y:py,s0:win.scroll||0,moved:false}}},{capture:true});
+ if(!paused&&win.state==='open'&&cheatHit(px,py)&&py-win.y>TOP){e.stopPropagation();scrollPress={kind:'cheats',x:px,y:py,s0:win.scroll||0,moved:false}}},{capture:true});
 addEventListener('pointermove',e=>{const p=scrollPress;if(!p)return;const {px,py}=gamePt(e),dy=py-p.y;if(Math.abs(dy)>8)p.moved=true;if(!p.moved)return;
  if(p.kind==='phone'&&ph){ph.scroll=p.s0-dy;ph.follow=false}else if(p.kind==='cheats'){win.scroll=p.s0;cheatScroll(-dy)}},{capture:true});
 addEventListener('pointerup',()=>{const p=scrollPress;scrollPress=null;if(!p||p.moved)return;   // it never moved: a tap

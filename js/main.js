@@ -144,6 +144,7 @@ addEventListener('keydown',e=>{
    else if(k==='enter'||k===' ')pauseItems()[pick][1]()}
   else if(k==='`'&&debug)toggleCheats();
   else if(cheatsOpen&&CHEAT_KEYS.includes(k))cheatKey(k);
+  else if(cheatsOpen&&(k==='['||k===']'))cheatTabKey(k);   // the cheats window's tabs
   else if(k==='escape'||k==='p')pauseGame();
   else if(k==='q'||k==='tab')openWheel();
   else if(k==='f')attack();

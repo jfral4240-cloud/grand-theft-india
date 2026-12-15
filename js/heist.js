@@ -188,6 +188,7 @@ function heistReset(){chaseClear();const B=BANK;HR=null;B.open=false;fillRect(B.
   ch.under={x:P.x,y:P.y,at:performance.now()};if(driving)exitVehicle(true);heistThink('Into the station! They can\'t follow me down here in a car.',3000)}g1(to)}}
 {const e0=enterArea;enterArea=function(to){const from=area,wasTrain=from==='station'&&save.station==='train';e0(to);const ch=HR&&HR.on&&HR.chase;if(!ch||!ch.under)return;
  if(to==='station'&&wasTrain&&save.station!=='train'){stationCops();return}   // off the train: they radioed ahead
+ if(to==='station'&&!wasTrain&&save.station==='train'&&ride){trainCops(2,true);return}   // onto a train: railway police already in the coach
  if(to!=='dharavi'||from!=='station')return;
  const u=ch.under,now=performance.now();ch.under=null;
  if(Math.hypot(P.x-u.x,P.y-u.y)<2500){ch.trail.push({x:P.x,y:P.y});setTimeout(()=>{heistSaid=performance.now();think('They are still out here!',2400)},400);return}   // back up where you went in
@@ -200,6 +201,18 @@ function stationCops(){const s=stationOf(),now=performance.now(),n=Math.min(6,4+
  for(const [a,b] of spots){if(k>=n)break;if(stationBlocked(a,b,R+6))continue;const q={x:a,y:b},p={...COP_LOOK,x:a,y:b,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};
   provoke(p,q);HR.cops.push(p);k++}
  setTimeout(()=>{heistSaid=performance.now();think('Police on the platform! They radioed ahead!',2800)},500)}
+// On the train: two railway police are in your coach when you get on, and at every stop more get on through the doors
+// on the platform side (up to five at a time in the coach).
+const copHere=()=>[...MOB].filter(p=>p.heistCop&&p.zone===zoneKey()&&p.mode!=='down'&&p.mode!=='back').length;
+function trainCops(n,board){const st=rideState();if(!st)return;ride.copCi=st.docked?st.ci:-1;n=Math.min(n,5-copHere());if(n<=0)return;
+ const side=platformSide(st),mid=(CAB.aisle[0]+CAB.aisle[1])/2,cand=board?[150,700,1900,2450].map(a=>[a,mid]):STATIONS.train.cabDoors.flatMap(a=>[-40,40,-20,20].map(o=>[a+o,side==='top'?CAB.wall+R+8:CAB.h-CAB.wall-R-8]));   // either side of the doorway pole
+ cand.sort((u,v)=>Math.hypot(v[0]-P.x,v[1]-P.y)-Math.hypot(u[0]-P.x,u[1]-P.y));let k=0;
+ const used=[];for(const [a,b] of cand){if(k>=n)break;if(cabBlocked(a,b,R)||used.some(u=>Math.abs(u-a)<120)||Math.hypot(a-P.x,b-P.y)<250)continue;used.push(a);const p={...COP_LOOK,x:a,y:b,ph:Math.random()*1e4,cop:1,gun:true,dmgK:.4,cd:1500,hp:100,heistCop:1,spd:HEIST.copSpd};
+  provoke(p,{x:a,y:b,ang:0});HR.cops.push(p);k++}
+ if(!k)return;const at=nice(stopName(st.docked?st.c.k:st.nx.k));
+ setTimeout(()=>{heistSaid=performance.now();think(board?'Railway police in this coach! They knew I was coming!':`More police getting on at ${at}!`,2800)},board?700:1500)}
+{const c0=cabTick;cabTick=function(){c0();if(!(HR&&HR.on&&HR.chase)||!ride||area!=='station')return;const st=rideState();
+ if(st&&st.docked&&ride.copCi!==st.ci)trainCops(st.c.term?2:3,false)}}
 let heistUnder={at:0,km:0};
 function heistKm(){if(area==='dharavi')return Math.hypot(P.x-BUNTY_BERTH.x,P.y-BUNTY_BERTH.y)/30*1.097/1000;   // how far to the dock, from wherever you are
  const now=performance.now();if(now-heistUnder.at>1000){const o=stationOutside(save.station);heistUnder={at:now,km:Math.hypot(o.x-BUNTY_BERTH.x,o.y-BUNTY_BERTH.y)/30*1.097/1000}}return heistUnder.km}

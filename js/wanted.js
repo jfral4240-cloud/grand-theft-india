@@ -3,10 +3,13 @@
 // once; one only the public sees is phoned in a moment later, and the police go to where it happened. Nobody sees it:
 // nothing happens.
 //
-// What each crime is worth (WS.heat adds up; each crime also has a lowest star count of its own):
+// What each crime is worth (WS.heat adds up; each crime also has a lowest star count of its own). Heat climbs a star at
+// a time, at most one every 15 seconds, so a shoot-out with the police builds up slowly: one dead policeman is two stars,
+// about three are three, six four and nine five. Shots fired add nothing once they're already after you.
 //  punching someone (not in self-defence), running someone over, carjacking, shots fired  1 star
 //  shooting someone, killing someone, blowing up a car, a bomb, hitting a policeman       1 to 2 stars
-//  killing a policeman, blowing up a police car                                           3 stars
+//  killing a policeman                                                                    2 stars
+//  blowing up a police car                                                                3 stars
 //  derailing a train                                                                      4 stars
 //  shooting down the police helicopter                                                    5 stars
 //
@@ -34,13 +37,14 @@
 // they can see you or are searching (the line under it runs down as they give up).
 
 const WANT={
- heat:[0,1,8,20,40,70],          // heat needed for each star
+ heat:[0,1,10,30,60,100],        // heat needed for each star (and it only climbs one star at a time, STEP apart)
  cool:[0,9,13,18,24,30],         // seconds out of sight (and out of the circle) before they give up
  zone:[0,1300,1700,2200,2700,3300],   // the search circle round where you were last seen
  cars:[0,1,2,3,4,5],             // police cars after you
  foot:[0,2,3,5,6,8],             // police on foot
  carMax:[0,950,1050,1200,1400,1650],   // how fast their cars go (a car of yours tops out at 850, a modded one 1,150)
  fine:[0,500,1500,3000,6000,10000]};
+const STEP=15000;   // heat can't add another star until 15 seconds after the last one (a crime with a higher minimum still can)
 const CRIMES={
  assault:{pts:2,min:1,name:'ASSAULT'},
  runover:{pts:3,min:1,name:'HIT AND RUN'},
@@ -50,10 +54,10 @@ const CRIMES={
  bomb:{pts:5,min:2,name:'BOMBING'},
  blowup:{pts:6,min:2,name:'ARSON'},
  murder:{pts:7,min:2,name:'MURDER'},
- cop:{pts:7,min:2,name:'ASSAULTING POLICE'},
+ cop:{pts:3,min:1,name:'ASSAULTING POLICE'},
  copcar:{pts:8,min:2,name:'STOLEN POLICE CAR'},
  policecar:{pts:12,min:3,name:'POLICE CAR DESTROYED'},
- copkill:{pts:13,min:3,name:'COP KILLER'},
+ copkill:{pts:8,min:2,name:'COP KILLER'},
  derail:{pts:45,min:4,name:'TRAIN DERAILED'},
  heli:{pts:30,min:5,name:'HELICOPTER DOWN'}};
 const WS={stars:0,heat:0,sawAt:-1e9,last:null,lastZone:'dharavi',cool:0,reports:[],popAt:0,lostAt:-1e9,crimeK:null,lostK:null,trail:[],bust:0,
@@ -78,7 +82,10 @@ function crime(kind,x,y,o={}){if(wantedOff())return;const C=CRIMES[kind],now=per
  if(o.loud||area==='station'||civWitness(x,y,o.victim)){WS.reports.push({kind,x,y,zone:zoneKey(),at:now+(WS.stars?500:1500+Math.random()*1500)});return}   // phoned in
  if(!WS.stars)wThink('Nobody saw a thing.',1800,'nobody')}
 function raise(kind,x,y,seen){const C=CRIMES[kind],now=performance.now(),was=WS.stars;
- WS.heat+=C.pts;let s=Math.max(was,C.min);for(let i=5;i>=1;i--)if(WS.heat>=WANT.heat[i]){s=Math.max(s,i);break}s=Math.min(5,s);
+ WS.heat+=kind==='shots'&&was?0:C.pts;   // more shooting in a fight they already know about adds nothing
+ let h=0;for(let i=5;i>=1;i--)if(WS.heat>=WANT.heat[i]){h=i;break}
+ if(was)h=now-WS.popAt>STEP?Math.min(h,was+1):was;   // heat climbs a star at a time, and not again straight away
+ let s=Math.min(5,Math.max(was,h,C.min));
  if(!WS.crimeK||C.pts>=CRIMES[WS.crimeK].pts)WS.crimeK=kind;
  if(seen){WS.sawAt=now;WS.last={x:P.x,y:P.y};WS.lastZone=zoneKey()}
  else if(!wSeen(now)){WS.last={x,y};WS.lastZone=zoneKey()}

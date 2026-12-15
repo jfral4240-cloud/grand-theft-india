@@ -4,7 +4,7 @@
 // Open or close it with the ` key, or from DEBUG in the pause menu. Five tabs along the top (click one, or [ and ]):
 //  PLAYER    god mode, stamina, free shopping, free roam; heal, money, fitness, every academy skill
 //  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none
-//  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a police car, and every
+//  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a sports car, and every
 //            modded car and bike; an indestructible ride, and a repair
 //  WORLD     the time of day, stopping the clock, calling off the police
 //  TELEPORT  everywhere worth going, by district
@@ -77,7 +77,7 @@ const SPAWNS=[
  ['Auto rickshaw','auto',()=>({...kind('auto')})],
  ['Motorbike','bike',()=>({...kind('bike'),col:CAR_COLS[Math.floor(Math.random()*CAR_COLS.length)]})],
  ['Tuk tuk','tuk',()=>({...kind('bike'),tuk:1,col:TUK_COLS[Math.floor(Math.random()*TUK_COLS.length)]})],
- ['Police car','police',()=>({k:'car',l:390,w:165,col:'#f4f4f2',police:1,hp:170})],
+ ['Sports car','sports',()=>({k:'car',l:390,w:165,col:'#f4f4f2',hp:170})],
  ['BEST bus','bus',()=>({...kind('bus')})],
  ['Truck','truck',()=>({...kind('truck')})]];
 const modSpawn=(M,s,bike)=>bike?{k:'bike',l:195,w:70,mod:{s,b:1},col:M.col}:{k:'car',l:M.l||390,w:M.w||165,mod:{s},col:M.col};

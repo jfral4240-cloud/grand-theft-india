@@ -6,7 +6,7 @@
 //   DUSK   17:30-19:30  orange, then purple
 //   NIGHT  19:30-05:00  dark blue; headlights, the Marine Drive lamps and Moti Tapu's lamps light up
 // Some modded vehicles only come out at one time of day (js/roads.js): the TURBO TIGER and GOLD RUSH by day, the
-// NIGHT CRAWLER at night, the DAYBREAK at dawn and the SUNSET RIDER bike at dusk.
+// MIDNIGHT and the MOON RIDER bike at night, the DAYBREAK at dawn and the SUNSET RIDER bike at dusk.
 let gameMin=typeof save.clock==='number'?save.clock:8*60;   // a new game starts at 8 in the morning
 const TOD_NAME={dawn:'DAWN',day:'DAY',dusk:'DUSK',night:'NIGHT'};
 const timeOfDay=(m=gameMin)=>m>=300&&m<420?'dawn':m>=420&&m<1050?'day':m>=1050&&m<1170?'dusk':'night';

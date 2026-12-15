@@ -408,9 +408,8 @@ function rnCopTop(c,l,w,L,rb,rf){const mx=(-l*.24+rb+l*.1+rf)/2,live=c===driving
 const MODS=[{name:'STREET RACER',col:'#7ed321',stripe:'#141414',glow:'rgba(110,255,80,',price:60000},
  {name:'DRIFT KING',col:'#e0218a',stripe:'#f4f4f4',glow:'rgba(255,60,190,',price:75000},
  {name:'TURBO TIGER',col:'#f2780c',stripe:'#141414',glow:'rgba(255,150,40,',price:80000,tiger:1,time:'day'},
- {name:'MIDNIGHT',col:'#17171d',stripe:'#d4a72c',glow:'rgba(150,80,255,',price:90000},
+ {name:'MIDNIGHT',col:'#17171d',stripe:'#d4a72c',glow:'rgba(150,80,255,',price:90000,time:'night'},   // only after dark
  {name:'CHROME BABY',col:'#c9d2da',stripe:'#2fb8e8',glow:'rgba(60,220,255,',price:120000,chrome:1},
- {name:'NIGHT CRAWLER',col:'#0e0e14',stripe:'#22f0ff',glow:'rgba(40,240,255,',price:110000,neon:1,time:'night'},   // matte black, neon tubes: only after dark
  {name:'DAYBREAK',col:'#f7c6a3',stripe:'#ff6b4a',glow:'rgba(255,170,110,',price:100000,sunrise:1,time:'dawn'},   // pearl peach, a rising sun on the bonnet: only at dawn
  {name:'KAALI CHEEL',col:'#15161a',stripe:'#ff7a1a',glow:'rgba(255,110,20,',price:250000,armor:5,l:450,w:196}];   // "black kite": an armoured car, its own model (rnArmored), five times as hard to hurt   // pearl peach, a rising sun on the bonnet: only at dawn
 const BIKE_MODS=[{name:'NITRO NINJA',col:'#39d353',stripe:'#141414',glow:'rgba(90,255,110,',price:30000},
@@ -420,13 +419,14 @@ const BIKE_MODS=[{name:'NITRO NINJA',col:'#39d353',stripe:'#141414',glow:'rgba(9
  {name:'SUNSET RIDER',col:'#ff5a1f',stripe:'#5a2a8a',glow:'rgba(255,100,60,',price:55000,sunset:1,time:'dusk'},
  {name:'MOON RIDER',col:'#151b38',stripe:'#a99bff',glow:'rgba(130,110,255,',price:52000,moon:1,time:'night'}];   // midnight blue, a glowing crescent moon and violet neon: only at night   // orange fading to purple, a setting sun on the fairing: only at dusk
 const modOf=c=>(c.mod.b?BIKE_MODS:MODS)[c.mod.s];
+// the NIGHT CRAWLER (car 5) was taken out of the game: in an older save one becomes a MIDNIGHT, and the cars after it move down one
+if(!save.modsV){const fix=c=>{if(!c||!c.mod||c.mod.b)return;if(c.mod.s===5){c.mod={s:3};c.col=MODS[3].col}else if(c.mod.s>5)c.mod={s:c.mod.s-1}};
+ [...(save.locker||[]),...(save.street||[]),save.ride,save.valet].forEach(fix);save.modsV=1;writeSave()}
 function modCar(c,r){const b=c.k==='bike',L=b?BIKE_MODS:MODS,tod=typeof timeOfDay==='function'?timeOfDay():'day',ok=L.map((M,i)=>i).filter(i=>!L[i].armor&&(!L[i].time||L[i].time===tod)),arm=L.findIndex(M=>M.armor),s=arm>=0&&r()<.12?arm:ok[Math.floor(Math.pow(r(),1.6)*ok.length)];   // about one modded car in eight is the armoured KAALI CHEEL   // some only come out at one time of day (js/daynight.js)
  c.mod=b?{s,b:1}:{s};c.col=L[s].col;c.v*=b?1.15:1.25;if(L[s].l){c.l=L[s].l;c.w=L[s].w}}   // the armoured one is bigger   // the pricier ones are rarer
 function rnMod(c,l,w){const M=modOf(c);
  if(M.chrome)for(let i=0;i<5;i++)gl([[-l*.4+i*l*.18,-w*.42],[-l*.3+i*l*.18,w*.42]],'rgba(255,255,255,.28)',10);   // mirror shine
- if(M.neon){G.save();G.globalCompositeOperation='lighter';for(const [wd,al] of [[16,.18],[5,.95]])for(const sg of [-1,1]){gl([[-l*.44,sg*w*.44],[l*.42,sg*w*.44]],`rgba(34,240,255,${al})`,wd);gl([[-l*.3,sg*w*.2],[-l*.05,sg*w*.06],[l*.2,sg*w*.2]],`rgba(255,47,214,${al})`,wd*.7)}G.restore();   // neon tubes down the sides, magenta chevrons on top
-  for(const sg of [-1,1])for(const fx of [-l*.3,l*.3])gd(fx,sg*(w/2+3),9,'#22f0ff')}   // glowing wheel rims
- else if(M.sunrise){const sx=l*.36;G.save();G.beginPath();G.arc(sx,0,w*.2,-Math.PI/2,Math.PI/2);G.closePath();G.fillStyle='#ffb627';G.fill();
+ if(M.sunrise){const sx=l*.36;G.save();G.beginPath();G.arc(sx,0,w*.2,-Math.PI/2,Math.PI/2);G.closePath();G.fillStyle='#ffb627';G.fill();
   for(let i=0;i<7;i++){const a=-Math.PI/2+i*Math.PI/6;gl([[sx+Math.cos(a)*w*.26,Math.sin(a)*w*.26],[sx+Math.cos(a)*w*.4,Math.sin(a)*w*.4]],'#ff8a5c',5)}G.restore();   // the rising sun on the bonnet
   for(const sg of [-1,1]){gl([[-l*.44,sg*w*.36],[l*.18,sg*w*.36]],'#ff6b4a',6);gl([[-l*.44,sg*w*.28],[l*.12,sg*w*.28]],'#ffd36b',5)}}   // pink and gold bands, like the sky at six
  else if(M.tiger)for(let i=0;i<7;i++){const x0=-l*.42+i*l*.13;for(const sg of [-1,1])gp([[x0,sg*w/2],[x0+20,sg*w/2],[x0+34,sg*w*.18],[x0+12,sg*w*.26]],M.stripe)}

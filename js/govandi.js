@@ -175,7 +175,7 @@ function govandiBuild(){
  for(const c of [...GOV.chawls,...GOV.infill])fillRect(c,2);
  fillRect(station,2);fillRect(mandir,2);fillRect(centre,2);
  SHOPFRONTS.forEach(([word,name],i)=>{const fy=centre.y+60+i*(centre.h-120)/SHOPFRONTS.length+((centre.h-120)/SHOPFRONTS.length)/2;GOV.shops.push({x:centre.x+centre.w+60+100,y:fy,word,name,seed:i,sellable:word==='MOBILE'})});
- for(let i=0;i<10;i++){const tx=park.x+200+r()*(park.w-400),ty=park.y+200+r()*(park.h-400);if(Math.hypot(tx-park.x-park.w/2,ty-park.y-park.h/2)<400)continue;GOV.trees.push({x:tx,y:ty,r:160+r()*100,seed:i});fillCircle(tx,ty,24,2)}
+ for(let i=0;i<10;i++){const tx=park.x+200+r()*(park.w-400),ty=park.y+200+r()*(park.h-400);if(Math.hypot(tx-park.x-park.w/2,ty-park.y-park.h/2)<760)continue;GOV.trees.push({x:tx,y:ty,r:160+r()*100,seed:i});fillCircle(tx,ty,24,2)}
  for(const q of roads)if(!q.light)for(let s=600;s<(q.v?q.h:q.w);s+=900+r()*300){   // trees along the footpaths
   for(const side of [0,1]){const tx=q.v?q.x+(side?q.w-q.kerb/2:q.kerb/2):q.x+s,ty=q.v?q.y+s:q.y+(side?q.h-q.kerb/2:q.kerb/2);
    if(!inPoly(edge,tx,ty)||roads.some(o=>o!==q&&inside(tx,ty,o,60))||inside(tx,ty,nala,200)||r()<.4)continue;GOV.trees.push({x:tx,y:ty,r:130+r()*80,seed:Math.floor(r()*1e6)});fillCircle(tx,ty,20,2)}}

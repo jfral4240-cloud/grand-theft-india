@@ -50,6 +50,13 @@ function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(
  P.x=spot.x;P.y=spot.y;gatePrevY=null;if(area==='dharavi'&&(inMainland(P.x,P.y)||inSouth(P.x,P.y)))tpFree=true;   // Bunty's leash does not drag a teleport back (js/phone.js)
  if(area==='dharavi')follow(true);else if(area==='station')followStation(true);
  savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
+// Teleporting to Worli Dock before you have reached Bunty's boat skips the story up to the boat: the phone, his call, the
+// ₹10,000 in savings, the machine pistol and his walk through Koliwada. He is waiting aboard, and he knows (js/island.js).
+{const t0=teleport;teleport=function(i){const skip=TELEPORTS[i]&&TELEPORTS[i][0]==='WORLI DOCK'&&!save.atBoat&&!save.motiTapu;t0(i);if(skip&&area==='dharavi')worliSkip()}}
+function worliSkip(){if(!save.phone)save.phone='smart';save.recharged=true;save.buntyBriefed=true;save.savingsCall=1;save.savings=Math.max(save.savings||0,NEED_CASH);
+ if(!ownsGun(NEED_GUN)){save.guns=save.guns||[];save.guns.push(NEED_GUN)}save.freeRoam=1;save.buntyMet=1;save.atBoat=1;save.worliCheat=1;
+ if(typeof bt!=='undefined'){if(bt&&bt.mode==='talk')salimCut=null;bt=null}writeSave();   // he is back on his boat next tick
+ setTimeout(()=>think("Skipped ahead. Bunty's boat is at the end of the east jetty.",3400),1900)}
 // ---------- the options, tab by tab ----------
 // an item: {k:'head', name} a section heading; {k:'sw', name, on, go} a switch; {k:'btn', name, sub, icon, go, cols, h} a button
 const money=n=>({k:'btn',name:'+ ₹'+n.toLocaleString('en-IN'),cols:4,go:()=>{save.money=(save.money||0)+n;writeSave();think(`₹${n.toLocaleString('en-IN')} into my BuckMe.`,1600)}});

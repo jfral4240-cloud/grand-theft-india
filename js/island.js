@@ -244,7 +244,9 @@ function islandBlocked(a,b,r=R){const I=ISL;if(a<r||b<r||a>I.w-r||b>I.h-r)return
  return !!(isl.b&&!isl.out&&Math.hypot(a-isl.b.x,b-isl.b.y)<26+r)}
 function followIsland(snap){const I=ISL,s=salimCut&&isl.b,fx=s?(P.x+isl.b.x)/2:P.x,fy=s?(P.y+isl.b.y)/2-80:P.y-160;
  const tx=Math.max(0,Math.min(I.w-W,fx-W/2)),ty=Math.max(0,Math.min(I.h-H,fy-H/2));if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
-const ARRIVE_LINES=()=>[['BUNTY','Moti Tapu. Welcome home.'],['YOU','Home? It is a rock with a wall round it.'],
+const CHEAT_LINES=[['BUNTY','Hold on. HOLD ON. How did you find my boat? I never showed you the way.'],['BUNTY','I stood outside Worli Dock station for an hour. No train. No you. Then you are just... standing on the jetty.'],
+ ['YOU','I took a shortcut.'],['BUNTY','A shortcut. You skipped the whole thing! The money, the walk, all of it.'],['BUNTY','You dirty cheater.'],['BUNTY','...Fine. The crew does not need to know. But I am watching you.']];
+const ARRIVE_LINES=()=>[...(save.worliCheat?CHEAT_LINES:[]),['BUNTY','Moti Tapu. Welcome home.'],['YOU','Home? It is a rock with a wall round it.'],
  ['BUNTY','It is OUR rock. Every inch of it belongs to the syndicate. No police come out here. No Naag boys. Not even the fishermen.'],
  save.copsFought?['BUNTY','And after what you did on that jetty, the whole crew is already talking about you.']:['BUNTY','You got here two thousand lighter instead of in handcuffs. That is the kind of thinking we need.'],
  ['BUNTY','The crew is up at the table, and the plan never leaves this island. But first, come. I want to show you something.']];

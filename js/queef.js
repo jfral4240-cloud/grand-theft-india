@@ -2,16 +2,17 @@
 // Six of the local boys play it every day in the middle of the park: hot potato, with a ball that has Bibi's face on it.
 // E beside them to join. With Bibi in your hands, E (or F / R2) starts the power meter and E again throws him at whoever
 // you face at that power (or click where to throw to start it, click again to throw). The low end is a LOB, the middle a
-// THROW, the red end an absolute ROCKET: flat and fast, filmed in slow motion with an instant replay, and it puts whoever
+// THROW, the red end an absolute ROCKET: flat and fast, filmed in slow motion, and it puts whoever
 // it hits flat on the grass. Rocket the same boy three times and he (and his two nearest friends) come for you: F to punch.
 // When Bibi is coming at you, E catches him (when the ring goes green). There is no dodging: if it was catchable and you
 // drop it, it touched you last and you go and get it. A wild throw and the thrower has to go and get it.
 // Out past the dashed circle Bibi is OUT, and whoever is closest has to get him, and can throw a HAIL MARY from out there
-// (E to start, E again with the needle in the middle). Land one on somebody and it gets the cutscene and the replay too.
+// (E to start, E again with the needle in the middle). Land one on somebody and it gets the cutscene too.
 // Every round lasts 10 seconds. When the buzzer goes, the last one to touch Bibi gets a letter of Q-U-E-E-F and starts
 // the next round holding him. Spell QUEEF and you are out: if that is one of the boys, you win ₹600 off them.
 // The boys trash-talk you the whole game. Walking off, getting in a car or the police end it. js/govandi.js has the park.
-// Everything in the game runs on its own clock (AQG.clk), so the cutscenes can slow it down, freeze it and replay a throw.
+// Everything in the game runs on its own clock (AQG.clk), so the cutscenes can slow it down and freeze it.
+// Rocket a boy who is already on Q-U-E-E and it is the F and the game, on the spot, with the biggest cutscene of them all.
 const AQ_WORD='QUEEF',AQ_SECS=10,AQ_SPOT=235,AQ_OUT=440,AQ_PRIZE=600,AQ_REACH=720,AQ_ROCKET=.85,AQ_LOB=.35,AQ_FIGHT=3;
 const AQ_CREW=[{name:'PINTU',look:{shirt:'#c0392b',hair:'#1a120c',v:60,ph:0}},{name:'BABLU',look:{shirt:'#2a7f62',hair:'#2a1d14',v:60,ph:1.3}},
  {name:'GUDDU',look:{shirt:'#e0a020',hair:'#0f0b08',v:60,ph:2.6}},{name:'CHINTU',look:{shirt:'#3f5fa8',hair:'#140e0a',v:60,ph:3.4}},
@@ -48,6 +49,7 @@ const AQ_TALK={start:['Oho, new guy! Bibi is going to eat you alive.','Fresh mea
  beaten:['Okay okay! I give up!','Not the face!','Mummyyyy!','I tripped! That does not count!'],
  truce:['Fine! Truce! But no more rockets.','Okay, okay. Back to the game.','Nobody saw that. Play on.'],
  hailCatch:['WHAT A THROW!','From all the way out there?!','Okay, that was actually sick.'],
+ finale:['NOOOOOOO!','HE IS FLYING!','Bhai... BHAI!','Somebody call his mummy!','That was ILLEGAL!','I saw his whole soul leave his body!'],
  revenge:['Payback time!','Eat this, uncle!','REVENGE!'],
  youLose:['Q-U-E-E-F! Bye bye, uncle!','Come back when you have practised.','Thanks for the free game!'],
  youWin:['This does not count.','Double or nothing tomorrow.','Fine. Take your money. Show-off.']};
@@ -55,15 +57,13 @@ function aqSay(kind,who,force){const G2=AQG;if(!G2)return;const now=performance.
  let i=who;if(i==null){const ok=[];for(let j=1;j<G2.pl.length;j++)if(!aqDown(G2.pl[j])&&!G2.pl[j].beaten)ok.push(j);if(!ok.length)return;i=aqAny(ok)}
  const L=AQ_TALK[kind],name=G2.lastBonk!=null?G2.pl[G2.lastBonk].name:'him';let t=aqAny(L).replace('{n}',name);if(t===G2.lastSaid)t=L[(L.indexOf(t)+1)%L.length].replace('{n}',name);
  G2.pl.forEach(o=>o.say=null);G2.pl[i].say={text:t,at:now};G2.talkAt=now;G2.lastSaid=t;G2.idleAt=now+7000+Math.random()*5000}
-// ---------- the cutscenes: letterbox, slow motion, freeze frames and the instant replay ----------
+// ---------- the cutscenes: letterbox, slow motion, freeze frames ----------
 // AQG.cine = {kind, st (stage), at, ms, scale (how fast the game clock runs), cap1, cap2, col, focus, data, plan (the stages still to come)}
 function aqCine(kind,o){AQG.cine={kind,st:o.st||'main',at:performance.now(),ms:o.ms||0,scale:o.scale??1,cap1:o.cap1||'',cap2:o.cap2||'',col:o.col||'#ffe7a8',focus:o.focus||null,data:o.data||null,plan:o.plan||[{st:'out',scale:1,ms:450}]}}
 function aqNext(){const c=AQG.cine;if(!c)return;const s=c.plan.shift();if(!s){AQG.cine=null;return}Object.assign(c,s);c.at=performance.now()}
 function aqPlan(arr){const c=AQG.cine;if(!c)return;c.plan=arr;aqNext()}
 const aqFlash=(k=1)=>{AQG.flash={at:performance.now(),k}};
 const aqShake=(amp,ms=450)=>{AQG.shake={at:performance.now(),amp,ms}};
-function aqReplay(c,now){const d=c.data,e=now-c.at,u=Math.max(0,Math.min(1,(e-350)/(c.ms-1100)));   // where the ball is in the replay
- return{x:d.x0+(d.tx-d.x0)*u,y:d.y0+(d.ty-d.y0)*u,z:d.rocket?8:4*d.h*u*(1-u),u}}
 // ---------- starting, rounds, the buzzer, the end ----------
 function aqStart(){const c=aqC();if(typeof WS!=='undefined'&&WS.stars){think('Not with the police after me.',2200);return}
  const pl=[{me:1,name:'YOU',letters:0}];
@@ -77,10 +77,10 @@ function aqBuzz(){const G2=AQG,i=G2.last,q=G2.pl[i];q.letters++;G2.phase='buzz';
  const b=G2.ball;if(b.state==='air'){b.state='dead';b.z=0}else if(b.state==='loose'){b.vx=b.vy=0}
  aqCine('buzz',{scale:0,ms:2300,cap1:'BUZZ!',col:'#ff8a80',cap2:`${i?q.name+' GETS':'YOU GET'} A '${AQ_WORD[q.letters-1]}'  ·  ${AQ_WORD.slice(0,q.letters)}`,focus:()=>aqPos(i)});aqShake(4,300);aqSound('buzz');
  setTimeout(()=>{if(AQG)aqSay(i?'letterThem':'letterYou',i?i:null,1)},700)}
-function aqEnd(loser){const G2=AQG,s=aqSave(),now=performance.now();G2.phase='over';G2.overAt=now;G2.loser=loser;G2.cine=null;
+function aqEnd(loser,rk){const G2=AQG,s=aqSave(),now=performance.now();G2.phase='over';G2.overAt=now;G2.loser=loser;G2.cine=null;G2.winDue=null;G2.rkWin=!!rk;G2.pl.forEach(q=>{q.fly=null;q.z=0});
  if(loser===0){s.losses=(s.losses||0)+1;G2.endMsg='Q-U-E-E-F. Beaten by six kids and a ball with a face on it.'}
  else{s.wins=(s.wins||0)+1;save.money=(save.money||0)+AQ_PRIZE;save.txns=save.txns||[];save.txns.push({from:'AFGAHAN QUEEF',amt:AQ_PRIZE,at:Date.now()});
-  G2.endMsg=`${AQG.pl[loser].name} spelled it first. ${typeof rupees==='function'?rupees(AQ_PRIZE):'₹'+AQ_PRIZE} for me.`}
+  G2.endMsg=(rk?`Finished it with a rocket to ${AQG.pl[loser].name}'s face.`:`${AQG.pl[loser].name} spelled it first.`)+` ${typeof rupees==='function'?rupees(AQ_PRIZE):'₹'+AQ_PRIZE} for me.`}
  if(typeof gymFit==='function'){const f=gymFit();f.pts+=.25;f.idle=0;f.cardio=Math.min(100,(f.cardio||0)+1.5)}   // all that running after Bibi
  writeSave();aqSound(loser===0?'buzz':'cheer');aqSay(loser===0?'youLose':'youWin',null,1)}
 const aqClose=()=>{const m=AQG&&AQG.endMsg;AQG=null;if(m)think(m,3600)};
@@ -98,7 +98,8 @@ function aqThrow(i,tx,ty,sd,hail,rocket,pw=.6){const G2=AQG,f=aqPos(i);let dx=tx
  G2.ball={state:'air',from:i,tgt,x0:f.x,y0:f.y,x:f.x,y:f.y,z:20,tx:lx,ty:ly,t0:G2.clk,T,h,catchable,hail:!!hail,rocket:!!rocket,pw,plan,press:null,spin:0,trail:[]};
  G2.last=i;if(i===0&&tgt!=null&&tgt>0)G2.pl[tgt].ang=Math.atan2(f.y-G2.pl[tgt].y,f.x-G2.pl[tgt].x);
  const data={x0:f.x,y0:f.y,tx:lx,ty:ly,T,h,rocket:!!rocket,hail:!!hail,tgt};
- if(i===0&&rocket&&tgt)aqCine('rocket',{st:'flight',scale:.2,cap1:'ROCKET',col:'#ff6a4a',cap2:`${aqKmh(d,T)} km/h  ·  STRAIGHT AT ${G2.pl[tgt].name}`,focus:'ball',data});   // in slow motion
+ if(i===0&&rocket&&tgt&&G2.pl[tgt].letters===AQ_WORD.length-1)aqCine('final',{st:'flight',scale:.09,cap1:'MATCH POINT',col:'#ff3a2a',cap2:`${G2.pl[tgt].name} IS ON ${AQ_WORD.slice(0,AQ_WORD.length-1)}  ·  ${aqKmh(d,T)} km/h  ·  THIS ONE IS FOR THE GAME`,focus:'ball',data});   // a rocket for the game
+ else if(i===0&&rocket&&tgt)aqCine('rocket',{st:'flight',scale:.2,cap1:'ROCKET',col:'#ff6a4a',cap2:`${aqKmh(d,T)} km/h  ·  STRAIGHT AT ${G2.pl[tgt].name}`,focus:'ball',data});   // in slow motion
  else if(i===0&&hail&&catchable&&tgt)aqCine('hail',{st:'flight',scale:.5,cap1:'HAIL MARY',cap2:`${Math.round(d/10)} m  ·  TO ${G2.pl[tgt].name}`,focus:'ball',data});
  else if(hail)aqPop('HAIL MARY!','#ffe7a8',`${aqName(i)} ${i?'LETS IT FLY':'LET IT FLY'}`,1500);
  if(rocket){if(i)aqPop('ROCKET!','#ff6a4a',`${G2.pl[i].name} WANTS REVENGE`,1100,1);aqSound('rocket')}else aqSound('throw')}
@@ -108,25 +109,62 @@ function aqArrive(){const G2=AQG,b=G2.ball,j=b.tgt,gc=G2.clk,s=b.T/1000,vx=(b.tx
  else res=b.plan;
  const loose=(k,fetch)=>{const a=Math.atan2(vy,vx),sp=Math.hypot(vx,vy)*k;G2.ball={state:'loose',x:b.tx,y:b.ty,z:0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,fetch,hail:false,spin:b.spin,at:gc}};
  if(res==='catch'){G2.ball={state:'held',by:j,x:b.tx,y:b.ty,z:0,wait:gc+350+Math.random()*650,hail:false};G2.last=j;aqSound('catch');
-  if(mine){aqFlash(.5);if(c.kind==='hail'){aqPlan([{st:'impact',scale:0,ms:600,cap1:'CAUGHT!',col:'#7ff0ad',cap2:`${G2.pl[j].name} PULLS IN THE HAIL MARY`},{st:'replay',scale:0,ms:3200,cap1:'REPLAY',col:'#7ff0ad'},{st:'out',scale:1,ms:450}]);setTimeout(()=>{if(AQG)aqSay('hailCatch',null,1)},700)}
+  if(mine){aqFlash(.5);if(c.kind==='hail'){aqPlan([{st:'impact',scale:0,ms:600,cap1:'CAUGHT!',col:'#7ff0ad',cap2:`${G2.pl[j].name} PULLS IN THE HAIL MARY`},{st:'out',scale:1,ms:450}]);setTimeout(()=>{if(AQG)aqSay('hailCatch',null,1)},700)}
    else aqPlan([{st:'impact',scale:0,ms:700,cap1:'CAUGHT IT?!',col:'#7ff0ad',cap2:`${G2.pl[j].name} TAKES THE ROCKET IN THE CHEST AND HOLDS ON`},{st:'out',scale:1,ms:450}])}
   else aqPop(j?`${G2.pl[j].name} CAUGHT IT`:b.rocket?'CAUGHT THE ROCKET!':'CAUGHT IT!','#7ff0ad','',1000);
   if(j&&b.from===0&&!mine&&Math.random()<.5)aqSay('caught',j);if(!j&&Math.random()<.45)aqSay('youCatch');return}
  if(res==='bonk'){const q=G2.pl[j];q.down=gc;G2.last=j;G2.lastBonk=j;if(b.from>0)q.revenge=1;   // BONK: straight off his face
   loose(0,j);const a=Math.atan2(-vy,-vx)+(Math.random()-.5)*1.6;G2.ball.vx=Math.cos(a)*620;G2.ball.vy=Math.sin(a)*620;
   aqSound('bonk');aqShake(14,600);aqFlash(1);aqSay('bonked',j,1);
+  if(mine&&c.kind==='final'){aqFinale(j,vx,vy);return}   // that is the F, and the game
   if(b.from===0){q.rockets=(q.rockets||0)+1;q.revenge=1;if(q.rockets>=AQ_FIGHT)G2.fightDue=j;else if(q.rockets===AQ_FIGHT-1)setTimeout(()=>{if(AQG&&!AQG.brawl)aqSay('warn',j,1)},mine?5200:2600)}
   setTimeout(()=>{if(AQG&&!AQG.brawl){const o=AQG.pl.map((q2,k)=>k).filter(k=>k&&k!==j);aqSay('bonkOthers',aqAny(o),1)}},mine?3000:1500);
-  if(mine)aqPlan([{st:'impact',scale:0,ms:500,cap1:'BONK!',col:'#ff6a4a',cap2:`RIGHT IN ${q.name}'S FACE`},{st:'after',scale:.35,ms:1300},{st:'replay',scale:0,ms:2700,cap1:'REPLAY',col:'#ff6a4a'},{st:'out',scale:1,ms:450}]);
+  if(mine)aqPlan([{st:'impact',scale:0,ms:500,cap1:'BONK!',col:'#ff6a4a',cap2:`RIGHT IN ${q.name}'S FACE`},{st:'after',scale:.35,ms:1300},{st:'out',scale:1,ms:450}]);
   else aqPop('BONK!','#ff6a4a',`RIGHT IN ${q.name}'S FACE`,2000,1);return}
  if(res==='wild'){if(mine)aqPlan([{st:'out',scale:1,ms:450}]);loose(b.rocket?.6:.45,b.from);if(b.from===0)aqSay('wild');if(!aqOut(b.tx,b.ty))aqPop('BAD THROW','#f1b26a',`${aqName(b.from)} ${b.from?'HAS':'HAVE'} TO GO GET IT`,1400);aqSound('thud');return}
  G2.last=j;loose(0,j);{const a=Math.random()*Math.PI*2,sp=380+Math.random()*180;G2.ball.vx=Math.cos(a)*sp;G2.ball.vy=Math.sin(a)*sp}   // dropped it: it touched you, it bounces off and you go and get it
  aqSound(b.rocket?'bonk':'slap');if(b.rocket&&!j)aqShake(8,350);if(!j)aqSay('drop');
- if(mine){aqPlan([{st:'impact',scale:0,ms:600,cap1:'DROPPED!',col:'#ff8a80',cap2:`ON THE MONEY, AND ${G2.pl[j].name} DROPS IT`},{st:'replay',scale:0,ms:3200,cap1:'REPLAY'},{st:'out',scale:1,ms:450}]);return}
+ if(mine){aqPlan([{st:'impact',scale:0,ms:600,cap1:'DROPPED!',col:'#ff8a80',cap2:`ON THE MONEY, AND ${G2.pl[j].name} DROPS IT`},{st:'out',scale:1,ms:450}]);return}
  aqPop(j?`${G2.pl[j].name} DROPPED IT`:b.rocket?'OOF! RIGHT IN THE CHEST':b.press==='early'?'TOO EARLY!':'DROPPED IT!','#ff8a80',j?'':'YOU HAVE TO GO GET BIBI',1600)}
+// ---------- the finale: rocket a boy on Q-U-E-E and it is the F, the game, and he leaves the ground ----------
+function aqFinale(j,vx,vy){const G2=AQG,q=G2.pl[j],sp=Math.hypot(vx,vy)||1,now=performance.now();q.letters=AQ_WORD.length;G2.winDue=j;G2.finale={j,seed:Math.random()*100};
+ q.fly={vx:vx/sp*600,vy:vy/sp*600,vz:950,spin:(Math.random()<.5?-1:1)*14};q.z=0;q.down=null;G2.ball.vx*=1.4;G2.ball.vy*=1.4;   // Bibi goes one way, he goes the other
+ G2.waves=[0,140,320].map(d=>({x:q.x,y:q.y,at:now+d}));
+ aqFlash(1);setTimeout(()=>{if(AQG)aqFlash(.8)},180);setTimeout(()=>{if(AQG)aqFlash(.6)},380);aqShake(26,1300);aqSound('boom');
+ aqPlan([{st:'impact',scale:0,ms:1300,cap1:'GAME!',col:'#ff3a2a',cap2:`RIGHT IN ${q.name}'S FACE, FOR THE GAME`},
+  {st:'launch',scale:.45,ms:2800,cap1:'',cap2:`${q.name} HAS LEFT THE GROUND`,focus:()=>({x:q.x,y:q.y-(q.z||0)*.35})},
+  {st:'final',scale:1,ms:4300,cap1:'AFGAHAN QUEEF CHAMPION',col:'#ffe14d',cap2:`${typeof rupees==='function'?rupees(AQ_PRIZE):'₹'+AQ_PRIZE} OFF THE BOYS  ·  WON WITH A ROCKET`,focus:'circle'},{st:'out',scale:1,ms:500}]);
+ const o=G2.pl.map((o2,k)=>k).filter(k=>k&&k!==j);setTimeout(()=>{if(AQG)aqSay('finale',aqAny(o),1)},1600);setTimeout(()=>{if(AQG)aqSay('finale',aqAny(o),1)},3400)}
+function aqFinaleTick(sdt,now){const G2=AQG,f=G2.finale,q=G2.pl[f.j],ci=G2.cine,b=G2.ball,pk=GOV.park;
+ if(q.fly&&sdt){const F=q.fly,m=70,nx=q.x+F.vx*sdt,ny=q.y+F.vy*sdt;   // he flies, spinning, and bounces
+  if(nx<pk.x+m||nx>pk.x+pk.w-m)F.vx*=-.5;else q.x=nx;if(ny<pk.y+m||ny>pk.y+pk.h-m)F.vy*=-.5;else q.y=ny;
+  q.z+=F.vz*sdt;F.vz-=1500*sdt;q.ang+=F.spin*sdt;
+  if(q.z<=0){q.z=0;if(F.vz<-200){F.vz*=-.4;F.vx*=.55;F.vy*=.55;F.spin*=.5;aqSound('thud');aqShake(9,300)}else{F.vz=0;const k=Math.max(0,1-4*sdt);F.vx*=k;F.vy*=k;F.spin*=k;if(Math.hypot(F.vx,F.vy)<15){q.fly=null;q.down=G2.clk}}}}
+ if(b.state==='loose'&&sdt){const s2=Math.hypot(b.vx,b.vy);if(s2>0){const ns=Math.max(0,s2-500*sdt);b.vx*=ns/s2;b.vy*=ns/s2;b.x=Math.max(pk.x+40,Math.min(pk.x+pk.w-40,b.x+b.vx*sdt));b.y=Math.max(pk.y+40,Math.min(pk.y+pk.h-40,b.y+b.vy*sdt));b.spin=(b.spin||0)+sdt*s2/30}}
+ for(let k=1;k<G2.pl.length;k++)if(k!==f.j){const o=G2.pl[k];o.moving=false;o.ang=Math.atan2(q.y-o.y,q.x-o.x)}   // everyone watches him go
+ if(ci&&ci.st==='final'){const e=now-ci.at,n=Math.min(AQ_WORD.length,Math.floor(e/240)+1);if(n>(f.stamp||0)){f.stamp=n;const last=n===AQ_WORD.length;aqSound(last?'boom':'thud');aqShake(last?14:5,last?500:200)}
+  const fw=Math.floor((e-200)/550)+1;if(e>200&&fw>(f.fw||0)&&fw<=6){f.fw=fw;aqSound('pop')}if(e>1400&&!f.cheer){f.cheer=1;aqSound('cheer')}}}
+const aqRnd=(i,seed)=>{const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v)};
+function aqFinaleFx(ci,now){const G2=AQG,e=now-ci.at,f=G2.finale;x.save();
+ if(ci.st==='flight'||ci.st==='launch'){const g=x.createRadialGradient(640,H/2,H*.25,640,H/2,H*.95);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,ci.st==='flight'?'rgba(120,0,0,.7)':'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);   // tunnel vision
+  x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;for(let k=0;k<26;k++){const a=Math.random()*Math.PI*2,r0=270+Math.random()*120,r1=r0+120+Math.random()*260;x.beginPath();x.moveTo(640+Math.cos(a)*r0,H/2+Math.sin(a)*r0);x.lineTo(640+Math.cos(a)*r1,H/2+Math.sin(a)*r1);x.stroke()}   // speed lines
+  if(ci.st==='flight'){x.fillStyle=`rgba(255,40,20,${.2*(1-cl((now-(G2.beatAt||0))/300))})`;x.fillRect(0,0,W,H)}}   // the heartbeat
+ if(ci.st==='impact'){x.fillStyle=`rgba(255,40,20,${.35*(1-cl(e/1300))})`;x.fillRect(0,0,W,H);
+  for(let k=0;k<22;k++){const a=k/22*Math.PI*2+e/900;x.fillStyle=k%2?'rgba(255,225,77,.2)':'rgba(255,106,74,.16)';x.beginPath();x.moveTo(640,H/2);x.lineTo(640+Math.cos(a)*900,H/2+Math.sin(a)*900);x.lineTo(640+Math.cos(a+.13)*900,H/2+Math.sin(a+.13)*900);x.fill()}   // the sunburst
+  const sc=1+2.5*(1-cl(e/160)),j2=(1-cl(e/600))*10;x.save();x.translate(640+(Math.random()-.5)*j2,H/2+40+(Math.random()-.5)*j2);x.scale(sc,sc);x.rotate(-.06);x.font='900 128px system-ui,sans-serif';x.textAlign='center';x.lineWidth=16;x.lineJoin='round';x.strokeStyle='#1a0804';x.strokeText('BONK!!!',0,0);x.fillStyle='#ffe14d';x.fillText('BONK!!!',0,0);x.restore()}
+ if(ci.st==='final'&&f){x.fillStyle='rgba(8,4,2,.5)';x.fillRect(0,0,W,H);const t=e/1000,pal=['#ff3a2a','#ffe14d','#7ff0ad','#59b8ff','#ff8ad8','#ffffff'];
+  for(let b=0;b<6;b++){const u=(e-200-b*550)/1000;if(u<=0||u>=1.3)continue;const cx=200+aqRnd(b+50,f.seed)*880,cy=150+aqRnd(b+60,f.seed)*220,col=pal[b%pal.length];x.globalAlpha=1-u/1.3;   // fireworks
+   for(let k=0;k<36;k++){const a=k/36*Math.PI*2,r=u*230*(1-u*.3);disc(cx+Math.cos(a)*r,cy+Math.sin(a)*r+u*u*90,3.5,col)}}
+  x.globalAlpha=1;for(let i=0;i<150;i++){const vy=180+aqRnd(i+.3,f.seed)*260,y=-40-aqRnd(i+.9,f.seed)*500+vy*t;if(y<-20||y>H+20)continue;   // the confetti
+   const px=aqRnd(i,f.seed)*W+(aqRnd(i+.7,f.seed)-.5)*120*t+Math.sin(t*3+i)*20;x.save();x.translate(px,y);x.rotate(t*(4+aqRnd(i+.5,f.seed)*6));x.fillStyle=pal[i%pal.length];x.fillRect(-4,-7,8,14);x.restore()}
+  for(let k=0;k<AQ_WORD.length;k++){const u=e-k*240;if(u<0)break;const sc=1+1.8*(1-cl(u/140));x.save();x.translate(640+(k-2)*118,H/2-10);x.scale(sc,sc);   // Q-U-E-E-F, stamped
+   x.font='900 120px system-ui,sans-serif';x.textAlign='center';x.lineWidth=14;x.lineJoin='round';x.strokeStyle='#1a0804';x.strokeText(AQ_WORD[k],0,0);x.fillStyle='#ff3a2a';x.fillText(AQ_WORD[k],0,0);x.restore()}
+  if(e>1350){x.globalAlpha=cl((e-1350)/250);x.textAlign='center';x.font='900 48px system-ui,sans-serif';x.lineWidth=10;x.strokeStyle='#1a0804';x.strokeText('YOU WIN',640,H/2+62);x.fillStyle='#7ff0ad';x.fillText('YOU WIN',640,H/2+62);
+   x.font='bold 21px system-ui,sans-serif';x.lineWidth=6;const s2=`${G2.pl[f.j].name} SPELLS IT, WITH SOME HELP FROM BIBI`;x.strokeText(s2,640,H/2+98);x.fillStyle='#fff4d6';x.fillText(s2,640,H/2+98)}}
+ x.restore()}
 // ---------- your controls ----------
 function aqPick(){let best=null,bs=-9;for(let j=1;j<AQG.pl.length;j++){const q=AQG.pl[j],a=Math.atan2(q.y-P.y,q.x-P.x),s=Math.cos(a-dir)-Math.hypot(q.x-P.x,q.y-P.y)/4000;if(s>bs){bs=s;best=j}}return best}   // whoever you face
-const aqHailNeedle=(m,now)=>Math.sin((now-m.at)/1000*5.2);
+const aqHailNeedle=(m,now)=>Math.sin((now-m.at)/1000*8.5);
 const aqPw=(m,now)=>{const u=((now-m.at)/1000/.55)%2;return u<1?u:2-u};   // the power needle: up and down, a sweep every .55 s
 function aqMine(tx,ty){const G2=AQG,b=G2.ball,now=performance.now();   // you have Bibi: the meters
  if(b.hail){if(!b.meter){b.meter={at:now,tx,ty};return}const e=Math.abs(aqHailNeedle(b.meter,now));aqThrow(0,b.meter.tx,b.meter.ty,8+e*230,true);return}
@@ -185,7 +223,9 @@ function aqTick(dt,now){if(!AQG)return;const G2=AQG,c0=aqC();if(!c0){AQG=null;re
  const c=G2.cine;G2.lb+=((c&&c.st!=='out'?1:0)-G2.lb)*Math.min(1,dt*7);   // the letterbox bars
  if(G2.phase==='over'){if(now-G2.overAt>9000)aqClose();return}
  const scale=c?c.scale:1,sdt=dt*scale;G2.clk+=sdt*1000;const gc=G2.clk,b=G2.ball;
+ if(c&&c.kind==='final'&&c.st==='flight'&&now-(G2.beatAt||0)>560){G2.beatAt=now;aqSound('beat')}   // the heartbeat
  if(G2.phase==='brawl'){aqBrawl(sdt,now);return}
+ if(G2.winDue!=null){aqFinaleTick(sdt,now);if(!G2.cine)aqEnd(G2.winDue,1);return}
  if(!c&&G2.fightDue!=null){const j=G2.fightDue;G2.fightDue=null;aqFightStart(j);return}
  for(let i=1;i<G2.pl.length;i++){const q=G2.pl[i];q.moving=false;if(aqDown(q)||!sdt)continue;let tx=null,sp=140;   // the boys
   if(b.state==='loose'&&b.fetch===i&&G2.phase==='play'){tx=b;sp=330}else if(!(b.state==='held'&&b.by===i)){const h=aqHome(i);if(Math.hypot(q.x-h.x,q.y-h.y)>10)tx=h}
@@ -219,8 +259,8 @@ const aqWatching=()=>AQG&&AQG.cine&&AQG.cine.st!=='out'&&AQG.phase!=='over';
 {const k0=knockedOut;knockedOut=function(){if(AQG&&AQG.phase==='brawl')setTimeout(()=>think('Knocked out by children. Nobody can ever know about this.',4000),2600);AQG=null;k0()}}
 {const f0=follow;follow=function(snap){const c=aqC();if(!AQG||area!=='dharavi'||driving||!c||Math.hypot(P.x-c.x,P.y-c.y)>AQ_OUT+150&&!aqWatching()){f0(snap);return}   // the camera keeps the whole circle in view
  const G2=AQG,ci=G2.cine,now=performance.now();let fx=c.x*.85+P.x*.15,fy=c.y*.85+P.y*.15-15,k=.1;
- if(ci&&ci.st!=='out'&&ci.focus){const b=G2.ball;let f=null;if(ci.focus==='ball')f=ci.st==='replay'&&ci.data?aqReplay(ci,now):{x:b.x,y:b.y};else if(ci.focus==='circle')f=c;else if(typeof ci.focus==='function')f=ci.focus();
-  if(f){fx=f.x;fy=f.y;k=ci.st==='flight'||ci.st==='replay'||ci.st==='after'?.2:.1}}
+ if(ci&&ci.st!=='out'&&ci.focus){const b=G2.ball;let f=null;if(ci.focus==='ball')f={x:b.x,y:b.y};else if(ci.focus==='circle')f=c;else if(typeof ci.focus==='function')f=ci.focus();
+  if(f){fx=f.x;fy=f.y;k=ci.st==='flight'||ci.st==='after'||ci.st==='launch'?.2:.1}}
  if(G2.phase==='brawl'&&!ci){fx=(P.x+c.x)/2;fy=(P.y+c.y)/2;k=.12}
  const tx=Math.max(GX0,Math.min(WORLD.w-W,fx-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,fy-H/2));
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*k;camY+=(ty-camY)*k}
@@ -228,11 +268,13 @@ const aqWatching=()=>AQG&&AQG.cine&&AQG.cine.st!=='out'&&AQG.phase!=='over';
  camX=Math.round((camX+ox)*S)/S;camY=Math.round((camY+oy)*S)/S}}
 // ---------- sounds ----------
 function aqSound(kind){try{if(typeof audio==='undefined'||!audio||audio.state!=='running'||muted)return;
- const n=audio.currentTime,sr=audio.sampleRate,len={buzz:.7,cheer:.9,whoosh:.3,rocket:.45,bonk:.35,charge:.42}[kind]||.15,buf=audio.createBuffer(1,Math.floor(sr*len),sr),ch=buf.getChannelData(0);
+ const n=audio.currentTime,sr=audio.sampleRate,len={buzz:.7,cheer:.9,whoosh:.3,rocket:.45,bonk:.35,charge:.42,beat:.35,boom:1.6,pop:.6}[kind]||.15,buf=audio.createBuffer(1,Math.floor(sr*len),sr),ch=buf.getChannelData(0);
  for(let i=0;i<ch.length;i++){const t=i/sr,r=Math.random()*2-1;
   ch[i]=kind==='rocket'?r*.45*Math.exp(-t*5)+Math.sin(t*2*Math.PI*(900-t*1400))*.15*Math.exp(-t*6):kind==='bonk'?Math.sin(t*2*Math.PI*(260-t*300))*Math.exp(-t*9)*.6+r*Math.exp(-t*50)*.5:
    kind==='charge'?Math.sin(t*2*Math.PI*(200+t*900))*.18*Math.min(1,t*6):kind==='buzz'?Math.sign(Math.sin(t*2*Math.PI*140))*.22*(t<.6?1:Math.max(0,1-(t-.6)*10)):kind==='tick'?Math.sin(t*2*Math.PI*1300)*Math.exp(-t*60)*.35:
    kind==='cheer'?r*.18*Math.sin(Math.min(1,t/.9)*Math.PI)+Math.sin(t*2*Math.PI*(520+t*400))*.12*Math.exp(-t*2):kind==='whoosh'?r*.3*Math.sin(t/len*Math.PI):
+   kind==='beat'?Math.sin(t*2*Math.PI*55)*(Math.exp(-t*18)+(t>.16?Math.exp(-(t-.16)*18)*.8:0))*.9:kind==='boom'?r*.6*Math.exp(-t*2.5)+Math.sin(t*2*Math.PI*(48-t*15))*.7*Math.exp(-t*2):
+   kind==='pop'?r*(Math.random()<.12?1:.15)*Math.exp(-t*5)*.6+(t<.05?r*.6:0):
    kind==='catch'||kind==='slap'?r*Math.exp(-t*(kind==='slap'?40:70))*.6:kind==='thud'?Math.sin(t*2*Math.PI*90)*Math.exp(-t*30)*.5:r*.25*Math.exp(-t*25)}   // throw: a soft swish
  const s=audio.createBufferSource();s.buffer=buf;const gn=audio.createGain();gn.gain.value=.5;s.connect(gn);gn.connect(audio.destination);s.start(n)}catch(e){}}
 // ---------- Bibi: the ball has his face on it ----------
@@ -249,40 +291,37 @@ function aqFace(c,px,py,r,rot){c.save();c.translate(px,py);c.rotate(rot||0);
  c.lineCap='butt';c.beginPath();c.arc(0,0,r,0,7);c.strokeStyle='#3a2a20';c.lineWidth=Math.max(1.2,r*.08);c.stroke();c.restore()}
 // ---------- drawing in the world ----------
 function aqVisible(){const c=aqC();return!!c&&area==='dharavi'&&Math.abs(c.x-(camX+W/2))<W/2+900&&Math.abs(c.y-(camY+H/2))<H/2+900}
-const aqReplaying=()=>{const c=AQG&&AQG.cine;return c&&c.st==='replay'&&c.data?aqReplay(c,performance.now()):null};
 function aqGround(){if(!aqVisible())return;const t=performance.now()/1000,c=aqC();
  G.strokeStyle='rgba(255,255,255,.18)';G.lineWidth=6;G.setLineDash([24,22]);G.beginPath();G.arc(c.x,c.y,AQ_OUT,0,7);G.stroke();G.setLineDash([]);   // the line chalked round the circle: past it is OUT
  if(!AQG){AQ_CREW.forEach((k,i)=>{const h=aqHome(i+1);person(h.x,h.y,Math.atan2(c.y-h.y,c.x-h.x)+Math.sin(t*.7+i)*.3,k.look,t,false)});
   const h=aqHome(1);aqFace(G,h.x+30,h.y+28,17,.4);return}   // the boys, waiting for one more, Bibi at Pintu's feet
- const G2=AQG,b=G2.ball,rp=aqReplaying(),now=performance.now();
- for(let i=1;i<G2.pl.length;i++){const q=G2.pl[i];let dn=aqDown(q)||q.beaten;if(rp&&rp.u<1&&G2.cine.data.tgt===i)dn=false;   // in the replay he is still standing
+ const G2=AQG,b=G2.ball,now=performance.now();
+ for(let i=1;i<G2.pl.length;i++){const q=G2.pl[i];const dn=aqDown(q)||q.beaten;
+  if(q.z>0){gd(q.x+4,q.y+6,Math.max(8,22-q.z/20),'rgba(0,0,0,.3)');G.save();G.translate(q.x,q.y-q.z*.35);const k=1+q.z/300;G.scale(k,k);person(0,0,q.ang,q.look,t,true);G.restore();continue}   // airborne
   const st=q.stun&&now-q.stun<300;person(q.x+(st?(Math.random()-.5)*8:0),q.y,q.ang+(dn?Math.sin(t*14)*.25:0),q.look,t,q.moving);
   if(q.punchAt&&now-q.punchAt<200)gd(q.x+Math.cos(q.ang)*44,q.y+Math.sin(q.ang)*44,8,'#a96f48')}   // a fist coming at you
- if(rp)return;
  if(b.state==='loose'||b.state==='dead'||b.state==='held'){gd(b.x+4,b.y+6,15,'rgba(0,0,0,.28)');if(b.state!=='held')aqFace(G,b.x,b.y,17,b.spin||0)}
  if(b.state==='air'){const s=b.z;gd(b.x+s*.3,b.y+s*.4,Math.max(8,15-s/40),`rgba(0,0,0,${Math.max(.1,.28-s/1500)})`)}}
-function aqOverhead(){if(!aqVisible()||!AQG)return;const G2=AQG,b=G2.ball,now=performance.now(),t=now/1000,rp=aqReplaying(),ci=G2.cine;
- if(rp){const d=ci.data;if(d.rocket){for(let k=0;k<10;k++){const u=Math.max(0,rp.u-k*.035),x0=d.x0+(d.tx-d.x0)*u,y0=d.y0+(d.ty-d.y0)*u;G.globalAlpha=(1-k/10)*.7;gd(x0,y0-3,18*(1-k/14),k<3?'#ffcf5a':'#ff6a3a')}G.globalAlpha=1}   // the replay: the throw again
-  else{G.strokeStyle='rgba(255,255,255,.35)';G.lineWidth=4;G.setLineDash([10,12]);G.beginPath();for(let k=0;k<=20;k++){const u=rp.u*k/20,x0=d.x0+(d.tx-d.x0)*u,y0=d.y0+(d.ty-d.y0)*u-4*d.h*u*(1-u)*.35;k?G.lineTo(x0,y0):G.moveTo(x0,y0)}G.stroke();G.setLineDash([])}
-  gd(rp.x+rp.z*.3,rp.y+rp.z*.4,12,'rgba(0,0,0,.25)');aqFace(G,rp.x,rp.y-rp.z*.35,17*(1+rp.z/700),t*12)}
- if(!rp&&b.state==='air'&&b.tgt===0&&G2.phase==='play'){const u=Math.min(1,(G2.clk-b.t0)/b.T),r=(b.t0+b.T-G2.clk)/1000,ok=r<=(b.rocket?.12:b.hail?.13:.2),rr=26+70*(1-u);   // it is coming to you
+function aqOverhead(){if(!aqVisible()||!AQG)return;const G2=AQG,b=G2.ball,now=performance.now(),t=now/1000,ci=G2.cine;
+ if(b.state==='air'&&b.tgt===0&&G2.phase==='play'){const u=Math.min(1,(G2.clk-b.t0)/b.T),r=(b.t0+b.T-G2.clk)/1000,ok=r<=(b.rocket?.12:b.hail?.13:.2),rr=26+70*(1-u);   // it is coming to you
   G.strokeStyle=ok?'rgba(127,240,173,.95)':'rgba(255,231,168,.9)';G.lineWidth=7;G.beginPath();G.arc(b.tx,b.ty,rr,0,7);G.stroke();G.beginPath();G.arc(b.tx,b.ty,24,0,7);G.lineWidth=3;G.stroke();
   gt(ok?'CATCH NOW!':`${K('E')}: CATCH`,P.x,P.y-78,ok?30:24,ok?'#7ff0ad':'#ffe7a8')}
- if(!rp&&b.state==='held'&&b.by===0&&G2.phase==='play'&&!ci){const j=aqPick();if(j!=null){const q=G2.pl[j];G.strokeStyle='rgba(255,231,168,.9)';G.lineWidth=5;G.setLineDash([14,10]);G.beginPath();G.arc(q.x,q.y,52+Math.sin(t*6)*4,0,7);G.stroke();G.setLineDash([])}
+ if(b.state==='held'&&b.by===0&&G2.phase==='play'&&!ci){const j=aqPick();if(j!=null){const q=G2.pl[j];G.strokeStyle='rgba(255,231,168,.9)';G.lineWidth=5;G.setLineDash([14,10]);G.beginPath();G.arc(q.x,q.y,52+Math.sin(t*6)*4,0,7);G.stroke();G.setLineDash([])}
   if(b.pm&&aqPw(b.pm,now)>=AQ_ROCKET){G.strokeStyle='rgba(255,106,74,.9)';G.lineWidth=6;G.beginPath();G.arc(P.x,P.y,46+Math.sin(t*30)*4,0,7);G.stroke();gt('ROCKET!',P.x,P.y-80,30,'#ff6a4a')}}   // in the red: let go now
- if(!rp){if(b.state==='held')aqFace(G,b.x,b.y-6,17,b.by?0:Math.sin(t*3)*.2);
+ {if(b.state==='held')aqFace(G,b.x,b.y-6,17,b.by?0:Math.sin(t*3)*.2);
   if(b.state==='air'&&b.rocket&&b.trail.length>1){for(let k=1;k<b.trail.length;k++){const a=b.trail[k-1],c=b.trail[k];G.globalAlpha=k/b.trail.length*.8;gl([[a.x,a.y-b.z*.35],[c.x,c.y-b.z*.35]],k>b.trail.length-4?'#ffcf5a':'#ff6a3a',30*k/b.trail.length)}G.globalAlpha=1}   // the rocket's streak
   if(b.state==='air')aqFace(G,b.x,b.y-b.z*.35,17*(1+b.z/700),b.spin);
   if(b.state==='loose'&&b.fetch===0&&G2.phase==='play'){const bob=Math.abs(Math.sin(t*5))*14;gp([[b.x-18,b.y-70-bob],[b.x+18,b.y-70-bob],[b.x,b.y-38-bob]],'#ffe14d');gt('GET BIBI!',b.x,b.y-84-bob,24,'#ffe14d')}}   // you have to go and get him
+ if(G2.waves)for(const w of G2.waves){const e=now-w.at;if(e<0||e>900)continue;G.globalAlpha=1-e/900;G.strokeStyle='#fff3c0';G.lineWidth=16*(1-e/900)+2;G.beginPath();G.arc(w.x,w.y,30+e*1.1,0,7);G.stroke()}G.globalAlpha=1;   // the shockwave
  const lbOn=G2.lb>.05;
- for(let i=1;i<G2.pl.length;i++){const q=G2.pl[i],standing=rp&&rp.u<1&&ci.data.tgt===i,mad=q.mad&&!q.beaten;
-  if(!lbOn&&!(mad&&Math.hypot(q.x-P.x,q.y-P.y)<120)){gt(q.name+(mad?' !!':''),q.x,q.y-62,24,mad?'#ff5a3a':i===G2.last?'#ff8a80':'#fff4d6');if(q.letters)gt(AQ_WORD.slice(0,q.letters),q.x,q.y-90,22,'#f1b26a')}
+ for(let i=1;i<G2.pl.length;i++){const q=G2.pl[i],mad=q.mad&&!q.beaten;
+  if(!lbOn&&!(mad&&Math.hypot(q.x-P.x,q.y-P.y)<120)){gt(q.name+(mad?' !!':''),q.x,q.y-62,24,mad?'#ff5a3a':i===G2.last?'#ff8a80':'#fff4d6');if(q.letters)gt(AQ_WORD.slice(0,q.letters),q.x,q.y-90,22,'#f1b26a');if(q.letters===AQ_WORD.length-1&&G2.phase==='play')gt('MATCH POINT',q.x,q.y-114,16,'#ff5a3a')}
   if(mad)for(let k=0;k<q.hp;k++)gd(q.x-(q.hp-1)*9+k*18,q.y+52,6,'#ff5a3a');   // the fight left in him
-  if((aqDown(q)||q.beaten)&&!standing)for(let k=0;k<3;k++){const a=t*5+k*2.1;gt('★',q.x+Math.cos(a)*30,q.y-40+Math.sin(a)*12,20,'#ffe14d')}   // seeing stars
+  if((aqDown(q)||q.beaten)&&!q.fly)for(let k=0;k<3;k++){const a=t*5+k*2.1;gt('★',q.x+Math.cos(a)*30,q.y-40+Math.sin(a)*12,20,'#ffe14d')}   // seeing stars
   if(!q.say||now-q.say.at>=2600)continue;G.font='bold 23px system-ui,sans-serif';const tw=G.measureText(q.say.text).width+28,al=Math.min(1,(2600-(now-q.say.at))/300);G.globalAlpha=al;   // the trash talk
   const cardOn=G2.lb<=.3,top=camY+(lbOn?84+45:135),bot=camY+H-(lbOn?84+30:40),bx=Math.max(camX+16+tw/2,Math.min(camX+W-GAP-(cardOn?285:16)-tw/2,q.x)),y=Math.min(bot,Math.max(top,q.y-150)),tx=Math.max(bx-tw/2+20,Math.min(bx+tw/2-20,q.x));
   gr(bx-tw/2,y-30,tw,44,'rgba(18,13,8,.88)');if(y<q.y-60)gp([[tx-10,y+14],[tx+10,y+14],[tx,y+28]],'rgba(18,13,8,.88)');gt(q.say.text,bx,y+1,23,'#fff4d6');G.globalAlpha=1}
- if(b.state==='loose'&&b.fetch>0&&!rp&&!lbOn){const q=G2.pl[b.fetch];gt('FETCHING',q.x,q.y+70,20,'#ffe7a8')}}
+ if(b.state==='loose'&&b.fetch>0&&!lbOn){const q=G2.pl[b.fetch];gt('FETCHING',q.x,q.y+70,20,'#ffe7a8')}}
 {const s0=drawScorch;drawScorch=function(){s0();aqGround()}}
 {const m0=mainlandStations;mainlandStations=function(){m0();aqOverhead()}}
 // ---------- the HUD ----------
@@ -303,7 +342,7 @@ function aqHud(){if(screen!=='game'||paused)return;const now=performance.now();
   else if(G2.last===0&&G2.phase==='play')st='YOU TOUCHED IT LAST';
   if(st)label(st,px+w/2,sy,13,G2.phase==='brawl'?'#ff8a6a':b.state==='air'?'#7ff0ad':'#ffe7a8');
   if(G2.phase==='play'&&b.state==='held'&&b.by===0){const j=aqPick();
-   label(b.hail?`HOLD STILL · ${K('E')} TWICE · X: CANCEL`:b.pm?`${K('E')} AGAIN TO THROW${b.pm.tx==null&&j?' AT '+G2.pl[j].name:''} · THE RED END IS A ROCKET · X: CANCEL`:`${K('E')}/${aqFK()}: POWER UP A THROW AT ${j?G2.pl[j].name:''} · OR CLICK WHERE TO THROW`,640,H-GAP-14,15,'rgba(255,244,214,.85)');
+   label(b.hail?`HOLD STILL · ${K('E')} TWICE · X: CANCEL`:b.pm?`${K('E')} AGAIN TO THROW${b.pm.tx==null&&j?' AT '+G2.pl[j].name:''} · THE RED END IS A ROCKET · X: CANCEL`:`${K('E')}/${aqFK()}: POWER UP A THROW AT ${j?G2.pl[j].name:''}${j&&G2.pl[j].letters===AQ_WORD.length-1?' · ROCKET HIM FOR THE GAME!':' · OR CLICK WHERE TO THROW'}`,640,H-GAP-14,15,'rgba(255,244,214,.85)');
    if(b.hail&&b.meter){const m=aqHailNeedle(b.meter,now),bx=640-200,by=H-GAP-70;panel(bx-10,by-30,420,60);rect(bx,by,400,18,'#26302a');rect(bx+170,by,60,18,'#3aa85a');rect(bx+200+m*200-3,by-6,6,30,'#ffffff');label('HAIL MARY',640,by-12,13,'#ffe7a8')}
    if(!b.hail){const bx=640-220,by=H-GAP-62,bw=440,pw=b.pm?aqPw(b.pm,now):0;panel(bx-12,by-30,bw+24,58);rect(bx,by,bw,18,'#26302a');   // the power meter
     rect(bx,by,bw*AQ_LOB,18,'rgba(127,200,240,.35)');rect(bx+bw*AQ_ROCKET,by,bw*(1-AQ_ROCKET),18,pw>=AQ_ROCKET?'#ff6a4a':'#8a2a22');
@@ -313,6 +352,7 @@ function aqHud(){if(screen!=='game'||paused)return;const now=performance.now();
   const pp=G2.pop;if(pp){const t2=(now-pp.at)/pp.ms;if(t2<1){x.save();x.globalAlpha=cl(t2*8)*cl((1-t2)*5);const y=H/2-20,sz=pp.big?54:34;
    x.font=`bold ${sz}px system-ui,sans-serif`;x.textAlign='center';x.lineWidth=8;x.strokeStyle='rgba(10,8,4,.85)';x.strokeText(pp.txt,640,y);x.fillStyle=pp.col;x.fillText(pp.txt,640,y);
    if(pp.sub){x.font='bold 17px system-ui,sans-serif';x.lineWidth=5;x.strokeText(pp.sub,640,y+30);x.fillStyle='#fff4d6';x.fillText(pp.sub,640,y+30)}x.restore()}}}
+ if(ci&&ci.kind==='final')aqFinaleFx(ci,now);
  if(G2.lb>.01)aqBars(ci,now);
  const fl=G2.flash;if(fl&&now-fl.at<320){x.save();x.globalAlpha=(1-(now-fl.at)/320)*.85*fl.k;rect(0,0,W,H,'#ffffff');x.restore()}   // the impact flash
  if(G2.phase==='over')aqSummary()}
@@ -320,15 +360,14 @@ function aqBars(ci,now){const G2=AQG,bh=Math.round(84*G2.lb);rect(0,0,W,bh,'#000
  if(!ci||ci.st==='out'||G2.lb<.6)return;const e=now-ci.at;x.save();x.globalAlpha=G2.lb*cl(e/200);
  const big=ci.st==='impact'||ci.kind==='buzz'||ci.kind==='fight',sz=big?50:40,sc=big?1+.3*(1-cl(e/180)):1;   // the big words punch in
  x.save();x.translate(640,bh/2+sz*.36);x.scale(sc,sc);x.font=`900 ${sz}px system-ui,sans-serif`;x.textAlign='center';x.fillStyle=ci.col||'#ffe7a8';x.fillText(ci.cap1,0,0);x.restore();
- if(ci.cap2&&ci.st!=='replay'&&ci.st!=='after'){x.font='bold 19px system-ui,sans-serif';x.textAlign='center';x.fillStyle='#fff4d6';x.fillText(ci.cap2,640,H-bh/2+7)}
- if(ci.st==='flight'){x.font='bold 14px system-ui,sans-serif';x.textAlign='left';x.fillStyle='#9fd8ff';x.fillText('SLOW MOTION',24,bh/2+5)}
- if(ci.st==='replay'){disc(30,bh/2,7,Math.floor(now/400)%2?'#ff3a2a':'#7a1a12');x.font='bold 15px system-ui,sans-serif';x.textAlign='left';x.fillStyle='#ff6a5a';x.fillText('INSTANT REPLAY',44,bh/2+5)}
+ if(ci.cap2&&ci.st!=='after'){x.font='bold 19px system-ui,sans-serif';x.textAlign='center';x.fillStyle='#fff4d6';x.fillText(ci.cap2,640,H-bh/2+7)}
+ if(ci.st==='flight'||ci.st==='launch'){x.font='bold 14px system-ui,sans-serif';x.textAlign='left';x.fillStyle='#9fd8ff';x.fillText(ci.kind==='final'?'ULTRA SLOW MOTION':'SLOW MOTION',24,bh/2+5)}
  if(ci.st!=='flight'){x.font='bold 12px system-ui,sans-serif';x.textAlign='right';x.fillStyle='rgba(255,244,214,.5)';x.fillText(`${K('E')}: SKIP`,W-24,H-bh/2+5)}
  x.restore()}
 function aqPrompt(wx,wy,txt){const px=wx-camX,py=wy-camY;x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
 function aqSummary(){const G2=AQG,w=520,h=210+G2.pl.length*24,px=640-w/2,py=150,s=aqSave(),won=G2.loser!==0;panel(px,py,w,h);
- label(won?'YOU WIN!':'Q-U-E-E-F. YOU LOSE.',640,py+44,28,won?'#7ff0ad':'#ff8a80');aqFace(x,640,py+98,30,0);
+ label(won?(G2.rkWin?'WON WITH A ROCKET!':'YOU WIN!'):'Q-U-E-E-F. YOU LOSE.',640,py+44,28,won?'#7ff0ad':'#ff8a80');aqFace(x,640,py+98,30,0);
  G2.pl.forEach((q,i)=>{const y=py+158+i*24;label(q.name,640-120,y,15,i===0?'#7ff0ad':'#fff4d6','left');label(AQ_WORD.slice(0,q.letters)||'—',640+120,y,16,q.letters>=AQ_WORD.length?'#ff6a4a':'#e8dcc0','right')});
  label(won?`+${typeof rupees==='function'?rupees(AQ_PRIZE):'₹'+AQ_PRIZE} FROM THE BOYS · ${s.wins} WIN${s.wins===1?'':'S'}`:`${s.losses} LOSS${s.losses===1?'':'ES'} · THE BOYS ARE LAUGHING`,640,py+h-38,15,'#9fd8ff');
  label(`${K('E')}: DONE`,640,py+h-14,13,'rgba(255,244,214,.75)')}

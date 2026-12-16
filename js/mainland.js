@@ -4,7 +4,7 @@
 // the Arabian Sea down the west side with Juhu Beach, the map's top edge to the north, Thane Creek to the east, and
 // Mahim Creek between it and the rest of the city to the south-west. It meets Dharavi along Dharavi's north wall
 // (gates onto 90 Feet Road), Govandi along Govandi's back wall, and the outskirts along their open west and north sides.
-// Districts, as numbered on the map: Appa Heights (2, rich: towers, villas, a club), Filmi Nagar (3, middle class: housing
+// Districts, as numbered on the map: Appa Heights (2, rich: towers, villas, a club, a golf course; it runs from the sea down to Vile Parle), Filmi Nagar (3, middle class: housing
 // societies and chawls like Govandi, and the studios), the Himshikhar Range (4) with Barfi Gaon (5) up a mountain trail past
 // the checkpoint, Juhu (6), Little Bengaluru (7, where the map has the airport: a tech city crammed far past what its
 // roads can take, like Bangalore), Jari Mari (8) and Behrampada (9) (slums: gully mazes like Dharavi's) and
@@ -34,7 +34,7 @@ const MROADS=[   // main roads: centre lines, widths. 'path' is a dirt trail
  {id:'L',name:'METRO ROAD',w:800,pts:[[-6475,-43872],[3495,-43872]]},
  {id:'M',name:'FILMI LINK ROAD',w:900,pts:[[8050,-38145],[8050,-29660]]},
  {id:'N',name:'OUTER RING ROAD',w:1100,pts:[[-5688,-18500],[-600,-18500]]},{id:'O',name:'OUTER RING ROAD',w:1100,pts:[[24500,-18500],[25850,-18500]]}];
-const APPA=syP([[-19475,-36945],[-8685,-36945],[-8425,-27455],[-13755,-26350],[-19735,-28300]]);
+const APPA=[[-19700,-58100],[-8722,-58100],[-8290,-31300],[-14000,-30300],[-20000,-32000],[-20200,-43300],[-20200,-56400]];   // world coords: from just short of the sea in the north down past Gulmohar Road, Juhu Beach to the west, Link Road to the east
 const FILMI={x:3145,y:SY(-38050),w:9750,h:SY(-26350)-SY(-38050)};
 const BLR=syP([[-1000,-20100],[24400,-21000],[24700,-10100],[-300,-8900]]);
 const HIMSHIKHAR=syP([[16600,-39800],[40800,-39800],[40800,-24800],[38500,-24300],[35000,-24900],[31000,-24400],[27000,-25000],[23000,-24500],[19500,-25100],[17000,-24800],[16300,-30000],[16900,-35000]]);
@@ -203,12 +203,24 @@ function mainlandBuild(){const r=prng(9191);
   for(const c of M.club.courts){fillRect({x:c.x,y:c.y,w:c.w,h:20},2);fillRect({x:c.x,y:c.y+c.h-20,w:c.w,h:20},2)}
   const arms={x:-10300,y:-46640,w:900,h:520,front:'n',name:'SHARMA EXPLOSIVES',boom:1};armsShop(arms,'EXPLOSIVES','SHARMA EXPLOSIVES','bomb');   // explosives, not guns (js/bombs.js)
   const garden={x:-17800,y:-44700,w:2400,h:1800};M.appaGarden=garden;for(let k=0;k<10;k++){const t={x:garden.x+200+r()*(garden.w-400),y:garden.y+200+r()*(garden.h-400),r:160+r()*90,seed:k+270};if(Math.hypot(t.x-garden.x-garden.w/2,t.y-garden.y-garden.h/2)<520)continue;M.trees.push(t)}
+  const park={x:-13850,y:-37750,w:2100,h:2800};M.appaPark=park;for(let k=0;k<12;k++){const t={x:park.x+200+r()*(park.w-400),y:park.y+200+r()*(park.h-400),r:160+r()*90,seed:k+370};if(Math.hypot(t.x-park.x-park.w/2,t.y-park.y-park.h/2)<520)continue;M.trees.push(t)}
+  // the Appa Golf Course: the south-west corner, where the Western line's viaduct cuts across on its way down to Juhu
+  const golf={x:-19900,y:-37850,w:4950,h:5700};M.golf=golf;{const g=golf,gq=prng(4141);
+   g.holes=[[[-15500,-36850],[-15550,-32900]],[[-16400,-32700],[-18600,-36600]],[[-19500,-37400],[-19450,-33400]]].map(([tee,green],i)=>({tee,green,n:i+1}));
+   g.bunkers=[[-15150,-33200,210,130],[-15950,-35100,240,120],[-18200,-36950,200,120],[-18250,-36200,170,110],[-19050,-33050,200,120]];
+   g.pond={x:-16700,y:-35000,rx:500,ry:320};g.house={x:-16050,y:-37760,w:1000,h:520};
+   fillRect(g.house,2);fillCapsule(g.pond.x-g.pond.rx+g.pond.ry,g.pond.y,g.pond.x+g.pond.rx-g.pond.ry,g.pond.y,g.pond.ry*2,2);
+   const onFairway=(x,y,m)=>g.holes.some(h=>segDist(x,y,h.tee[0],h.tee[1],h.green[0],h.green[1])<300+m||Math.hypot(x-h.green[0],y-h.green[1])<320+m);
+   for(let n=0;n<220&&g.trees!==40;n++){const x=g.x+150+gq()*(g.w-300),y=g.y+150+gq()*(g.h-300);
+    if(onFairway(x,y,220)||Math.hypot((x-g.pond.x)/(g.pond.rx+260),(y-g.pond.y)/(g.pond.ry+260))<1||inside(x,y,g.house,260)||g.bunkers.some(b=>Math.hypot(x-b[0],y-b[1])<b[2]+220))continue;
+    if(LINES.some(L=>pathDist(L.path,x,y)<VIADUCT/2+260)||M.trees.some(t=>Math.hypot(t.x-x,t.y-y)<340))continue;M.trees.push({x,y,r:140+gq()*90,seed:Math.floor(gq()*1e6)});g.trees=(g.trees||0)+1}}
   M.appaGate={x:-8546,y:-47188};M.appaGates=[{x:-8546,y:-47188,w:900},{x:-14400,y:spanAt(P,false,-14400)[1],w:900}];
-  const pg=hRoad(-52000,700,'PALM GROVE ROAD'),sv=hRoad(-42800,700,'SEA VIEW ROAD');M.appaEast=[pg,sv];   // gates on the east wall: these two carry on out to Link Road
+  const pg=hRoad(-52000,700,'PALM GROVE ROAD'),sv=hRoad(-42800,700,'SEA VIEW ROAD'),od=hRoad(-56150,700,'OCEAN DRIVE',{light:1}),gm=hRoad(-38300,700,'GULMOHAR ROAD'),oa=hRoad(-34300,900,'ORCHID AVENUE',{median:140,kerb:130});oa.w+=oa.x+14800;oa.x=-14800;   // Orchid Avenue starts at the boulevard: the golf course is west of it
+  M.appaEast=[pg,sv,od,gm,oa];   // gates on the east wall: these carry on out to Link Road (Sea View Road stays second: the heist starts on it)
   for(const q of M.appaEast)M.appaGates.push({x:spanAt(P,true,q.y+q.h/2)[1],y:q.y+q.h/2,w:q.h+160,vert:1});
   town({key:'appa',style:'lux',seed:7171,poly:P,margin:wall+20,
-   roads:[av,pg,sv,vRoad(-14400,800,'APPA BOULEVARD',{median:100})],
-   lanes:[],landmarks:[{...pm,y:pm.y,h:pm.h+pm.lot.h+60,x:pm.lot.x,w:pm.lot.w},club,arms,garden,st.hall,BANK],obstacles:[]});
+   roads:[av,pg,sv,od,gm,oa,vRoad(-14400,800,'APPA BOULEVARD',{median:100})],
+   lanes:[],landmarks:[{...pm,y:pm.y,h:pm.h+pm.lot.h+60,x:pm.lot.x,w:pm.lot.w},club,arms,garden,park,golf,st.hall,BANK],obstacles:[]});
   bankBuild(M);   // THE GRAND APPA BANK (js/bank.js)
   // the compound wall round it all, open at the gates
   for(let k=0;k<P.length;k++){const [a,b]=P[k],[c,d]=P[(k+1)%P.length],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len;
@@ -363,7 +375,7 @@ function mainlandBuild(){const r=prng(9191);
  for(const b of M.boats)add({x:b.x-400,y:b.y-400,w:800,h:800,layer:7.6,draw:()=>drawBoat(b)});add({x:M.tower.x-200,y:M.tower.y-200,w:400,h:400,layer:7.6,draw:drawLifeguard});
  add({...grow(polyBox(APPA),120),layer:7.62,draw:drawAppaWall});
  for(const h of M.bungalows)add({...grow(h,80),layer:7.6,draw:()=>drawBungalow(h)});for(const p of M.pools)add({...grow(p,40),layer:7.5,draw:()=>drawPool(p)});
- add({...grow(M.club,80),layer:7.45,draw:drawClub});add({...grow(M.appaGarden,40),layer:7.45,draw:()=>drawGardenFountain(M.appaGarden)});
+ add({...grow(M.club,80),layer:7.45,draw:drawClub});add({...grow(M.appaGarden,40),layer:7.45,draw:()=>drawGardenFountain(M.appaGarden)});add({...grow(M.appaPark,40),layer:7.45,draw:()=>drawGardenFountain(M.appaPark)});add({...grow(M.golf,60),layer:7.45,draw:drawGolf});
  add({...grow(M.studioLot,120),layer:7.45,draw:drawStudioLot});for(const s of M.studios)add({...grow(s,80),layer:7.6,draw:()=>drawStudio(s)});
  add({...grow(M.filmiPark,40),layer:7.45,draw:()=>drawGardenFountain(M.filmiPark)});add({...grow(M.filmiSchool,60),layer:7.45,draw:drawFilmiSchool});
  for(const m of M.malls)add({...grow({x:Math.min(m.x,m.lot.x),y:Math.min(m.y,m.lot.y),w:Math.max(m.x+m.w,m.lot.x+m.lot.w)-Math.min(m.x,m.lot.x),h:Math.max(m.y+m.h,m.lot.y+m.lot.h)-Math.min(m.y,m.lot.y)},200),layer:7.55,draw:()=>drawMall(m)});
@@ -838,6 +850,16 @@ function drawClub(){const c=MAIN.club;gr(c.x,c.y,c.w,c.h,'#5f8a46');G.strokeStyl
 function drawGardenFountain(Gd){gr(Gd.x,Gd.y,Gd.w,Gd.h,'#5f8a46');G.strokeStyle='#c2b48a';G.lineWidth=80;G.beginPath();G.arc(Gd.x+Gd.w/2,Gd.y+Gd.h/2,Math.min(Gd.w,Gd.h)*.3,0,7);G.stroke();
  gl([[Gd.x,Gd.y+Gd.h/2],[Gd.x+Gd.w,Gd.y+Gd.h/2]],'#c2b48a',70);gl([[Gd.x+Gd.w/2,Gd.y],[Gd.x+Gd.w/2,Gd.y+Gd.h]],'#c2b48a',70);
  gd(Gd.x+Gd.w/2,Gd.y+Gd.h/2,200,'#c8c2b4');gd(Gd.x+Gd.w/2,Gd.y+Gd.h/2,160,'#5fb0cc');gd(Gd.x+Gd.w/2,Gd.y+Gd.h/2,40,'#e8f4f8');G.strokeStyle='#4a5a3a';G.lineWidth=20;G.strokeRect(Gd.x,Gd.y,Gd.w,Gd.h)}
+function drawGolf(){const g=MAIN.golf;gr(g.x,g.y,g.w,g.h,'#6a9448');G.strokeStyle='#3f5f2e';G.lineWidth=50;G.strokeRect(g.x,g.y,g.w,g.h);   // the rough, and a clipped hedge round it
+ for(const h of g.holes){const [a,b]=h.tee,[c,d]=h.green,len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len;gl([h.tee,h.green],'#7fb052',600,'round');
+  for(let t=0,k=0;t<len;t+=320,k++)if(k%2)gl([[a+ux*t,b+uy*t],[a+ux*Math.min(len,t+320),b+uy*Math.min(len,t+320)]],'#88ba5a',560);   // mowing stripes
+  gr(a-150,b-100,300,200,'#94c466');G.strokeStyle='#6f9a4a';G.lineWidth=10;G.strokeRect(a-150,b-100,300,200);   // the tee
+  gd(c,d,320,'#9ccc6c');gd(c,d,250,'#a6d476');gd(c+40,d-20,26,'#1d1d1d');gl([[c+40,d-20],[c+40,d-230]],'#f2f2e6',12);gp([[c+46,d-230],[c+186,d-190],[c+46,d-150]],'#d63a2a');   // the green, the hole, the flag
+  gt(String(h.n),a,b+22,70,'rgba(255,255,255,.75)')}
+ for(const [x,y,rx,ry] of g.bunkers){ge(x,y,rx+14,ry+14,.3,'#c9b27a');ge(x,y,rx,ry,.3,'#ead9a6')}
+ const p=g.pond;ge(p.x,p.y,p.rx+40,p.ry+40,0,'#8a9a6a');ge(p.x,p.y,p.rx,p.ry,0,'#3f8fb0');ge(p.x-p.rx*.3,p.y-p.ry*.3,p.rx*.35,p.ry*.2,0,'rgba(255,255,255,.18)');
+ const hs=g.house;gr(hs.x+50,hs.y+60,hs.w,hs.h,'rgba(0,0,0,.3)');gr(hs.x,hs.y,hs.w,hs.h,'#efe8d8');gr(hs.x+40,hs.y+40,hs.w-80,hs.h-80,'#2f5a3a');for(let x=hs.x+40;x<hs.x+hs.w-40;x+=26)gr(x,hs.y+40,6,hs.h-80,'rgba(0,0,0,.12)');
+ gt('APPA GOLF CLUB',hs.x+hs.w/2,hs.y+hs.h/2+24,64,'rgba(255,244,214,.92)','center',hs.w-90)}
 function drawStudioLot(){const L=MAIN.studioLot;gr(L.x,L.y,L.w,L.h,'#857c6b');for(let i=0;i<120;i++){const s=i*3.7;gr(L.x+rnd(s)*L.w,L.y+rnd(s+.4)*L.h,10+rnd(s+.6)*20,6,'rgba(0,0,0,.12)')}
  drawGardenFountain(MAIN.filmiGarden);G.strokeStyle='#5a5448';G.lineWidth=40;G.beginPath();G.moveTo(L.x+L.w,MAIN.studioGate.y-300);G.lineTo(L.x+L.w,L.y);G.lineTo(L.x,L.y);G.lineTo(L.x,L.y+L.h);G.lineTo(L.x+L.w,L.y+L.h);G.lineTo(L.x+L.w,MAIN.studioGate.y+300);G.stroke();
  G.save();G.translate(L.x+L.w-120,MAIN.studioGate.y);G.rotate(-Math.PI/2);gr(-380,-50,760,100,'#7a1a1a');gt('FILMISTAN STUDIOS',0,22,52,'#ffd878');G.restore();
@@ -947,7 +969,8 @@ function mainlandMinimap(){const M=MAIN;if(!M)return;
 function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  polyPath(M.lake.poly);G.fillStyle='#9fb8a8';G.fill();gr(M.dump.x,M.dump.y,M.dump.w,M.dump.h,'#6e5e46');
  for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
- for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house,BANK.hall])gr(q.x,q.y,q.w,q.h,'#fff4d6');
+ {const g=M.golf;gr(g.x,g.y,g.w,g.h,'#7fa35a');for(const h of g.holes){gl([h.tee,h.green],'#98c470',600,'round');gd(h.green[0],h.green[1],320,'#b0d888')}for(const [x,y,rx,ry] of g.bunkers)ge(x,y,rx,ry,.3,'#e3cf98');ge(g.pond.x,g.pond.y,g.pond.rx,g.pond.ry,0,'#5f9fbf')}   // the golf course
+ for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house,M.golf.house,BANK.hall])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  for(const rd of MROADS)gl(rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}   // the roundabouts
  G.restore()}

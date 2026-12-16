@@ -127,7 +127,7 @@ function aqArrive(){const G2=AQG,b=G2.ball,j=b.tgt,gc=G2.clk,s=b.T/1000,vx=(b.tx
 // ---------- your controls ----------
 function aqPick(){let best=null,bs=-9;for(let j=1;j<AQG.pl.length;j++){const q=AQG.pl[j],a=Math.atan2(q.y-P.y,q.x-P.x),s=Math.cos(a-dir)-Math.hypot(q.x-P.x,q.y-P.y)/4000;if(s>bs){bs=s;best=j}}return best}   // whoever you face
 const aqHailNeedle=(m,now)=>Math.sin((now-m.at)/1000*5.2);
-const aqPw=(m,now)=>{const u=((now-m.at)/1000/.95)%2;return u<1?u:2-u};   // the power needle: up and down, a sweep a second
+const aqPw=(m,now)=>{const u=((now-m.at)/1000/.55)%2;return u<1?u:2-u};   // the power needle: up and down, a sweep every .55 s
 function aqMine(tx,ty){const G2=AQG,b=G2.ball,now=performance.now();   // you have Bibi: the meters
  if(b.hail){if(!b.meter){b.meter={at:now,tx,ty};return}const e=Math.abs(aqHailNeedle(b.meter,now));aqThrow(0,b.meter.tx,b.meter.ty,8+e*230,true);return}
  if(!b.pm){b.pm={at:now,tx,ty};aqSound('charge');return}   // first press: the power meter starts

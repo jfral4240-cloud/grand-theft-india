@@ -379,7 +379,7 @@ function sirenTick(now){let near=1e9;
   siren.o.frequency.setTargetAtTime(fr,t,fast?.008:.05);siren.o2.frequency.setTargetAtTime(fr*1.005,t,fast?.008:.05);siren.g.gain.setTargetAtTime(muted?0:want*want*.05,t,.12)}catch(e){}}
 
 // ---------- the panel (bottom left, like the bank job's) ----------
-function fitLabel(t,a,b,size,col,room){x.font=`bold ${size}px system-ui,sans-serif`;const w=x.measureText(t).width;x.save();if(w>room){x.translate(a,0);x.scale(room/w,1);x.translate(-a,0)}label(t,a,b,size,col,'left');x.restore()}   // squeezed to fit
+function wFitLabel(t,a,b,size,col,room){x.font=`bold ${size}px system-ui,sans-serif`;const w=x.measureText(t).width;x.save();if(w>room){x.translate(a,0);x.scale(room/w,1);x.translate(-a,0)}label(t,a,b,size,col,'left');x.restore()}   // squeezed to fit
 function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  if(b<3.2){rect(0,0,W,H,`rgba(0,0,0,${b<.3?b/.3*.85:b>2.6?(3.2-b)/.6*.85:.85})`);if(b<2.8){label('BUSTED',640,360,72,'#5aa8ff');label(WS.fine?'Fine: '+rupees(WS.fine):'Let off with a warning',640,408,22,'#e8dcc0')}return}
  const lost=!WS.stars&&now-WS.lostAt<2800;if(!WS.stars&&!lost)return;
@@ -390,7 +390,7 @@ function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle=pop>0&&Math.floor(now/80)%2?'#ff4030':'#c9a227';x.lineWidth=2+pop*2;x.strokeRect(px,py,pw,ph);
  let st,sc;if(lost){st='LOST THEM';sc='#7ff0ad'}else if(WS.bust>0){st='BEING ARRESTED';sc=`rgba(90,168,255,${.6+.4*k})`}else if(seen){st='SPOTTED';sc=`rgba(255,80,60,${.6+.4*k})`}else{st='SEARCHING '+mmss(WS.cool);sc='#f1d58a'}
  label(st,px+pw-16,py+35,15,sc,'right');const sw=x.measureText(st).width;
- label('WANTED',px+16,py+34,13,'#b89a4a','left');const ck=WS.crimeK||WS.lostK;if(ck)fitLabel(CRIMES[ck].name,px+88,py+35,18,'#f0d36a',pw-16-88-sw-14);
+ label('WANTED',px+16,py+34,13,'#b89a4a','left');const ck=WS.crimeK||WS.lostK;if(ck)wFitLabel(CRIMES[ck].name,px+88,py+35,18,'#f0d36a',pw-16-88-sw-14);
  rect(px+16,py+50,pw-32,1,'rgba(201,162,39,.35)');
  if(WS.stars&&!seen&&WS.bust<=0)rect(px+16,py+49,(pw-32)*Math.max(0,WS.cool/WANT.cool[WS.stars]),3,'#f1d58a');   // runs down as they give up
  if(WS.bust>0)rect(px+16,py+49,(pw-32)*Math.min(1,WS.bust/1.6),3,'#5aa8ff');
@@ -400,7 +400,7 @@ function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  if(WS.stars)label(`POLICE ${n}${WS.heli&&!WS.heli.down?' · HELI':''}`,px+pw-16,py+77,14,'#e8dcc0','right');
  if(D){const m=wMatch(),txt=D.name+(D.wpn?' · '+wpnName(D.wpn):'');rect(px+16,py+93,pw-32,1,'rgba(201,162,39,.22)');   // what they're looking for, and whether that's you right now
   label('LOOKING FOR',px+16,py+110,11,'#b89a4a','left');const tag=seen?'':m>=1?'THAT\'S YOU':m<.5?'NOT YOU':'';
-  fitLabel(txt,px+108,py+111,13,m>=1||seen?'#ffb09a':'#e8dcc0',pw-32-92-(tag?78:0));
+  wFitLabel(txt,px+108,py+111,13,m>=1||seen?'#ffb09a':'#e8dcc0',pw-32-92-(tag?78:0));
   if(tag)label(tag,px+pw-16,py+110,11,m>=1?`rgba(255,90,60,${.65+.35*k})`:'#7ff0ad','right')}
  x.restore()}
 {const h0=worliHud;worliHud=function(){h0();if(!(typeof HR!=='undefined'&&HR&&HR.on))wantedHud()}}

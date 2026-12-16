@@ -209,7 +209,7 @@ function mainlandBuild(){const r=prng(9191);
    g.holes=[[[-15500,-36850],[-15550,-32900]],[[-16400,-32700],[-18600,-36600]],[[-19500,-37400],[-19450,-33400]]].map(([tee,green],i)=>({tee,green,n:i+1}));
    g.bunkers=[[-15150,-33200,210,130],[-15950,-35100,240,120],[-18200,-36950,200,120],[-18250,-36200,170,110],[-19050,-33050,200,120]];
    g.pond={x:-16700,y:-35000,rx:500,ry:320};g.house={x:-16050,y:-37760,w:1000,h:520};
-   fillRect(g.house,2);fillCapsule(g.pond.x-g.pond.rx+g.pond.ry,g.pond.y,g.pond.x+g.pond.rx-g.pond.ry,g.pond.y,g.pond.ry*2,2);
+   fillRect(g.house,2);M.blips.push([{x:g.house.x+g.house.w/2,y:g.house.y+g.house.h+70},'golf','APPA GOLF CLUB',1]);   // play a round there (js/golf.js)fillCapsule(g.pond.x-g.pond.rx+g.pond.ry,g.pond.y,g.pond.x+g.pond.rx-g.pond.ry,g.pond.y,g.pond.ry*2,2);
    const onFairway=(x,y,m)=>g.holes.some(h=>segDist(x,y,h.tee[0],h.tee[1],h.green[0],h.green[1])<300+m||Math.hypot(x-h.green[0],y-h.green[1])<320+m);
    for(let n=0;n<220&&g.trees!==40;n++){const x=g.x+150+gq()*(g.w-300),y=g.y+150+gq()*(g.h-300);
     if(onFairway(x,y,220)||Math.hypot((x-g.pond.x)/(g.pond.rx+260),(y-g.pond.y)/(g.pond.ry+260))<1||inside(x,y,g.house,260)||g.bunkers.some(b=>Math.hypot(x-b[0],y-b[1])<b[2]+220))continue;

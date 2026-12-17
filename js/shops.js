@@ -5,6 +5,7 @@
 // The catch is never shown in the shop; the player finds out the hard way.
 const STOCK={
  'CARS':['FILMI MOTORS',[]],   // the car dealership: its own catalogue (js/dealer.js)
+ 'CALLS':['SAFE-NET GLOBAL',[]],   // the scam call centre: a shift on the phones (js/scam.js)
  'चाय':['CHAI STALL',[
   ['Cutting chai',15,'Stamina refills faster for a while','Watered down: wears off quickly'],
   ['Masala chai',20,'Stamina refills faster for longer','Four sugars: you crash and slow down after'],
@@ -137,7 +138,8 @@ function nearShop(){                   // the closest stall you can shop at, if 
  let best=null,bd=150;
  for(const s of [...STALLS,...GOV.shops,...(GUN_SHOP?[GUN_SHOP]:[]),...(MAIN?MAIN.shops:[])]){if(!STOCK[stallWord(s)])continue;const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;best=s}}
  return best}
-function openShop(s){if(!s||paused)return;if(stallWord(s)==='CARS'){openDealer();return}   // FILMI MOTORS has its own catalogue (js/dealer.js)
+function openShop(s){if(!s||paused)return;if(stallWord(s)==='CARS'){openDealer();return}if(stallWord(s)==='CALLS'){openScam();return}   // SAFE-NET GLOBAL: a shift on the phones (js/scam.js)
+   // FILMI MOTORS has its own catalogue (js/dealer.js)
  dir=Math.atan2(s.y-P.y,s.x-P.x);pauseGame();page='shop';shop={s,pick:0,said:'',saidAt:-1e9}}
 function closeShop(){shop=null;page='main';resumeGame()}
 const CANT={   // things the shopkeeper will not sell you (before any money changes hands)

@@ -36,6 +36,7 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['GOLF CLUB',()=>({area:'dharavi',x:MAIN.golf.house.x+MAIN.golf.house.w/2,y:MAIN.golf.house.y+MAIN.golf.house.h+200}),'MAINLAND','Appa Golf Club'],
  ['FILMI NAGAR',()=>({area:'dharavi',...MAIN.tp.filmi}),'MAINLAND','Filmi Nagar'],
  ['LITTLE BENGALURU',()=>({area:'dharavi',...MAIN.tp.blr}),'MAINLAND','Bengaluru'],
+ ['SAFE-NET GLOBAL',()=>({area:'dharavi',x:CALLC.door.x,y:CALLC.door.y-330}),'MAINLAND','Call centre'],
  ['HIMSHIKHAR LODGE',()=>{const d=lodgeDesk();return{area:'dharavi',x:d.x,y:d.y+40}},'MAINLAND','Trail lodge'],
  ['BARFI GAON',()=>({area:'dharavi',x:BARFI.x+600,y:BARFI.y}),'MAINLAND','Barfi Gaon'],
  ['JARI MARI',()=>({area:'dharavi',...stationOutside('mlJari')}),'MAINLAND','Jari Mari'],

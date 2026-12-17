@@ -246,7 +246,8 @@ function mainlandBuild(){const r=prng(9191);
   M.flyover={x0:8600,x1:17400,y:-18500,w:720,pillars:[]};M.tp.blr={x:12700,y:-20600};
   const roads=[vR(3000,800,'BANNERGHATTA ROAD',{jam:1}),vR(7400,600,'BRIGADE ROAD',{light:1}),vR(13000,1000,'HOSUR ROAD',{median:120,kerb:130,jam:1}),vR(17600,600,'CHURCH STREET',{light:1,y1:-10550}),vR(21800,800,'100 FEET ROAD',{y1:-10550}),   // these two stop at 80 Feet Road: Behrampada is right below
    hR(-26000,700,'MARATHAHALLI ROAD',{light:1}),hR(-23500,900,'M.G. ROAD',{median:120,jam:1}),hR(-18500,1100,'OUTER RING ROAD',{median:160,kerb:140,jam:1}),hR(-14000,700,'RESIDENCY ROAD',{light:1}),hR(-10900,700,'80 FEET ROAD',{light:1})];
-  town({key:'blr',style:'blr',seed:4141,poly:P,margin:80,roads,lanes:[],names:BLR_APTS,landmarks:[{x:sm.lot.x,y:sm.y,w:sm.lot.w,h:sm.lot.y+sm.lot.h-sm.y},M.lake.box,M.dump,st.hall],obstacles:[]})
+  town({key:'blr',style:'blr',seed:4141,poly:P,margin:80,roads,lanes:[],names:BLR_APTS,landmarks:[{x:sm.lot.x,y:sm.y,w:sm.lot.w,h:sm.lot.y+sm.lot.h-sm.y},M.lake.box,M.dump,st.hall,{x:CALLC.x-60,y:CALLC.y-260,w:CALLC.w+120,h:CALLC.h+260}],obstacles:[]})
+  scamBuild(M);   // SAFE-NET GLOBAL, the scam call centre (js/scam.js)
   const RD=Object.fromEntries(roads.map(q=>[q.name,q]));
   for(const n of ['MARATHAHALLI ROAD','M.G. ROAD','RESIDENCY ROAD','80 FEET ROAD']){link(RD[n],-1,'A');link(RD[n],1,'E')}   // west to Link Road, east to the Eastern Express Highway
   for(const n of ['HOSUR ROAD','CHURCH STREET','100 FEET ROAD'])link(RD[n],-1,'B');   // north to Sahar Road
@@ -941,6 +942,7 @@ function mainlandPlace(){const x=P.x,y=P.y,M=MAIN;
  if(inPoly(APPA,x,y)){const T=M.towns.find(t=>t.key==='appa'),rd=T&&T.roads.find(q=>inside(x,y,q));return 'APPA HEIGHTS'+(rd?' · '+rd.name:'')}
  if(inside(x,y,FILMI)){if(inside(x,y,M.studioLot))return 'FILMI NAGAR · FILMISTAN STUDIOS';const T=M.towns.find(t=>t.key==='filmi'),rd=T&&T.roads.find(q=>inside(x,y,q));return 'FILMI NAGAR'+(rd?' · '+rd.name:'')}
  if(inPoly(BLR,x,y)){const T=M.towns.find(t=>t.key==='blr'),B='LITTLE BENGALURU';
+  if(x>CALLC.x-100&&x<CALLC.x+CALLC.w+100&&y>CALLC.y-380&&y<CALLC.y+CALLC.h+100)return B+' · SAFE-NET GLOBAL';   // the scam call centre and its forecourt (js/scam.js)
   if(Math.hypot(x-13000,y+18500)<1400)return B+' · SILK BOARD JUNCTION';if(inPoly(M.lake.poly,x,y)||inside(x,y,M.lake.box,250))return B+' · BELLANDUR LAKE';if(inside(x,y,M.dump,150))return B+' · THE DUMP';
   const m=M.malls.find(q=>inside(x,y,q,500)||inside(x,y,q.lot,100));if(m)return m.name;const tp=T.techs.find(q=>inside(x,y,q))||T.lux.find(q=>inside(x,y,q));if(tp)return B+' · '+tp.name;
   if(T.sites.some(q=>inside(x,y,q)))return B+' · BUILDING SITE';const rd=T.roads.find(q=>inside(x,y,q));return B+(rd?' · '+rd.name:'')}

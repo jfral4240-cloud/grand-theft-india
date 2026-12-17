@@ -32,6 +32,7 @@ function pauseScreen(){
  if(page==='fare'){fareScreen();return}
  if(page==='checkin'){checkinScreen();return}
  if(page==='dealer'){dealerScreen();return}
+ if(page==='scam'){scamScreen();return}
  if(page==='pick'){pickScreen();return}
  if(page==='phone'){phoneScreenDraw();return}
  if(page==='stash'){stashScreen();return}

@@ -113,7 +113,7 @@ function chEndCheck(now){
   (won?area==='island'&&now-RAID.wonAt>5200:!RAID&&['island','motihome','dharavi'].includes(area));
  if(!ok){chEndWait=0;return}if(!won){if(!chEndWait){chEndWait=now+3000;return}if(now<chEndWait)return}
  chEnd={at:now};chEndWait=0;held.clear();target=null}
-{const r0=resumeGame;resumeGame=function(){if(chEnd&&paused)chEnd.at+=performance.now()-paused;r0()}}   // the cutscene clock stops while paused
+{const r0=resumeGame;resumeGame=function(){if(paused){const g=performance.now()-paused;if(chEnd)chEnd.at+=g;if(ch2Ban)ch2Ban.at+=g}r0()}}   // the cutscene clock stops while paused
 (function raidLoop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){raidTick(now);chEndCheck(now)}requestAnimationFrame(raidLoop)})(performance.now());
 
 // ---------- drawing ----------
@@ -148,4 +148,4 @@ function raidHud(){if(area!=='island'||!RAID)return;const now=performance.now(),
  RAID.allies.forEach((a,i)=>gdS(px+pw-22-i*16,py+72,6,a.mode==='down'?'#5a4a40':'#4fc3f7'))}   // one dot each: grey while they're down
 const gdS=(a,b,r,col)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=col;x.fill()};   // a dot on the screen
 {const c0=combatHud;combatHud=function(){raidHud();c0()}}   // under the knocked-out screen
-{const g0=goalText;goalText=function(){if(area==='island'&&raidOn())return `GOAL: DEFEND MOTI TAPU · ${raidLeft()} COAST POLICE LEFT`;const g=g0();return g==='COMING SOON'&&save.ch1Finished?'CHAPTER 1 COMPLETE · CHAPTER 2 COMING SOON':g}}   // the goal under the place name (js/phone.js)
+{const g0=goalText;goalText=function(){if(area==='island'&&raidOn())return `GOAL: DEFEND MOTI TAPU · ${raidLeft()} COAST POLICE LEFT`;const g=g0();return g==='COMING SOON'&&save.ch1Finished?'CHAPTER 1 COMPLETE':g}}   // the goal under the place name (js/phone.js)

@@ -64,4 +64,4 @@ function story(t){
   x.font='bold 27px system-ui,sans-serif';x.fillStyle='#fff4d6';x.textAlign='left';wrap(text.slice(0,n),180,620,W-180-GAP*2,36);
   if(n>=text.length)label('▸',W-GAP*2,680,24,'#f1d58a','right');
 }
- if(chEnd)chapterEnd();else if(inChapter())chapter(lineAge())}
+ if(chEnd)chapterEnd();else if(ch2Ban)chapterTwo();else if(inChapter())chapter(lineAge())}

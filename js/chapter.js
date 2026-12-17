@@ -2,9 +2,12 @@
 // ---------- cutscene: the Chapter 1 banner ----------
 const CHAPTER=7;   // seconds
 let chEnd=null;   // the Chapter 1 complete cutscene, after the Moti Tapu raid (started in js/raid.js)
-const inChapter=()=>!!chEnd||call.phase==='done'&&lineAge()<CHAPTER;
+let ch2Ban=null;  // the Chapter 2 banner, after the Naag Syndicate's call (js/chapter2.js)
+const inChapter=()=>!!chEnd||!!ch2Ban||call.phase==='done'&&lineAge()<CHAPTER;
 const chEndAge=()=>chEnd?((paused||performance.now())-chEnd.at)/1000:0;
-function skipChapter(){if(chEnd){if(chEndAge()>1.2&&chEndAge()<5.6)chEnd.at=performance.now()-5600;return}   // straight to the fade
+const ch2Age=()=>ch2Ban?((paused||performance.now())-ch2Ban.at)/1000:0;
+function skipChapter(){if(ch2Ban){if(ch2Age()>1.2&&ch2Age()<5.6)ch2Ban.at=performance.now()-5600;return}
+ if(chEnd){if(chEndAge()>1.2&&chEndAge()<5.6)chEnd.at=performance.now()-5600;return}   // straight to the fade
  if(inChapter()&&lineAge()>1.2&&lineAge()<5.8)call.at=performance.now()-5800}   // jump to the exit
 function garland(y,t){
  for(let i=0;i<=46;i++){const a=i*28,sag=Math.abs(Math.sin(i/46*Math.PI*6))*20,sway=Math.sin(t*3+i*.5)*2;

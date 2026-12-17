@@ -10,7 +10,7 @@
 // couple of shifts the Cyber Crime Cell starts calling in too: ask one of them for money and the office is raided.
 // Get out: walk out the door and you have two stars (CYBER FRAUD, js/wanted.js). Ten percent of what you bring in
 // is yours, paid at the end of the shift. mainlandBuild() calls scamBuild() after laying out Little Bengaluru.
-// The doors stay locked until Chapter 2 (there is no Chapter 2 yet: when there is, it sets save.chapter=2). The cheats'
+// The doors stay locked until Chapter 2 (save.chapter=2, set when the Chapter 2 banner plays: js/chapter2.js). The cheats'
 // PLAYER tab has a switch that unlocks it any time.
 const CALLC={x:8400,y:-17550,w:2200,h:1300};
 CALLC.door={x:CALLC.x+CALLC.w/2,y:CALLC.y};

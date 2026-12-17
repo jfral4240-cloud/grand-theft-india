@@ -10,6 +10,8 @@
 // couple of shifts the Cyber Crime Cell starts calling in too: ask one of them for money and the office is raided.
 // Get out: walk out the door and you have two stars (CYBER FRAUD, js/wanted.js). Ten percent of what you bring in
 // is yours, paid at the end of the shift. mainlandBuild() calls scamBuild() after laying out Little Bengaluru.
+// The doors stay locked until Chapter 2 (there is no Chapter 2 yet: when there is, it sets save.chapter=2). The cheats'
+// PLAYER tab has a switch that unlocks it any time.
 const CALLC={x:8400,y:-17550,w:2200,h:1300};
 CALLC.door={x:CALLC.x+CALLC.w/2,y:CALLC.y};
 function scamBuild(M){const C=CALLC;fillRect(C,2);
@@ -76,6 +78,7 @@ function scamInside(m,t){const wl=m.wall,c=m.counter,raid=scamRaided(),now=perfo
  if(atCounter()&&!paused){gr(c.x+c.w/2-190,c.y+c.h+30,380,40,'rgba(0,0,0,.78)');gt(raid?'VICKY HAS RUN FOR IT':`${K('E')}: TALK TO VICKY SIR`,c.x+c.w/2,c.y+c.h+58,20,'#ffe7a8')}}
 // ---------- the calls ----------
 const scSave=()=>save.scam||(save.scam={shifts:0,best:0,total:0,calls:0});
+const scamOpen=()=>(save.chapter||1)>=2||!!(typeof cheats!=='undefined'&&cheats.callc);   // locked until Chapter 2 (save.chapter=2, once there is one), or the cheat
 let SC=null,SC_RAID=-1e9;
 const scamRaided=()=>performance.now()-SC_RAID<240000;   // after a raid, nobody works here for a while
 const SC_CUT=.1,SC_RATE=83,SC_CALLS=3;

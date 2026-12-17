@@ -16,7 +16,8 @@ const hasInside=s=>!!s&&(INSIDE_WORDS.includes(stallWord(s))||BUILDING_WORDS.inc
 const PRICEY=['SPORTS','ARMS','EXPLOSIVES','BOUTIQUE'];
 const shopTown=s=>{const T=MAIN&&MAIN.towns.find(T=>inPoly(T.poly,s.x,s.y));return T?T.style:null};
 const premiumShop=s=>PRICEY.includes(stallWord(s))||shopTown(s)==='lux';
-function useShop(s){if(!s)return;if(stallWord(s)==='CARS'&&!dealerOpen()){think('The showroom doors are locked. A sign says: OPENING SOON. Maybe later.',3000);return}   // FILMI MOTORS opens once you have been to Moti Tapu (js/dealer.js)
+function useShop(s){if(!s)return;if(stallWord(s)==='CALLS'&&!scamOpen()&&area!=='shop'){think('The glass doors are locked. The guard behind them taps a sign: STAFF ONLY. Not yet... (Chapter 2)',3400);return}   // SAFE-NET GLOBAL opens in Chapter 2 (js/scam.js)
+ if(stallWord(s)==='CARS'&&!dealerOpen()){think('The showroom doors are locked. A sign says: OPENING SOON. Maybe later.',3000);return}   // FILMI MOTORS opens once you have been to Moti Tapu (js/dealer.js)
  if(area==='shop'){openShop(s);return}if(hasInside(s)){dir=Math.atan2(s.y-P.y,s.x-P.x);inShopNext=s;goThrough('shop')}else openShop(s)}
 let inShopNext=null;   // the shop you are on your way into, during the fade
 // ---------- the rooms ----------

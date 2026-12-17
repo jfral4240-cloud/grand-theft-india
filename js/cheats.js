@@ -2,14 +2,14 @@
 // It is a little desktop-style window: drag it by its title bar; the red light closes it, yellow minimises it to a tab
 // under the pause button (click the tab to bring it back), green puts it back where it started.
 // Open or close it with the ` key, or from DEBUG in the pause menu. Five tabs along the top (click one, or [ and ]):
-//  PLAYER    god mode, stamina, free shopping, free roam; heal, money, fitness, every academy skill
+//  PLAYER    god mode, stamina, free shopping, free roam, unlock the call centre; heal, money, fitness, every academy skill
 //  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none
 //  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a police car (five liveries), and every
 //            modded car and bike; an indestructible ride, and a repair
 //  WORLD     the time of day, stopping the clock, calling off the police
 //  TELEPORT  everywhere worth going, by district
 // Number keys pick the first ten options in the open tab; the mouse wheel or a drag scrolls a long one.
-const cheats={stamina:false,roam:false,god:false,tank:false,freeze:false,frozenAt:0};
+const cheats={stamina:false,roam:false,god:false,tank:false,freeze:false,frozenAt:0,callc:false};
 let cheatsOpen=false;   // true while the window is open (not minimised or closed)
 // where teleporting can take you
 function freeSpot(x0,y0,test){for(let r=0;r<800;r+=20)for(let g=0;g<6.28;g+=.4){const px=x0+Math.cos(g)*r,py=y0+Math.sin(g)*r;if(!test(px,py))return{x:px,y:py}}return{x:x0,y:y0}}
@@ -125,6 +125,7 @@ const CTABS=[
    {k:'sw',name:'Infinite stamina',on:()=>cheats.stamina,go:()=>{cheats.stamina=!cheats.stamina}},
    {k:'sw',name:'Free shopping',on:()=>freeShop,go:()=>{freeShop=!freeShop}},
    {k:'sw',name:'Free roam (trains on, no Bunty)',on:()=>cheats.roam,go:()=>{cheats.roam=!cheats.roam}},
+   {k:'sw',name:'Unlock the call centre (any time)',on:()=>cheats.callc,go:()=>{cheats.callc=!cheats.callc}},   // SAFE-NET GLOBAL, normally locked until Chapter 2 (js/scam.js)
    {k:'head',name:'HEALTH AND SHAPE'},
    {k:'btn',name:'Heal',sub:'Full health',cols:3,go:heal},{k:'btn',name:'Top fitness',sub:'Every gym level',cols:3,go:maxFitness},{k:'btn',name:'All skills',sub:'Every academy course',cols:3,go:allSkills},
    {k:'head',name:'MONEY (INTO BUCKME)'},money(1000),money(10000),money(100000),money(1000000)]],
@@ -228,7 +229,7 @@ function windowBody(){cheatScroll(0);const h=viewH(),sc=win.scroll||0,mx=cheatMo
    else fitLabel(it.name,tx,r.y+r.h/2+5,13,hov?'#fff':'#e6e8ea','left',r.w-(tx-r.x)-6)}}
  x.restore();
  if(cheatMax()>0){const vis=h-TOP-8,th=Math.max(30,vis*vis/LY.h),ty=TOP+4+(vis-th)*sc/cheatMax();rr(CW.w-9,ty,5,th,2.5,'rgba(255,255,255,.28)')}}   // a scroll bar
-function cheatTab(){const any=cheats.stamina||freeShop||cheats.roam||cheats.god||cheats.tank||cheats.freeze,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
+function cheatTab(){const any=cheats.stamina||freeShop||cheats.roam||cheats.callc||cheats.god||cheats.tank||cheats.freeze,hov=inR(cheatMouse.x,cheatMouse.y,TAB);
  x.save();x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=14;rr(TAB.x,TAB.y,TAB.w,TAB.h,10,hov?'#3a3e43':'#2c3034');x.restore();
  rr(TAB.x+.5,TAB.y+.5,TAB.w-1,TAB.h-1,10,null,'rgba(255,255,255,.14)');
  x.beginPath();x.arc(TAB.x+18,TAB.y+TAB.h/2,5,0,7);x.fillStyle=any?'#34c759':'#8a9096';x.fill();label('Cheats',TAB.x+32,TAB.y+TAB.h/2+5,14,'#e6e8ea','left')}

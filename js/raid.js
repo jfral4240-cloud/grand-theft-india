@@ -101,7 +101,10 @@ function raidTick(now){
  else if(R0.phase==='fight'){const up=R0.cops.filter(c=>c.mode!=='down').length;
   if(R0.wave<RAID_WAVES.length){if(now>R0.waveAt||!up&&now>R0.lastWave+4000)spawnWave(now)}else if(!up)raidWon(now)}
  else if(R0.phase==='won'&&(R0.allies.every(a=>!MOB.has(a))||now-R0.wonAt>35000)){for(const a of R0.allies)MOB.delete(a);for(const p of ISL.crew)p.out=0;isl.out=false;R0.phase='done'}}
-(function raidLoop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused)raidTick(now);requestAnimationFrame(raidLoop)})(performance.now());
+function chEndCheck(now){   // a few seconds after the last cop drops: Chapter 1 complete (js/chapter.js)
+ if(!chEnd&&RAID&&(RAID.phase==='won'||RAID.phase==='done')&&!save.ch1Done&&area==='island'&&now-RAID.wonAt>5200&&!doorFade&&!salimCut&&!voyage){chEnd={at:now};held.clear();target=null}}
+{const r0=resumeGame;resumeGame=function(){if(chEnd&&paused)chEnd.at+=performance.now()-paused;r0()}}   // the cutscene clock stops while paused
+(function raidLoop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){raidTick(now);chEndCheck(now)}requestAnimationFrame(raidLoop)})(performance.now());
 
 // ---------- drawing ----------
 function npcGun(w){   // drawn in the hand, facing +x (drawMob in js/combat.js)

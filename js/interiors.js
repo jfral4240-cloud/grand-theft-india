@@ -356,4 +356,4 @@ function shopScene(t){
  {const m=roomOf(inShop);if(m.prem){x.save();x.translate(-camX,-camY);G=x;premChandelier(m,wt);x.restore();G=null}}
  if(salimCut)salimCutHud();else{thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw()}cheatsDraw();
  story(t);
- doorShade();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}
+ doorShade();scamRaidHud();pauseButton();if(paused)pauseScreen();saveIcon();x.restore()}

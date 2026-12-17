@@ -5,7 +5,10 @@
 // goes black, and you are on Moti Tapu: nobody leaves the island until you have sat down with the crew at the table. They
 // decide to take the Naag Syndicate's territory, street by street, starting with their biggest floor, SAFE-NET GLOBAL in
 // Little Bengaluru (js/scam.js): you go in undercover first.
-// save.ch2 = {s, paid}. s: call (the fake call is due) -> ask (send the lakh) -> sent (he rings back) -> banner -> meet -> met.
+// After your first full shift on the floor, Bunty rings: come back to the island (the boat will fetch you) and tell the crew
+// how the place works. At the table you lay it out for them, and they decide where to hit the Syndicate: the streets first.
+// save.ch2 = {s, paid}. s: call (the fake call is due) -> ask (send the lakh) -> sent (he rings back) -> banner -> meet -> met
+//   -> shift (first shift done: Bunty's call is due) -> report (go and tell the crew) -> plan.
 // save.chapter becomes 2 at the banner, which also unlocks the call centre's doors.
 const CH2_ASK=100000;
 const ch2=()=>save.ch2||null;
@@ -29,6 +32,26 @@ const NAAG_CALL=[['BUNTY','Ha. Ha ha ha ha. One lakh. Just like that.'],
  ['YOU','Give it back. Now.'],
  ['NAAG','Give it back? It is already in forty accounts. Call it rent. Noise has a price in this city.'],
  ['NAAG','Sleep well, gold boy. Our phones never do.']];
+const SHIFT_CALL=[['BUNTY','Kevin! Ha! Word gets around fast. You did a whole shift on their floor?'],
+ ['YOU','Three calls. Headset, script, the works. Vicky Sir did not suspect a thing.'],
+ ['BUNTY','Good. Not another word on the phone. Their whole business is phone lines, remember?'],
+ ['BUNTY','Come back to Moti Tapu. The crew wants to hear exactly how that place works. Say the word and the boat comes for you.']];
+const REPORT_LINES=()=>{const s=scSave(),n=s.shifts,f=n===1?'one shift':`${n} shifts`;return[
+ ['BUNTY','Sit. Everybody quiet. So, Kevin. How does it work?'],
+ ['YOU','It is a factory. Rows of desks, thirty-odd boys in headsets, every one of them called Kevin or Steve. Clocks on the wall for New York, London and Sydney.'],
+ ['YOU','They ring old people abroad and read off a script. Be nice, scare them a little, throw computer words at them, threaten them if you have to.'],
+ ['YOU','When the mark trusts you enough, you ask for gift cards. They read you the numbers, and the money is gone. Nobody can trace it.'],
+ ['KAKA','Gift cards. Not even cash. Clever snakes.'],
+ ['YOU',`The callers keep ten percent. I made ${inr(s.total)} in ${f}. The target on the board is fifty thousand dollars. A day.`],
+ ['PAPPU','Fifty thousand dollars a day... that is more than forty lakh rupees. From one floor.'],
+ ['YOU','And Vicky Sir sits at the back with a cash box on his desk, counting it.'],
+ ['TIGER','Who guards it?'],
+ ['YOU','Nobody on the floor. But the Cyber Crime Cell rings in, pretending to be marks. Ask one of them for money and the place gets raided.'],
+ ['BUNTY','So the money comes in through the phones, goes up to Vicky, and from Vicky up to the Naag Syndicate.'],
+ ['KAKA','And the streets round the building keep it safe. Their boys on the corners keep the police and everybody else away.'],
+ ['BUNTY','Then that is where we hit them. Not the floor. The streets. Take their corners one by one, and that money has nowhere safe to go.'],
+ ['BUNTY','Keep the headset, Kevin. When the time comes, we want someone inside.'],
+ ['YOU','The streets first. Got it.']]};
 const CREW_MEET=[['YOU','Bunty. Did you call me this morning?'],
  ['BUNTY','Call you? I have been asleep since the police boat left. Why?'],
  ['YOU','Someone on your number said the inspector\'s boss wanted a lakh. I sent it. Then he called back laughing. Naag Syndicate.'],
@@ -47,10 +70,11 @@ const CREW_MEET=[['YOU','Bunty. Did you call me this morning?'],
  ['YOU','Undercover at SAFE-NET. Got it.']];
 function ch2Ring(ms){ch2DueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,ch2DueAt)}
 function ch2Call(){const c=ch2();if(!c||!ch2DueAt||performance.now()<ch2DueAt||chEnd)return null;
- return c.s==='call'?{who:'BUNTY',lines:FAKE_CALL,id:'ch2fake'}:c.s==='sent'?{who:'BUNTY',lines:NAAG_CALL,id:'ch2naag'}:null}
+ return c.s==='call'?{who:'BUNTY',lines:FAKE_CALL,id:'ch2fake'}:c.s==='sent'?{who:'BUNTY',lines:NAAG_CALL,id:'ch2naag'}:c.s==='shift'&&area!=='shop'?{who:'BUNTY',lines:SHIFT_CALL,id:'ch2shift',ride:true}:null}
 {const j0=jobCall;jobCall=function(){return ch2Call()||j0()}}   // rings like a side-job call (js/jobs.js, js/phone.js)
 {const d0=jobCallDone;jobCallDone=function(id){const c=ch2();
  if(id==='ch2fake'){c.s='ask';ch2DueAt=0;writeSave();setTimeout(()=>think(`${inr(CH2_ASK)} to Bunty on BuckMe. The Phone app's BuckMe, Send.`,3600),400);return}
+ if(id==='ch2shift'){c.s='report';ch2DueAt=0;writeSave();setTimeout(()=>think('Back to Moti Tapu. The crew wants to hear how SAFE-NET works.',3600),400);return}   // then the phone asks: shall the boat come?
  if(id==='ch2naag'){c.s='banner';ch2DueAt=0;writeSave();
   setTimeout(()=>{if(page==='phone'&&ph)closePhone();ch2Start()},60);return}
  d0(id)}}
@@ -104,12 +128,14 @@ function chapterTwo(){const t=ch2Age();
  if(t>6.2&&t<8.6){x.save();x.globalAlpha=Math.min(prog(t,6.2,.5),1-prog(t,8.1,.5));label('Moti Tapu. The crew is at the table.',640,370,26,'#e8dcc0');x.restore()}
  rect(0,0,W,bars,'#000');rect(0,H-bars,W,bars,'#000')}
 // ---------- the meeting at the table ----------
-{const h0=heistE;heistE=function(){const c=ch2();if(c&&c.s==='meet'&&nearCrew()){held.clear();target=null;
+{const h0=heistE;heistE=function(){const c=ch2();if(c&&c.s==='report'&&nearCrew()){held.clear();target=null;   // telling the crew how the floor works
+  salimCut={lines:REPORT_LINES(),i:0,at:performance.now()+200,end:()=>{c.s='plan';saveGame();setTimeout(()=>think('Take the Naag Syndicate\'s streets first. The turf war is coming.',4200),300)}};return true}
+ if(c&&c.s==='meet'&&nearCrew()){held.clear();target=null;
   salimCut={lines:CREW_MEET,i:0,at:performance.now()+200,end:()=>{c.s='met';saveGame();
    setTimeout(()=>think('SAFE-NET GLOBAL, Little Bengaluru. Get a job on that floor. The boat will take me now.',4200),300)}};return true}
  return h0()}}
 {const d0=drawIslandOver;drawIslandOver=function(wt){d0(wt);const c=ch2();
- if(c&&c.s==='meet'&&nearCrew()&&!paused&&!(heistOpen()&&!(save.heist||{}).pay)){const t=ISL.table;gt(`${K('E')}: TALK TO THE CREW`,t.x+t.w/2,t.y-40,26,'#7ff0ad')}}}
+ if(c&&(c.s==='meet'||c.s==='report')&&nearCrew()&&!paused&&!(heistOpen()&&!(save.heist||{}).pay)){const t=ISL.table;gt(`${K('E')}: TALK TO THE CREW`,t.x+t.w/2,t.y-40,26,'#7ff0ad')}}}
 // ---------- nobody leaves the island ----------
 const CH2_STAY=['Bunty: Nobody leaves this island until we have talked. The table.','The boatman shakes his head. "Bunty says nobody goes anywhere today."',
  'Not before I tell the crew what happened. They are at the table.'];
@@ -123,7 +149,10 @@ const CH2_STAY=['Bunty: Nobody leaves this island until we have talked. The tabl
  if(c.s==='ask'){const left=CH2_ASK-(c.paid||0),m=save.money||0;return `GOAL: SEND BUNTY ${inr(left)} ON BUCKME`+(m<left?` · YOU HAVE ${inr(m)}`:'')}
  if(c.s==='sent')return "GOAL: WAIT FOR BUNTY'S CALL";
  if(c.s==='banner'||c.s==='meet')return 'CHAPTER 2: MEET THE CREW AT THE TABLE · NOBODY LEAVES MOTI TAPU';
- return scSave().shifts?'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE · COMING SOON':'CHAPTER 2: GET A JOB AT SAFE-NET GLOBAL · LITTLE BENGALURU'}}
+ if(c.s==='met')return 'CHAPTER 2: GET A JOB AT SAFE-NET GLOBAL · LITTLE BENGALURU';
+ if(c.s==='shift')return area==='shop'?'CHAPTER 2: SHIFT DONE · HEAD BACK OUT':"CHAPTER 2: WAIT FOR BUNTY'S CALL";
+ if(c.s==='report')return area==='island'||area==='motihome'||area==='academy'?'CHAPTER 2: TELL THE CREW AT THE TABLE HOW SAFE-NET WORKS':'CHAPTER 2: BACK TO MOTI TAPU · THE CREW IS WAITING';
+ return 'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE · COMING SOON'}}
 {const j0=jobBlips;jobBlips=function(){const out=j0(),c=ch2();if(c&&c.s==='met'&&!scSave().shifts)out.push([CALLC.door,'job','CHAPTER 2: SAFE-NET GLOBAL']);return out}}
 // the Naag man's face on the dialogue box: shades, a gold chain and the snake inked up his neck
 {const f0=face;face=function(who,a,b){if(who!=='NAAG'){f0(who,a,b);return}
@@ -134,5 +163,7 @@ const CH2_STAY=['Bunty: Nobody leaves this island until we have talked. The tabl
 (function ch2Loop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){const c=ch2();
   if(!c&&save.ch1Done&&!chEnd){save.ch2={s:'call',paid:0};writeSave()}   // home after Chapter 1: his call is coming
   else if(c&&(c.s==='call'||c.s==='sent')&&!ch2DueAt&&!chEnd)ch2Ring(c.s==='call'?6000:4000);
-  else if(c&&c.s==='banner'&&!ch2Ban&&!salimCut&&!voyage&&!doorFade)ch2Start()}   // closed the game during the banner: it plays again
+  else if(c&&c.s==='banner'&&!ch2Ban&&!salimCut&&!voyage&&!doorFade)ch2Start()
+  else if(c&&c.s==='met'&&scSave().shifts>0){c.s='shift';writeSave()}   // the first full shift on the floor: Bunty wants to hear about it
+  else if(c&&c.s==='shift'&&!ch2DueAt&&area!=='shop'&&page!=='scam')ch2Ring(7000)}   // out of the building, a few seconds later   // closed the game during the banner: it plays again
  requestAnimationFrame(ch2Loop)})(performance.now());

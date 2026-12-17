@@ -68,7 +68,7 @@ const CRIMES={
  copkill:{pts:8,min:2,name:'COP KILLER'},
  derail:{pts:45,min:4,name:'TRAIN DERAILED'},
  heli:{pts:30,min:5,name:'HELICOPTER DOWN'},
- scam:{pts:8,min:2,name:'CYBER FRAUD'}};   // the call centre raid (js/scam.js)
+ scam:{pts:30,min:3,name:'CYBER FRAUD'}};   // the call centre raid (js/scam.js)
 const WS={stars:0,heat:0,sawAt:-1e9,last:null,lastZone:'dharavi',cool:0,reports:[],popAt:0,lostAt:-1e9,crimeK:null,lostK:null,trail:[],bust:0,
  bustedAt:-1e9,fine:0,cars:[],carAt:0,footAt:0,heli:null,heliBack:0,rb:null,rbAt:0,stZone:null,stAt:0,said:{},under:null,derail:null,shotsAt:0,
  desc:null,hitrun:0,crashAt:0,mPrev:1,seenPrev:false,nadeAt:0};   // desc: what they're looking for (the ride and the weapon they last saw you with); hitrun: a car crime, so a bigger search
@@ -351,7 +351,7 @@ function stationTick(now){if(!WS.stars)return;const s=stationOf(),z=zoneKey();
 function wantedTick(dt,now){sirenTick(now);if(!dt)return;
  if(call.phase==='talk'||inChapter()||doorFade||salimCut||voyage||typeof derailCut!=='undefined'&&derailCut)return;
  if(WS.stars&&(typeof HR!=='undefined'&&HR&&HR.on||area==='island'||cheats.noWanted))clearWanted();   // the bank job has its own police; Moti Tapu is the syndicate's
- if(WS.scam&&area==='dharavi'){WS.scam=null;rallyCops(P.x,P.y);raise('scam',P.x,P.y,true)}   // out of the raided call centre, straight into the Cyber Crime Cell (js/scam.js)
+ if(WS.scam&&area==='dharavi'){WS.scam=null;rallyCops(P.x,P.y);raise('scam',P.x,P.y,true);if(WS.stars)setTimeout(()=>think('The Cyber Crime Cell is right outside! Three stars!',3000),200)}   // out of the raided call centre, straight into the Cyber Crime Cell (js/scam.js)
  if(WS.derail&&area==='dharavi'){const d=WS.derail;WS.derail=null;rallyCops(P.x,P.y);raise('derail',d.x,d.y,true)}   // thrown out of the derailed train, right in front of everyone
  for(let i=WS.reports.length-1;i>=0;i--)if(now>=WS.reports[i].at){const r=WS.reports.splice(i,1)[0];if(!wantedOff()){raise(r.kind,r.x,r.y,false);if(r.t>WS.sawAt)describe(r.car,r.wpn)}}   // phoned in
  if(WS.stars)for(const p of MOB)if(p.cop&&!p.wunit&&!p.heistCop&&!p.raidCop&&p.zone===zoneKey()&&p.mode==='fight'&&!p.foe)joinUnit(p,p.pos);   // a policeman who got into it the ordinary way

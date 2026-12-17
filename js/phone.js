@@ -82,7 +82,7 @@ function goalText(){
  if(!phoneOn())return 'GOAL: BUY A PREPAID PLAN FOR THE PHONE';
  if(!save.buntyBriefed)return "GOAL: ANSWER BUNTY'S CALL";
  if(!saved()&&haveBoth())return save.savingsCall?'GOAL: MOVE ₹10,000 INTO BUCKME SAVINGS':"GOAL: ANSWER BUNTY'S CALL";
- if(!ready())return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
+ if(!ready()&&!save.motiTapu)return `GOAL: ₹10,000 IN BUCKME ${(save.money||0)>=NEED_CASH?'✓':'✗'} · MACHINE PISTOL ${ownsGun(NEED_GUN)?'✓':'✗'}`;
  if(save.motiTapu)return (typeof heistGoal==='function'&&heistGoal(true))||(typeof jobsGoal==='function'&&jobsGoal())||(typeof heistGoal==='function'&&heistGoal())||'COMING SOON';   // the bank job (js/heist.js)
  if(save.copsDone)return 'GOAL: TAKE THE BOAT TO MOTI TAPU';
  if(save.atBoat)return 'GOAL: GET ON THE BOAT';

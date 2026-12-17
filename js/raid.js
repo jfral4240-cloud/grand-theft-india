@@ -40,7 +40,7 @@ function spawnWave(now){const n=RAID_WAVES[RAID.wave],land=RAID_LAND[RAID.wave];
  if(RAID.wave===1)raidSay('INSPECTOR','Coast police! Nobody move! We know the gold is on this island!');
  else raidSay('BUNTY',RAID.wave===2?'More of them! On the west beach too! Watch the left!':'Last of them! The east beach! Finish it!')}
 function raidWon(now){RAID.phase='won';RAID.wonAt=now;for(const c of RAID.cops)c.upAt=Infinity;   // the ones knocked out stay down
- heistSet({raid:1});raidSay('BUNTY','That is how we do it on Moti Tapu! Nobody takes our gold!');
+ heistSet({raid:1});save.ch1Finished=1;saveGame();raidSay('BUNTY','That is how we do it on Moti Tapu! Nobody takes our gold!');
  setTimeout(()=>think('They will think twice before coming out here again.',3600),1600)}
 function raidClear(){if(!RAID)return;for(const p of [...RAID.cops,...RAID.allies])MOB.delete(p);for(const p of ISL.crew)p.out=0;isl.out=false;RAID=null}
 function raidLost(){raidClear();raidRetry=performance.now()+30000;atYourHouse();
@@ -101,8 +101,18 @@ function raidTick(now){
  else if(R0.phase==='fight'){const up=R0.cops.filter(c=>c.mode!=='down').length;
   if(R0.wave<RAID_WAVES.length){if(now>R0.waveAt||!up&&now>R0.lastWave+4000)spawnWave(now)}else if(!up)raidWon(now)}
  else if(R0.phase==='won'&&(R0.allies.every(a=>!MOB.has(a))||now-R0.wonAt>35000)){for(const a of R0.allies)MOB.delete(a);for(const p of ISL.crew)p.out=0;isl.out=false;R0.phase='done'}}
-function chEndCheck(now){   // a few seconds after the last cop drops: Chapter 1 complete (js/chapter.js)
- if(!chEnd&&RAID&&(RAID.phase==='won'||RAID.phase==='done')&&!save.ch1Done&&area==='island'&&now-RAID.wonAt>5200&&!doorFade&&!salimCut&&!voyage){chEnd={at:now};held.clear();target=null}}
+// Chapter 1 is finished the moment the story raid is won (save.ch1Finished); the cutscene (save.ch1Done once seen,
+// js/chapter.js) plays a few seconds later on the island. A save that beat the raid before the cutscene existed gets it once,
+// a few seconds into the game, wherever you are on foot.
+if((save.heist||{}).raid&&!save.ch1Finished){save.ch1Finished=1;writeSave()}
+let chEndWait=0;
+function chEndCheck(now){
+ if(chEnd||!save.ch1Finished||save.ch1Done){chEndWait=0;return}
+ const won=RAID&&(RAID.phase==='won'||RAID.phase==='done');
+ const ok=!doorFade&&!salimCut&&!voyage&&!driving&&call.phase==='done'&&koAt<now-4000&&!(typeof HR!=='undefined'&&HR&&HR.on)&&!GF&&!AQG&&!(typeof WS!=='undefined'&&WS.stars)&&
+  (won?area==='island'&&now-RAID.wonAt>5200:!RAID&&['island','motihome','dharavi'].includes(area));
+ if(!ok){chEndWait=0;return}if(!won){if(!chEndWait){chEndWait=now+3000;return}if(now<chEndWait)return}
+ chEnd={at:now};chEndWait=0;held.clear();target=null}
 {const r0=resumeGame;resumeGame=function(){if(chEnd&&paused)chEnd.at+=performance.now()-paused;r0()}}   // the cutscene clock stops while paused
 (function raidLoop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){raidTick(now);chEndCheck(now)}requestAnimationFrame(raidLoop)})(performance.now());
 
@@ -138,4 +148,4 @@ function raidHud(){if(area!=='island'||!RAID)return;const now=performance.now(),
  RAID.allies.forEach((a,i)=>gdS(px+pw-22-i*16,py+72,6,a.mode==='down'?'#5a4a40':'#4fc3f7'))}   // one dot each: grey while they're down
 const gdS=(a,b,r,col)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=col;x.fill()};   // a dot on the screen
 {const c0=combatHud;combatHud=function(){raidHud();c0()}}   // under the knocked-out screen
-{const g0=goalText;goalText=function(){return area==='island'&&raidOn()?`GOAL: DEFEND MOTI TAPU · ${raidLeft()} COAST POLICE LEFT`:g0()}}   // the goal under the place name (js/phone.js)
+{const g0=goalText;goalText=function(){if(area==='island'&&raidOn())return `GOAL: DEFEND MOTI TAPU · ${raidLeft()} COAST POLICE LEFT`;const g=g0();return g==='COMING SOON'&&save.ch1Finished?'CHAPTER 1 COMPLETE · CHAPTER 2 COMING SOON':g}}   // the goal under the place name (js/phone.js)

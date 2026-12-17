@@ -32,7 +32,7 @@ function chapter(t){
 const CHEND_HOME=7,CHEND_END=9.6;   // seconds: the teleport (in full black), then the end of the fade back in
 function chapterEnd(){const t=chEndAge();
  if(t>=CHEND_HOME&&!chEnd.home){chEnd.home=1;if(typeof raidClear==='function')raidClear();doorFade=null;enterArea('motihome');save.ch1Done=1;saveGame()}
- if(t>=CHEND_END){chEnd=null;think('Home. The gold is safe and the coast police are gone. Chapter 1... done.',4200);return}
+ if(t>=CHEND_END){chEnd=null;think('Home. The gold is safe and the coast police are gone. Chapter 1... done.',4200);saveGame();return}
  const bars=80*ease(prog(t,0,.6))*(1-ease(prog(t,8,1.2)));
  shade(.68*prog(t,0,.6));
  const come=prog(t,.4,.8);

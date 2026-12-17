@@ -15,8 +15,18 @@ const PINTO={x:SASSOON.x+1250,y:SASSOON.y+2000,ang:0};   // between the dock she
 const SHETTY_LOOK={shirt:'#efeadc',hair:'#a8a49c'};   // grey hair, a white safari suit
 const jobs=()=>save.jobs||{};
 const DONE=9,jobOn=k=>(jobs()[k]||0)>0&&jobs()[k]<DONE,met=k=>jobOn(k)&&jobs()[k]>=2;
-if(save.jobs&&!save.jobs.v){const o=save.jobs;save.jobs={v:2};for(const k of ['ramu','salim','don'])if(o[k]===3)save.jobs[k]=DONE;writeSave()}   // the first version gave the jobs over the phone: Bunty rings again
-const jobSet=(k,v)=>{save.jobs=save.jobs||{};save.jobs[k]=v;writeSave()};
+// Saves: the very first version (no v) gave the jobs over the phone, 3 meaning done. Later saves were also written
+// without v by mistake, and loading wiped them, so the side jobs never stayed done. Now: anything with the newer keys
+// keeps everything, and a save that lost its jobs gets them back from what it still remembers (js/heist.js loads later).
+if(save.jobs&&!save.jobs.v){const o=save.jobs,newer=['called','ring','queue','back','backCall'].some(k=>k in o)||['ramu','salim','don'].some(k=>o[k]===2||o[k]===9);
+ if(newer)o.v=2;else{save.jobs={v:2};for(const k of ['ramu','salim','don'])if(o[k]===3)save.jobs[k]=DONE}writeSave()}
+{const paidBy=n=>(save.txns||[]).some(t=>t.from===n),past=!!(save.heist&&Object.keys(save.heist).length);   // the heist comes only after all three
+ const j=save.jobs||{v:2},was=JSON.stringify(j);
+ for(const [k,n] of [['ramu','RAMU'],['salim','SALIM'],['don','MACHHI BHAI']])if(j[k]!==DONE&&(past||paidBy(n)))j[k]=DONE;
+ if(['ramu','salim','don'].some(k=>j[k])&&!j.called){j.called=1;for(const k of ['ramu','salim','don'])if(!j[k])j[k]=1}
+ if(past){j.back=1;j.backCall=1;if(j.ring==='back')j.ring=0;j.queue=(j.queue||[]).filter(k=>k!=='back')}
+ if(JSON.stringify(j)!==was&&(save.jobs||Object.keys(j).length>1)){save.jobs=j;writeSave()}}
+const jobSet=(k,v)=>{save.jobs=save.jobs||{v:2};save.jobs[k]=v;writeSave()};
 let jobQueueAt=0,jobDueAt=0,remindAt=0,jobLast=0;
 // ---------- the calls ----------
 const JOBS_CALL=[['BUNTY','Back on the mainland? Good. Listen, the island did not build itself.'],
@@ -51,7 +61,7 @@ function jobCallDone(id){save.jobs.ring=0;jobQueueAt=performance.now()+8000;   /
  if(id==='bunty'){save.jobs.called=1;for(const k of ['ramu','salim','don'])if(!save.jobs[k])save.jobs[k]=1;writeSave();setTimeout(()=>think('Ramu, Salim and Machhi Bhai want to see me in person. They are on my map.',4200),400)}
  else if(id==='salim'){writeSave();if(jobs().salim===1)setTimeout(()=>think('Salim wants to see me. His garage, up the coast.',3200),400);else if(met('salim'))setTimeout(()=>think('A clean modded bike for Salim. Appa Heights.',3200),400)}
  else{writeSave();setTimeout(()=>think('Hand grenade, gelatin or plastic explosive from Sharma Explosives in Appa Heights. Then back on the red line.',4200),400)}}
-function ringJob(who,ms){save.jobs=save.jobs||{};if(save.jobs.ring&&save.jobs.ring!==who){save.jobs.queue=[...(save.jobs.queue||[]),who];writeSave();return}save.jobs.ring=who;   // one call at a time: the rest wait their turn
+function ringJob(who,ms){save.jobs=save.jobs||{v:2};if(save.jobs.ring&&save.jobs.ring!==who){save.jobs.queue=[...(save.jobs.queue||[]),who];writeSave();return}save.jobs.ring=who;   // one call at a time: the rest wait their turn
 writeSave();jobDueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,jobDueAt)}
 function paid(from,amt,text){save.money=(save.money||0)+amt;save.txns=save.txns||[];save.txns.push({from,amt,at:Date.now()});writeSave();if(save.phone)sms(from,text)}
 function jobDone(k){jobSet(k,DONE)}

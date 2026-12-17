@@ -317,7 +317,7 @@ function drawPark(){const q=GOV.park;gr(q.x,q.y,q.w,q.h,'#5f7a4a');for(let i=0;i
  G.strokeStyle='#b8a888';G.lineWidth=120;G.beginPath();G.ellipse(q.x+q.w/2,q.y+q.h/2,q.w/2-260,q.h/2-260,0,0,7);G.stroke();   // walking track
  for(const [bx,byy] of [[q.x+q.w/2-200,q.y+q.h/2],[q.x+q.w/2+80,q.y+q.h/2-60]]){gr(bx,byy,160,50,'#8a6a42')}
  G.strokeStyle='#3a3f44';G.lineWidth=14;G.strokeRect(q.x,q.y,q.w,q.h);gr(q.x+q.w/2-200,q.y+q.h-14,400,14,'#6f6b62');
- gr(q.x+q.w/2-360,q.y+q.h+20,720,60,'#2b3a52');gt('NANA-NANI PARK',q.x+q.w/2,q.y+q.h+64,40,'#f2ecd8')}
+ gr(q.x+q.w/2-360,q.y+q.h+20,720,60,'#2b3a52');gt('AFGAHN QUEEN PARK',q.x+q.w/2,q.y+q.h+64,40,'#f2ecd8')}
 function drawMandir(){const m=GOV.mandir,cx=m.x+m.w/2,cy=m.y+m.h/2;gr(m.x+20,m.y+20,m.w,m.h,'rgba(0,0,0,.3)');
  for(const [d,c] of [[0,'#e8e0cc'],[60,'#f2c060'],[120,'#e8861c']])gr(m.x+d,m.y+d,m.w-d*2,m.h-d*2,c);gl([[cx,cy],[cx,cy-200]],'#5a3a22',8);gp([[cx,cy-200],[cx+90,cy-175],[cx,cy-150]],'#ff7a1a');
  gt('SAI MANDIR',cx,m.y+m.h+70,36,'#4a1c14')}
@@ -360,7 +360,7 @@ function govandiOverhead(){if(!GOV)return;   // tree canopies over the player, s
   for(let i=0;i<6;i++){const g=i/6*6.28+tr.seed;gd(tr.x+Math.cos(g)*tr.r*.45,tr.y+Math.sin(g)*tr.r*.45,tr.r*.6,i%2?'#3f6a34':'#4d7a3c')}gd(tr.x,tr.y,tr.r*.55,'#5a8a46');G.restore()}}
 function govPlace(){
  for(const p of GOV.plots)if(inside(P.x,P.y,p))return p.name;
- if(inside(P.x,P.y,GOV.park,40))return 'NANA-NANI PARK';
+ if(inside(P.x,P.y,GOV.park,40))return 'AFGAHN QUEEN PARK';
  if(inside(P.x,P.y,grow(GOV.centre,400)))return 'SAI SHOPPING CENTRE';
  if(inside(P.x,P.y,grow(GOV.station,500)))return 'GOVANDI STATION';
  if(inside(P.x,P.y,GOV.depot,40))return 'BEST DEPOT';

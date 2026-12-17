@@ -25,7 +25,7 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['GOVANDI PLATFORM',()=>({area:'station',station:'govandi',x:1300,y:250}),'STATIONS','Govandi platform'],
  ['GOVANDI STATION',()=>({area:'dharavi',...stationOutside('govandi')}),'GOVANDI','Station (street)'],
  ['GOVANDI PHONE SHOP',()=>{const s=GOV.shops.find(s=>s.sellable);return{area:'dharavi',x:s.x+80,y:s.y}},'GOVANDI','Phone shop'],
- ['NANA-NANI PARK',()=>({area:'dharavi',...mid(GOV.park)}),'GOVANDI','Nana-Nani Park'],
+ ['AFGAHN QUEEN PARK',()=>({area:'dharavi',...mid(GOV.park)}),'GOVANDI','Afgahn Queen Park'],
  ['BEST DEPOT',()=>({area:'dharavi',...mid(GOV.depot)}),'GOVANDI','BEST depot'],
  ['BMC SCHOOL',()=>({area:'dharavi',...mid(GOV.school)}),'GOVANDI','BMC school'],
  ['HOUSING SOCIETY',()=>({area:'dharavi',...mid(GOV.plots[0])}),'GOVANDI','Housing society'],

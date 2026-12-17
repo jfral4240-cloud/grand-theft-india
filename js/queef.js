@@ -1,4 +1,4 @@
-// ---------- AFGAHAN QUEEF in Nana-Nani Park (Govandi) ----------
+// ---------- AFGAHAN QUEEF in Afgahn Queen Park (Govandi) ----------
 // Six of the local boys play it every day in the middle of the park: hot potato, with a ball that has Bibi's face on it.
 // E beside them to join. With Bibi in your hands, E (or F / R2) starts the power meter and E again throws him at whoever
 // you face at that power (or click where to throw to start it, click again to throw). The low end is a LOB, the middle a

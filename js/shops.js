@@ -92,7 +92,7 @@ const STOCK={
   ['Pizza slice',120,'Heals some health',''],
   ['Cold coffee',90,'Stamina refills faster for a while','']]],
  'PHARMACY':['APOLLO PHARMACY',[
-  ['Medical kit',600,'Heals you fully',''],
+  ['Crepe bandage',120,'Heals you slowly for a while',''],
   ['Branded painkillers',150,'Take less damage for a while',''],
   ['Energy drink',80,'Refills all your stamina','']]],
  'SPORTS':['SPORTS STORE',[
@@ -116,7 +116,8 @@ const STOCK={
   ['Machine pistol',5000,'Fully automatic: hold to fire','Sprays everywhere']]],
  'CLINIC':['HOSPITAL',[
   ["Doctor's check-up",500,'Heals you fully and cures anything you caught',''],
-  ['Tetanus shot',200,'Cures food poisoning and upset stomachs','']]],
+  ['Tetanus shot',200,'Cures food poisoning and upset stomachs',''],
+  ['Med kit',750,'Goes in your weapon wheel: pick it and use it to heal fully, any time','']]],   // carry up to 5 (js/medkit.js)
  'DARSHINI':['DARSHINI',[
   ['Masala dosa',50,'Heals a lot of health',''],
   ['Idli vada',40,'Heals some health',''],
@@ -128,8 +129,9 @@ const STOCK={
 const NO_MONEY=["You can't afford that.","Not enough money? Then stop touching the stock!","Come back when you've got cash, bhai.","Window shopping is free. This isn't."];
 const BOUGHT=['Bought it.','Done. No returns.','Here you go.','Paisa vasool.'];
 // what a shop has on the shelf right now: Ramu only brings out the machine pistol once Bunty has asked you for one
-const LOCKED={'Machine pistol':()=>!save.buntyBriefed};
-const EXTRA={'PARLE ARMS':[['C4',4500,'Plastic explosive with a radio detonator: set it off from the Bomb Broz app on your phone','']]};   // one shop's own stock, on top of its kind's
+const LOCKED={'Machine pistol':()=>!save.buntyBriefed,'AK-47':()=>!(typeof akForSale==='function'&&akForSale())};   // the AK only comes out once the crew sends you for it (js/chapter2.js)
+const EXTRA={'PARLE ARMS':[['C4',4500,'Plastic explosive with a radio detonator: set it off from the Bomb Broz app on your phone','']],
+ 'CHOR BAZAAR ARMS':[['AK-47',25000,'From under the counter: fully automatic, hits hard, long range','']]};   // one shop's own stock, on top of its kind's
 const itemsOf=s=>[...STOCK[stallWord(s)][1],...(EXTRA[s.name]||[])].filter(([item])=>!(LOCKED[item]&&LOCKED[item]()));
 const stallWord=s=>s.word||STALL_WORDS[s.seed%STALL_WORDS.length];
 let shop=null,refusals=0,sales=0,freeShop=false;   // freeShop: debug switch, everything costs nothing              // {stall, pick, said, saidAt} while a shop is open
@@ -145,6 +147,7 @@ function closeShop(){shop=null;page='main';resumeGame()}
 const CANT={   // things the shopkeeper will not sell you (before any money changes hands)
  'Desi katta':()=>ownsGun('katta')&&'You already have one.','.32 revolver':()=>ownsGun('revolver')&&'You already have one.',
  'Sawn-off shotgun':()=>ownsGun('sawnoff')&&'You already have one.','Machine pistol':()=>ownsGun('smg')&&'You already have one.',
+ 'AK-47':()=>ownsGun('ak47')&&'You already have one. One is all I had.','Med kit':()=>(save.medkits||0)>=MEDKIT_MAX&&`You can only carry ${MEDKIT_MAX}. Use one first.`,
  'Second-hand smartphone':()=>save.phone&&'You already have a phone, bhai.',
  '1-month prepaid plan':()=>!save.phone?'Buy a phone first, bhai.':save.recharged&&'Your plan is already active.'};
 function buy(){const row=itemsOf(shop.s)[shop.pick];if(!row)return;const [item,price]=row;shop.saidAt=performance.now();

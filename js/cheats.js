@@ -3,7 +3,7 @@
 // under the pause button (click the tab to bring it back), green puts it back where it started.
 // Open or close it with the ` key, or from DEBUG in the pause menu. Five tabs along the top (click one, or [ and ]):
 //  PLAYER    god mode, stamina, free shopping, free roam, unlock the call centre; heal, money, fitness, every academy skill
-//  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none
+//  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none; five med kits
 //  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a police car (five liveries), and every
 //            modded car and bike; an indestructible ride, and a repair
 //  WORLD     the time of day, stopping the clock, calling off the police
@@ -62,8 +62,8 @@ function worliSkip(){if(!save.phone)save.phone='smart';save.recharged=true;save.
 // an item: {k:'head', name} a section heading; {k:'sw', name, on, go} a switch; {k:'btn', name, sub, icon, go, cols, h} a button
 const money=n=>({k:'btn',name:'+ ₹'+n.toLocaleString('en-IN'),cols:4,go:()=>{save.money=(save.money||0)+n;writeSave();think(`₹${n.toLocaleString('en-IN')} into my BuckMe.`,1600)}});
 const said=t=>think(t,1800);
-function heal(){hp=maxHp();save.hp=Math.round(hp);hpShownAt=performance.now();said('Good as new.')}
-function maxFitness(){const f=gymFit();f.pts=Math.max(f.pts,FIT_AT[FIT_AT.length-1]);f.str=f.cardio=f.power=100;f.idle=0;writeSave();heal();said('Top shape. Tiger would be proud.')}
+function cheatHeal(){hp=maxHp();save.hp=Math.round(hp);hpShownAt=performance.now();said('Good as new.')}
+function maxFitness(){const f=gymFit();f.pts=Math.max(f.pts,FIT_AT[FIT_AT.length-1]);f.str=f.cardio=f.power=100;f.idle=0;writeSave();cheatHeal();said('Top shape. Tiger would be proud.')}
 function allSkills(){save.skills=save.skills||{};for(const c of COURSES)save.skills[c.id]=1;writeSave();said('Every course at the Crime Academy: passed.')}
 // ---------- weapons ----------
 const GUN_IDS=Object.keys(GUNS),MELEE_IDS=['lathi','knife','rod'],BOMB_IDS=Object.keys(BOMBS);
@@ -74,7 +74,8 @@ function giveWeapon(id,quiet){
  else if(BOMBS[id]){save.bombs=save.bombs||{};save.bombs[id]=BOMB_MAX;save.equipped=id}
  if(!onWheel(id)){save.skills=save.skills||{};save.skills.carry=1}   // no room on the wheel: the second wheel (Packing Heat) makes room
  writeSave();if(!quiet)said(`Got the ${wName(id).toLowerCase()}${BOMBS[id]?' (16 of them)':''}.`)}
-function allWeapons(){for(const id of [...GUN_IDS,...MELEE_IDS,...BOMB_IDS])giveWeapon(id,true);save.equipped='smg';writeSave();said('Every weapon in the city. Both weapon wheels are full.')}
+function allWeapons(){for(const id of [...GUN_IDS,...MELEE_IDS,...BOMB_IDS.filter(b=>b!=='sutli')])giveWeapon(id,true);   // 16 slots: fists, 6 guns, 3 melee, 6 explosives (no room for the sutli bomb)
+ save.equipped='smg';writeSave();said('Every weapon in the city. Both weapon wheels are full.')}
 function noWeapons(){save.guns=[];save.melee=[];save.bombs={};save.stash=[];save.equipped='fists';writeSave();said('Empty-handed. Just my fists.')}
 const wIcon=id=>(a,b)=>{WEAPONS[id].icon(a,b,BOMBS[id]?1.1:id==='glock19'?.62:.6)};
 // ---------- vehicles ----------
@@ -127,13 +128,14 @@ const CTABS=[
    {k:'sw',name:'Free roam (trains on, no Bunty)',on:()=>cheats.roam,go:()=>{cheats.roam=!cheats.roam}},
    {k:'sw',name:'Unlock the call centre (any time)',on:()=>cheats.callc,go:()=>{cheats.callc=!cheats.callc}},   // SAFE-NET GLOBAL, normally locked until Chapter 2 (js/scam.js)
    {k:'head',name:'HEALTH AND SHAPE'},
-   {k:'btn',name:'Heal',sub:'Full health',cols:3,go:heal},{k:'btn',name:'Top fitness',sub:'Every gym level',cols:3,go:maxFitness},{k:'btn',name:'All skills',sub:'Every academy course',cols:3,go:allSkills},
+   {k:'btn',name:'Heal',sub:'Full health',cols:3,go:cheatHeal},{k:'btn',name:'Top fitness',sub:'Every gym level',cols:3,go:maxFitness},{k:'btn',name:'All skills',sub:'Every academy course',cols:3,go:allSkills},
    {k:'head',name:'MONEY (INTO BUCKME)'},money(1000),money(10000),money(100000),money(1000000)]],
  ['WEAPONS',()=>[{k:'head',name:'EVERYTHING'},
    {k:'btn',name:'Give every weapon',sub:'Both wheels full',cols:2,go:allWeapons},{k:'btn',name:'Take them all away',sub:'Just your fists',cols:2,go:noWeapons},
    {k:'head',name:'GUNS'},...GUN_IDS.map(id=>({k:'btn',name:wName(id),icon:wIcon(id),cols:3,h:62,have:()=>ownsGun(id),go:()=>giveWeapon(id)})),
    {k:'head',name:'MELEE'},...MELEE_IDS.map(id=>({k:'btn',name:wName(id),icon:wIcon(id),cols:3,h:62,have:()=>(save.melee||[]).some(m=>m.id===id),go:()=>giveWeapon(id)})),
-   {k:'head',name:'EXPLOSIVES (16 EACH)'},...BOMB_IDS.map(id=>({k:'btn',name:wName(id),icon:wIcon(id),cols:3,h:62,have:()=>bombCount(id)>0,go:()=>giveWeapon(id)}))]],
+   {k:'head',name:'EXPLOSIVES (16 EACH)'},...BOMB_IDS.map(id=>({k:'btn',name:wName(id),icon:wIcon(id),cols:3,h:62,have:()=>bombCount(id)>0,go:()=>giveWeapon(id)})),
+   {k:'head',name:'HEALTH'},{k:'btn',name:'MED KIT ×5',icon:wIcon('medkit'),cols:3,h:62,have:()=>medkits()>=MEDKIT_MAX,go:()=>{save.medkits=MEDKIT_MAX;if(!onWheel('medkit')){save.skills=save.skills||{};save.skills.carry=1}writeSave();said('Five med kits in the weapon wheel.')}}]],
  ['VEHICLES',()=>[{k:'head',name:'YOUR RIDE'},
    {k:'sw',name:'Indestructible ride',on:()=>cheats.tank,go:()=>{cheats.tank=!cheats.tank}},
    {k:'btn',name:'Repair my ride',sub:'Back to 100%',cols:2,go:repairRide},{k:'btn',name:'Get out',sub:'Leave it parked',cols:2,go:()=>{if(driving)exitVehicle()}},

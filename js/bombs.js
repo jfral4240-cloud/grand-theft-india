@@ -73,7 +73,7 @@ for(const id of Object.keys(BOMBS))WEAPONS[id]={name:BOMBS[id].name,icon:(a,b,k)
 for(const [id,b] of Object.entries(BOMBS)){USE[b.shop]=()=>giveBomb(id);CANT[b.shop]=()=>bombCount(id)>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`}
 USE['C4']=()=>{giveBomb('remote');if(!save.bombBroz){save.bombBroz=1;writeSave();setTimeout(()=>think('New app on my phone: Bomb Broz. It sets off the C4.',3400),1200)}};   // the detonator app comes with your first C4
 CANT['C4']=()=>!phoneOn()?'No phone, no detonator. The C4 goes off from an app, bhai. Get a phone first.':bombCount('remote')>=BOMB_MAX&&`You can only carry ${BOMB_MAX}. Use some first.`;
-const shopNote=item=>{const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB_MAX}`:''};   // how many you have, next to the name
+const shopNote=item=>{if(item==='Med kit')return `  ${save.medkits||0}/${MEDKIT_MAX}`;const id=bombOf(item);return id?`  ${bombCount(id)}/${BOMB_MAX}`:''};   // how many you have, next to the name
 // ---------- derailing a train ----------
 // A hand grenade, gelatin sticks or plastic explosive set off inside a coach derails the train: a short film plays
 // (js/derail.js), then you are thrown out

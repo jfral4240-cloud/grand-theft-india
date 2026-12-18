@@ -7,8 +7,12 @@
 // Little Bengaluru (js/scam.js): you go in undercover first.
 // After your first full shift on the floor, Bunty rings: come back to the island (the boat will fetch you) and tell the crew
 // how the place works. At the table you lay it out for them, and they decide where to hit the Syndicate: the streets first.
+// Before that, gear up: no gun shop in Appa Heights, Little Bengaluru or Dharavi will do (they all sell to the Naag), so
+// Kaka sends you to Chor Bazaar Arms down south for the AK-47 under the counter, and Pappu wants three hospital med kits.
 // save.ch2 = {s, paid}. s: call (the fake call is due) -> ask (send the lakh) -> sent (he rings back) -> banner -> meet -> met
-//   -> shift (first shift done: Bunty's call is due) -> report (go and tell the crew) -> plan.
+//   -> shift (first shift done: Bunty's call is due) -> report (go and tell the crew) -> gear (buy the AK-47 under the counter
+//   at Chor Bazaar Arms in Parel, and three med kits at any hospital: js/medkit.js) -> plan. A save that reached plan before
+//   the gear talk existed goes to gearcall: Bunty rings and says the same on the phone. c.gun and c.kits tick off the two.
 // save.chapter becomes 2 at the banner, which also unlocks the call centre's doors.
 const CH2_ASK=100000;
 const ch2=()=>save.ch2||null;
@@ -51,7 +55,24 @@ const REPORT_LINES=()=>{const s=scSave(),n=s.shifts,f=n===1?'one shift':`${n} sh
  ['KAKA','And the streets round the building keep it safe. Their boys on the corners keep the police and everybody else away.'],
  ['BUNTY','Then that is where we hit them. Not the floor. The streets. Take their corners one by one, and that money has nowhere safe to go.'],
  ['BUNTY','Keep the headset, Kevin. When the time comes, we want someone inside.'],
- ['YOU','The streets first. Got it.']]};
+ ['YOU','The streets first. Got it.'],
+ ...GEAR_LINES]};
+// what the crew sends you to buy before the turf war (also Bunty's call, for anyone who sat at the table before this was said)
+const GEAR_LINES=[['TIGER','Not with what you are carrying now. Their corner boys have real guns. You need something serious.'],
+ ['YOU','Ramu has a back room full of them.'],
+ ['TIGER','Ramu\'s junk jams after three shots. And forget Appa Heights, Little Bengaluru and Dharavi: every gun shop there sells to the Naag, and tells them who is buying.'],
+ ['KAKA','Chor Bazaar Arms. Down south, in Parel. The old man keeps one AK-47 under the counter for people who know to ask.'],
+ ['TIGER','Ask him for the thing under the counter. Say Tiger sent you. Bring cash.'],
+ ['PAPPU','And med kits. Not chai and bandages. Proper med kits, from a hospital. Three at least.'],
+ ['BUNTY','Keep them in your pocket, not in your stomach. When a bullet finds you in the middle of a fight, you patch up right there and keep going.'],
+ ['YOU','An AK from Chor Bazaar, three med kits from a hospital. Then the streets.']];
+const GEAR_CALL=[['BUNTY','Kevin. One more thing before we start anything with the Naag. Tiger says you are carrying toys.'],
+ ['BUNTY','Their corner boys have real guns. And forget Appa Heights, Little Bengaluru and Dharavi: every gun shop there sells to the Naag, and tells them who is buying.'],
+ ['BUNTY','Go to Chor Bazaar Arms, down south in Parel. The old man keeps one AK-47 under the counter. Ask for the thing under the counter. Say Tiger sent you.'],
+ ['BUNTY','And Pappu says med kits. Proper ones, from a hospital. Three at least. Keep them on you and patch up in the middle of a fight.'],
+ ['YOU','An AK from Chor Bazaar, three med kits from a hospital. Got it.']];
+const GEAR_KITS=3;
+const akForSale=()=>{const c=ch2();return !!c&&['gearcall','gear','plan'].includes(c.s)};   // Chor Bazaar Arms brings out the AK (js/shops.js)
 const CREW_MEET=[['YOU','Bunty. Did you call me this morning?'],
  ['BUNTY','Call you? I have been asleep since the police boat left. Why?'],
  ['YOU','Someone on your number said the inspector\'s boss wanted a lakh. I sent it. Then he called back laughing. Naag Syndicate.'],
@@ -70,11 +91,12 @@ const CREW_MEET=[['YOU','Bunty. Did you call me this morning?'],
  ['YOU','Undercover at SAFE-NET. Got it.']];
 function ch2Ring(ms){ch2DueAt=performance.now()+ms;if(typeof ringFrom!=='undefined')ringFrom=Math.min(ringFrom,ch2DueAt)}
 function ch2Call(){const c=ch2();if(!c||!ch2DueAt||performance.now()<ch2DueAt||chEnd)return null;
- return c.s==='call'?{who:'BUNTY',lines:FAKE_CALL,id:'ch2fake'}:c.s==='sent'?{who:'BUNTY',lines:NAAG_CALL,id:'ch2naag'}:c.s==='shift'&&area!=='shop'?{who:'BUNTY',lines:SHIFT_CALL,id:'ch2shift',ride:true}:null}
+ return c.s==='call'?{who:'BUNTY',lines:FAKE_CALL,id:'ch2fake'}:c.s==='sent'?{who:'BUNTY',lines:NAAG_CALL,id:'ch2naag'}:c.s==='shift'&&area!=='shop'?{who:'BUNTY',lines:SHIFT_CALL,id:'ch2shift',ride:true}:c.s==='gearcall'&&area!=='shop'?{who:'BUNTY',lines:GEAR_CALL,id:'ch2gear'}:null}
 {const j0=jobCall;jobCall=function(){return ch2Call()||j0()}}   // rings like a side-job call (js/jobs.js, js/phone.js)
 {const d0=jobCallDone;jobCallDone=function(id){const c=ch2();
  if(id==='ch2fake'){c.s='ask';ch2DueAt=0;writeSave();setTimeout(()=>think(`${inr(CH2_ASK)} to Bunty on BuckMe. The Phone app's BuckMe, Send.`,3600),400);return}
  if(id==='ch2shift'){c.s='report';ch2DueAt=0;writeSave();setTimeout(()=>think('Back to Moti Tapu. The crew wants to hear how SAFE-NET works.',3600),400);return}   // then the phone asks: shall the boat come?
+ if(id==='ch2gear'){c.s='gear';ch2DueAt=0;writeSave();setTimeout(()=>think('An AK-47 from Chor Bazaar Arms in Parel, and three med kits from a hospital.',3800),400);return}
  if(id==='ch2naag'){c.s='banner';ch2DueAt=0;writeSave();
   setTimeout(()=>{if(page==='phone'&&ph)closePhone();ch2Start()},60);return}
  d0(id)}}
@@ -129,7 +151,7 @@ function chapterTwo(){const t=ch2Age();
  rect(0,0,W,bars,'#000');rect(0,H-bars,W,bars,'#000')}
 // ---------- the meeting at the table ----------
 {const h0=heistE;heistE=function(){const c=ch2();if(c&&c.s==='report'&&nearCrew()){held.clear();target=null;   // telling the crew how the floor works
-  salimCut={lines:REPORT_LINES(),i:0,at:performance.now()+200,end:()=>{c.s='plan';saveGame();setTimeout(()=>think('Take the Naag Syndicate\'s streets first. The turf war is coming.',4200),300)}};return true}
+  salimCut={lines:REPORT_LINES(),i:0,at:performance.now()+200,end:()=>{c.s='gear';saveGame();setTimeout(()=>think('An AK-47 from Chor Bazaar Arms, and three med kits from a hospital. Then the turf war.',4200),300)}};return true}
  if(c&&c.s==='meet'&&nearCrew()){held.clear();target=null;
   salimCut={lines:CREW_MEET,i:0,at:performance.now()+200,end:()=>{c.s='met';saveGame();
    setTimeout(()=>think('SAFE-NET GLOBAL, Little Bengaluru. Get a job on that floor. The boat will take me now.',4200),300)}};return true}
@@ -152,18 +174,34 @@ const CH2_STAY=['Bunty: Nobody leaves this island until we have talked. The tabl
  if(c.s==='met')return 'CHAPTER 2: GET A JOB AT SAFE-NET GLOBAL · LITTLE BENGALURU';
  if(c.s==='shift')return area==='shop'?'CHAPTER 2: SHIFT DONE · HEAD BACK OUT':"CHAPTER 2: WAIT FOR BUNTY'S CALL";
  if(c.s==='report')return area==='island'||area==='motihome'||area==='academy'?'CHAPTER 2: TELL THE CREW AT THE TABLE HOW SAFE-NET WORKS':'CHAPTER 2: BACK TO MOTI TAPU · THE CREW IS WAITING';
+ if(c.s==='gearcall')return area==='shop'?'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE':"CHAPTER 2: BUNTY'S CALLING";
+ if(c.s==='gear')return 'CHAPTER 2: GEAR UP · '+gearLeft().join(' · ');
  return 'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE · COMING SOON'}}
-{const j0=jobBlips;jobBlips=function(){const out=j0(),c=ch2();if(c&&c.s==='met'&&!scSave().shifts)out.push([CALLC.door,'job','CHAPTER 2: SAFE-NET GLOBAL']);return out}}
+{const j0=jobBlips;jobBlips=function(){const out=j0(),c=ch2();if(c&&c.s==='met'&&!scSave().shifts)out.push([CALLC.door,'job','CHAPTER 2: SAFE-NET GLOBAL']);
+ if(c&&c.s==='gear'&&MAIN){if(!c.gun){const g=MAIN.shops.find(s=>s.name==='CHOR BAZAAR ARMS');if(g)out.push([g,'job','CHAPTER 2: THE AK-47'])}   // the gun shop, and the nearest hospital
+  if(!c.kits){const h=MAIN.clinics.map(q=>q.shop).filter(Boolean).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(h&&area==='dharavi')out.push([h,'job','CHAPTER 2: MED KITS'])
+   else if(h)out.push([MAIN.clinics[0].shop,'job','CHAPTER 2: MED KITS'])}}
+ return out}}
 // the Naag man's face on the dialogue box: shades, a gold chain and the snake inked up his neck
 {const f0=face;face=function(who,a,b){if(who!=='NAAG'){f0(who,a,b);return}
  rect(a,b,120,120,'#0f2a18');rect(a+25,b+88,70,32,'#141414');disc(a+60,b+55,32,'#a8714a');x.beginPath();x.arc(a+60,b+44,33,Math.PI,0);x.fillStyle='#0c0a08';x.fill();
  rect(a+36,b+46,22,11,'#050505');rect(a+62,b+46,22,11,'#050505');rect(a+56,b+49,8,3,'#050505');line([[a+46,b+72],[a+60,b+76],[a+74,b+70]],'#17100c',5);
  line([[a+40,b+96],[a+60,b+104],[a+80,b+96]],'#e0b030',3);line([[a+78,b+70],[a+86,b+80],[a+80,b+90],[a+88,b+100]],'#2c7a3a',4)}}
+// ---------- gearing up: the AK and the med kits ----------
+function gearCheck(){const c=ch2();let news='';
+ if(!c.gun&&ownsGun('ak47')){c.gun=1;news=c.kits?'':`The AK-47. Now ${GEAR_KITS} med kits from a hospital.`}
+ if(!c.kits&&medkits()>=GEAR_KITS){c.kits=1;news=c.gun?'':'Three med kits. Now the AK-47 from Chor Bazaar Arms.'}
+ if(c.gun&&c.kits){c.s='plan';c.geared=1;writeSave();setTimeout(()=>{if(save.phone){sms('BUNTY','Tiger says you are ready. Good. Lie low. When we move on the Naag, you will hear it from me.');think('Geared up. New message from Bunty.',3200)}else think('Geared up. The crew will call when it is time.',3200)},900);return}
+ if(news){writeSave();setTimeout(()=>think(news,3400),900)}}
+const gearLeft=()=>{const c=ch2(),out=[];if(!c.gun)out.push('AK-47 · CHOR BAZAAR ARMS, PAREL');if(!c.kits)out.push(`MED KITS ${Math.min(medkits(),GEAR_KITS)}/${GEAR_KITS} · A HOSPITAL`);return out};
 // ---------- every frame ----------
 (function ch2Loop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){const c=ch2();
   if(!c&&save.ch1Done&&!chEnd){save.ch2={s:'call',paid:0};writeSave()}   // home after Chapter 1: his call is coming
   else if(c&&(c.s==='call'||c.s==='sent')&&!ch2DueAt&&!chEnd)ch2Ring(c.s==='call'?6000:4000);
   else if(c&&c.s==='banner'&&!ch2Ban&&!salimCut&&!voyage&&!doorFade)ch2Start()
   else if(c&&c.s==='met'&&scSave().shifts>0){c.s='shift';writeSave()}   // the first full shift on the floor: Bunty wants to hear about it
-  else if(c&&c.s==='shift'&&!ch2DueAt&&area!=='shop'&&page!=='scam')ch2Ring(7000)}   // out of the building, a few seconds later   // closed the game during the banner: it plays again
+  else if(c&&c.s==='shift'&&!ch2DueAt&&area!=='shop'&&page!=='scam')ch2Ring(7000)
+  else if(c&&c.s==='plan'&&!c.geared){c.s='gearcall';writeSave()}   // sat at the table before the crew talked about guns: Bunty rings with it
+  else if(c&&c.s==='gearcall'&&!ch2DueAt&&area!=='shop'&&page!=='scam')ch2Ring(5000)
+  else if(c&&c.s==='gear')gearCheck()}   // out of the building, a few seconds later   // closed the game during the banner: it plays again
  requestAnimationFrame(ch2Loop)})(performance.now());

@@ -116,7 +116,7 @@ const GREET={'FOOD COURT':k=>`${nice(k)} at the counter: "Token number? ...Just 
  CARS:k=>'Pappu jumps up from his desk, straightening his tie. "Welcome to Filmi Motors, sir! Come, come, see the catalogue."',
  CALLS:k=>scamRaided()?'Alarms. Shouting. Somebody is pulling hard drives out of the computers.':'Thirty voices at once: "Hello sir, this is Kevin from the Windows..." Vicky Sir waves me over to his desk.',
  GUNS:k=>'Ramu looks up from his newspaper. "Back again?"',KATTA:k=>`${nice(k)} pulls the curtain shut behind me. "Jaldi bolo. Quick."`,
- ARMS:k=>'"Good afternoon. Licence and Aadhaar, please. ...Never mind. Cash is fine."',EXPLOSIVES:k=>'Sharma ji, in a hard hat: "No smoking. No phones. No questions."'};
+ ARMS:k=>inShop&&inShop.name==='CHOR BAZAAR ARMS'&&typeof akForSale==='function'&&akForSale()&&!ownsGun('ak47')?'"Tiger sent you?" The old man looks past me at the door, then lifts a long bundle wrapped in a sack from under the counter.':'"Good afternoon. Licence and Aadhaar, please. ...Never mind. Cash is fine."',EXPLOSIVES:k=>'Sharma ji, in a hard hat: "No smoking. No phones. No questions."'};
 function shopOutside(){const s=inShop;if(!s)return{...OUTSIDE,dir:Math.PI/2};
  for(let r=0;r<400;r+=20)for(let g=0;g<6.28;g+=.5){const px=s.x+Math.cos(g)*r,py=s.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:s.ux!=null?Math.atan2(-s.uy,-s.ux):Math.PI/2}}
  return{x:s.x,y:s.y,dir:Math.PI/2}}

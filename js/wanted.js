@@ -91,7 +91,7 @@ function rideName(c){if(!c)return 'ON FOOT';if(c.mod){const M=(c.mod.b?BIKE_MODS
  const k=c.k,col=colourName(c.col);if(c.tuk)return (col+' TUK TUK').trim();if(k==='taxi')return 'TAXI';if(k==='auto')return 'AUTO RICKSHAW';if(k==='bus')return 'BUS';if(k==='truck')return 'TRUCK';
  return (col+(k==='bike'?' MOTORBIKE':' CAR')).trim()}
 const wpnName=id=>typeof WEAPONS!=='undefined'&&WEAPONS[id]&&WEAPONS[id].name||String(id).toUpperCase();
-function describe(car=driving,w=equipped()){const d=WS.desc,vis=w&&w!=='fists'&&(!car||performance.now()-attackedAt<8000);WS.desc={car:car||null,name:rideName(car),wpn:vis?w:d&&d.wpn||null}}   // a gun in a car only shows if you've used it; one they've seen they don't forget
+function describe(car=driving,w=equipped()){const d=WS.desc,vis=w&&w!=='fists'&&w!=='medkit'&&(!car||performance.now()-attackedAt<8000);WS.desc={car:car||null,name:rideName(car),wpn:vis?w:d&&d.wpn||null}}   // a gun in a car only shows if you've used it; one they've seen they don't forget
 function wMatch(){const d=WS.desc;if(!d)return 1;const gun=!driving&&d.wpn&&equipped()===d.wpn;   // 1: that's them; less: they'd have to get a good look
  if(d.car)return driving===d.car?1:gun?.65:.28;   // they're after a car: that car, or the gun they saw, or someone else entirely
  if(driving)return .28;                          // they're after someone on foot, not a driver

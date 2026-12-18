@@ -28,7 +28,7 @@ const GIVE_UP=12000;   // someone after you gives up if 12 seconds pass without 
 function provoke(p,at){enlist(p,at);p.mode='fight';p.foe=null;p.side=null;p.calmAt=performance.now()+30000;p.contactAt=performance.now();p.hitAt=p.hitAt||0}   // after you
 function defend(p,at,foe){enlist(p,at);p.mode='fight';p.foe=foe;p.side='you';p.calmAt=performance.now()+30000;p.hitAt=0}       // on your side, against foe
 // with a weapon out (anything but your fists), only people with a weapon of their own (and the police) come for you: the rest run
-const armedNow=()=>equipped()!=='fists';
+const armedNow=()=>!['fists','medkit'].includes(equipped());   // a med kit (js/medkit.js) is not a weapon
 function react(p,at){if(armedNow()&&!carries(p)&&!p.cop)flee(p,at);else provoke(p,at)}
 function flee(p,at){enlist(p,at);p.mode='flee';p.foe=null;p.fleeUntil=performance.now()+6000+Math.random()*3000}
 // people who see it happen: help the victim (go for you) or run. kind: 'shot' (heard and seen further) or 'hit'
@@ -92,7 +92,7 @@ let lastP=null,judgeAt=0,seenAt=0;
 // else runs. Until you attack, nobody minds the weapon. Put it away with the weapon wheel (fists). Pull one in the middle
 // of a fist fight and the unarmed ones after you break off and run.
 let attackedAt=-1e9;
-function weaponSeen(now){if(now-seenAt<400||area==='house'||equipped()==='fists'||koAt>now-2500)return;seenAt=now;
+function weaponSeen(now){if(now-seenAt<400||area==='house'||!armedNow()||koAt>now-2500)return;seenAt=now;
  for(const p of MOB)if(p.zone===zoneKey()&&p.mode==='fight'&&!p.foe&&!p.cop&&!carries(p)&&Math.hypot(p.pos.x-P.x,p.pos.y-P.y)<900)flee(p,p.pos);   // you pulled a weapon on them
  if(now-attackedAt>20000)return;let any=false,ran=false;
  for(const [p,q] of crowd()){if(p.mode==='down'||p.ally||p.ai||(p.mode==='fight'&&!p.foe)||p.mode==='flee')continue;

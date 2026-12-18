@@ -6,7 +6,8 @@ const GUNS={
  katta:{name:'DESI KATTA',dmg:75,cd:1600,range:650,pellets:1,spread:.08},       // home-made single shot: reload after every shot
  revolver:{name:'.32 REVOLVER',dmg:60,cd:420,range:1000,pellets:1,spread:.03},  // old, but it shoots straight
  sawnoff:{name:'SAWN-OFF',dmg:26,cd:950,range:420,pellets:7,spread:.32},         // a spray of pellets: brutal up close, useless far away
- smg:{name:'MACHINE PISTOL',dmg:20,cd:95,range:850,pellets:1,spread:.16,auto:1}};// sprays everywhere
+ smg:{name:'MACHINE PISTOL',dmg:20,cd:95,range:850,pellets:1,spread:.16,auto:1},// sprays everywhere
+ ak47:{name:'AK-47',dmg:36,cd:115,range:1300,pellets:1,spread:.045,auto:1}};      // Chapter 2: from under the counter at Chor Bazaar Arms, for the turf war (js/chapter2.js)
 const gunOf=id=>GUNS[id];
 const ownsGun=id=>id==='glock19'?!!save.glock19:(save.guns||[]).includes(id);   // owned: on you or in the trunk at home
 const stashed=id=>(save.stash||[]).includes(id);
@@ -35,12 +36,18 @@ function heldGun(id){   // local coords: the player faces +x
  if(id==='katta'){rect(18,-2,10,8,'#6a4528');rect(26,-1.5,22,5,'#5a5d62');disc(48,1,2,'#111')}
  else if(id==='revolver'){rect(18,-3,9,8,'#4a3020');disc(30,1,5.5,'#9aa0a6');rect(30,-1.5,22,5,'#b8bec4');disc(52,1,1.6,'#111')}
  else if(id==='sawnoff'){rect(10,-4,16,10,'#7a4f2a');rect(26,-4,30,4.5,'#4a4d52');rect(26,1,30,4.5,'#3e4146');disc(56,-1.8,1.8,'#111');disc(56,3.2,1.8,'#111')}
- else if(id==='smg'){rect(16,-4,26,9,'#1e1f22');rect(24,5,6,12,'#2a2b2e');rect(42,-1.5,8,4,'#3a3b3f')}}
+ else if(id==='smg'){rect(16,-4,26,9,'#1e1f22');rect(24,5,6,12,'#2a2b2e');rect(42,-1.5,8,4,'#3a3b3f')}
+ else if(id==='ak47'){rect(4,-3,14,7,'#7a4a24');rect(18,-3.5,22,8,'#2a2b2e');poly([[28,4],[34,4],[38,15],[32,16]],'#3a3426');rect(40,-3,11,7,'#8a5a2c');rect(51,-1.5,18,4,'#3a3b3f');rect(66,-3,3,7,'#3a3b3f')}}
 function gunIcon(id){return(a,b,k)=>{x.save();x.translate(a,b);x.scale(k,k);
  if(id==='katta'){poly([[-26,-12],[22,-12],[22,-5],[-8,-5],[-12,16],[-26,14],[-20,-5]],'#6a4528');rect(-6,-15,32,7,'#5a5d62');line([[-6,-4],[-2,6],[-10,6]],'#333',2)}
  else if(id==='revolver'){rect(-6,-14,36,6,'#b8bec4');rect(-14,-16,14,12,'#9aa0a6');for(const q of [-12,-7,-2])rect(q,-15,2,10,'#6a6e74');poly([[-16,-6],[-4,-6],[-10,16],[-22,14]],'#4a3020');line([[-4,-4],[0,4],[-6,5]],'#333',2)}
  else if(id==='sawnoff'){rect(-6,-14,40,5,'#4a4d52');rect(-6,-9,40,5,'#3e4146');poly([[-34,-12],[-6,-14],[-6,-2],[-14,0],[-30,8],[-36,2]],'#7a4f2a');line([[-10,-2],[-6,6],[-14,6]],'#333',2)}
  else if(id==='smg'){rect(-22,-14,44,12,'#1e1f22');rect(22,-11,10,5,'#3a3b3f');rect(-4,-2,9,22,'#2a2b2e');poly([[-22,-2],[-12,-2],[-16,12],[-26,11]],'#2a2b2e');line([[-10,0],[-6,8]],'#555',2)}
+ else if(id==='ak47'){x.scale(.8,.8);   // wooden stock and grips, dark receiver, the curved magazine
+  poly([[-56,-12],[-24,-14],[-24,-4],[-52,6],[-58,4]],'#7a4a24');rect(-24,-16,36,12,'#2a2b2e');rect(-20,-19,26,3,'#3e4044');
+  poly([[-2,-4],[8,-4],[14,18],[4,20]],'#3a3426');line([[0,-2],[9,17]],'#55503a',1.5);
+  poly([[-20,-4],[-12,-4],[-16,10],[-24,9]],'#6a3e1e');line([[-12,-3],[-8,4],[-14,5]],'#333',2);
+  rect(12,-15,22,9,'#8a5a2c');rect(34,-12,30,4,'#3a3b3f');rect(30,-18,3,4,'#3a3b3f');rect(60,-17,3,6,'#3a3b3f');rect(36,-8,22,3,'#2a2b2e')}
  x.restore()}}
 for(const id of Object.keys(GUNS))if(id!=='glock19')WEAPONS[id]={name:GUNS[id].name,icon:gunIcon(id)};
 // ---------- the trunk at home: keep guns there, take them out again ----------

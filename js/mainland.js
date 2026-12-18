@@ -880,22 +880,26 @@ function drawMall(m){const L=m.lot;gr(L.x,L.y,L.w,L.h,'#4a4846');for(let y=L.y+1
  if(along){gr(d.x-cw/2,d.oy>0?d.y:d.y-90,cw,90,'#7a1a1a');for(let x=d.x-cw/2+40;x<d.x+cw/2-40;x+=120)gr(x,d.oy>0?d.y+20:d.y-70,80,50,'#9fd0e0')}
  else{gr(d.ox>0?d.x:d.x-90,d.y-cw/2,90,cw,'#7a1a1a')}
  const cols={'FOOD COURT':'#d98c2b',PHARMACY:'#2e8a4a',SPORTS:'#2f6fd0'};for(const s of m.shops){gr(s.x-110,s.y-50,220,100,'rgba(0,0,0,.25)');gr(s.x-120,s.y-60,240,90,cols[s.word]||'#555');gt(s.word,s.x,s.y-5,30,'#fff','center',220)}}
+// a sign's name, drawn the right way up: signs turn with the door they hang over, so over a north-facing door the text
+// would read upside down. Then it is turned half a circle about its own middle.
+function signText(rot,t,y,sz,col,mw){if(Math.cos(rot)>-.01){gt(t,0,y,sz,col,'center',mw);return}
+ G.save();G.translate(0,y-sz*.36);G.rotate(Math.PI);gt(t,0,sz*.36,sz,col,'center',mw);G.restore()}
 function drawArms(a){const d=doorOf(a,a.front);gr(a.x+40,a.y+50,a.w,a.h,'rgba(0,0,0,.32)');gr(a.x,a.y,a.w,a.h,'#4a4a48');gr(a.x+30,a.y+30,a.w-60,a.h-60,'#5a5a56');
  for(let x=a.x+30;x<a.x+a.w-30;x+=40)gr(x,a.y+30,6,a.h-60,'rgba(0,0,0,.15)');
- G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-a.w*.4,-4,a.w*.8,60,'#16161a');gt(a.name,0,40,36,'#e8c87a','center',a.w*.75);
+ G.save();G.translate(d.x,d.y);const rot=Math.atan2(d.oy,d.ox)-Math.PI/2;G.rotate(rot);gr(-a.w*.4,-4,a.w*.8,60,'#16161a');signText(rot,a.name,40,36,'#e8c87a',a.w*.75);
  gr(-90,70,180,40,'#3a6a3a');G.restore();
  gd(a.x+a.w/2,a.y+a.h/2,70,'#2a2a2a');if(a.boom){gd(a.x+a.w/2-6,a.y+a.h/2+6,34,'#e8c87a');gl([[a.x+a.w/2+16,a.y+a.h/2-16],[a.x+a.w/2+36,a.y+a.h/2-38]],'#e8c87a',7,'round');gd(a.x+a.w/2+40,a.y+a.h/2-42,9,'#ff7a30');return}   // a bomb painted on the roof
  G.save();G.translate(a.x+a.w/2,a.y+a.h/2);G.fillStyle='#e8c87a';G.beginPath();G.moveTo(-40,-12);G.lineTo(44,-12);G.lineTo(44,4);G.lineTo(-6,4);G.lineTo(-12,30);G.lineTo(-34,30);G.lineTo(-26,4);G.lineTo(-40,4);G.fill();G.restore()}   // a pistol painted on the roof
 function drawHospital(c){const d=doorOf(c,c.front);gr(c.x+60,c.y+70,c.w,c.h,'rgba(0,0,0,.32)');gr(c.x,c.y,c.w,c.h,'#eef0ee');gr(c.x+40,c.y+40,c.w-80,c.h-80,'#dfe3e0');
  const cx=c.x+c.w*.35,cy=c.y+c.h/2;gr(cx-50,cy-160,100,320,'#d32f2f');gr(cx-160,cy-50,320,100,'#d32f2f');   // the red cross
  const hx=c.x+c.w*.75;gd(hx,cy,Math.min(c.w,c.h)*.2,'#3a3a3a');gt('H',hx,cy+45,120,'#f2f2e6');
- G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-c.w*.3,-10,c.w*.6,70,'#1f5fa0');gt(c.name,0,38,30,'#fff','center',c.w*.55);G.restore();
+ G.save();G.translate(d.x,d.y);const rot=Math.atan2(d.oy,d.ox)-Math.PI/2;G.rotate(rot);gr(-c.w*.3,-10,c.w*.6,70,'#1f5fa0');signText(rot,c.name,38,30,'#fff',c.w*.55);G.restore();
  const a=c.amb;gr(a.x+14,a.y+16,a.w,a.h,'rgba(0,0,0,.3)');gr(a.x,a.y,a.w,a.h,'#f4f4f0');const v=a.h>a.w;v?gr(a.x,a.y+a.h*.45,a.w,30,'#d32f2f'):gr(a.x+a.w*.45,a.y,30,a.h,'#d32f2f');gd(a.x+a.w/2,a.y+a.h/2,16,'#3a7ad0')}
 function drawDhaba(d0){const d=doorOf(d0,d0.front);gr(d0.x+40,d0.y+50,d0.w,d0.h,'rgba(0,0,0,.3)');gr(d0.x,d0.y,d0.w,d0.h,'#8a8f94');for(let x=d0.x;x<d0.x+d0.w;x+=40)gr(x,d0.y,12,d0.h,'rgba(0,0,0,.14)');
  for(let i=0;i<5;i++)ge(d0.x+rnd(i+d0.x)*d0.w,d0.y+rnd(i+d0.y)*d0.h,60,30,0,'rgba(140,70,30,.35)');   // rust
  const ox=d.ox?d.x+d.ox*110:d.x,oy=d.oy?d.y+d.oy*110:d.y;for(let i=-1;i<=1;i++){const cx=ox+(d.ox?0:i*300),cy=oy+(d.oy?0:i*300),hx=d.ox?50:90,hy=d.ox?90:50;   // charpais out front, end-on to the road so they stay off the kerb
   gr(cx-hx,cy-hy,hx*2,hy*2,'#7a5a3a');for(let k=-80;k<90;k+=20)d.ox?gl([[cx-hx+4,cy+k],[cx+hx-4,cy+k]],'#d8c89a',3):gl([[cx+k,cy-46],[cx+k,cy+46]],'#d8c89a',3)}
- G.save();G.translate(d.x,d.y);G.rotate(Math.atan2(d.oy,d.ox)-Math.PI/2);gr(-d0.w*.45,-10,d0.w*.9,70,'#d98c2b');gt(d0.name,0,38,30,'#2a1a10','center',d0.w*.85);G.restore();
+ G.save();G.translate(d.x,d.y);const rot=Math.atan2(d.oy,d.ox)-Math.PI/2;G.rotate(rot);gr(-d0.w*.45,-10,d0.w*.9,70,'#d98c2b');signText(rot,d0.name,38,30,'#2a1a10',d0.w*.85);G.restore();
  const t=d0.truck;gr(t.x+20,t.y+24,t.w,t.h,'rgba(0,0,0,.3)');gr(t.x,t.y,t.w,t.h*.25,'#d14a3a');gr(t.x,t.y+t.h*.25,t.w,t.h*.75,'#e8a82c');for(let y=t.y+t.h*.3;y<t.y+t.h;y+=60)gr(t.x+20,y,t.w-40,12,'#2f6fd0')}   // a painted lorry
 function drawKatta(s){const wx=s.x+s.ux*42,wy=s.y+s.uy*42;G.save();G.translate(wx,wy);G.rotate(Math.atan2(s.uy,s.ux)+Math.PI/2);
  gr(-90,-20,180,70,'#5a5e64');for(let k=-90;k<90;k+=14)gr(k,-20,6,70,'rgba(0,0,0,.2)');gr(-110,-74,220,50,'#e8d6a0');gt(s.name,0,-40,24,'#4a1c14','center',210);G.restore()}

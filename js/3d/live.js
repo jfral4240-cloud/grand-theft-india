@@ -64,7 +64,7 @@ const STAND=new Map();
 L.car=c=>{if(V.painting)return;const p=carPos(c),q=c.blastAt?(performance.now()-c.blastAt)/700:2;V.vehicle(c,p.x,p.y,p.ang,{lift:q<1?Math.sin(Math.PI*q)*1.6:0,dead:c.burnt})};
 L.model=(c,l,w)=>{if(V.painting)return;const r=V.rec,q=r.pt(0,0),a=Math.atan2(r.m[1],r.m[0]);let k=c;if(c.x==null&&c.route==null){const id=[c.k,Math.round(q[0]/40),Math.round(q[1]/40),c.col,c.tuk,c.cop].join();k=STAND.get(id);if(!k){if(STAND.size>400)STAND.clear();STAND.set(id,k={...c})}}V.vehicle(k,q[0],q[1],a,{parked:1})};
 // ---------- people out walking ----------
-L.people=(t,v)=>{if(!BANK._caps&&BANK.guards){BANK._caps=1;for(const g of BANK.guards){g.col2='#14213d';g.pants='#1b2740';g.wear={cap:1,kurta:0,lungi:0,trousers:1,shoes:1,sandals:0,belt:1,topi:0,sleeveS:1,longsleeve:0,hair:1};g.v3=1}}
+L.people=(t,v)=>{if(V.hallsLive)V.hallsLive(t);if(!BANK._caps&&BANK.guards){BANK._caps=1;for(const g of BANK.guards){g.col2='#14213d';g.pants='#1b2740';g.wear={cap:1,kurta:0,lungi:0,trousers:1,shoes:1,sandals:0,belt:1,topi:0,sleeveS:1,longsleeve:0,hair:1};g.v3=1}}
  for(const p of nearCam(PEOPLE_GRID)){if(p.mode)continue;if(!p.a){if(near(p.x,p.y,V.q.far*.5))V.man(p,p.x,p.y,p.ang||0,p,p.v3o||{});continue}const len=Math.hypot(p.b.x-p.a.x,p.b.y-p.a.y);if(len<1)continue;const d=(t*p.v+p.ph)%(2*len),q=d<len?d/len:2-d/len,px=p.a.x+(p.b.x-p.a.x)*q,py=p.a.y+(p.b.y-p.a.y)*q;if(!near(px,py,V.q.far*.5))continue;V.man(p,px,py,Math.atan2(p.b.y-p.a.y,p.b.x-p.a.x)+(d<len?0:Math.PI),p)}};
 const WATCH={};
 L.govandi=(t,v)=>{if(!GOV)return;const far=V.q.far+10;for(const c of GOV.cars){const q=c._q;if(q&&!near(q.x,q.y,far))continue;const p=carPos(c);if(carShown(c,p))drawCar(c)}

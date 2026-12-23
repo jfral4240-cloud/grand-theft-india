@@ -29,9 +29,9 @@ vec3 skyCol(vec3 d){float h=max(d.y,0.),s=max(dot(d,uSunDir),0.);vec3 c=mix(uHor
  float lo=1.-smoothstep(0.,.5,h);c+=uGlow*(pow(s,5.)*.30*(.35+.65*lo)+pow(s,48.)*.35);return c;}
 vec3 fogIt(vec3 c,vec3 w){vec3 r=w-cameraPosition;float d=length(r);vec3 v=r/max(d,.001);
  float hf=exp(-max(w.y+cameraPosition.y,0.)*.5*uFog.y);float f=1.-exp(-pow(d*uFog.x,1.35)*hf);f=min(f,uFog.w);
- vec3 dd=normalize(vec3(v.x,max(v.y,.0)*.6+.015,v.z));return mix(c,skyCol(dd)*.92,f);}
+ vec3 dd=normalize(vec3(v.x,max(v.y,.0)*.6+.015,v.z));return mix(c,skyCol(dd)*.92+vec3(.16,.085,.035)*uNight*smoothstep(.55,1.,f)*exp(-max(v.y,0.)*9.),f);}   // far away the night haze has the city's own glow in it, like the sky behind it
 vec3 lampAt(vec3 w){vec2 q=(w.xz-uLampBox.xy)*uLampBox.z+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.)return vec3(0.);
- vec2 e=min(q,1.-q);float k=smoothstep(0.,.06,min(e.x,e.y));vec3 c=texture2D(uLamp,q).rgb*k*uLampBox.w;float m=max(c.r,max(c.g,c.b));if(m>2.6)c*=(2.6+(m-2.6)/(1.+(m-2.6)*.6))/m;return c;}   // where many lamps overlap the ground does not burn out
+ vec2 e=min(q,1.-q);float k=smoothstep(0.,.06,min(e.x,e.y));vec3 c=texture2D(uLamp,q).rgb*k*uLampBox.w;float m=max(c.r,max(c.g,c.b));if(m>.9)c*=(.9+(m-.9)/(1.+(m-.9)*.85))/m;return c;}   // where many lamps overlap, nothing burns out
 `;
 const SHADOW=`
 #ifdef USE_SHADOWMAP

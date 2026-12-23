@@ -8,7 +8,7 @@ V.want=()=>!(save.gfx&&save.gfx.flat);
 const KINDS3={dharavi:1};V.kinds=KINDS3;   // the places that have a 3D scene (js/3d/rooms.js adds the insides)
 V.can=()=>V.ok&&!V.lost&&V.want()&&(derailCut||voyage?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));
 let shown=null;V.show=on=>{if(shown===on)return;shown=on;const g=document.getElementById('gl');if(g)g.style.visibility=on?'visible':'hidden'};
-V.pre=()=>{if(V.ok&&!V.ready&&V.want())V.finish();V.on=V.can();V.show(V.on)};   // called at the start of every game frame
+V.pre=()=>{V.played=1;if(V.ok&&!V.ready&&V.want())V.finish();V.on=V.can();V.show(V.on)};   // called at the start of every game frame
 // ---------- the camera ----------
 const C=V.view={yaw:-Math.PI/2,pitch:-.13,d:3,side:.42,fov:60,aim:0,lookedAt:-1e9,x:0,y:0,h:1.5,px:0,py:0,ph:1.5,fade:1,jump:true,shot:null};
 V.snap=()=>{C.jump=true};
@@ -82,7 +82,8 @@ V.strike=()=>{if(area==='house'||paused||call.phase==='talk'||inChapter()||doorF
 V.running=false;
 V.steer=(dx,dy)=>{const on=(...k)=>k.some(v=>held.has(v))?1:0,ar=on('arrowright')-on('arrowleft');if(ar){V.look(ar*2.3*V.dt,0);dx=on('d')-on('a')}const c=Math.cos(C.yaw),s=Math.sin(C.yaw);return[-dy*c-dx*s,-dy*s+dx*c]};
 // ---------- the mouse, a pad's right stick, a finger ----------
-const el=c;let mine=false,denied=0,want0=false,touch=null,lastE=null,usedTouch=false;
+const el=c;let mine=false,denied=0,want0=false,touch=null,lastE=null,usedTouch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,dragged=false;
+addEventListener('pointerdown',e=>{usedTouch=e.pointerType!=='mouse'},true);   // (the tap that starts the game counts too)
 V.lockd=()=>document.pointerLockElement===el;
 const sens=()=>.0021*(gfx().sens||1);
 V.wantLock=()=>screen==='game'&&V.on&&!paused&&!cheatsOpen&&!inChapter()&&document.hasFocus();
@@ -96,7 +97,7 @@ addEventListener('mouseup',e=>{if(e.button===2)rmb=false;if(e.button===0&&V.lock
 addEventListener('mousedown',e=>{if(V.on&&V.lockd()&&!paused&&e.button===2){rmb=true;C.lookedAt=performance.now()}});
 addEventListener('blur',()=>{rmb=false;triggerHeld=false});
 // true: taken care of. Otherwise the click goes on to the buttons, prompts and menus as before
-V.pointerDown=(e,px,py)=>{lastE=e;usedTouch=e.pointerType!=='mouse';if(usedTouch)return V.touchDown(e,px,py);
+V.pointerDown=(e,px,py)=>{lastE=e;if(usedTouch)return V.touchDown(e,px,py);
  if(V.lockd()){if(e.button===0){if(salimCut)salimNext();else if(call.phase==='talk')advance();else V.strike()}return true}
  if(e.button===2){if(denied>3)rmb=true;return true}
  if(px>W-GAP-46&&py<GAP+46||cheatHit(px,py)||joyHit(px,py)||touchOn('map')&&onMinimap(px,py)||cheatsOpen)return false;
@@ -106,7 +107,7 @@ V.pointerDown=(e,px,py)=>{lastE=e;usedTouch=e.pointerType!=='mouse';if(usedTouch
 const BT={fire:{x:1168,y:412,r:60},aim:{x:1052,y:462,r:38}};   // over the map in the corner
 V.touchDown=(e,px,py)=>{if(joyOn()&&!salimCut){for(const k in BT){const b=BT[k];if(Math.hypot(px-b.x,py-b.y)<b.r+8){touch={id:e.pointerId,b:k,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now()};if(k==='fire')V.strike();if(k==='aim')rmb=!rmb;return true}}}return false};
 {const a0=attackAt;attackAt=function(px,py){if(!V.on)return a0(px,py);if(typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG&&AQG.phase==='play')return a0(px,py);if(lastE&&lastE.pointerType==='mouse'){V.strike();return}touch={id:lastE?lastE.pointerId:0,x:lastE?lastE.clientX:0,y:lastE?lastE.clientY:0,x0:lastE?lastE.clientX:0,y0:lastE?lastE.clientY:0,at:performance.now(),px,py}}}
-c.addEventListener('pointermove',e=>{if(!touch||touch.id!==e.pointerId||!V.on)return;const k=.0052*(gfx().sens||1);if(paused)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch.x=e.clientX;touch.y=e.clientY;if(Math.hypot(e.clientX-touch.x0,e.clientY-touch.y0)>9)touch.moved=1;if(touch.moved||touch.b)V.look(dx*k*(rmb?.6:1),dy*k*.8*(gfx().inv?-1:1))});
+c.addEventListener('pointermove',e=>{if(!touch||touch.id!==e.pointerId||!V.on)return;const k=.0052*(gfx().sens||1);if(paused)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch.x=e.clientX;touch.y=e.clientY;if(Math.hypot(e.clientX-touch.x0,e.clientY-touch.y0)>9){touch.moved=1;dragged=true}if(touch.moved||touch.b)V.look(dx*k*(rmb?.6:1),dy*k*.8*(gfx().inv?-1:1))});
 const up=e=>{if(!touch||touch.id!==e.pointerId)return;const t=touch;touch=null;triggerHeld=false;if(!V.on||paused||t.b)return;if(!t.moved&&performance.now()-t.at<320){V.pointAt(t.px,t.py);V.strike();setTimeout(()=>triggerHeld=false,60)}};
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,up);
 V.touchTick=()=>{if(touch&&!touch.b&&!touch.moved&&!touch.held&&performance.now()-touch.at>340&&!paused){touch.held=1;V.pointAt(touch.px,touch.py);V.strike()}};
@@ -169,8 +170,8 @@ V.street=t=>{V.frameIn();const now=performance.now(),dt=V.dt,wt=(paused||now)/10
 // the furniture on the screen: the same panels and prompts as ever, on a clear sheet over the picture
 V.hud=fn=>{const q=V.project(P.x,P.y,driving?1.6:1.25);camX=P.x-(q.behind?640:cl(q.x,120,W-120));camY=P.y-(q.behind?420:cl(q.y,120,H-90));V.clear();
  if(V.flash>.01){V.wash(`rgba(255,244,214,${V.flash})`);V.flash*=.6}
- if(!paused)V.cross();V.drawTags();fn();doorShade();pauseButton();if(paused)pauseScreen();saveIcon();if(!paused&&!V.lockd()&&!usedTouch&&!usingPad&&!inChapter()&&!salimCut&&!cheatsOpen&&call.phase!=='talk'&&!C.shot)V.hint();x.restore()};
-let hintAt=0;V.hint=()=>{if(joyOn()||performance.now()-gotAt<3600)return;if(!hintAt)hintAt=performance.now();const a=cl((performance.now()-hintAt-500)/400);if(a<=0)return;x.save();x.globalAlpha=a*.92;const s=denied>3?'DRAG TO LOOK AROUND':'CLICK TO LOOK AROUND WITH THE MOUSE';x.font='bold 16px system-ui,sans-serif';const w=x.measureText(s).width+36,up=area==='station'&&save.station==='train'?82:typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG?150:0;rr(640-w/2,H-GAP-104-up,w,36,10,'rgba(0,0,0,.66)','rgba(241,213,138,.4)',1.2);label(s,640,H-GAP-80-up,16,'#f1d58a');x.restore()};
+ if(!paused)V.cross();V.drawTags();fn();doorShade();pauseButton();if(paused)pauseScreen();saveIcon();if(!paused&&!V.lockd()&&!(usedTouch&&dragged)&&!usingPad&&!inChapter()&&!salimCut&&!cheatsOpen&&call.phase!=='talk'&&!C.shot)V.hint();x.restore()};
+let hintAt=0;V.hint=()=>{if(joyOn()||performance.now()-gotAt<3600)return;if(!hintAt)hintAt=performance.now();const a=cl((performance.now()-hintAt-500)/400);if(a<=0)return;x.save();x.globalAlpha=a*.92;const s=usedTouch||denied>3?'DRAG TO LOOK AROUND':'CLICK TO LOOK AROUND WITH THE MOUSE';x.font='bold 16px system-ui,sans-serif';const w=x.measureText(s).width+36,up=area==='station'&&save.station==='train'?82:typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG?150:0;rr(640-w/2,H-GAP-104-up,w,36,10,'rgba(0,0,0,.66)','rgba(241,213,138,.4)',1.2);label(s,640,H-GAP-80-up,16,'#f1d58a');x.restore()};
 // your eyes get used to the shade: a narrow gully is drawn a little brighter than the open road
 let eye=1;V.eye=dt=>{let n=0,s=0;const px=P.x,py=P.y,d=V.u.uSunDir.value,l=Math.hypot(d.x,d.z)||1,sx=d.x/l,sz=d.z/l,e=d.y/l;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=px+i*130,b=py+j*130;n++;for(let r=40;r<900;r+=45){if(V.heightAt(a+sx*r,b+sz*r)>r*U*e+.3){s++;break}}}const day=1-V.u.uNight.value,to=1+.62*(s/n)*day;eye+=(to-eye)*(1-Math.exp(-dt*1.6));V.fx.exposure=eye};
 // ---------- starting ----------

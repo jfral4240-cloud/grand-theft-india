@@ -235,7 +235,9 @@ function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o
   for(let n=0;n<18;n++){const y0=FR.hutatma.y+FR.hutatma.h+30,a={x:h.x-500+r()*(h.w+1000),y:y0+r()*(h.y-y0-30)};add2(a,{x:a.x+(r()-.5)*1800,y:y0+r()*(h.y-y0-30)},{v:40+r()*30})}}
  for(let n=0;n<60;n++){const C=CRAWFORD,side=n%4,a=side===0?{x:C.x+r()*C.w,y:C.y-120}:side===1?{x:C.x+r()*C.w,y:C.y+C.h+120}:side===2?{x:C.x-120,y:C.y+r()*C.h}:{x:C.x+C.w+120,y:C.y+r()*C.h};
   add2(a,side<2?{x:a.x+(r()-.5)*1400,y:a.y}:{x:a.x,y:a.y+(r()-.5)*1400},{v:25+r()*25})}   // shoppers round Crawford Market
- for(const s of S.stations){const q=s.out;for(let n=0;n<8;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120},{v:35})}}}
+ for(const s of S.stations){const q=s.out;for(let n=0;n<8;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120},{v:35})}}
+ {const C=cstPosts(),hits=(a,b)=>C.some(([x,y])=>segDist(x,y,a.x,a.y,b.x,b.y)<44);   // nobody walks through a column of the terminus: their whole walk moves a step to one side
+  for(const q of PEOPLE)if(q.a&&q.b&&hits(q.a,q.b))for(const d of [50,-50,90,-90,130,-130,170,-170]){const a={...q.a,y:q.a.y+d},b={...q.b,y:q.b.y+d};if(!hits(a,b)&&clear(a.x,a.y,b.x,b.y,18)){q.a=a;q.b=b;break}}}}
 // ---------- every frame: the clock on C.S.T. ----------
 function southDraw(t,v){if(V3.recording)return V3.live.south(t);if(!SOUTH)return;
  {const K=SOUTH.dock;if(v.r>-14000&&v.l<1500&&v.b>35000&&v.t<44000){   // Koliwada's boats: rocking at the jetties, and heading out and home
@@ -367,13 +369,14 @@ function drawSassoon(){const Q=SOUTH.sassoon,D=SASSOON;G.save();G.strokeStyle='#
  for(const c of Q.crates){gr(c.x+10,c.y+12,c.w,c.h,'rgba(0,0,0,.25)');gr(c.x,c.y,c.w,c.h,c.col);gr(c.x+10,c.y+10,c.w-20,c.h-20,'rgba(255,255,255,.15)')}
  const c=Q.canteen;gr(c.x+30,c.y+40,c.w,c.h,'rgba(0,0,0,.3)');gr(c.x,c.y,c.w,c.h,'#c9bfa8');gr(c.x,c.y-70,c.w,70,'#2e8a6a');gt('SASSOON CHAI CANTEEN',c.x+c.w/2,c.y-26,24,'#fff','center',c.w-20);
  gt('SASSOON DOCK',D.x+D.w/2,D.y+120,90,'rgba(255,244,214,.45)')}
+const cstPosts=()=>[-633,-211,211,633].map(k=>[CST.x+CST.w/2+k,CST.y+CST.h+235]);   // the columns of the portico in front of its doors (solid: mainlandSolids in js/mainland.js)
 function drawCST(s){const h=s.hall,cx=h.x+h.w/2;gr(h.x+80,h.y+100,h.w,h.h,'rgba(0,0,0,.34)');gr(h.x,h.y,h.w,h.h,'#c8b48a');   // the terminus: Gothic stone, a dome over the middle, turrets at the corners
  for(let x=h.x+100;x<h.x+h.w-100;x+=220)gr(x,h.y+100,120,h.h-200,'#b8a07a');gr(h.x+200,h.y+h.h*.35,h.w-400,h.h*.3,'#a8402f');for(let x=h.x+220;x<h.x+h.w-220;x+=100)gr(x,h.y+h.h*.35,50,h.h*.3,'rgba(0,0,0,.12)');
  for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){const x=h.x+a*h.w,y=h.y+b*h.h;gd(x,y,320,'#b8a07a');gd(x,y,230,'#5e7a62');gd(x,y,60,'#c9a227')}
  gd(cx+40,h.y+1290,780,'rgba(0,0,0,.2)');gd(cx,h.y+1250,760,'#4e6a5a');gd(cx-180,h.y+1080,420,'#6a8a72');for(let i=0;i<12;i++){const a=i/12*Math.PI*2;gl([[cx+Math.cos(a)*150,h.y+1250+Math.sin(a)*150],[cx+Math.cos(a)*740,h.y+1250+Math.sin(a)*740]],'rgba(30,50,40,.35)',8)}
  gd(cx,h.y+1250,210,'#f4efe0');G.strokeStyle='#1a1a1a';G.lineWidth=8;G.beginPath();G.arc(cx,h.y+1250,200,0,7);G.stroke();gd(cx,h.y+1250,140,'#c9a227');   // the clock and the statue on top
  s.cols.forEach((c,i)=>gr(h.x+600+i*600,h.y+h.h-200,500,60,c));
- const d=doorOf(h,s.door);gr(d.x-420,d.y-160,840,160,'#3a2a20');gr(d.x-360,d.y-130,720,130,'#8a7458');gr(d.x-600,d.y+10,1200,110,'#1c2f6a');gt('C.S.T. · SOUTH TERMINUS',d.x,d.y+86,52,'#fff','center',1150)}
+ const d=doorOf(h,s.door);gr(d.x-420,d.y-160,840,160,'#3a2a20');gr(d.x-360,d.y-130,720,130,'#8a7458');gr(d.x-600,d.y+10,1200,110,'#1c2f6a');gt('C.S.T. · SOUTH TERMINUS',d.x,d.y+86,52,'#fff','center',1150);if(!V3.painting)for(const [a,b] of cstPosts()){gr(a-27,b-27,54,54,'#7a6844');gr(a-20,b-20,40,40,'#e0cba0')}}
 // ---------- the minimap ----------
 function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>G[i?'lineTo':'moveTo'](v[0],v[1]));G.closePath()};
  G.save();G.beginPath();G.rect(GX0,4300,WORLD.w-GX0,WORLD.h-4300);G.clip();G.beginPath();G.rect(GX0,4300,WORLD.w-GX0,WORLD.h-4300);p(EDGE);p(GOV.edge);if(COUNTRY)p(countryOutline());p(MAIN.edge);for(const q of S.lands)p(q);G.fillStyle='#2c5566';G.fill('evenodd');G.restore();   // the sea

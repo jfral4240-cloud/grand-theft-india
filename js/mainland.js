@@ -79,7 +79,7 @@ const segHits=(p1,p2,p3,p4)=>{const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*
 const doorOf=(h,side)=>side==='n'?{x:h.x+h.w/2,y:h.y,ox:0,oy:-1}:side==='s'?{x:h.x+h.w/2,y:h.y+h.h,ox:0,oy:1}:side==='e'?{x:h.x+h.w,y:h.y+h.h/2,ox:1,oy:0}:{x:h.x,y:h.y+h.h/2,ox:-1,oy:0};
 // ---------- building it ----------
 // made solid last of all: by then the roads have been cleared and the corner shops have their places, so neither is changed by it
-function mainlandSolids(){if(!MAIN)return;for(const [x,y] of MAIN.flyover.pillars)fillCircle(x,y,58,2);for(const [x,y,r] of gatePosts())fillCircle(x,y,r,2);
+function mainlandSolids(){if(!MAIN)return;for(const [x,y] of MAIN.flyover.pillars)fillCircle(x,y,58,2);for(const [x,y,r] of gatePosts())fillCircle(x,y,r,2);if(SOUTH)for(const [x,y] of cstPosts())fillCircle(x,y,24,2);
  for(const g of [MAIN.appaGarden,MAIN.filmiGarden,MAIN.appaPark,MAIN.filmiPark]){fillCircle(g.x+g.w/2,g.y+g.h/2,200,2);for(const b of gardenBenches(g))fillCapsule(...b,44,2)}
  for(const c of MAIN.club.courts){for(const x of [c.x-10,c.x+c.w-10])fillRect({x,y:c.y,w:20,h:c.h},2);fillRect({x:c.x+c.w/2-80,y:c.y+c.h-20,w:160,h:20},0)}}   // the tennis courts: fenced all round, with a way in at the bottom
 // the stone posts of the park's gate, of the club's two and of Govandi's town gates

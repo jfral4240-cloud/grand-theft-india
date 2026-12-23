@@ -29,7 +29,9 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | Aim and shoot | The dot in the middle of the screen is where you hit. Left mouse button shoots, throws or swings; hold the right one (L2 on a controller) to aim over the shoulder. Guns reach much further than in the flat view (a Glock about 31 m, an AK-47 about 36 m), and so do people's eyes |
 | Fences | Park and garden fences are waist high: walk or run at one and you vault it, and so do the police and anyone running away. Vehicles and explosions knock a fence flat, one stretch at a time. Stone gate posts stop a car |
 | Weather and light | The sun and the moon move with the game's clock and cast real shadows. Windows, shop signs, street lamps and headlights come on after dark, and the sun shines in through windows |
+| Stations | You can see into the booking hall from the street: ticket machines, the gates, the stairs, people on their way to a train, and a board with that station's lines and platforms. At C.S.T. you walk in under a stone portico (its columns are solid, for cars too) |
 | Indoors | Every inside is a real room: your house, the shops, the stations and trains, the bank, Salim's garage, the car locker, the call centre, the dealership, the Crime Academy and your house on Moti Tapu |
+| Title screen | The drawn intro plays while the city gets ready. Then the real city takes its place behind the logo: Dharavi's roofs at sundown, the bazaar, a police chase through Govandi and the roofs at night. If you left off out in the open somewhere else, the camera circles that place instead |
 | Films | The boat to Moti Tapu, the train blowing up, the hail mary and the match-point finale are filmed in the real places |
 | GRAPHICS (pause menu) | 3D VIEW: turns it off and on (off is the classic view from above). QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
 | What it needs | Any phone or computer with a graphics card and a browser from the last few years. Without one (or if the 3D files cannot load) the game shows the classic view from above instead. The first visit downloads about half a megabyte more than before |
@@ -117,7 +119,7 @@ index.html        page shell; loads the scripts in order
 css/style.css     the two full-screen canvases: the 3D picture, and on top of it the words, prompts and menus
 assets/           music.mp3, favicon.svg and mumbai-map.webp (the city map)
 js/engine.js      canvas, scaling (always the screen's full resolution, up to about 2560x1600: the picture never goes blurry to save frames), shared drawing helpers
-js/title.js       title screen artwork
+js/title.js       title screen artwork (the drawn intro and the logo)
 js/house.js       the player's house in Dharavi
 js/phone-call.js  Chapter 1 phone call script
 js/save.js        save/load (browser localStorage)
@@ -183,6 +185,7 @@ js/3d/isle.js, isle2.js, isle3.js   Moti Tapu
 js/3d/films.js      the boat trip and the train blowing up
 js/3d/games3.js     golf, the boys' game in the park, and the camera for talks in the street
 js/3d/fences.js     vaulting low fences, and knocking them down
+js/3d/title3.js     the city behind the title: its shots, and getting them ready
 js/main.js        main loop, music, input (must load last)
 ```
 

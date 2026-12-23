@@ -265,7 +265,7 @@ function golfPrompt(wx,wy,txt){const q=V3.onScreen(wx,wy,1.2),px=V3.on?Math.max(
 function golfEdge(b){if(V3.on){const q=V3.edge(b.x,b.y,.4);if(!q)return;golfArrow(q.x,q.y,q.a,b);return}const sx=b.x-camX,sy=b.y-camY;if(sx>30&&sx<W-30&&sy>30&&sy<H-30)return;const cx=W/2,cy=H/2,a=Math.atan2(sy-cy,sx-cx),k=Math.min((W/2-70)/Math.abs(Math.cos(a)||1e-6),(H/2-70)/Math.abs(Math.sin(a)||1e-6));
  golfArrow(cx+Math.cos(a)*k,cy+Math.sin(a)*k,a,b)}
 function golfArrow(px,py,a,b){x.save();x.translate(px,py);x.rotate(a);x.beginPath();x.moveTo(22,0);x.lineTo(-10,-14);x.lineTo(-10,14);x.closePath();x.fillStyle='#ffe14d';x.fill();x.strokeStyle='#111';x.lineWidth=3;x.stroke();x.restore();
- const d=Math.round(Math.hypot(P.x-b.x,P.y-b.y)/GPX);label(`BALL ${d} m`,px-Math.cos(a)*44,py-Math.sin(a)*44+6,15,'#ffe7a8')}
+ const s=`BALL ${Math.round(Math.hypot(P.x-b.x,P.y-b.y)/GPX)} m`;x.font='bold 15px system-ui,sans-serif';const tw=x.measureText(s).width+16,k=22+Math.abs(Math.cos(a))*tw/2+Math.abs(Math.sin(a))*13,tx=px-Math.cos(a)*k,ty=py-Math.sin(a)*k;rect(tx-tw/2,ty-12,tw,24,'rgba(0,0,0,.62)');label(s,tx,ty+5,15,'#ffe7a8')}
 function golfCard(g,h){const Pn=golfPanel(),{x:px,y:py,w}=Pn,b=GF.ball,now=performance.now();panel(px,py,w,Pn.h);
  label('GOLF',px+12,py+23,14,'#b89a4a','left');label(`HOLE ${GF.hole+1}/3 · PAR ${h.par} · ${Math.round(h.len/GPX)} m`,px+w-12,py+23,13,'#fff4d6','right');
  const M=Pn.map,sc=Math.min(M.w/g.w,M.h/g.h),ox2=M.x+(M.w-g.w*sc)/2,oy2=M.y+(M.h-g.h*sc)/2,T=(wx,wy)=>[ox2+(wx-g.x)*sc,oy2+(wy-g.y)*sc];   // the hole map

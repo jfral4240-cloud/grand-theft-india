@@ -1,12 +1,33 @@
 // Main loop, title screen frame, music and input. Loaded last.
 function frame(now){perfWatch(now);
  if(screen==='game'){V3.pre();house(paused?(paused-sceneStart)/1000:since());requestAnimationFrame(frame);return}
- const t=(now-start)/1000;V3.show&&V3.show(false);if(V3.begin())V3.warm(7);   // the 3D view gets ready behind the title (js/3d/play.js)
- x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0618';x.fillRect(0,0,c.width,c.height);
- x.setTransform(S,0,0,S,ox,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
+ const t=(now-start)/1000,film=V3.title?V3.title(t):(V3.show&&V3.show(false),V3.begin()&&V3.warm(7),false);   // the 3D city gets ready behind the drawing, then takes its place behind the logo (js/3d/title3.js)
+ if(!film){x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0618';x.fillRect(0,0,c.width,c.height)}
+ x.setTransform(S,0,0,S,ox,oy);x.save();if(!film){x.beginPath();x.rect(0,0,W,H);x.clip()}
  const hit=t>2.9&&t<3.3?(3.3-t)*28:0;
  x.save();x.translate(Math.sin(t*90)*hit,Math.cos(t*77)*hit);
  const z=1+(1-ease(prog(t,0,3)))*.12;x.translate(640,600);x.scale(z,z);x.translate(-640,-600);
+ if(!film){titleStreet(t);titleCars(t);if(V3.titleDark>0)rect(-20,-20,W+40,H+40,`rgba(11,6,8,${V3.titleDark})`)}
+ x.save();x.translate(640,16);x.scale(.74,.74);x.translate(-640,-58);
+ badge(t);
+ word('GRAND THEFT',640,125,15.5,['#d8c98f','#b8903f','#8f5f2a'],t,1.5);
+ word('INDIA',640,262,22,['#b8743c','#8f3f28','#5e2a22'],t,2.5);
+ x.restore();
+ x.restore();
+ if(t>2.9&&t<3.4){x.fillStyle=`rgba(190,165,120,${(3.4-t)*.7})`;x.fillRect(0,0,W,H)}
+ if(!film){for(let i=0;i<500;i++){const k=i+Math.floor(t*12)*500;x.fillStyle=i%2?'rgba(0,0,0,.2)':'rgba(220,200,160,.15)';x.fillRect(rnd(k)*W,rnd(k+.5)*H,2,2)}
+ const v=x.createRadialGradient(640,360,300,640,360,800);v.addColorStop(0,'rgba(60,45,20,0)');v.addColorStop(1,'rgba(25,18,8,.65)');x.fillStyle=v;x.fillRect(0,0,W,H)}
+ const bar=55*ease(prog(t,0,.8))*(1-ease(prog(t,4.6,.8)));x.fillStyle='#000';x.fillRect(0,0,W,bar);x.fillRect(0,H-bar,W,bar);
+ if(!music||t>5.6){x.globalAlpha=.55+.45*Math.sin(t*5);x.textAlign='center';x.font='bold 28px system-ui,sans-serif';
+  x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);
+  x.fillStyle='#fff4d6';x.fillText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);x.globalAlpha=1}
+ if(debug)label('DEBUG MODE ON',GAP,t<5?75:GAP+17,17,'#7ff0ad','left');
+ label(soundText(),W-GAP,t<5?H-75:H-GAP,17,'#e8dcc0','right');
+ const fade=1-prog(t,0,1);if(fade){x.fillStyle=`rgba(11,6,24,${fade})`;x.fillRect(0,0,W,H)}
+ if(leaving){const a=(performance.now()-leaving)/900;if(film)V3.wash(`rgba(0,0,0,${cl(a)})`);else shade(a);setVolume(1-a);   // fade picture and music out
+  if(a>=1){leaving=0;screen='game';sceneStart=performance.now();resetCall()}}
+ x.restore();requestAnimationFrame(frame)}
+function titleStreet(t){   // the drawn street, its sky and its train (js/title.js)
  const g=x.createLinearGradient(0,0,0,600);
  g.addColorStop(0,'#4d5254');g.addColorStop(.6,'#8a8575');g.addColorStop(1,'#a89573');
  x.fillStyle=g;x.fillRect(-20,-20,W+40,H+40);
@@ -18,12 +39,8 @@ function frame(now){perfWatch(now);
  for(let i=0;i<260;i++){const a=((rnd(i)*1500-t*300)%1500+1500)%1500-100,b=612+rnd(i+90)*108;
   rect(a,b,2+rnd(i+4)*7,2+rnd(i+8)*3,['#31291f','#6a5a45','#27211a','#7b7568'][i%4])}
  for(let i=0;i<6;i++){const a=((i*310+rnd(i)*100-t*300)%1860+1860)%1860-200,b=630+rnd(i+2)*70;
-  x.beginPath();x.ellipse(a,b,55+rnd(i+6)*55,9+rnd(i)*8,0,0,7);x.fillStyle=i%2?'#6f705f':'#2a231b';x.fill()}
- x.save();x.translate(640,16);x.scale(.74,.74);x.translate(-640,-58);
- badge(t);
- word('GRAND THEFT',640,125,15.5,['#d8c98f','#b8903f','#8f5f2a'],t,1.5);
- word('INDIA',640,262,22,['#b8743c','#8f3f28','#5e2a22'],t,2.5);
- x.restore();
+  x.beginPath();x.ellipse(a,b,55+rnd(i+6)*55,9+rnd(i)*8,0,0,7);x.fillStyle=i%2?'#6f705f':'#2a231b';x.fill()}}
+function titleCars(t){   // the taxi, the rickshaw and the police after it
  const tx=((t*150+900)%1900)-300;x.save();x.translate(tx,622);x.scale(.62,.62);
  poly([[0,0],[0,-50],[50,-58],[78,-102],[180,-102],[222,-56],[275,-48],[275,0]],'#17161f');
  poly([[50,-58],[78,-108],[180,-108],[222,-56]],'#ffc41f');
@@ -33,21 +50,7 @@ function frame(now){perfWatch(now);
  if(d){const a=-340+ease(d)*1130;
   for(let i=0;i<14;i++){const q=(t*2.2+rnd(i))%1;x.globalAlpha=(1-q)*.35;disc(a-q*190,672-q*40*rnd(i+9),6+q*22,'#b9a6c9')}
   x.globalAlpha=1;rickshaw(a,640,t)}
- if(e)police(-320+ease(e)*500,643,t);
- x.restore();
- if(t>2.9&&t<3.4){x.fillStyle=`rgba(190,165,120,${(3.4-t)*.7})`;x.fillRect(0,0,W,H)}
- for(let i=0;i<500;i++){const k=i+Math.floor(t*12)*500;x.fillStyle=i%2?'rgba(0,0,0,.2)':'rgba(220,200,160,.15)';x.fillRect(rnd(k)*W,rnd(k+.5)*H,2,2)}
- const v=x.createRadialGradient(640,360,300,640,360,800);v.addColorStop(0,'rgba(60,45,20,0)');v.addColorStop(1,'rgba(25,18,8,.65)');x.fillStyle=v;x.fillRect(0,0,W,H);
- const bar=55*ease(prog(t,0,.8))*(1-ease(prog(t,4.6,.8)));x.fillStyle='#000';x.fillRect(0,0,W,bar);x.fillRect(0,H-bar,W,bar);
- if(!music||t>5.6){x.globalAlpha=.55+.45*Math.sin(t*5);x.textAlign='center';x.font='bold 28px system-ui,sans-serif';
-  x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);
-  x.fillStyle='#fff4d6';x.fillText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);x.globalAlpha=1}
- if(debug)label('DEBUG MODE ON',GAP,t<5?75:GAP+17,17,'#7ff0ad','left');
- label(soundText(),W-GAP,t<5?H-75:H-GAP,17,'#e8dcc0','right');
- const fade=1-prog(t,0,1);if(fade){x.fillStyle=`rgba(11,6,24,${fade})`;x.fillRect(0,0,W,H)}
- if(leaving){const a=(performance.now()-leaving)/900;shade(a);setVolume(1-a);   // fade picture and music out
-  if(a>=1){leaving=0;screen='game';sceneStart=performance.now();resetCall()}}
- x.restore();requestAnimationFrame(frame)}
+ if(e)police(-320+ease(e)*500,643,t)}
 // first press starts the music; later presses skip or replay the intro
 // The music lives in assets/music.mp3 (it used to be embedded as base64, which made the page 2.4MB).
 const MUSIC_URL='assets/music.mp3',MUSIC_SECONDS=40;   // the track's real length; trims encoder padding so the loop is seamless

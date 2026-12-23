@@ -25,6 +25,7 @@ const boat=(b,t,o={})=>{V.record(()=>L.boatTop(b.x,b.y,b.a,BL,CREW_BOAT.name,{pi
   V.man(ME,p.x,p.y,b.a+.10,V.playerLook(),{...wind,h:p.h,first:1,fine:1,act:(e,s)=>{gait(0,0,0);bone(1,-.05+w);bone(2,.04);reach(6,.30,1.10,.30,0,-1,.7);bone(9,.12);bone(12,-.10)}});
   V.man(BU,q.x,q.y,b.a-.12,V.LOOK.bunty,{...wind,h:q.h,first:1,fine:1,act:(e,s)=>{gait(0,0,0);bone(1,-.04-w);if(o.point)reach(6,.52,1.40+.02*Math.sin(e*2),.14,0,-1,.5);else reach(6,.26,1.0,.24,0,-1,.8);reach(3,-.12,.98,-.22,-.4,0,-1);bone(9,-.10);bone(12,.14)}})}};
 const gulls=(t,cx,cy,n,h0)=>{for(let i=0;i<n;i++){const a=t*(.10+.06*rnd(i))*(i%2?1:-1)+i*2.1,r=700+rnd(i+3)*1500,X=cx+Math.cos(a)*r+t*40,Y=cy+Math.sin(a)*r*.7,h=h0+rnd(i+1)*7+Math.sin(t*.5+i)*1.1,yaw=a+(i%2?H2:-H2),g=.10+.5*Math.sin(t*7.5+i)*(Math.sin(t*.4+i*2)>0?1:.15),k=i%2?.2:-.2;V.thing('gull',X,Y,h,yaw,{k:1.5,roll:k});V.thing('gullw',X,Y,h,yaw,{k:1.5,roll:k-g});V.thing('gullw',X,Y,h,yaw,{k:1.5,sz:-1,roll:k+g})}};
+V.filmKit={edge,shake,there,street,cityOn,gulls};   // the title uses them too (js/3d/title3.js)
 // ---------- the trip: each shot sets the scene, points the camera and says what moves ----------
 const lite=dt=>{const m=minute();V.daylight(m,dt);V.fx.exposure=m>1100?1.35:1.05};
 const sea=(t,dt,draw)=>{lite(dt);V.picture(t,{ahead:2200,live:q=>{V.clearTags();V.isleLight();V.isleLive(q);draw(q);V.propsEnd()}})};

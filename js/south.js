@@ -237,7 +237,7 @@ function southPeople(){const S=SOUTH;if(!S)return;const r=prng(4646),add2=(a,b,o
   add2(a,side<2?{x:a.x+(r()-.5)*1400,y:a.y}:{x:a.x,y:a.y+(r()-.5)*1400},{v:25+r()*25})}   // shoppers round Crawford Market
  for(const s of S.stations){const q=s.out;for(let n=0;n<8;n++){const a={x:q.x+(r()-.5)*900,y:q.y+(r()-.5)*260};add2(a,{x:a.x+(r()-.5)*700,y:a.y+(r()-.5)*120},{v:35})}}}
 // ---------- every frame: the clock on C.S.T. ----------
-function southDraw(t,v){if(!SOUTH)return;
+function southDraw(t,v){if(V3.recording)return V3.live.south(t);if(!SOUTH)return;
  {const K=SOUTH.dock;if(v.r>-14000&&v.l<1500&&v.b>35000&&v.t<44000){   // Koliwada's boats: rocking at the jetties, and heading out and home
   for(const b of K.moored)if(b.x>v.l-400&&b.x<v.r+400&&b.y>v.t-400&&b.y<v.b+400)drawMachwa(b.x,b.y,b.ang+Math.sin(t*1.3+b.seed)*.03,b.l,b.seed,Math.sin(t*1.7+b.seed%7)*6,0);
   const L=KOLI_ROUTE,len=lenOf(L);for(const b of K.sailing){const q=along(L,((t*110/len+b.t)%1)*len);if(q.x>v.l-500&&q.x<v.r+500&&q.y>v.t-500&&q.y<v.b+500)drawMachwa(q.x,q.y,q.ang,b.l,b.seed,Math.sin(t*2+b.seed)*5,1)}}}
@@ -340,7 +340,7 @@ function drawJetty(j){const h=j.y1-j.y0;gr(j.x-j.w/2+40,j.y0+60,j.w,h,'rgba(0,0,
 function drawBreakwater(){const L=[[-4700,35600],[-4500,37400],[-3900,38700],[-3000,39100]];G.lineJoin='round';G.lineCap='round';gl(L,'rgba(0,0,0,.25)',620);gl(L,'#6a6660',560);   // tetrapods piled into a breakwater, the basin behind it calm
  for(let i=1;i<L.length;i++){const [a,b]=L[i-1],[c,d]=L[i],len=Math.hypot(c-a,d-b);for(let s=0;s<len;s+=110)for(const o of [-160,0,160]){const x=a+(c-a)*s/len+o*(b-d)/len,y=b+(d-b)*s/len+o*(c-a)/len,k=s+o;G.save();G.translate(x,y);G.rotate(rnd(k)*6);gr(-40,-12,80,24,'#8a867e');gr(-12,-40,24,80,'#9a968e');G.restore()}}
  gd(-3000,39100,60,'#2f8a3a');gd(-3000,39100,30,'#f4f0e0')}   // the green light at its tip
-function drawMachwa(x,y,ang,l,seed,bob,moving,dry){   // a Koli machwa: a narrow wooden boat painted bright, a little wheelhouse, flags, an outboard at the stern
+function drawMachwa(x,y,ang,l,seed,bob,moving,dry){if(V3.recording)return V3.live.machwa(x,y,ang,l,seed,bob,moving);   // a Koli machwa: a narrow wooden boat painted bright, a little wheelhouse, flags, an outboard at the stern
  const r2=prng(seed),hull=['#1f5fa8','#c0392b','#2e8a4a','#e8b21c','#7a3aa0','#d35400'][Math.floor(r2()*6)],trim=['#f4f0e0','#f1c40f','#e8e2d8'][Math.floor(r2()*3)],w=l*.27;
  G.save();G.translate(x,y+bob);G.rotate(ang);
  if(moving){G.globalAlpha=.35;gp([[-l/2,0],[-l/2-260,-w*1.2],[-l/2-260,w*1.2]],'#e8f4f8');G.globalAlpha=1}   // the wake

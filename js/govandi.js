@@ -267,7 +267,7 @@ function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
   gt(b2.l+' WING',b2.x+b2.w/2,b2.y+b2.h-60,80,'rgba(90,80,70,.35)');
   const fy=p.face==='up'?b2.y:b2.y+b2.h-50;gr(b2.x,fy,b2.w,50,p.col);for(let k=b2.x+80;k<b2.x+b2.w-60;k+=170)gr(k,fy+10,90,30,'#5a6a72');   // facade with windows, on the gate side
   const dx2=b2.x+b2.w/2-70,dy2=p.face==='up'?b2.y-10:b2.y+b2.h-30;gr(dx2,dy2,140,40,'#5d4030')}
- for(const c of p.cars){if(c.v.burnt)continue;gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,30);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+14,c.w-150,c.h-28,'rgba(0,0,0,.25)');gr(c.x+c.w-90,c.y+16,36,c.h-32,'#8fe0e8')}
+ for(const c of p.cars){if(c.v.burnt||V3.painting)continue;gr(c.x+16,c.y+18,c.w,c.h,'rgba(0,0,0,.3)');G.beginPath();G.roundRect(c.x,c.y,c.w,c.h,30);G.fillStyle=c.col;G.fill();gr(c.x+70,c.y+14,c.w-150,c.h-28,'rgba(0,0,0,.25)');gr(c.x+c.w-90,c.y+16,36,c.h-32,'#8fe0e8')}
  for(const sc of p.scooters){gr(sc.x,sc.y,170,60,['#2f4f6f','#c0392b','#e8e2d8'][Math.floor(sc.x)%3]);gd(sc.x+20,sc.y+30,22,'#17161f');gd(sc.x+150,sc.y+30,22,'#17161f')}
  // compound wall and gate
  const gy=p.face==='up'?b:b+h-wall,{x:gx,w:gw}=p.gate,wc='#cfc6b2';
@@ -277,8 +277,8 @@ function drawSociety(p){const {x:a,y:b,w,h}=p,s=p.seed,wall=24;
  const by=p.face==='up'?b-70:b+h+20;G.font='bold 36px system-ui,sans-serif';const tw=Math.min(w-120,G.measureText(p.name).width+40);
  gr(gx-tw-40,by,tw,50,'#2b3a52');gt(p.name,gx-40-tw/2,by+37,32,'#f2ecd8','center',tw-20);   // society name board
  if(p.road){const right=Math.abs(a+w-p.road.x)<5,sx=right?a+w:a-70;   // shops let into the road-facing wall
-  for(let y0=b+100;y0<b+h-400;y0+=420){gr(sx,y0,70,360,['#c0392b','#2f6f8f','#d98c2b','#3a7d44'][(s+y0)%4]);for(let k=0;k<360;k+=48)gr(sx,y0+k,70,24,'rgba(255,255,255,.3)');
-   G.save();G.translate(right?a+w-40:a+40,y0+180);G.rotate(right?-Math.PI/2:Math.PI/2);gr(-170,-24,340,48,'#e8d6a0');gt(SHOP_WORDS[(s+y0)%SHOP_WORDS.length],0,13,30,'#4a1c14','center',320);G.restore()}}}
+  for(let y0=b+100;y0<b+h-400;y0+=420){gr(sx,y0,70,360,['#c0392b','#2f6f8f','#d98c2b','#3a7d44'][Math.abs(Math.floor(s+y0))%4]);for(let k=0;k<360;k+=48)gr(sx,y0+k,70,24,'rgba(255,255,255,.3)');
+   G.save();G.translate(right?a+w-40:a+40,y0+180);G.rotate(right?-Math.PI/2:Math.PI/2);gr(-170,-24,340,48,'#e8d6a0');gt(shopWordAt(s+y0),0,13,30,'#4a1c14','center',320);G.restore()}}}
 function drawChawl(c){const s=c.seed;gr(c.x+70,c.y+70,c.w,c.h,'rgba(0,0,0,.32)');   // old two-storey chawl: tin roof, a common balcony on the lane side
  gr(c.x,c.y,c.w,c.h,['#8e8a80','#7a6a5a','#9a958a'][s%3]);for(let k=14;k<c.w;k+=28)gr(c.x+k,c.y,8,c.h,'rgba(0,0,0,.13)');
  gr(c.x,c.y+c.h/2-8,c.w,16,'rgba(0,0,0,.18)');for(let i=0;i<6;i++)gr(c.x+rnd(s+i)*(c.w-60),c.y+rnd(s+i+.5)*(c.h-30),30+rnd(s+i)*50,14,'rgba(110,52,20,.4)');
@@ -316,7 +316,7 @@ function drawParked(v){G.save();G.translate(v.x,v.y);G.rotate(v.ang);   // parke
 function drawPark(){const q=GOV.park;gr(q.x,q.y,q.w,q.h,'#5f7a4a');for(let i=0;i<500;i++)gr(q.x+rnd(i+3)*q.w,q.y+rnd(i+4)*q.h,8,5,i%2?'#4f6b3e':'#7a8a5a');
  G.strokeStyle='#b8a888';G.lineWidth=120;G.beginPath();G.ellipse(q.x+q.w/2,q.y+q.h/2,q.w/2-260,q.h/2-260,0,0,7);G.stroke();   // walking track
  for(const [bx,byy] of [[q.x+q.w/2-200,q.y+q.h/2],[q.x+q.w/2+80,q.y+q.h/2-60]]){gr(bx,byy,160,50,'#8a6a42')}
- G.strokeStyle='#3a3f44';G.lineWidth=14;G.strokeRect(q.x,q.y,q.w,q.h);gr(q.x+q.w/2-200,q.y+q.h-14,400,14,'#6f6b62');
+ G.strokeStyle='#3a3f44';G.lineWidth=14;G.strokeRect(q.x,q.y,q.w,q.h);gr(q.x+q.w/2-200,q.y+q.h-14,400,14,'#6f6b62');if(!V3.painting)for(const k of [-220,220])gr(q.x+q.w/2+k-25,q.y+q.h-25,50,50,'#d8ccb0');
  gr(q.x+q.w/2-360,q.y+q.h+20,720,60,'#2b3a52');gt('AFGAHN QUEEN PARK',q.x+q.w/2,q.y+q.h+64,40,'#f2ecd8')}
 function drawMandir(){const m=GOV.mandir,cx=m.x+m.w/2,cy=m.y+m.h/2;gr(m.x+20,m.y+20,m.w,m.h,'rgba(0,0,0,.3)');
  for(const [d,c] of [[0,'#e8e0cc'],[60,'#f2c060'],[120,'#e8861c']])gr(m.x+d,m.y+d,m.w-d*2,m.h-d*2,c);gl([[cx,cy],[cx,cy-200]],'#5a3a22',8);gp([[cx,cy-200],[cx+90,cy-175],[cx,cy-150]],'#ff7a1a');
@@ -351,7 +351,7 @@ function govandiMinimap(){
  for(const r2 of [GOV.station,GOV.centre])gr(r2.x,r2.y,r2.w,r2.h,'#fff4d6');
  G.restore()}
 // ---------- every frame ----------
-function govandiDraw(t,v){if(!GOV)return;
+function govandiDraw(t,v){if(V3.recording)return V3.live.govandi(t,v);if(!GOV)return;
  for(const c of GOV.cars){const p=carPos(c);if(p.x>v.l-700&&p.x<v.r+700&&p.y>v.t-700&&p.y<v.b+700&&carShown(c,p))drawCar(c)}
  for(const w of GOV.watchmen)if(w.x>v.l-100&&w.x<v.r+100&&w.y>v.t-100&&w.y<v.b+100)person(w.x,w.y,w.ang,{shirt:'#7a6a4a',hair:'#17110d',v:0,ph:0},t,false)}
 function govandiOverhead(){if(!GOV)return;   // tree canopies over the player, see-through when you stand under one

@@ -180,7 +180,7 @@ function golfTap(px,py){const ph=GF.phase;
  if(ph==='aim'){if(gInBox(px,py,meterBox())){golfPress();return true}const P2=golfPanel();
   if(gInBox(px,py,{x:P2.x,y:P2.clubY-20,w:60,h:30})){golfClub(-1);return true}if(gInBox(px,py,{x:P2.x+P2.w-60,y:P2.clubY-20,w:60,h:30})){golfClub(1);return true}
   if(gInBox(px,py,P2.map)){GF.look=!GF.look;return true}
-  GF.aim=Math.atan2(py+camY-GF.ball.y,px+camX-GF.ball.x);return true}   // a click or tap on the world: aim there
+  {const q=V3.on?V3.groundAt(px,py):{x:px+camX,y:py+camY};GF.aim=Math.atan2(q.y-GF.ball.y,q.x-GF.ball.x)}return true}   // a click or tap on the world: aim there
  if(ph==='swing'||ph==='flight'||ph==='holed'||ph==='end'){golfPress();return true}
  return false}
 // ---------- sounds ----------
@@ -199,7 +199,7 @@ function golfTheta(){const now=performance.now(),ph=GF.phase,put=CLUBS[ph==='aim
  if(ph==='swing'){const M=GF.meter;return put?th0+M.m*(top-th0):th0+Math.max(0,M.m)/1.1*(top-th0)}
  const t=(now-(GF.swungAt||0))/1000;return put?-.6*Math.min(1,t/.25):-2.6*(1-(1-Math.min(1,t/.22))**2)}   // the follow-through, held
 const golfPose=()=>GF&&!driving&&area==='dharavi'&&(['aim','swing','flight'].includes(GF.phase)||GF.swungAt&&movedAt<=GF.stopAt&&GF.stopAt>GF.swungAt&&performance.now()-GF.stopAt<6000);
-function drawGolfer(){const a=room().x+P.x,b=room().y+P.y,ph=GF.phase,C=CLUBS[ph==='aim'||ph==='swing'?GF.club:GF.club0??GF.club],th=golfTheta();
+function drawGolfer(){if(V3.recording)return V3.live.golfer();const a=room().x+P.x,b=room().y+P.y,ph=GF.phase,C=CLUBS[ph==='aim'||ph==='swing'?GF.club:GF.club0??GF.club],th=golfTheta();
  const skin='#a96f48',hair='#17110d',edge='#1d1410',shirt=save.shirt||'#4f7f78';
  x.save();oval(a+5,b+7,24,25,'rgba(0,0,0,.32)');x.translate(a,b);x.rotate(dir);x.scale(SIZE,SIZE);
  for(const k of [-1,1]){oval(2,k*15,12,6.5,'#3f5f7d',edge);oval(9,k*15,4,4.5,skin)}   // feet apart, square to the line
@@ -214,7 +214,7 @@ function drawGolfer(){const a=room().x+P.x,b=room().y+P.y,ph=GF.phase,C=CLUBS[ph
  oval(-1,0,13.5,14.5,'#f2f2ea',edge);oval(10,0,4.5,10,'#e2e2d6');disc(-1,0,2,'#cfcfc2');   // a white golf cap
  x.restore();x.restore()}
 {const d0=drawPlayer;drawPlayer=function(){if(golfPose())drawGolfer();else d0()}}
-function golfGround(){if(!GF||area!=='dharavi')return;const b=GF.ball,g=gCourse(),now=performance.now();
+function golfGround(){if(V3.recording)return V3.live.golf();if(!GF||area!=='dharavi')return;const b=GF.ball,g=gCourse(),now=performance.now();
  const gr=greenAt(b.x,b.y);if(gr&&GF.phase!=='holed'&&(GF.phase!=='flight'||!b.air)){const [sx,sy]=gr.slope,m=Math.hypot(sx,sy),ux=sx/m,uy=sy/m,o=(now/900%1)*60;   // which way the green runs
   for(let ix=-300;ix<=300;ix+=100)for(let iy=-300;iy<=300;iy+=100){const px=gr.green[0]+ix,py=gr.green[1]+iy;if(Math.hypot(ix,iy)>280||Math.hypot(px-gr.cup.x,py-gr.cup.y)<40)continue;
    const q=px+ux*(o-30),r=py+uy*(o-30);G.globalAlpha=.4*Math.sin(o/60*Math.PI);gl([[q-uy*9,r+ux*9],[q+ux*16,r+uy*16],[q+uy*9,r-ux*9]],'#ffffff',4,'round');G.globalAlpha=1}}
@@ -224,7 +224,7 @@ function golfGround(){if(!GF||area!=='dharavi')return;const b=GF.ball,g=gCourse(
 const gr2=(a,b,w,h,c)=>{G.fillStyle=c;G.fillRect(a,b,w,h)};
 {const s0=drawScorch;drawScorch=function(){s0();golfGround()}}
 const golfP=()=>{const M=GF.meter;return M?(M.st==='up'?Math.max(.05,M.m):M.p):1};   // the power the aim line shows
-function golfOverhead(){if(!GF||area!=='dharavi')return;const b=GF.ball,now=performance.now(),ph=GF.phase,h=gCourse().holes[GF.hole];
+function golfOverhead(){if(V3.recording||!GF||area!=='dharavi')return;const b=GF.ball,now=performance.now(),ph=GF.phase,h=gCourse().holes[GF.hole];
  if(GF.trail.length>1&&ph==='flight'&&!CLUBS[GF.club0].putt){G.lineCap='round';for(let i=1;i<GF.trail.length;i++){const p=GF.trail[i-1],q=GF.trail[i];G.globalAlpha=i/GF.trail.length*.55;gl([[p.x,p.y],[q.x,q.y]],'#ffffff',3+q.z/120)}G.globalAlpha=1}   // the tracer
  if(b.air&&b.moving){const r=7.5*(1+b.z/600);gd(b.x,b.y,r,'#f4f4ee');gd(b.x-r*.3,b.y-r*.3,r*.35,'#ffffff')}
  for(const f of GF.fx){const t=(now-f.at)/1400;G.globalAlpha=1-t;
@@ -255,15 +255,16 @@ function golfHud(){const g=gCourse();if(!g||screen!=='game')return;const now=per
   x.font=`bold ${sz}px system-ui,sans-serif`;x.textAlign='center';x.lineWidth=8;x.strokeStyle='rgba(10,8,4,.85)';x.strokeText(pp.txt,640,y);x.fillStyle=pp.col;x.fillText(pp.txt,640,y);
   if(pp.sub){x.font='bold 17px system-ui,sans-serif';x.lineWidth=5;x.strokeText(pp.sub,640,y+32);x.fillStyle='#fff4d6';x.fillText(pp.sub,640,y+32)}x.restore()}}
  if(ph==='end')golfSummary()}
-function golfAimEdge(){const b=GF.ball,C=CLUBS[GF.club];if(C.putt)return;const L=clubCarry()*golfP(),bx=b.x-camX,by=b.y-camY,ux=Math.cos(GF.aim),uy=Math.sin(GF.aim);   // where the shot lands, when that is off the screen
+function golfAimEdge(){if(V3.on)return;const b=GF.ball,C=CLUBS[GF.club];if(C.putt)return;const L=clubCarry()*golfP(),bx=b.x-camX,by=b.y-camY,ux=Math.cos(GF.aim),uy=Math.sin(GF.aim);   // where the shot lands, when that is off the screen
  const x0=40,x1=W-GAP-280,y0=40,y1=H-GAP-130;if(bx+ux*L>x0&&bx+ux*L<x1&&by+uy*L>y0&&by+uy*L<y1)return;
  let t=L;if(ux>0)t=Math.min(t,(x1-bx)/ux);if(ux<0)t=Math.min(t,(x0-bx)/ux);if(uy>0)t=Math.min(t,(y1-by)/uy);if(uy<0)t=Math.min(t,(y0-by)/uy);if(t<60)return;
  const px=bx+ux*t,py=by+uy*t;x.save();x.translate(px,py);x.rotate(GF.aim);x.beginPath();x.moveTo(16,0);x.lineTo(-8,-11);x.lineTo(-8,11);x.closePath();x.fillStyle='#ffe7a8';x.fill();x.strokeStyle='#111';x.lineWidth=2.5;x.stroke();x.restore();
  const tx=px-ux*40,ty=py-uy*40;x.font='bold 18px system-ui,sans-serif';const tw=x.measureText(`${Math.round(L/GPX)} m`).width+16;rect(tx-tw/2,ty-14,tw,26,'rgba(0,0,0,.7)');label(`${Math.round(L/GPX)} m`,tx,ty+6,18,'#ffe7a8')}
-function golfPrompt(wx,wy,txt){const px=wx-camX,py=wy-camY;x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
+function golfPrompt(wx,wy,txt){const q=V3.onScreen(wx,wy,1.2),px=V3.on?Math.max(220,Math.min(W-220,q.behind?640:q.x)):q.x,py=V3.on?Math.max(160,Math.min(H-200,q.behind?420:q.y)):q.y;x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
-function golfEdge(b){const sx=b.x-camX,sy=b.y-camY;if(sx>30&&sx<W-30&&sy>30&&sy<H-30)return;const cx=W/2,cy=H/2,a=Math.atan2(sy-cy,sx-cx),k=Math.min((W/2-70)/Math.abs(Math.cos(a)||1e-6),(H/2-70)/Math.abs(Math.sin(a)||1e-6));
- const px=cx+Math.cos(a)*k,py=cy+Math.sin(a)*k;x.save();x.translate(px,py);x.rotate(a);x.beginPath();x.moveTo(22,0);x.lineTo(-10,-14);x.lineTo(-10,14);x.closePath();x.fillStyle='#ffe14d';x.fill();x.strokeStyle='#111';x.lineWidth=3;x.stroke();x.restore();
+function golfEdge(b){if(V3.on){const q=V3.edge(b.x,b.y,.4);if(!q)return;golfArrow(q.x,q.y,q.a,b);return}const sx=b.x-camX,sy=b.y-camY;if(sx>30&&sx<W-30&&sy>30&&sy<H-30)return;const cx=W/2,cy=H/2,a=Math.atan2(sy-cy,sx-cx),k=Math.min((W/2-70)/Math.abs(Math.cos(a)||1e-6),(H/2-70)/Math.abs(Math.sin(a)||1e-6));
+ golfArrow(cx+Math.cos(a)*k,cy+Math.sin(a)*k,a,b)}
+function golfArrow(px,py,a,b){x.save();x.translate(px,py);x.rotate(a);x.beginPath();x.moveTo(22,0);x.lineTo(-10,-14);x.lineTo(-10,14);x.closePath();x.fillStyle='#ffe14d';x.fill();x.strokeStyle='#111';x.lineWidth=3;x.stroke();x.restore();
  const d=Math.round(Math.hypot(P.x-b.x,P.y-b.y)/GPX);label(`BALL ${d} m`,px-Math.cos(a)*44,py-Math.sin(a)*44+6,15,'#ffe7a8')}
 function golfCard(g,h){const Pn=golfPanel(),{x:px,y:py,w}=Pn,b=GF.ball,now=performance.now();panel(px,py,w,Pn.h);
  label('GOLF',px+12,py+23,14,'#b89a4a','left');label(`HOLE ${GF.hole+1}/3 · PAR ${h.par} · ${Math.round(h.len/GPX)} m`,px+w-12,py+23,13,'#fff4d6','right');
@@ -296,7 +297,7 @@ function golfCard(g,h){const Pn=golfPanel(),{x:px,y:py,w}=Pn,b=GF.ball,now=perfo
 function golfMeter(){const B=meterBox(),C=CLUBS[GF.club],M=GF.meter,now=performance.now();panel(B.x,B.y,B.w,B.h);
  const bx=B.x+20,bw=B.w-40,by=B.y+40,bh=22;
  if(C.putt){rect(bx,by,bw,bh,'#26302a');const g2=x.createLinearGradient(bx,0,bx+bw,0);g2.addColorStop(0,'#5f9a4a');g2.addColorStop(1,'#e8c04a');x.fillStyle=g2;x.fillRect(bx,by,bw*(M?M.m:0),bh);
-  for(const q of [.25,.5,.75])rect(bx+bw*q-1,by,2,bh,'rgba(0,0,0,.5)');const need=Math.min(1,toPin()/(C.carry*(GF.lie==='green'?1:.25)));rect(bx+bw*need-2,by-6,4,bh+12,'#ffffff');label('HOLE',bx+bw*need,by+bh+16,11,'#ffffff');
+  for(const q of [.25,.5,.75])rect(bx+bw*q-1,by,2,bh,'rgba(0,0,0,.5)');const need=Math.min(1,toPin()/(C.carry*(GF.lie==='green'?1:.25)));rect(bx+bw*need-2,by-6,4,bh+12,'#ffffff');label('HOLE',bx+bw*need+(need>.9?-8:8),by+bh/2+5,12,'#ffffff',need>.9?'right':'left');
   label(`PUTTER · UP TO ${Math.round(C.carry/GPX)} m ON THE GREEN`,B.x+20,B.y+25,15,'#ffe7a8','left');label(M?`${K('E')}: HIT IT`:`${K('E')}: START THE PUTT`,B.x+B.w-20,B.y+25,15,'#fff4d6','right')}
  else{const X=m=>bx+(m+.18)/1.28*bw;rect(bx,by,bw,bh,'#26302a');rect(X(1),by,X(1.1)-X(1),bh,'#8a2a22');rect(X(-.08),by,X(.08)-X(-.08),bh,'#a08a2a');rect(X(-.03),by,X(.03)-X(-.03),bh,'#3aa85a');
   if(M){const p=M.st==='up'?M.m:M.p;const g2=x.createLinearGradient(X(0),0,X(1.1),0);g2.addColorStop(0,'rgba(95,154,74,.85)');g2.addColorStop(.85,'rgba(232,192,74,.85)');g2.addColorStop(1,'rgba(220,70,50,.9)');x.fillStyle=g2;x.fillRect(X(0),by+4,Math.max(0,X(p)-X(0)),bh-8);
@@ -305,7 +306,7 @@ function golfMeter(){const B=meterBox(),C=CLUBS[GF.club],M=GF.meter,now=performa
   const m=M?M.m:0;rect(X(m)-3,by-8,6,bh+16,'#ffffff');rect(X(m)-1,by-8,2,bh+16,'#111');
   label(`${C.name} · ${Math.round(clubCarry()/GPX)} m · LIE ${LIE_NAME[GF.lie]}`,B.x+20,B.y+25,15,'#ffe7a8','left');
   label(!M?`${K('E')}: SWING`:M.st==='up'?`${K('E')}: SET THE POWER`:`${K('E')}: HIT IT IN THE GREEN`,B.x+B.w-20,B.y+25,15,'#fff4d6','right')}
- label(joyOn()?'TAP THE GROUND TO AIM · MAP: LOOK · ◀ ▶: CLUB · TAP HERE TO SWING':'A/D AIM (SHIFT: FINE) · W/S CLUB · HOLD R: LOOK · X STEP AWAY',640,B.y+B.h-10,12,'rgba(232,220,192,.8)')}
+ label(joyOn()?'TAP THE GROUND TO AIM · MAP: LOOK · ◀ ▶: CLUB · TAP HERE TO SWING':(V3.on?'MOUSE OR A/D: AIM · CLICK: SWING · W/S CLUB · HOLD R: LOOK · X STEP AWAY':'A/D AIM (SHIFT: FINE) · W/S CLUB · HOLD R: LOOK · X STEP AWAY'),640,B.y+B.h-10,12,'rgba(232,220,192,.8)')}
 function golfSummary(){const g=gCourse(),w=560,h=300,px=640-w/2,py=130;panel(px,py,w,h);const gs=golfSave(),par=GOLF_PARS.reduce((s,n)=>s+n,0),vs=GF.total-par;
  label('ROUND OVER · APPA GOLF CLUB',640,py+40,24,'#ffe7a8');
  const cols=['HOLE','1','2','3','TOTAL'],cw=w/6;cols.forEach((c,i)=>label(c,px+cw*(i+1),py+86,14,'#b89a4a'));

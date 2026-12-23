@@ -172,7 +172,7 @@ function wCopStep(p,tx,ty,dt){const sp=p.spd||220,was={x:p.pos.x,y:p.pos.y};step
  if(Math.hypot(p.pos.x-was.x,p.pos.y-was.y)>.5)return;const d=Math.hypot(tx-was.x,ty-was.y)||1,s=p.slide||(p.slide=Math.random()<.5?1:-1);
  stepTo(p,was.x-(ty-was.y)/d*s*80,was.y+(tx-was.x)/d*s*80,sp,dt);if(Math.hypot(p.pos.x-was.x,p.pos.y-was.y)<.5)p.slide=-s}
 function wCopShoot(p,d,now){const smg=p.wpn==='smg',cd=(smg?300:1350-WS.stars*90)*(.8+Math.random()*.4);if(now-(p.hitAt||0)<cd)return;p.hitAt=now;
- const hit=Math.random()<(driving?.26:.4)+WS.stars*.03-(d>380?.1:0),ang=p.pos.ang+(hit?0:(Math.random()-.5)*.5);
+ const hit=Math.random()<(driving?.26:.4)+WS.stars*.03-(d>far3(380)?.1:0),ang=p.pos.ang+(hit?0:(Math.random()-.5)*.5);
  SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:hit?P.x:p.pos.x+Math.cos(ang)*(d+300),y1:hit?P.y:p.pos.y+Math.sin(ang)*(d+300),at:now,kind:'tracer'});
  if(!hit)return;if(driving){hurtVehicle(driving,smg?1.5:3);hurtPlayer(smg?1:3)}else{hurtPlayer(Math.round([0,6,7,8,9,10][WS.stars]*(smg?.55:1)));SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}
 // ---------- police explosives (two stars and up) ----------
@@ -181,7 +181,7 @@ function wCopShoot(p,d,now){const smg=p.wpn==='smg',cd=(smg?300:1350-WS.stars*90
 // red ring round them, so you have a moment to get clear. They only hurt you (and what you're in): never anyone else,
 // another car or a stall (blastAt's o.cop in js/explosions.js), and they're not a crime of yours.
 const NADE_GAP=[0,0,6500,5000,4000,3000];   // the least time between police explosives, by stars
-function copNade(p,d,now){if(WS.stars<2||area!=='dharavi'||d<260||d>720||now<(p.nadeAt||0)||now<WS.nadeAt||now-WS.popAt<3000)return false;
+function copNade(p,d,now){if(WS.stars<2||area!=='dharavi'||d<260||d>far3(720)||now<(p.nadeAt||0)||now<WS.nadeAt||now-WS.popAt<3000)return false;
  if(driving&&Math.abs(driving.v0)>220)return false;
  const id=Math.random()<(WS.stars>=4?.45:.25)?'gelatin':'grenade',fly=250+d*.8,lead=driving?driving.v0*(fly+BOMBS[id].fuse*.5)/1000:0,ang=driving?driving.ang:0,
   tx=P.x+Math.cos(ang)*lead+(Math.random()-.5)*140,ty=P.y+Math.sin(ang)*lead+(Math.random()-.5)*140,a=Math.atan2(ty-p.pos.y,tx-p.pos.x);
@@ -195,14 +195,15 @@ function wCopAI(p,dt,now){const d=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);
  if(!WS.stars||p.leave){p.leave=1;if(p.a){p.ai=null;p.mode='back';return}   // stood down: a patrolman goes back to his beat; the rest walk off
   const ux=(p.pos.x-P.x)/(d||1),uy=(p.pos.y-P.y)/(d||1);wCopStep(p,p.pos.x+ux*80,p.pos.y+uy*80,dt);
   if(area==='dharavi'?!inView(p.pos.x,p.pos.y,120):d>1500)MOB.delete(p);return}
- if(now>(p.lookAt||0)){p.lookAt=now+160+Math.random()*60;p.sees=d<wRange(area==='station'?1500:1000)&&clearLine(p.pos.x,p.pos.y,P.x,P.y)}
- if(p.sees&&d>1600)p.sees=false;   // you're long gone since they last looked
+ if(now>(p.lookAt||0)){p.lookAt=now+160+Math.random()*60;p.sees=d<wRange(area==='station'||V3.on?1500:1000)&&clearLine(p.pos.x,p.pos.y,P.x,P.y)}
+ if(p.sees&&d>(V3.on?2200:1600))p.sees=false;   // you're long gone since they last looked
  if(p.sees){WS.sawAt=now;p.ti=null;p.pos.ang=Math.atan2(P.y-p.pos.y,P.x-p.pos.x);
   const angry=WS.stars>=2||armedNow()&&now-attackedAt<20000;
   if(!driving&&WS.stars<=2&&d<62){p.cuffAt=now;return}   // cuffs on
   if(angry&&copNade(p,d,now))return;
-  if(angry&&!(WS.stars<=2&&!driving&&d<260)){const range=p.wpn==='smg'?520:430;if(d>range)wCopStep(p,P.x,P.y,dt);else if(d<180)wCopStep(p,p.pos.x-(P.x-p.pos.x)/d*60,p.pos.y-(P.y-p.pos.y)/d*60,dt);wCopShoot(p,d,now);return}
+  if(angry&&!(WS.stars<=2&&!driving&&d<260)){const range=far3(p.wpn==='smg'?520:430);if(d>range)wCopStep(p,P.x,P.y,dt);else if(d<180)wCopStep(p,p.pos.x-(P.x-p.pos.x)/d*60,p.pos.y-(P.y-p.pos.y)/d*60,dt);wCopShoot(p,d,now);return}
   wCopStep(p,P.x,P.y,dt);return}
+ if(p.hold){if(WS.rb&&d>900){p.pos.ang=Math.atan2(P.y-p.pos.y,P.x-p.pos.x);return}p.hold=0}   // at a roadblock: they wait for you there
  const tr=WS.trail;   // can't see you: along the way you went while they could, then round where you were last seen
  if(p.ti!=null&&p.ti<tr.length){const q=tr[p.ti];wCopStep(p,q.x,q.y,dt);if(Math.hypot(q.x-p.pos.x,q.y-p.pos.y)<50)p.ti++;return}
  if(now>(p.findAt||0)){p.findAt=now+600;p.ti=null;for(let i=tr.length-1;i>=Math.max(0,tr.length-60);i--){const q=tr[i];if(Math.hypot(q.x-p.pos.x,q.y-p.pos.y)<1100&&clearLine(p.pos.x,p.pos.y,q.x,q.y)){p.ti=i;break}}if(p.ti!=null)return}
@@ -210,7 +211,7 @@ function wCopAI(p,dt,now){const d=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);
  if(!p.wander||now>p.wanderAt||Math.hypot(p.wander.x-p.pos.x,p.wander.y-p.pos.y)<50){p.wander={x:L.x+(Math.random()-.5)*2*r,y:L.y+(Math.random()-.5)*2*r};p.wanderAt=now+4000+Math.random()*2000}
  wCopStep(p,p.wander.x,p.wander.y,dt)}
 function footSpot(cx,cy){   // somewhere just off screen round (cx, cy), clear to stand on: one with a clear run at you first
- let any=null;for(const r of [850,1050,1300])for(let g=Math.random()*6.28,i=0;i<14;i++,g+=.45){const x0=cx+Math.cos(g)*r,y0=cy+Math.sin(g)*r;if(inView(x0,y0,60)||worldBlocked(x0,y0,R+4))continue;
+ let any=null;for(const r of [850,1050,1300,1650].map(far3))for(let g=Math.random()*6.28,i=0;i<14;i++,g+=.45){const x0=cx+Math.cos(g)*r,y0=cy+Math.sin(g)*r;if(inView(x0,y0,60)||worldBlocked(x0,y0,R+4))continue;
   if(clearLine(x0,y0,P.x,P.y))return{x:x0,y:y0};any=any||{x:x0,y:y0}}return any}
 
 // ---------- the police cars ----------
@@ -219,11 +220,11 @@ function makeCar(x,y,ang,o={}){const five=WS.stars>=5;
  const c={k:'car',l:390,w:165,col:'#f4f4f2',cop:five?2:LIVERIES[Math.floor(Math.random()*LIVERIES.length)],hp:five?240:170,free:1,empty:0,locked:1,wcar:1,siren:1,zone:'dharavi',v0:0,ang,x,y,crew:2,stuckT:0,shotAt:0,ramAt:0,...o};
  PARKED.push(c);WS.cars.push(c);return c}
 function wSpot(c,cx,cy){   // a road near (cx, cy), out of sight, pointing that way: or open ground if there's no road near
- if(typeof NET!=='undefined'&&NET){const near=NET.edges.map(e=>({e,q:rnProj(e.pts,cx,cy)})).filter(o=>o.q.d<2600).sort((u,v)=>u.q.d-v.q.d).slice(0,12);
-  for(const {e,q} of near)for(const ds of [900,-900,1300,-1300,1800,-1800,2500,-2500]){const s0=q.s+ds;if(s0<0)continue;const pr=rnSub(e.pts,s0,s0+40);if(pr.length<2)continue;
-   const [[x1,y1],[x2,y2]]=pr,d=Math.hypot(x1-P.x,y1-P.y);if(d<800||d>3600||inView(x1,y1,260))continue;let ang=Math.atan2(y2-y1,x2-x1);if(Math.cos(ang-Math.atan2(cy-y1,cx-x1))<0)ang+=Math.PI;
+ if(typeof NET!=='undefined'&&NET){const near=NET.edges.map(e=>({e,q:rnProj(e.pts,cx,cy)})).filter(o=>o.q.d<far3(2600)).sort((u,v)=>u.q.d-v.q.d).slice(0,12);
+  for(const {e,q} of near)for(const ds of [900,-900,1300,-1300,1800,-1800,2500,-2500].map(far3)){const s0=q.s+ds;if(s0<0)continue;const pr=rnSub(e.pts,s0,s0+40);if(pr.length<2)continue;
+   const [[x1,y1],[x2,y2]]=pr,d=Math.hypot(x1-P.x,y1-P.y);if(d<far3(800)||d>far3(3600)||inView(x1,y1,260))continue;let ang=Math.atan2(y2-y1,x2-x1);if(Math.cos(ang-Math.atan2(cy-y1,cx-x1))<0)ang+=Math.PI;
    if(!wallAt(x1,y1,ang,c)&&!carAt(x1,y1,ang,c))return{x:x1,y:y1,ang}}}
- for(const r of [1300,1700,2200,2800])for(let g=Math.random()*6.28,i=0;i<18;i++,g+=.35){const x1=cx+Math.cos(g)*r,y1=cy+Math.sin(g)*r,ang=g+Math.PI;
+ for(const r of [1300,1700,2200,2800].map(far3))for(let g=Math.random()*6.28,i=0;i<18;i++,g+=.35){const x1=cx+Math.cos(g)*r,y1=cy+Math.sin(g)*r,ang=g+Math.PI;
   if(!inView(x1,y1,260)&&!wallAt(x1,y1,ang,c)&&!carAt(x1,y1,ang,c))return{x:x1,y:y1,ang}}
  return null}
 function roadNear(x,y){let b=null;if(typeof NET==='undefined'||!NET)return null;for(const e of NET.edges){const q=rnProj(e.pts,x,y);if(!b||q.d<b.d)b=q}return b&&b.d<1800?b:null}
@@ -237,8 +238,8 @@ function carTick(c,dt,now){if(c===driving)return;const dP=Math.hypot(P.x-c.x,P.y
  if(c.wrecked||c.burnt){c.siren=0;if(c.crew)deploy(c);if(!inView(c.x,c.y,400)&&dP>2500)dropCar(c);return}
  if(c.leave||!WS.stars){c.leave=1;c.siren=0;if(!inView(c.x,c.y,300)&&dP>1400){dropCar(c);return}if(c.deployed)return;
   c.v0+=Math.max(-1500*dt,Math.min(500*dt,480-c.v0));copMove(c,dt);return}   // off back to the station: gone once out of sight
- if(c.deployed){if(Math.abs(c.v0)>1){c.v0*=Math.max(0,1-5*dt);copMove(c,dt)}if(dP>4200&&!inView(c.x,c.y,300))dropCar(c);return}
- if(now>(c.lookAt||0)){c.lookAt=now+180;c.sees=dP<wRange(1250)&&clearLine(c.x,c.y,P.x,P.y)}
+ if(c.deployed){if(Math.abs(c.v0)>1){c.v0*=Math.max(0,1-5*dt);copMove(c,dt)}if(dP>4200&&!inView(c.x,c.y,300)&&!(c.rb&&WS.rb&&WS.rb.cars.includes(c)))dropCar(c);return}
+ if(now>(c.lookAt||0)){c.lookAt=now+180;c.sees=dP<wRange(V3.on?1900:1250)&&clearLine(c.x,c.y,P.x,P.y)}
  let tx,ty,want=WANT.carMax[WS.stars];
  if(c.sees&&dP>1800)c.sees=false;
  if(c.sees){WS.sawAt=now;c.route=null;tx=P.x;ty=P.y}
@@ -262,7 +263,7 @@ function carTick(c,dt,now){if(c===driving)return;const dP=Math.hypot(P.x-c.x,P.y
   SHOTS.push({x0:c.x+Math.cos(ang)*60,y0:c.y+Math.sin(ang)*60,x1:hit?P.x:c.x+Math.cos(ang)*(dP+300),y1:hit?P.y:c.y+Math.sin(ang)*(dP+300),at:now,kind:'tracer'});
   if(hit){if(driving){hurtVehicle(driving,2);hurtPlayer(3)}else hurtPlayer(7)}}
  const tgt=Math.hypot(tx-c.x,ty-c.y);if(!c.prog||now-c.prog.at>1800){if(c.prog&&c.prog.d-tgt<120&&dP>300&&!stop)c.stuckT++;else c.stuckT=0;c.prog={at:now,d:tgt}}   // stuck: back up and try again; out of sight, start again somewhere better
- if(dP>6500&&!inView(c.x,c.y,300)||c.stuckT>=2&&!inView(c.x,c.y,200))placeW(c);else if(c.stuckT>=1&&!(c.rev>0)){c.rev=.8;c.revDir=Math.random()<.5?1:-1;c.stuckT=0}}
+ if(dP>far3(6500)&&!inView(c.x,c.y,300)||c.stuckT>=2&&!inView(c.x,c.y,200))placeW(c);else if(c.stuckT>=1&&!(c.rev>0)){c.rev=.8;c.revDir=Math.random()<.5?1:-1;c.stuckT=0}}
 function placeW(c){const L=wSeen()||!WS.last||WS.lastZone!=='dharavi'?P:WS.last,s=wSpot(c,L.x,L.y);if(!s){c.stuckT=0;return false}Object.assign(c,{x:s.x,y:s.y,ang:s.ang,v0:450,stuckT:0,route:null,prog:null,rev:0});return true}
 function carsTick(dt,now){for(const c of [...WS.cars])carTick(c,dt,now);
  if(!WS.stars||now<WS.carAt)return;const live=WS.cars.filter(c=>!c.wrecked&&!c.burnt&&!c.deployed&&!c.leave).length;
@@ -271,20 +272,28 @@ function footTick(now){if(!WS.stars||driving||now<WS.footAt)return;WS.footAt=now
  if(wUnits().length>=WANT.foot[WS.stars])return;const L=wSeen()||!WS.last?P:WS.last,q=footSpot(L.x,L.y);if(q)makeCop(q.x,q.y)}
 
 // ---------- roadblocks (four stars and up, while you drive) ----------
+// in 3D you look right down the road: the block goes up round a bend or over the brow, or else a long way off
+function blockSpot(e,s,sg){let far=null;
+ for(let hop=0,acc=0;hop<8&&acc<19000;hop++){const room=sg>0?e.len-s:s;
+  for(let d=Math.max(300,2300-acc);d<room-300;d+=350){const pr=rnSub(e.pts,s+sg*d,s+sg*d+40);if(pr.length<2)continue;if(!inView(pr[0][0],pr[0][1],250))return{e,sg,pr};if(!far&&acc+d>13500)far={e,sg,pr}}
+  if(far)return far;acc+=room;const z=rnSub(e.pts,sg>0?e.len-60:0,sg>0?e.len:60),out=(p,d)=>{const [a,b]=d>0?p:[p[p.length-1],p[p.length-2]];return Math.atan2(b[1]-a[1],b[0]-a[0])};if(z.length<2)return null;
+  const h=out(z,sg);let best=null,bk=.7;for(const m of (sg>0?e.b:e.a).arms){const p=m.edge.pts,k=m.edge===e?-1:Math.cos(out(p,m.dir)-h);if(k>bk){bk=k;best=m}}   // straight on over the junction
+  if(!best)return null;e=best.edge;sg=best.dir;s=sg>0?0:e.len}
+ return null}
 function roadblockTick(now){const rb=WS.rb;
  if(rb){const d=Math.hypot(P.x-rb.x,P.y-rb.y);
   if(driving&&!driving.flat&&d<900){const s=rb.spikes;for(let i=0;i<=12;i++){const u=i/12;if(inCar(s.x0+(s.x1-s.x0)*u,s.y0+(s.y1-s.y0)*u,driving,6)){driving.flat=1;rumble(300,1,.8);shake=Math.max(shake,14);think('Spikes! The tyres are gone!',2600);break}}}
-  if((!WS.stars&&!inView(rb.x,rb.y,300)&&d>1500)||(d>3600&&!inView(rb.x,rb.y,300))){for(const c of rb.cars)if(c!==driving)dropCar(c);WS.rb=null;WS.rbAt=now+12000}return}
+  rb.near=Math.min(rb.near??d,d);if((!WS.stars&&!inView(rb.x,rb.y,300)&&d>1500)||(d>(V3.on?rb.near+4500:3600)&&!inView(rb.x,rb.y,300))){for(const c of rb.cars)if(c!==driving)dropCar(c);WS.rb=null;WS.rbAt=now+12000}return}
  if(WS.stars<4||!driving||now<WS.rbAt||typeof NET==='undefined'||!NET)return;WS.rbAt=now+3000;
  const c=driving;let best=null;for(const e of NET.edges){const q=rnProj(e.pts,c.x,c.y);if(!best||q.d<best.q.d)best={e,q}}if(!best||best.q.d>best.e.road.w/2+60)return;   // only on a proper road
- const {e,q}=best,h=rnSub(e.pts,q.s,q.s+40);if(h.length<2)return;const ea=Math.atan2(h[1][1]-h[0][1],h[1][0]-h[0][0]),sg=Math.cos(c.ang-ea)>0?1:-1,s1=q.s+sg*2300;
- if(s1<300||s1>e.len-300)return;const pr=rnSub(e.pts,s1,s1+40);if(pr.length<2)return;const [[x1,y1],[x2,y2]]=pr,a=Math.atan2(y2-y1,x2-x1),nx=-Math.sin(a),ny=Math.cos(a),hw=(e.road.cw||e.road.w-150)/2;
- if(inView(x1,y1,250))return;const cars=[];
+ let {e,q}=best,h=rnSub(e.pts,q.s,q.s+40),pr;if(h.length<2)return;const ea=Math.atan2(h[1][1]-h[0][1],h[1][0]-h[0][0]),s1=q.s+(Math.cos(c.ang-ea)>0?2300:-2300);let sg=s1>q.s?1:-1;
+ if(V3.on){const b=blockSpot(e,q.s,sg);if(!b)return;({e,sg,pr}=b)}else{if(s1<300||s1>e.len-300)return;pr=rnSub(e.pts,s1,s1+40)}if(pr.length<2)return;const [[x1,y1],[x2,y2]]=pr,a=Math.atan2(y2-y1,x2-x1),nx=-Math.sin(a),ny=Math.cos(a),hw=(e.road.cw||e.road.w-150)/2;
+ if(!V3.on&&inView(x1,y1,250))return;const cars=[];
  for(const o of [-1,1])for(const [f,tw,sh] of [[.5,.35,0],[.5,.15,0],[.5,.35,180],[.5,.35,-180],[.4,0,0]]){const cx=x1+nx*o*hw*f+Math.cos(a)*sh,cy=y1+ny*o*hw*f+Math.sin(a)*sh,ang=a+Math.PI/2+o*tw,probe={k:'car',l:390,w:165};if(wallAt(cx,cy,ang,probe)||carAt(cx,cy,ang,probe))continue;   // nose to tail across the road: a few tries each
   cars.push(makeCar(cx,cy,ang,{deployed:1,crew:0,rb:1,empty:1,locked:0}));break}
  if(!cars.length)return;const bx=x1-Math.cos(a)*sg*300,by=y1-Math.sin(a)*sg*300;   // the stinger, on your side of the cars
  WS.rb={x:x1,y:y1,ang:a,cars,spikes:{x0:bx-nx*hw,y0:by-ny*hw,x1:bx+nx*hw,y1:by+ny*hw}};
- for(const o of [-.6,0,.6]){const px=x1+Math.cos(a)*sg*260+nx*o*hw,py=y1+Math.sin(a)*sg*260+ny*o*hw;if(!worldBlocked(px,py,R+4))makeCop(px,py)}}
+ for(const o of [-.6,0,.6]){const px=x1+Math.cos(a)*sg*260+nx*o*hw,py=y1+Math.sin(a)*sg*260+ny*o*hw;if(!worldBlocked(px,py,R+4))makeCop(px,py,V3.on?{hold:1}:{})}}
 function drawSpikes(){const rb=WS.rb;if(!rb||area!=='dharavi'||!inView(rb.x,rb.y,800))return;const s=rb.spikes,len=Math.hypot(s.x1-s.x0,s.y1-s.y0),a=Math.atan2(s.y1-s.y0,s.x1-s.x0);
  G.save();G.translate(s.x0,s.y0);G.rotate(a);gr(0,-9,len,18,'#2a2b2e');for(let u=10;u<len;u+=26){gp([[u,-9],[u+8,-20],[u+16,-9]],'#b8bcc2');gp([[u,9],[u+8,20],[u+16,9]],'#9aa0a6')}gr(0,-2,len,4,'#e8b820');G.restore()}
 {const d0=driveTick;driveTick=function(dt){d0(dt);const c=driving;if(!c||!c.flat)return;const D=DRIVE[c.k];if(Math.abs(c.v0)>D.max*.45)c.v0=Math.sign(c.v0)*D.max*.45;   // on the rims
@@ -298,10 +307,11 @@ function heliTick(dt,now){let H=WS.heli;
  if(H.down){H.fall+=dt;H.ang+=dt*(4+H.fall*5);H.x+=H.vx*dt*.4;H.y+=H.vy*dt*.4+60*dt;if(H.fall>1.7){blastAt(H.x,H.y,430,{pops:5,noCrime:1,shakeK:1.3});WS.heli=null;WS.heliBack=now+45000}return}
  if(H.leave||WS.stars<4){H.leave=1;H.vy-=900*dt;H.y+=H.vy*dt;if(!inView(H.x,H.y,900)&&Math.hypot(H.x-P.x,H.y-P.y)>2600)WS.heli=null;return}
  const seen=wSeen(now),L=WS.last&&WS.lastZone==='dharavi'?WS.last:P,t=now/1000;
- const tx=seen?P.x:L.x+Math.cos(t*.5)*500,ty=(seen?P.y:L.y+Math.sin(t*.7)*380)-140;   // sits just behind the light
+ let tx=seen?P.x:L.x+Math.cos(t*.5)*500,ty=(seen?P.y:L.y+Math.sin(t*.7)*380)-140;   // sits just behind the light
+ if(V3.on){H.oa=(H.oa??Math.atan2(H.y-P.y,H.x-P.x))+dt*.2;tx+=Math.cos(H.oa)*2700;ty+=Math.sin(H.oa)*2700+140}   // in 3D it circles you, where you can see it and shoot back
  const ax=(tx-H.x)*1.6-H.vx*1.4,ay=(ty-H.y)*1.6-H.vy*1.4;H.vx+=ax*dt;H.vy+=ay*dt;const sp=Math.hypot(H.vx,H.vy),mx=1250;if(sp>mx){H.vx*=mx/sp;H.vy*=mx/sp}
  H.x+=H.vx*dt;H.y+=H.vy*dt;H.ang+=rnWrap(Math.atan2(P.y-H.y,P.x-H.x)-H.ang)*Math.min(1,dt*1.5);   // nose towards you
- let lx=seen?P.x:L.x+Math.cos(t*.9)*520,ly=seen?P.y:L.y+Math.sin(t*1.3)*380;const ld=Math.hypot(lx-H.x,ly-H.y-140);if(ld>480){lx=H.x+(lx-H.x)*480/ld;ly=H.y+140+(ly-H.y-140)*480/ld}   // the searchlight: it can only reach so far from the chopper
+ let lx=seen?P.x:L.x+Math.cos(t*.9)*520,ly=seen?P.y:L.y+Math.sin(t*1.3)*380;const ld=Math.hypot(lx-H.x,ly-H.y-140),lf=V3.on?4600:480;if(ld>lf){lx=H.x+(lx-H.x)*lf/ld;ly=H.y+140+(ly-H.y-140)*lf/ld}   // the searchlight: it can only reach so far from the chopper
  const k=Math.min(1,dt*(seen?6:2)),mx2=1500*dt,ddx=(lx-H.sx)*k,ddy=(ly-H.sy)*k,dl=Math.hypot(ddx,ddy),f=dl>mx2?mx2/dl:1;H.sx+=ddx*f;H.sy+=ddy*f;
  if(area==='dharavi'&&Math.hypot(P.x-H.sx,P.y-H.sy)<260&&(seen||wMatch()>.5)){if(heliCover()){if(seen||WS.stars)wThink('Under cover. The chopper can\'t see me here.',2400,'cover')}else{WS.sawAt=now;H.lit=now}}   // from up there they go by the description
  if(WS.stars>=5&&now-(H.lit||0)<300&&now>H.shotAt){H.shotAt=now+1900+Math.random()*900;const hit=Math.random()<.42;   // the marksman
@@ -314,8 +324,8 @@ function heliHit(dmg){const H=WS.heli;if(!H||H.down)return;H.hp-=dmg;H.hitAt=per
  for(let i=0;i<6;i++){const a=Math.random()*7,v=200+Math.random()*400;SPARKS.push({x:H.x,y:H.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,at:performance.now(),life:250,zone:'dharavi'})}
  if(H.hp<=0){H.down=1;H.fall=0;think('Got the chopper! It is going down!',2600);crime('heli',H.x,H.y,{loud:1})}}
 {const a0=attack;attack=function(){const before=shotAt;a0();const H=WS.heli,g=GUNS[equipped()];if(!H||H.down||!g||shotAt===before||area!=='dharavi')return;   // shooting at it: it's up above the rooftops, so walls don't get in the way
- const dx=Math.cos(dir),dy=Math.sin(dir),hx=H.x-P.x,hy=H.y-P.y,f=hx*dx+hy*dy,side=Math.abs(-hx*dy+hy*dx);if(f>0&&f<g.range+700&&side<120)heliHit(g.dmg*(g.pellets>1?g.pellets*.4:1))}}
-function heliDraw(){const H=WS.heli;if(!H||area!=='dharavi'||!inView(H.x,H.y,900))return;const now=performance.now(),sc=H.down?Math.max(.5,1.25-H.fall*.4):1.25;
+ const dx=Math.cos(dir),dy=Math.sin(dir),hx=H.x-P.x,hy=H.y-P.y,f=hx*dx+hy*dy,side=Math.abs(-hx*dy+hy*dx);if(V3.on?V3.onHeli(gunReach(g)+1200):f>0&&f<g.range+700&&side<120)heliHit(g.dmg*(g.pellets>1?g.pellets*.4:1))}}
+function heliDraw(){if(V3.recording)return V3.live.heli();const H=WS.heli;if(!H||area!=='dharavi'||!inView(H.x,H.y,900))return;const now=performance.now(),sc=H.down?Math.max(.5,1.25-H.fall*.4):1.25;
  G.save();G.translate(H.x+110,H.y+170);G.rotate(H.ang);G.globalAlpha=.22;ge(0,0,120,40,0,'#000');gd(-150,0,14,'#000');G.globalAlpha=.08;gd(10,0,190,'#000');G.restore();G.globalAlpha=1;   // its shadow on the ground
  G.save();G.translate(H.x,H.y);G.rotate(H.ang);G.scale(sc,sc);
  gl([[-40,0],[-190,0]],'#1d2a44',16,'round');gp([[-185,-4],[-210,-30],[-200,-30],[-176,-4]],'#1d2a44');gd(-196,10,14,'rgba(200,210,220,.35)');   // tail boom, fin, tail rotor
@@ -326,7 +336,7 @@ function heliDraw(){const H=WS.heli;if(!H||area!=='dharavi'||!inView(H.x,H.y,900
  G.rotate(H.rot);G.globalAlpha=.12;gd(0,0,190,'#d8dde2');G.globalAlpha=.85;for(let i=0;i<4;i++){G.rotate(Math.PI/2);gl([[0,0],[190,0]],'#2a2c30',9,'round')}G.globalAlpha=1;gd(0,0,12,'#3a3d42');   // the rotor
  G.restore();if(H.hitAt&&now-H.hitAt<120){G.globalAlpha=.5;gd(H.x,H.y,60,'#fff4d6');G.globalAlpha=1}
  if(H.down){for(let i=0;i<4;i++){const q=(now/700+i/4)%1;G.globalAlpha=(1-q)*.5;gd(H.x-q*90,H.y-q*160,30+q*60,'#2a2622')}G.globalAlpha=1}}
-function heliLight(){const H=WS.heli;if(!H||H.down||H.leave||area!=='dharavi')return;const dk=typeof darkness==='function'?darkness():0,k=.1+.4*dk;
+function heliLight(){if(V3.on)return;const H=WS.heli;if(!H||H.down||H.leave||area!=='dharavi')return;const dk=typeof darkness==='function'?darkness():0,k=.1+.4*dk;
  x.save();x.translate(-camX,-camY);x.globalCompositeOperation='lighter';
  const g=x.createRadialGradient(H.sx,H.sy,0,H.sx,H.sy,300);g.addColorStop(0,`rgba(255,250,225,${k})`);g.addColorStop(.7,`rgba(255,245,210,${k*.6})`);g.addColorStop(1,'rgba(255,245,210,0)');x.fillStyle=g;x.beginPath();x.arc(H.sx,H.sy,300,0,7);x.fill();
  const a=Math.atan2(H.sy-H.y,H.sx-H.x);x.fillStyle=`rgba(255,250,225,${.05+.08*dk})`;x.beginPath();x.moveTo(H.x,H.y);x.lineTo(H.sx+Math.cos(a+Math.PI/2)*240,H.sy+Math.sin(a+Math.PI/2)*240);x.lineTo(H.sx-Math.cos(a+Math.PI/2)*240,H.sy-Math.sin(a+Math.PI/2)*240);x.closePath();x.fill();
@@ -426,7 +436,7 @@ function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
 // patrolmen on the beat: about one person in twenty on the streets is a policeman in khaki, with a beret and a lathi
 for(const p of PEOPLE){if(p.kid||p.guard||p.cust||!p.a||!p.b||Math.hypot(p.b.x-p.a.x,p.b.y-p.a.y)<400||typeof BANK!=='undefined'&&BANK.hall&&inside(p.a.x,p.a.y,BANK,300))continue;
  if(rnd((p.ph||1)*7.31)<.05){p.cop=1;p.patrol=1;p.gun=true;p.shirt=COP_LOOK.shirt;p.hair='#15100c';p.saree=false;p.v=Math.min(p.v||60,55)}}
-{const d0=drawPeople;drawPeople=function(t,v){d0(t,v);for(const p of nearCam(PEOPLE_GRID)){if(!p.cop||p.mode)continue;const q=routinePos(p,t);if(q.x<v.l-60||q.x>v.r+60||q.y<v.t-60||q.y>v.b+60)continue;
+{const d0=drawPeople;drawPeople=function(t,v){d0(t,v);if(V3.recording)return;for(const p of nearCam(PEOPLE_GRID)){if(!p.cop||p.mode)continue;const q=routinePos(p,t);if(q.x<v.l-60||q.x>v.r+60||q.y<v.t-60||q.y>v.b+60)continue;
  copCap(q.x,q.y,q.ang);G.save();G.translate(q.x,q.y);G.rotate(q.ang);gl([[8,20],[40,30]],'#6b4a2a',5,'round');G.restore()}}}   // and the lathi
 // patrol cars in the traffic: about one car in thirty
 {const f0=rnFresh;rnFresh=function(c,p,r=Math.random){delete c.cop;const o=f0(c,p,r);if(o.k==='car'&&!o.mod&&r()<.035)o.cop=LIVERIES[Math.floor(r()*LIVERIES.length)];return o}}

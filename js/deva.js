@@ -41,11 +41,11 @@ function drawDeva(){const W2=DEVA.walls,g=DEVA.gate,b=DEVA.bay,o=DEVA.office,s=D
  for(let x0=b.x;x0<b.x+b.w;x0+=60){gr(x0,b.y-16,30,16,'#e0b020');gr(x0+30,b.y-16,30,16,'#1a1a1a');gr(x0,b.y+b.h,30,16,'#e0b020');gr(x0+30,b.y+b.h,30,16,'#1a1a1a')}
  gt('WEIGHBRIDGE',b.x+b.w/2,b.y+b.h/2+16,46,'rgba(255,255,255,.18)');
  // the office: a portacabin with a window and a tea table outside
- gr(o.x+20,o.y+20,o.w,o.h,'rgba(0,0,0,.35)');gr(o.x,o.y,o.w,o.h,'#3f6a8a');for(let x0=o.x;x0<o.x+o.w;x0+=40)gr(x0,o.y,6,o.h,'rgba(0,0,0,.15)');gr(o.x,o.y,o.w,18,'#e8e2d0');
+ if(!V3.painting){gr(o.x+20,o.y+20,o.w,o.h,'rgba(0,0,0,.35)');gr(o.x,o.y,o.w,o.h,'#3f6a8a');for(let x0=o.x;x0<o.x+o.w;x0+=40)gr(x0,o.y,6,o.h,'rgba(0,0,0,.15)');gr(o.x,o.y,o.w,18,'#e8e2d0');
  gr(o.x+o.w-120,o.y+o.h-8,90,8,'#2a2a2a');gd(o.x+o.w+60,o.y+o.h-60,34,'#7a5434');gd(o.x+o.w+52,o.y+o.h-68,7,'#f4f0e6');
- gt('DEVA TRANSPORT',o.x+o.w/2,o.y+o.h/2+14,34,'rgba(255,244,214,.9)');
+ gt('DEVA TRANSPORT',o.x+o.w/2,o.y+o.h/2+14,34,'rgba(255,244,214,.9)')}
  // the paint shed: a tarp roof, spray-paint clouds
- gr(s.x+20,s.y+20,s.w,s.h,'rgba(0,0,0,.35)');gr(s.x,s.y,s.w,s.h,'#2f5f8a');for(let x0=s.x;x0<s.x+s.w;x0+=50)gl([[x0,s.y],[x0+25,s.y+s.h]],'rgba(255,255,255,.08)',8);gt('PAINT',s.x+s.w/2,s.y+s.h/2+12,40,'rgba(255,255,255,.4)');
+ if(!V3.painting){gr(s.x+20,s.y+20,s.w,s.h,'rgba(0,0,0,.35)');gr(s.x,s.y,s.w,s.h,'#2f5f8a');for(let x0=s.x;x0<s.x+s.w;x0+=50)gl([[x0,s.y],[x0+25,s.y+s.h]],'rgba(255,255,255,.08)',8);gt('PAINT',s.x+s.w/2,s.y+s.h/2+12,40,'rgba(255,255,255,.4)')}
  // trucks waiting for paint, and the one you sold
  for(const [i,q] of DEVA.lot.entries()){const c={k:'truck',l:750,w:240,col:i?'#c84a2a':'#3a6a3a',hp:100,i};G.save();G.translate(q.x,q.y);G.rotate(Math.PI);vehicleModel(c,c.l,c.w);G.restore();gl([[q.x-300,q.y-60],[q.x+260,q.y+50]],'rgba(255,255,255,.18)',30)}   // half sanded
  const d=DEVA.drums;for(let k=0;k<4;k++)gd(d.x+50+(k%2)*100,d.y+50+Math.floor(k/2)*100,44,['#8a2f22','#c49a2a'][k%2]);
@@ -54,7 +54,7 @@ function drawDeva(){const W2=DEVA.walls,g=DEVA.gate,b=DEVA.bay,o=DEVA.office,s=D
   gr(x0,y0,w0,h0,'#8a6a3a');for(let k=0;k<Math.max(w0,h0);k+=30)w0>h0?gr(x0+k,y0,10,h0,'rgba(0,0,0,.2)'):gr(x0,y0+k,w0,10,'rgba(0,0,0,.2)')}
  const gx=W2.x+W2.w+30;gr(gx,g.y-40,20,g.h+80,'#2a2a2a');gr(gx-10,g.y+g.h/2-150,40,300,'#e0b020');G.save();G.translate(gx+10,g.y+g.h/2);G.rotate(Math.PI/2);gt("DEVA'S TRUCK YARD",0,10,26,'#1a1a1a');G.restore();}
 // drawn every frame, over the traffic: the sold truck, the people, the spray paint and the prompts
-function devaDraw(wt){if(!COUNTRY||area!=='dharavi')return;const W2=DEVA.walls,b=DEVA.bay,s=DEVA.shed,t=wt;
+function devaDraw(wt){if(V3.recording)return V3.live.deva(wt);if(!COUNTRY||area!=='dharavi')return;const W2=DEVA.walls,b=DEVA.bay,s=DEVA.shed,t=wt;
  if(Math.abs(W2.x+W2.w/2-camX-W/2)>W2.w/2+W||Math.abs(W2.y+W2.h/2-camY-H/2)>W2.h/2+H)return;
  for(const c of devaSold){G.save();G.translate(c.x,c.y);vehicleModel(c,c.l,c.w);G.restore()}
  for(let i=0;i<3;i++)gd(s.x+s.w+60+i*50,s.y+80+Math.sin(t*2+i)*14,26+i*6,`rgba(${[200,60,60][i]},${[60,160,90][i]},${[60,60,200][i]},.18)`);

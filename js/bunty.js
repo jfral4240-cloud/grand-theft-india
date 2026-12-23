@@ -55,11 +55,11 @@ function buntyTick(dt){if(!SOUTH||area!=='dharavi')return;
  if(bt.mode==='wait'){if(far<600)bt.ang=Math.atan2(P.y-bt.y,P.x-bt.x);if(far<280&&!driving&&!salimCut&&!doorFade)buntyAtBoat()}
  else if(bt.mode==='aboard')buntyStep(dt,150)}
 // ---------- drawing ----------
-function drawCrewBoat(t){const b=CREW_BOAT,l=b.l,w=l*.3,bob=Math.sin(t*1.5)*5,roll=Math.sin(t*1.1)*.02;
+function drawCrewBoat(t){if(V3.recording)return V3.live.crewBoat(t);const b=CREW_BOAT,l=b.l,w=l*.3,bob=Math.sin(t*1.5)*5,roll=Math.sin(t*1.1)*.02;
  G.save();G.strokeStyle='#d8c8a0';G.lineWidth=7;G.beginPath();G.moveTo(b.x-w/2+10,b.y-l*.32);G.lineTo(170,b.y-l*.36);G.moveTo(b.x-w/2+10,b.y+l*.3);G.lineTo(170,b.y+l*.34);G.stroke();G.restore();   // lines to the jetty bollards
  for(const y of [b.y-l*.36,b.y+l*.34])gd(170,y,18,'#2f3236');
  boatTop(b.x,b.y+bob,b.ang+roll,l,b.name)}
-function boatTop(bx,by,ang,l,name){const w=l*.3;   // the Jai Malhar seen from above (also in the trip to Moti Tapu: js/island.js)
+function boatTop(bx,by,ang,l,name){if(V3.recording)return V3.live.boatTop(bx,by,ang,l,name);const w=l*.3;   // the Jai Malhar seen from above (also in the trip to Moti Tapu: js/island.js)
  G.save();G.translate(bx,by);G.rotate(ang);
  ge(30,40,l/2+10,w/2+10,0,'rgba(0,0,0,.25)');   // its shadow on the water
  const hull=[[l/2,0],[l/2-l*.2,-w/2],[-l/2+30,-w/2],[-l/2,-w/2+30],[-l/2,w/2-30],[-l/2+30,w/2],[l/2-l*.2,w/2]];
@@ -71,12 +71,12 @@ function boatTop(bx,by,ang,l,name){const w=l*.3;   // the Jai Malhar seen from a
  for(const s of [-1,1])gr(-l/2-30,s*w*.18-16,46,32,'#2a2a2a');   // twin outboards: faster than any machwa
  for(let k=-l*.3;k<l*.25;k+=l*.14)gd(k,-w/2-6,16,'#2a2a2a');   // tyre fenders on the jetty side
  gr(l*.3,-6,l*.12,12,'#e8b21c');G.restore()}
-function drawBunty(t){if(!bt)return;
+function drawBunty(t){if(V3.recording)return V3.live.bunty(t);if(!bt)return;
  person(bt.x,bt.y,bt.ang,BUNTY_LOOK,t,bt.moving);
  if(bt.mode==='come'||bt.mode==='lead'||bt.mode==='wait'){const y=bt.y-70+Math.sin(t*5)*6;gp([[bt.x-16,y-22],[bt.x+16,y-22],[bt.x,y]],'#7fc8f0');gt('BUNTY',bt.x,y-34,26,'#7fc8f0')}   // so you can pick him out of a crowd
  if(bt.mode==='lead'&&bt.shout&&performance.now()-bt.shoutAt<2600){G.font='bold 28px system-ui,sans-serif';const tw=G.measureText(bt.shout).width+36,y=bt.y-180;
   gr(bt.x-tw/2,y-34,tw,52,'rgba(18,13,8,.88)');gp([[bt.x-10,y+18],[bt.x+10,y+18],[bt.x,y+32]],'rgba(18,13,8,.88)');gt(bt.shout,bt.x,y+2,28,'#fff4d6')}}
-function buntyDraw(t,v){if(!SOUTH||v.r<-7000||v.l>3000||v.b<31000||v.t>39500)return;   // only round Koliwada
+function buntyDraw(t,v){if(V3.recording){V3.live.crewBoat(t);V3.live.bunty(t);return}if(!SOUTH||v.r<-7000||v.l>3000||v.b<31000||v.t>39500)return;   // only round Koliwada
  if(v.b>36400&&v.t<38000&&v.r>-300&&v.l<900)drawCrewBoat(t);
  drawBunty(t)}
 const buntyBlips=()=>buntyDue()&&worliOut()?[[worliOut(),'train','MEET BUNTY']]:save.buntyMet&&!save.atBoat?[[bt&&bt.mode==='lead'?bt:BUNTY_BERTH,'boat',"BUNTY'S BOAT"]]:save.atBoat?[[BUNTY_BERTH,'boat',save.motiTapu?'BOAT TO MOTI TAPU':"BUNTY'S BOAT"]]:[];

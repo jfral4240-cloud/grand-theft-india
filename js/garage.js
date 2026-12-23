@@ -65,7 +65,7 @@ const nearSmuggler=()=>area==='garage'&&!!driving&&onFreeLift();
 const JUNK_SPOT={x:37700,y:-7660};
 function junkerTick(){if(area!=='dharavi'||!COUNTRY)return;const s=JUNK_SPOT;
  if((driving&&driving.junker)||PARKED.some(q=>q.junker&&(q.zone||'dharavi')==='dharavi'&&Math.hypot(q.x-s.x,q.y-s.y)<300))return;   // it is there, or you are on it
- if(Math.hypot(s.x-camX-W/2,s.y-camY-H/2)<1400)return;   // only ever appears out of sight
+ if(V3.on?Math.hypot(s.x-P.x,s.y-P.y)<4000||V3.inView(s.x,s.y):Math.hypot(s.x-camX-W/2,s.y-camY-H/2)<1400)return;   // only ever appears out of sight
  for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].junker)PARKED.splice(i,1);   // the old one, wherever you left it, goes back to Salim
  PARKED.push({k:'bike',l:195,w:70,col:'#5a5a5a',hp:55,free:1,empty:1,x:s.x,y:s.y,ang:Math.PI/2,v0:0,zone:'dharavi',junker:1})}
 function sellRide(){const c=driving;if(bigRide(c)){think('Salim: "Trucks and buses I do not touch."',2600);return}if(c.junker){think('Salim: "That is MY bike, beta. Bring me someone else\'s."',2800);return}if(c.wrecked){think('Salim: "I don\'t buy scrap."',2400);return}
@@ -118,7 +118,7 @@ function drawGarageInside(t){const g=GARAGE,wl=g.wall;
  if(driving&&!paused){if(nearSmuggler()){const p=sellPrice(driving),txt=driving.junker?'SALIM: "THAT\'S MY BIKE"':driving.wrecked?'SALIM: "NO SCRAP"':`${K('E')}: SELL FOR ₹${p}`;gr(driving.x-170,driving.y-driving.l/2-70,340,40,'rgba(0,0,0,.78)');gt(txt,driving.x,driving.y-driving.l/2-42,20,'#7ff0ad')}
   else if(fb!=null){const d=g.bays[fb];gt('PARK HERE',d.x+d.w/2,d.y+d.h+50,30,'rgba(232,184,32,.75)')}
   else gt('BOTH LIFTS ARE BUSY. COME BACK IN A BIT.',1300,1200,30,'rgba(232,184,32,.75)')}}
-function drawSalim(t,s=salimAt||GARAGE.salim,sw=salimWalk){const moving=!!sw&&Math.hypot(sw.to.x-s.x,sw.to.y-s.y)>4;
+function drawSalim(t,s=salimAt||GARAGE.salim,sw=salimWalk){if(V3.recording)return V3.live.salim(t,s,sw);const moving=!!sw&&Math.hypot(sw.to.x-s.x,sw.to.y-s.y)>4;
  const ang=moving?Math.atan2(sw.to.y-s.y,sw.to.x-s.x):salimCut?Math.atan2(P.y-s.y,P.x-s.x):Math.PI/2,step=moving?Math.sin(t*5)*.6:0,skin='#9a6a48';
  G.save();G.translate(s.x,s.y);G.rotate(ang);G.scale(SIZE,SIZE);ge(5,7,24,25,0,'rgba(0,0,0,.28)');
  for(const k of [-1,1]){const f=k*step*14;ge(2+f,k*11,11,6,0,'#4a3a2a')}                                  // slow shuffling feet in old sandals

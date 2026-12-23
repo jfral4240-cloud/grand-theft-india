@@ -1,7 +1,7 @@
 // Main loop, title screen frame, music and input. Loaded last.
 function frame(now){perfWatch(now);
- if(screen==='game'){house(paused?(paused-sceneStart)/1000:since());requestAnimationFrame(frame);return}
- const t=(now-start)/1000;
+ if(screen==='game'){V3.pre();house(paused?(paused-sceneStart)/1000:since());requestAnimationFrame(frame);return}
+ const t=(now-start)/1000;V3.show&&V3.show(false);if(V3.begin())V3.warm(7);   // the 3D view gets ready behind the title (js/3d/play.js)
  x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0618';x.fillRect(0,0,c.width,c.height);
  x.setTransform(S,0,0,S,ox,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
  const hit=t>2.9&&t<3.3?(3.3-t)*28:0;
@@ -76,6 +76,8 @@ function press(){
  if(leaving)return;
  if(elapsed()<=5.6)start=performance.now()-5800;else leaving=performance.now()}
 function toMenu(){screen='intro';leaving=0;setVolume(1);start=performance.now()-5800}
+// a tap on something in the world (x, y in the room or the city, h metres up)
+const tapOn=(px,py,wx,wy,h,r)=>{const o=room(),q=V3.on?V3.onScreen(wx,wy,h):{x:o.x+wx,y:o.y+wy};return Math.hypot(px-q.x,py-q.y)<(V3.on?r*1.7:r)};
 c.addEventListener('pointerdown',e=>{
  const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
@@ -83,6 +85,7 @@ c.addEventListener('pointerdown',e=>{
   if(derailCut){skipDerail();return}
   if(voyage){skipVoyage();return}
   if(copChoice&&!paused){choiceTap(px,py);return}
+  if(V3.on&&!paused&&V3.pointerDown(e,px,py))return;   // looking round, aiming and hitting in 3D (js/3d/play.js)
   if(paused&&page==='map')mapDown(e,px,py);
   else if(paused&&page==='shop')shopTap(px,py);
   else if(paused&&page==='fare')fareTap(px,py);
@@ -104,10 +107,10 @@ c.addEventListener('pointerdown',e=>{
   else if(touchOn('tap')&&shopTapAt(px,py))useShop(shopTapAt(px,py));
   else if(touchOn('tap')&&call.phase==='talk')advance();
   else if(touchOn('tap')&&inChapter())skipChapter();
-  else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&Math.hypot(px-HOUSE.x-PHONE.x,py-HOUSE.y-PHONE.y)<75)advance();
-  else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&Math.hypot(px-room().x-P.x,py-room().y-P.y)<40)openWheel();
-  else if(touchOn('tap')&&canOpenTrunk()&&Math.hypot(px-HOUSE.x-TRUNK.x-TRUNK.w/2,py-HOUSE.y-TRUNK.y-TRUNK.h/2)<75)openTrunk();
-  else if(touchOn('tap')&&area==='motihome'&&canOpenTrunk()&&Math.hypot(px+camX-PAD.rack.x-PAD.rack.w/2,py+camY-PAD.rack.y-PAD.rack.h/2)<120)openTrunk();   // tap the gun locker
+  else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&tapOn(px,py,PHONE.x,PHONE.y,1.1,75))advance();
+  else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&tapOn(px,py,P.x,P.y,1.1,40))openWheel();
+  else if(touchOn('tap')&&canOpenTrunk()&&area==='house'&&tapOn(px,py,TRUNK.x+TRUNK.w/2,TRUNK.y+TRUNK.h/2,.4,75))openTrunk();
+  else if(touchOn('tap')&&area==='motihome'&&canOpenTrunk()&&tapOn(px,py,PAD.rack.x+PAD.rack.w/2,PAD.rack.y+PAD.rack.h/2,1.2,120))openTrunk();   // tap the gun locker
   else if(salimCut)salimNext();
   else attackAt(px,py);   // no more tap-to-walk: a click shoots or punches where you aim
   return}

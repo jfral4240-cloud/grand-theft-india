@@ -27,5 +27,5 @@ WEAPONS.medkit={name:'MED KIT',icon:(a,b,k)=>{x.save();x.translate(a,b);medkitSh
 function heldMedkit(){const q=cl((performance.now()-medAt)/1000);x.save();x.translate(20,9);x.rotate(q<1?Math.sin(q*Math.PI*4)*.25:0);medkitShape(x,.45);x.restore()}
 function medkitFlash(){const t=(performance.now()-medAt)/1000;if(t>1.2)return;   // a soft green glow round the edge of the screen
  const a=.35*(1-t/1.2),g=x.createRadialGradient(640,360,260,640,360,760);g.addColorStop(0,'rgba(80,220,120,0)');g.addColorStop(1,`rgba(80,220,120,${a})`);
- x.save();x.fillStyle=g;x.fillRect(0,0,W,H);x.restore()}
+ x.save();fill(g);x.restore()}
 {const p0=pauseButton;pauseButton=function(){medkitFlash();p0()}}   // drawn over every area, under the pause button

@@ -32,7 +32,7 @@ const armedNow=()=>!['fists','medkit'].includes(equipped());   // a med kit (js/
 function react(p,at){if(armedNow()&&!carries(p)&&!p.cop)flee(p,at);else provoke(p,at)}
 function flee(p,at){enlist(p,at);p.mode='flee';p.foe=null;p.fleeUntil=performance.now()+6000+Math.random()*3000}
 // people who see it happen: help the victim (go for you) or run. kind: 'shot' (heard and seen further) or 'hit'
-function witness(ex,ey,kind,victim){const r=kind==='shot'?750:420;
+function witness(ex,ey,kind,victim){const r=far3(kind==='shot'?750:420);
  for(const [p,q] of crowd()){if(p.mode||p===victim)continue;const d=Math.min(Math.hypot(q.x-ex,q.y-ey),Math.hypot(q.x-P.x,q.y-P.y));
   if(d>r||!clearLine(q.x,q.y,P.x,P.y))continue;p.saw=true;
   if(carries(p))provoke(p,q);else if(p.kid||Math.random()>(kind==='shot'?.25:.35))flee(p,q);else react(p,q)}}
@@ -46,8 +46,9 @@ function attackAt(px,py){   // a click or tap: aim there, then shoot or punch
  if(area==='house'||paused||call.phase==='talk'||inChapter()||doorFade||auto)return;
  dir=Math.atan2(py-room().y-P.y,px-room().x-P.x);aimDist=Math.hypot(py-room().y-P.y,px-room().x-P.x);triggerHeld=true;attack();aimDist=null}
 let shotAt=-1e9,witnessAt=-1e9,triggerHeld=false;
+const gunReach=g=>V3.on?g.range*2.8:g.range;   // on the flat screen a bullet reached the edge of the picture; in 3D you see, and shoot, much further
 // automatic guns keep firing while the mouse button (or F) is held; the aim follows the pointer
-c.addEventListener('pointermove',e=>{if(!triggerHeld||paused)return;const d=pxr();dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
+c.addEventListener('pointermove',e=>{if(!triggerHeld||paused||V3.on)return;const d=pxr();dir=Math.atan2((e.clientY*d-oy)/S-room().y-P.y,(e.clientX*d-ox)/S-room().x-P.x)});
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>triggerHeld=false);
 function autoFire(){const g=GUNS[equipped()];if(g&&g.auto&&!paused&&(triggerHeld||held.has('f')))attack()}
 function attack(){
@@ -56,11 +57,11 @@ function attack(){
  if(BOMBS[id]){throwBomb(id);return}   // explosives get thrown (js/bombs.js)
  const g=GUNS[id];
  if(g){if(now-shotAt<g.cd)return;shotAt=now;   // shots along where you aim: one bullet, or a spray of pellets
-  attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd(),cars=carsNear(P.x,P.y,g.range+700);let first=null;
-  for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=g.range,hit=null,car=null;
-   for(let d=0;d<g.range;d+=10){const a=x0+cx*d,b=y0+cy*d;const v=cars.find(o=>inBox(a,b,o));if(v){end=d;car=v.c;break}   // vehicles stop bullets (and blow up: explosions.js); a parked one is solid, so it comes first
-    if(solidAt(a,b)){end=d;break}
-    const h=list.find(([p,q])=>p.mode!=='down'&&!p.ally&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
+  attackedAt=now;rumble(g.auto?60:110,g.pellets>1?.9:.5,.35);const list=crowd(),far=gunReach(g),cars=carsNear(P.x,P.y,far+700);let first=null;
+  for(let n=0;n<g.pellets;n++){const ang=dir+(Math.random()-.5)*2*g.spread,cx=Math.cos(ang),cy=Math.sin(ang),x0=P.x+cx*40,y0=P.y+cy*40;let end=far,hit=null,car=null;
+   for(let d=0;d<far;d+=10){const a=x0+cx*d,b=y0+cy*d;if(V3.on&&V3.shotH(d)<=0){end=d;break}const v=cars.find(o=>inBox(a,b,o)&&!(V3.on&&V3.overCar(d,o.c)));if(v){end=d;car=v.c;break}   // vehicles stop bullets (and blow up: explosions.js); a parked one is solid, so it comes first
+    if(solidAt(a,b)&&!(V3.on&&V3.overIt(a,b,d))){end=d;break}   // in 3D a shot passes over whatever is lower than it
+    const h=V3.on&&V3.shotH(d)>2.05?null:list.find(([p,q])=>p.mode!=='down'&&!p.ally&&Math.hypot(q.x-a,q.y-b)<24);if(h){end=d;hit=h;break}}
    SHOTS.push({x0,y0,x1:x0+cx*end,y1:y0+cy*end,at:now,kind:'tracer'});
    if(hit){hitPerson(hit[0],hit[1],g.dmg,true);first=first||hit}
    if(car)shootVehicle(car,x0+cx*end,y0+cy*end,g.dmg,ang)}
@@ -124,11 +125,11 @@ function combatTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-
   const f=p.foe;
   if(f&&(f.mode==='down'||!MOB.has(f)||f.zone!==p.zone||f.mode==='back')){if(p.side==='you'){p.mode='back';continue}p.foe=null;p.contactAt=now}   // his fight is over
   const T=p.foe?p.foe.pos:P,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y);
-  if(p.foe?now>p.calmAt:d>1500||now-p.contactAt>GIVE_UP){p.mode='back';continue}   // after you: gives up without contact
+  if(p.foe?now>p.calmAt:d>far3(1500)||now-p.contactAt>GIVE_UP){p.mode='back';continue}   // after you: gives up without contact
   p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);if(busy)continue;
   const hurt=(n,shot)=>{if(p.foe)npcHits(p.foe,p,shot?55:n*2,shot);else{p.contactAt=now;hurtPlayer(n)}};   // people hit each other harder than they hit you
   if(carries(p)){   // pulls a Glock: keeps some distance and shoots
-   if(d>380||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,p.spd||165,dt);
+   if(d>far3(380)||!clearLine(p.pos.x,p.pos.y,T.x,T.y))stepTo(p,T.x,T.y,p.spd||165,dt);
    else if(now-p.hitAt>(p.cd||1150)){p.hitAt=now;const miss=Math.random()>.45,ang=p.pos.ang+(miss?(Math.random()-.5)*.5:0);
     SHOTS.push({x0:p.pos.x+Math.cos(ang)*36,y0:p.pos.y+Math.sin(ang)*36,x1:miss?p.pos.x+Math.cos(ang)*(d+300):T.x,y1:miss?p.pos.y+Math.sin(ang)*(d+300):T.y,at:now,kind:'tracer'});
     if(!miss){hurt(Math.round(16*(p.dmgK||1)),true);if(!p.foe)SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}}
@@ -147,7 +148,7 @@ function lyingDown(q,p,who){   // flat on the ground, seen from above: head one 
  gd(34,0,12.5,skin);ge(36,0,11,12,0,p.hair);   // head, face down
  G.restore();
  if(now-(who.fellAt||0)<500){const a=1-(now-who.fellAt)/500;for(let i=0;i<5;i++){const g=i*1.26+q.ang;gd(q.x+Math.cos(g)*(30+40*(1-a)),q.y+Math.sin(g)*(30+40*(1-a)),8*a,`rgba(160,140,110,${a*.6})`)}}}   // a puff of dust as they land
-function drawMob(t){const now=performance.now();
+function drawMob(t){if(V3.recording)return V3.live.mob(t);const now=performance.now();
  for(const p of MOB){if(p.zone!==zoneKey())continue;const q=p.pos,look={v:p.v||70,ph:p.ph||0,shirt:p.shirt,hair:p.hair||'#17110d',saree:p.saree,kid:p.kid};
   if(p.mode==='down'){lyingDown(q,look,p);continue}
   person(q.x,q.y,q.ang,look,t,p.moving);if(p.cop)copCap(q.x,q.y,q.ang,p.qrt);

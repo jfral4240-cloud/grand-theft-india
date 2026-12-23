@@ -7,7 +7,9 @@ const ST_WALL=40;
 const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7bff',n:'KALYAN',s:'CSMT'},HARBOUR:{col:'#2ea84a',n:'PANVEL',s:'CSMT'},NORTHERN:{col:'#19b5d6',n:'JARI MARI',s:'APPA HEIGHTS',nb:'EASTBOUND',sb:'WESTBOUND'},COASTAL:{col:'#f2b705',n:'DHOBI GHAT',s:'C.S.T.'}};
 // which stations each line stops at, in its 'n' direction; trains only run between these (js/trains.js)
 const RIDE_LINES={WESTERN:['slWorli','slDhobi','metro','mlJuhu','mlAppa'],CENTRAL:['slCST','slCrawford','slAntop','metro','mlAirport','mlFilmi'],HARBOUR:['slCST','slAntop','govandi','mlBehram','mlJari'],NORTHERN:['mlAppa','mlFilmi','mlJari'],COASTAL:['slCST','slMarine','slDhobi']};   // sl*: the south (js/south.js)
-const PLAT_H=330,TRK_H=290;
+const PLAT_H=480,ISLE_H=860,TRK_H=290,SUB_D=2.95;   // how deep a platform is, one with a track on both sides, a track; metres down to the subway
+const wellLevel=(w,y)=>{const a=w.up&&w.down?w.y+w.h/2:w.up?w.y+w.h-60:w.y+60,u=w.up?(a-60-y)/(a-60-w.y):0,d=w.down?(y-a-60)/(w.y+w.h-a-60):0;return Math.max(0,Math.min(1,Math.max(u,d)))};   // how far down the stairs this is: 0 on the platform (and the landing), 1 at the bottom
+const stationLevel=(s,a,b)=>{const q=s.bridges&&s.bridges[0];if(!q||a<q.x||a>q.x+q.w)return 0;for(const w of s.wells)if(b>=w.y&&b<=w.y+w.h)return -SUB_D*wellLevel(w,b);return b>q.y&&b<q.y+q.h?-SUB_D:0};   // the height of the floor, in metres
 function newStation(o){return{solids:[],tracks:[],platforms:[],faces:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],wells:[],escalators:[],...o}}
 const STATIONS={
  metro:newStation({name:'DHARAVI METRO',hub:'DHARAVI',w:3000,exit:{l:1350,r:1650}}),
@@ -33,14 +35,15 @@ function buildStation(s,c){s.cfg=c;s.sign=c.sign;s.key=c.key;
   else if(last()==='P')items.push({line:L,dir:n?'n':'s',side:'up'});                                            // the end of a line: one track, sharing the platform above it
   else items.push({line:L,dir:n?'n':'s',side:'down'},'P')}
  if(last()!=='P'){last().side='down';items.push('P')}   // the booking hall needs a platform at the bottom: use it
- let y=60;const placed=items.map(q=>{const r=q==='P'?{x:ST_WALL,y,w:s.w-ST_WALL*2,h:PLAT_H}:{x:ST_WALL,y,w:s.w-ST_WALL*2,h:TRK_H,line:q.line,dir:q.dir,ballast:1};if(q!=='P')r.side=q.side;y+=r.h;return[q==='P',r]});
+ let y=60;const placed=items.map((q,i)=>{const r=q==='P'?{x:ST_WALL,y,w:s.w-ST_WALL*2,h:i&&i<items.length-1?ISLE_H:PLAT_H}:{x:ST_WALL,y,w:s.w-ST_WALL*2,h:TRK_H,line:q.line,dir:q.dir,ballast:1};if(q!=='P')r.side=q.side;y+=r.h;return[q==='P',r]});
  const wallY=y,gatesY=wallY+400;s.h=wallY+1000;s.spawn={x:1500,y:s.h-140};s.wallY=wallY;s.gatesY=gatesY;
  const tr=placed.filter(q=>!q[0]).map(q=>q[1]);
  const fp=placed.findIndex(q=>q[0]),tu=tr.filter(t=>t.y>placed[fp][1].y);   // an outer track with no platform beyond it needs no subway
  if(tu.length)s.bridges.push({x:2300,y:tu[0].y,w:220,h:tu[tu.length-1].y+TRK_H-tu[0].y,subway:1});   // one subway under every track between platforms
  for(const t of tr)addTrack(s,t);
  placed.forEach(([isP,r],i)=>{if(!isP)return;r.above=placed[i-1]&&!placed[i-1][0]?placed[i-1][1]:null;r.below=placed[i+1]&&!placed[i+1][0]?placed[i+1][1]:null;s.platforms.push(r);
-  if((r.above&&i-1>fp)||r.below)s.wells.push({x:2300,y:r.y,w:220,h:r.h,up:!!r.above&&i-1>fp,down:!!r.below})});
+  if((r.above&&i-1>fp)||r.below){const w={x:2300,y:r.y,w:220,h:r.h,up:!!r.above&&i-1>fp,down:!!r.below},m=w.up&&w.down?r.y+r.h/2:w.up?r.y+r.h-60:r.y+60;s.wells.push(w);w.rails=[];   // the stairs, and a parapet down each side of them
+   for(const [a,b] of [w.up&&[r.y,m-60],w.down&&[m+60,r.y+r.h]].filter(Boolean))for(const x0 of [w.x-14,w.x+w.w]){const q={x:x0,y:a,w:14,h:b-a};w.rails.push(q);s.solids.push(q)}}});
  tr.slice().reverse().forEach((t,i)=>{t.num=i+1;   // number the faces from the booking-hall end, as the platforms are numbered
   const p=t.side==='up'?s.platforms.find(q=>q.below===t):s.platforms.find(q=>q.above===t);t.plat=p;s.faces.push(t)});
  s.solids.push({x:0,y:0,w:s.w,h:60});
@@ -62,6 +65,11 @@ function buildStation(s,c){s.cfg=c;s.sign=c.sign;s.key=c.key;
  for(const p of s.platforms){s.people.push({x:400+((p.y*7)%1800),y:p.y+p.h/2+70,ang:Math.PI/2,shirt:c.shirts[(p.y/10)%4|0],saree:p.y%3===0});
   s.walkers.push({a:{x:600,y:p.y+p.h/2-80},b:{x:2150,y:p.y+p.h/2-80},shirt:c.shirts[((p.y/10)+1)%4|0],v:35+(p.y%20)})}
  s.people.push({x:1500,y:gatesY+80,ang:Math.PI/2,shirt:'#3a4a6a'});s.walkers.push({a:{x:400,y:gatesY+300},b:{x:2500,y:gatesY+300},shirt:c.shirts[2],v:45});
+ {let k=s.h*.01+s.w;const r=()=>rnd(k+=1.37),shirt=()=>SHIRTS[Math.floor(r()*SHIRTS.length)],free=(a,b)=>!s.solids.some(q=>a>q.x-34&&a<q.x+q.w+34&&b>q.y-34&&b<q.y+q.h+34);   // the crowd: waiting by the edge, on the benches, at the ticket windows
+  for(const t of s.faces){const up=t.side==='up';for(let n=0;n<7;n++){const a=170+r()*2640,b=up?t.y-88-r()*110:t.y+t.h+88+r()*110;if(free(a,b)&&Math.abs(a-2410)>190)s.people.push({x:a,y:b,ang:(up?1:-1)*Math.PI/2+(r()-.5)*1.3,shirt:shirt(),saree:r()<.3,hair:r()<.15?'#8a8580':'#17110d'})}}
+  for(const b of s.benches)for(let n=0;n<3;n++)for(const q of [-1,1])if(r()<.42)s.people.push({x:b.x+40+n*70,y:b.y+30+q*21,ang:q*Math.PI/2,shirt:shirt(),saree:r()<.35,hair:r()<.25?'#8a8580':'#17110d',sit:1});
+  for(const [y0,n] of [[75,3],[215,2]])for(let i=0;i<n;i++)s.people.push({x:s.office.x+s.office.w+44+i*58,y:s.office.y+y0+(r()-.5)*14,ang:Math.PI,shirt:shirt(),saree:r()<.3});
+  for(const i of [0,2])s.people.push({x:s.machines.x-46,y:s.machines.y+42+i*95,ang:0,shirt:shirt(),saree:r()<.3})}
  s.draw=()=>drawStation(s)}
 // ---------- movement and doors ----------
 function stationBlocked(a,b,r=R){const s=stationOf();if(s.isTrain)return cabBlocked(a,b,r);   // inside a train (js/trains.js)
@@ -104,8 +112,8 @@ function drawBench(b){gr(b.x,b.y,b.w,b.h,'#7a5a3a');for(let k=0;k<b.w;k+=36)gr(b
 const inSubway=s=>{const b=s.bridges[0];return!!b&&P.x>b.x-10&&P.x<b.x+b.w+10&&s.tracks.some(t=>P.y>t.y-30&&P.y<t.y+t.h+30)};   // under the tracks
 function drawSubway(s){const b=s.bridges[0];if(!b)return;
  for(const w of s.wells){const n=Math.floor(w.h/25);   // the stairs down, on every platform the subway passes under
-  for(let i=0;i<n;i++){const y=w.y+i*25,u=i/(n-1),f=w.up&&w.down?Math.abs(u-.5)*2:w.up?1-u:u;gr(w.x,y,w.w,25,`rgb(${120-f*70},${116-f*68},${108-f*64})`);gr(w.x,y,w.w,4,'rgba(0,0,0,.3)')}
-  gr(w.x-20,w.y+w.h*.3,20,w.h*.4,'#3a3a3a');gr(w.x+w.w,w.y+w.h*.3,20,w.h*.4,'#3a3a3a');   // a railing down the middle of each side
+  for(let i=0;i<n;i++){const y=w.y+i*25,f=wellLevel(w,y+12);gr(w.x,y,w.w,25,`rgb(${120-f*70},${116-f*68},${108-f*64})`);gr(w.x,y,w.w,4,'rgba(0,0,0,.3)')}
+  for(const q of w.rails)gr(q.x-3,q.y,q.w+6,q.h,'#3a3a3a');   // the parapets
   dirSign(w.x-60,w.y+w.h/2-30,w.w+120,'⇅ SUBWAY · ALL PLATFORMS','#1c2f6a')}
  if(inSubway(s)){   // down in the tunnel: tiled walls, tube lights, puddles
   gr(b.x-30,b.y-40,b.w+60,b.h+80,'#2a2a28');gr(b.x,b.y-40,b.w,b.h+80,'#7d7a72');

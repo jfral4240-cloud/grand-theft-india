@@ -32,7 +32,7 @@ function checkinScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');
  CK_BTN.forEach((b,i)=>{rect(b.x,CK_Y,b.w,50,i?'#8a7a5a':'#2e7d32');label(b.label(),b.x+b.w/2,CK_Y+32,18,'#fff4d6')});
  label('ENTER: SIGN & PAY · ESC: LEAVE',640,636,12,'#7a6a4a');
  const age=(performance.now()-lodge.saidAt)/1000;if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(lodge.said,640,548,16,'#c0392b');x.restore()}}
-function lodgePrompt(){if(!nearDesk())return;const d=lodgeDesk(),px=d.x-camX,py=d.y-camY-120,txt=K('E')+(save.checkedIn?': FRONT DESK':': CHECK IN · TRAIL PASS');
+function lodgePrompt(){if(!nearDesk())return;const d=lodgeDesk(),q=V3.onScreen(d.x,d.y,2),px=q.x,py=V3.on?q.y:q.y-120,txt=K('E')+(save.checkedIn?': FRONT DESK':': CHECK IN · TRAIL PASS');
  x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
 // ---------- drawing ----------
 function drawLodge(){const b=MAIN.booth,c=CHECKPOINT;   // the building: baked into the map tiles (js/mainland.js)
@@ -43,7 +43,7 @@ function drawLodge(){const b=MAIN.booth,c=CHECKPOINT;   // the building: baked i
  gr(d.x-160,b.y+b.h+20,320,10,'#4a3a2a');   // a little counter ledge
  for(let i=0;i<6;i++){const wx=b.x+60+i*(b.w-120)/5;gr(wx-30,b.y+b.h-46,60,30,'#ffe9a8');gr(wx-30,b.y+b.h-46,60,6,'#5a2e1a')}   // the rooms' windows, lit
  G.save();G.translate(b.x+b.w/2,b.y+b.h*.3);gr(-360,-60,720,110,'#2a1a10');gt('HIMSHIKHAR LODGE',0,8,50,'#ffd060');gt('TREKKERS CHECK IN HERE',0,40,20,'#e8c98a');G.restore()}
-function drawLodgeLive(t){if(!MAIN||!MAIN.booth)return;const b=MAIN.booth,c=CHECKPOINT,d=lodgeDesk(),g=LODGE_GATE;if(!inView(c.x,c.y,2200)&&!inView(g.cx,g.y,900))return;
+function drawLodgeLive(t){if(V3.recording)return V3.live.lodge(t);if(!MAIN||!MAIN.booth)return;const b=MAIN.booth,c=CHECKPOINT,d=lodgeDesk(),g=LODGE_GATE;if(!inView(c.x,c.y,2200)&&!inView(g.cx,g.y,900))return;
  person(d.x,b.y+b.h-40,Math.PI/2,{shirt:'#7a2a1a',hair:'#17110d',saree:1,v:0,ph:0},t,false);   // the receptionist, behind the window
  const on=Math.sin(t*3)>-.6;G.save();G.translate(b.x+b.w+130,b.y+b.h-20);gr(-110,-34,220,62,'#111');gt(save.checkedIn?'NO VACANCY':'VACANCY',0,10,save.checkedIn?22:28,on?(save.checkedIn?'#ff4060':'#40ff90'):'#334');G.restore();   // the neon sign
  // the gate across the foot of the trail

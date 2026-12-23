@@ -25,7 +25,7 @@ function shootVehicle(c,x,y,dmg,ang){const now=performance.now();
  c.hp=Math.max(0,(c.hp??100)-dmg*SHOT_TO_CAR/armorOf(c));c.hitAt=now;
  if(!c.hp){c.wrecked=true;c.wreckAt=now;light(c,900)}}
 const puffsFor=n=>Array.from({length:n},(_,i)=>({a:i/n*Math.PI*2+Math.random()*.4,d:i<Math.ceil(n/4)?Math.random()*.15:.2+Math.random()*.55,s:.28+Math.random()*.3,dl:Math.random()*120}));
-function retile(r){for(let i=Math.floor((r.x-60)/TILE);i<=Math.floor((r.x+r.w+60)/TILE);i++)for(let j=Math.floor((r.y-60)/TILE);j<=Math.floor((r.y+r.h+60)/TILE);j++)tiles.delete(i+','+j)}   // repaint the map under a parked car
+function retile(r){for(let i=Math.floor((r.x-60)/TILE);i<=Math.floor((r.x+r.w+60)/TILE);i++)for(let j=Math.floor((r.y-60)/TILE);j<=Math.floor((r.y+r.h+60)/TILE);j++)tiles.delete(i+','+j);if(V3.repaint)V3.repaint(r)}   // repaint the map under a parked car
 function light(c,ms){c.fuse=performance.now()+ms;FUSES.add(c)}   // it burns for a moment, then goes up
 // ---------- the explosion ----------
 // any explosion at (x0, y0) with blast radius r. o: {pal (its colour), pops (smaller blasts a moment later), self (the vehicle going up)}
@@ -96,8 +96,8 @@ function fireball(x0,y0,r,puffs,e,pal){if(e<0||e>1150)return;
  if(e<520){G.save();G.globalCompositeOperation='lighter';const q=e/520;   // the hottest hearts of it, glowing through
   for(const p of puffs){const pe=e-p.dl;if(pe<0)continue;const g=Math.min(1,pe/240),x=x0+Math.cos(p.a)*p.d*r*g*.8,y=y0+Math.sin(p.a)*p.d*r*g*.8-pe*.06;
    gd(x,y,p.s*r*.45*(1-q*.5),fxCol(pal,255,190+50*(1-q),110,.4*(1-q)))}G.restore()}}
-const inView=(x,y,m=600)=>x>camX-m&&x<camX+W+m&&y>camY-m&&y<camY+H+m;
-function drawScorch(){const now=performance.now();for(const s of SCORCH){if(!inView(s.x,s.y,s.r))continue;const a=Math.min(1,(90000-(now-s.at))/10000);if(a<=0)continue;
+const inView=(x,y,m=600)=>V3.on&&!V3.recording?V3.inView(x,y):x>camX-m&&x<camX+W+m&&y>camY-m&&y<camY+H+m;
+function drawScorch(){if(V3.recording)return V3.live.scorch();const now=performance.now();for(const s of SCORCH){if(!inView(s.x,s.y,s.r))continue;const a=Math.min(1,(90000-(now-s.at))/10000);if(a<=0)continue;
  const g=G.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);g.addColorStop(0,`rgba(12,10,8,${.85*a})`);g.addColorStop(.55,`rgba(25,20,16,${.55*a})`);g.addColorStop(1,'rgba(30,24,18,0)');
  G.fillStyle=g;G.beginPath();G.arc(s.x,s.y,s.r,0,7);G.fill();
  for(let i=0;i<9;i++){const u=rnd(s.seed+i)*7,l=s.r*(.6+rnd(s.seed+i+.5)*.5);gl([[s.x+Math.cos(u)*s.r*.3,s.y+Math.sin(u)*s.r*.3],[s.x+Math.cos(u)*l,s.y+Math.sin(u)*l]],`rgba(10,8,6,${.4*a})`,10,'round')}}   // soot streaks thrown outward
@@ -109,7 +109,7 @@ function flame(x,y,s,t,seed){G.save();G.globalCompositeOperation='lighter';
   G.quadraticCurveTo(cx-wd*.9,y-h*.55,cx+f*s*.7,y-h);G.quadraticCurveTo(cx+wd*.9,y-h*.55,cx+wd,y);G.arc(cx,y,wd,0,Math.PI);G.fill()}G.restore()}
 function glow(x,y,r,a,pal){G.save();G.globalCompositeOperation='lighter';const g=G.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,fxCol(pal,255,150,50,a));g.addColorStop(1,fxCol(pal,255,90,20,0));
  G.fillStyle=g;G.beginPath();G.arc(x,y,r,0,7);G.fill();G.restore()}
-function drawBlasts(t){if(area!=='dharavi'&&area!=='island')return;fxTick();const now=performance.now(),city=area==='dharavi';   // on Moti Tapu: only the raid's explosions (js/raid.js)
+function drawBlasts(t){if(area!=='dharavi'&&area!=='island')return;fxTick();if(V3.recording)return V3.live.blasts(t);const now=performance.now(),city=area==='dharavi';   // on Moti Tapu: only the raid's explosions (js/raid.js)
  // vehicles on fire: a hurt engine, one about to go, and burnt-out wrecks still burning
  if(city)for(const c of [...PARKED.filter(here),...(driving?[driving]:[]),...(GOV?GOV.cars:[]),...CARS,...PROPCARS]){const h=c.hp??100;if(h>=35&&!c.fuse&&!c.burnt)continue;
   const p=vPos(c);if(!inView(p.x,p.y))continue;const ca=Math.cos(p.ang),sa=Math.sin(p.ang),seed=(c.l+c.w+(c.i||0))*1.7;

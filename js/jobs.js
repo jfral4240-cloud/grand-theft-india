@@ -139,7 +139,7 @@ function pintoTick(){if(area!=='dharavi'||jobs().don!==2)return;let c=pintoTruck
  if(!c){PARKED.push(c={k:'truck',l:750,w:240,col:'#e8eef2',hp:100,free:1,empty:1,x:PINTO.x,y:PINTO.y,ang:PINTO.ang,v0:0,zone:'dharavi',pinto:1,locked:1});return}
  if((c.hp??100)<=0||c.wrecked||c.burnt||c.fuse){jobDone('don');setTimeout(()=>think("Pinto's truck is done. Machhi Bhai will hear about this.",3200),1500);ringJob('don',9000)}}
 const DON_LOOK={shirt:'#1d1d1d',hair:'#17110d',v:0,ph:0};
-function jobsDraw(t){if(area!=='dharavi')return;
+function jobsDraw(t){if(area!=='dharavi')return;if(V3.recording)return V3.live.jobs(t);
  if(jobs().don>0&&Math.abs(DON.x-camX-W/2)<W&&Math.abs(DON.y-camY-H/2)<H){gd(DON.x+8,DON.y+10,30,'rgba(0,0,0,.25)');person(DON.x,DON.y,DON.ang,DON_LOOK,t,false);
   gd(DON.x,DON.y+3,4,'#e8c020');   // a gold chain
   if(!paused&&!salimCut)gt(nearDon()?`${K('E')}: TALK TO MACHHI BHAI`:'MACHHI BHAI',DON.x,DON.y-70,nearDon()?28:22,nearDon()?'#7ff0ad':'#f2c46d')}

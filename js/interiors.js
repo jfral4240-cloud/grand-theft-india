@@ -100,7 +100,7 @@ function shopBlocked(a,b,r=R){const m=roomOf(inShop),wl=m.wall;
 function followShop(snap){const m=roomOf(inShop),k=salimCut&&keeperAt,fx=k?(P.x+k.x)/2:P.x,fy=k?(P.y+k.y)/2+130:P.y-140;   // looking ahead, at the back wall and the counter
  const tx=Math.max(Math.min(0,(m.w-W)/2),Math.min(Math.max(0,m.w-W),fx-W/2)),ty=Math.max(Math.min(-110,(m.h-H)/2),Math.min(Math.max(0,m.h-H),fy-H/2));   // room to see the back wall below the HUD
  if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.2;camY+=(ty-camY)*.2}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S}
-function shopArrive(){inShop=inShopNext||inShop;inShopNext=null;const m=roomOf(inShop);P.x=m.spawn.x;P.y=m.spawn.y;dir=-Math.PI/2;keeperAt={...m.home};keeperWalk=null;followShop(true);
+function shopArrive(){inShop=inShopNext||inShop;inShopNext=null;const m=roomOf(inShop);P.x=m.spawn.x;P.y=m.spawn.y-(V3.on?100:0);dir=-Math.PI/2;keeperAt={...m.home};keeperWalk=null;followShop(true);
  if(m.word==='GUNS'&&!save.metRamu)startRamuCut();
  else setTimeout(()=>{if(area==='shop'&&!salimCut)think(((m.prem&&GREET_PREM[m.word])||GREET[m.word])(m.keeper),3000)},700)}
 const GREET_PREM={'FOOD COURT':k=>`${nice(k)}, in a black waistcoat: "Welcome to Appa Heights, sir. A table for one?"`,PHARMACY:k=>'"Good evening. Our wellness range is on the left. Imported, of course."',

@@ -1,6 +1,6 @@
 # Grand Theft India
 
-A crime game set in Mumbai that runs in the browser. It is plain HTML, CSS and JavaScript drawn on a canvas, with no build step and no dependencies.
+A crime game set in Mumbai that runs in the browser, in 3D: a third-person open world with every street, building, room, vehicle and person modelled in code. It is plain HTML, CSS and JavaScript, with no build step and nothing to install. The 3D view uses WebGL 2 through [three.js](https://threejs.org), which is included in this folder.
 
 ## Play it on GitHub Pages
 
@@ -19,13 +19,28 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
+## The 3D view
+
+The camera follows behind you. Click the picture once and the mouse looks around; Esc gives the mouse back. Everything that was in the game before is still there, on the same map, with the same story and saves.
+
+| | |
+|---|---|
+| Look and move | The mouse (or the right stick, or dragging a finger) turns the camera, W walks the way you are looking. ← and → turn the camera without a mouse. Behind the wheel the camera swings round behind the vehicle by itself |
+| Aim and shoot | The dot in the middle of the screen is where you hit. Left mouse button shoots, throws or swings; hold the right one (L2 on a controller) to aim over the shoulder. Guns reach much further than in the flat view (a Glock about 31 m, an AK-47 about 36 m), and so do people's eyes |
+| Fences | Park and garden fences are waist high: walk or run at one and you vault it, and so do the police and anyone running away. Vehicles and explosions knock a fence flat, one stretch at a time. Stone gate posts stop a car |
+| Weather and light | The sun and the moon move with the game's clock and cast real shadows. Windows, shop signs, street lamps and headlights come on after dark, and the sun shines in through windows |
+| Indoors | Every inside is a real room: your house, the shops, the stations and trains, the bank, Salim's garage, the car locker, the call centre, the dealership, the Crime Academy and your house on Moti Tapu |
+| Films | The boat to Moti Tapu, the train blowing up, the hail mary and the match-point finale are filmed in the real places |
+| GRAPHICS (pause menu) | 3D VIEW: turns it off and on (off is the classic view from above). QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
+| What it needs | Any phone or computer with a graphics card and a browser from the last few years. Without one (or if the 3D files cannot load) the game shows the classic view from above instead. The first visit downloads about half a megabyte more than before |
+
 ## Controls
 
 | Action | Keys |
 | --- | --- |
-| Walk | WASD / arrow keys |
+| Walk | WASD (in the 3D view the ← and → keys turn the camera; in the view from above the arrow keys walk too) |
 | PS5 controller | Plug in or pair a DualSense (works best in Chrome or Edge). Left stick walk/steer, right stick aim, R2 shoot (hold for automatic) or gas, L2 brake, hold ✕ sprint, R1 handbrake, △ interact/get in or out, ▢ melee, L1 weapon wheel, D-pad ↑ phone, touchpad map, Options pause, Create skip. Menus: D-pad, ✕ select, ◯ back. The full list is in the pause menu under CONTROLLER |
-| Touch screens | Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK (drag in the bottom-left corner, push all the way to sprint), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. The taps listed below only work once turned on |
+| Touch screens | Drag anywhere to look around, tap to shoot or hit. Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK (drag in the bottom-left corner, push all the way to sprint), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. The taps listed below only work once turned on |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
@@ -99,7 +114,7 @@ Teleporting to WORLI DOCK before you have reached Bunty's boat skips the story u
 
 ```
 index.html        page shell; loads the scripts in order
-css/style.css     full-screen canvas
+css/style.css     the two full-screen canvases: the 3D picture, and on top of it the words, prompts and menus
 assets/           music.mp3, favicon.svg and mumbai-map.webp (the city map)
 js/engine.js      canvas, scaling (always the screen's full resolution, up to about 2560x1600: the picture never goes blurry to save frames), shared drawing helpers
 js/title.js       title screen artwork
@@ -152,9 +167,27 @@ js/wanted.js      the police and the wanted stars: crimes and witnesses, patrolm
 js/gamepad.js     PS5 / standard controller support
 js/golf.js        golf at the Appa Golf Course: the round, clubs, the swing meter, the ball's flight, wind, putting, the scorecard, fitness
 js/queef.js       Afgahan Queef in Afgahn Queen Park: the boys, Bibi, the power meter, catching, the hail mary, the cutscenes and the match-point finale, the fight, the buzzer and the letters
+js/3d/three.min.js  three.js r188 (MIT licence, see the top of the file)
+js/3d/core.js       the 3D renderer: sky, sun, moon, fog, shadows, lamps, reflections, quality levels
+js/3d/textures.js   every surface, painted in code (brick, tin, plaster, tiles, bark, cloth...)
+js/3d/geo.js        building shapes out of triangles; signs and lettering
+js/3d/ground.js     the ground: the game's own street painters, laid out as squares round you
+js/3d/city.js       the map in blocks, each built when you come near it; what stands where, for the camera and for bullets
+js/3d/slum.js, towns.js, places.js, places2.js, bank.js   what the city is made of: shanties and the bazaar; societies, towers, shops and lamps; every named place
+js/3d/cars.js, people.js, props.js, fx.js   vehicles, people (and how they move), things in their hands, smoke and fire
+js/3d/play.js       the camera, aiming, mouse, pad and touch, the GRAPHICS page, and the street scene
+js/3d/live.js       everything that moves outdoors: crowds, traffic, police, fights, animals
+js/3d/rooms.js      indoors: rooms, lamps, furniture, and your house in Dharavi
+js/3d/garages.js, shops3.js, shops4.js, railway.js, coach.js, home3.js, school3.js   the other insides: garages; shops; the dealership and the call centre; stations; the train; your house on Moti Tapu; the Crime Academy
+js/3d/isle.js, isle2.js, isle3.js   Moti Tapu
+js/3d/films.js      the boat trip and the train blowing up
+js/3d/games3.js     golf, the boys' game in the park, and the camera for talks in the street
+js/3d/fences.js     vaulting low fences, and knocking them down
 js/main.js        main loop, music, input (must load last)
 ```
 
 All scripts share one global scope, so a function in one file can call a function in another. Keep the `<script>` order in `index.html` and keep `main.js` last.
+
+The rules of the game (who is where, what is solid, missions, police, prices) live in the files directly under `js/` and work on a flat map, 100 units to a metre. The files in `js/3d/` only draw that map as a world and turn what you do in it back into the same inputs, so a change to the game shows up in both views.
 
 Progress is saved in the browser under the key `grandTheftIndia.save`.

@@ -97,13 +97,19 @@ function clearSpot(x0,y0,d0,ang){   // somewhere you can stand, at least d0 from
  for(let d=d0;d<d0+2500;d+=40)for(const k of [Math.PI/2,-Math.PI/2,Math.PI/3,-Math.PI/3,2*Math.PI/3,-2*Math.PI/3,0,Math.PI]){
   const x=x0+Math.cos(ang+k)*d,y=y0+Math.sin(ang+k)*d;if(!worldBlocked(x,y,R+6))return{x,y}}
  return stationOutside(save.trainFrom||'metro')}
+// where the coaches come up: the nearest open ground beside the line (a road, a maidan, a yard), so that they don't lie across
+// people's houses or in the sea. a: how far along the line the train has got
+function wreckSpot(S,a){const off=VIADUCT/2+260;let b=null;
+ const share=(x,y,g)=>{let n=0,k=0;const c=Math.cos(g),s=Math.sin(g);for(let u=-2900;u<=2900;u+=145)for(let v=-420;v<=420;v+=105){n++;if(worldBlocked(x+c*u-s*v,y+s*u+c*v,10))k++}return k/n};
+ for(let d=0;d<=30000;d+=d<9000?300:900){if(b&&(b.f<.02&&d>b.d+600||b.f<.06&&d>9000))break;
+  for(const w of d?[1,-1]:[1]){const p=along(S.wl.path,Math.max(0,Math.min(S.wl.len,a+w*d)));for(const sd of [1,-1])for(const o of [off,off+400,off+900,off+1500])for(const t of [0,.3,-.3,.6,-.6]){
+   const x=p.x+Math.cos(p.ang+sd*Math.PI/2)*o,y=p.y+Math.sin(p.ang+sd*Math.PI/2)*o,f=share(x,y,p.ang+t),s=f*10+d/7500+(o-off)/7500;if(!b||s<b.s)b={s,f,d,x,y,ang:p.ang+t}}}}
+ return b}
 function derail(id){const st=rideState();if(!st){ride=null;return}const S=st.S,b=BOMBS[id];
  const u=st.docked?0:smooth(st.into/(st.into+st.left)),a=st.c.arc+(st.nx.arc-st.c.arc)*u;   // where the train has got to on the line
- const p=along(S.wl.path,Math.max(0,Math.min(S.wl.len,a))),off=VIADUCT/2+260,at=sd=>({x:p.x+Math.cos(p.ang+sd*Math.PI/2)*off,y:p.y+Math.sin(p.ang+sd*Math.PI/2)*off});
- let side=Math.random()<.5?1:-1;if(worldBlocked(at(side).x,at(side).y,40)&&!worldBlocked(at(-side).x,at(-side).y,40))side=-side;   // it bursts up out of the tunnel beside the line (not into the sea)
- const wx=at(side).x,wy=at(side).y,br=Math.round(b.r*.6);   // the coach's own blast, as it lands
+ const q=wreckSpot(S,a),p={ang:q.ang},wx=q.x,wy=q.y,br=Math.round(b.r*.6);   // where it bursts up out of the tunnel; and the coach's own blast, as it lands
  save.closed=save.closed||{};save.closed[S.L]=CLOSE_S;
- WRECKS.splice(0,WRECKS.length,...WRECKS.filter(w=>w.L!==S.L));WRECKS.push({L:S.L,x:wx,y:wy,ang:p.ang+side*(.25+Math.random()*.3),col:S.col,seed:Math.random()*1e4});
+ WRECKS.splice(0,WRECKS.length,...WRECKS.filter(w=>w.L!==S.L));WRECKS.push({L:S.L,x:wx,y:wy,ang:p.ang,col:S.col,seed:Math.random()*1e4});
  const spot=clearSpot(wx,wy,Math.max(640,br*1.15),p.ang),near=st.docked?st.c.k:(st.into<st.left?st.c.k:st.nx.k);
  save.station=near;ride=null;writeSave();
  startDerailCut({id,col:S.col,L:S.L,done:()=>{goThrough('dharavi');doorFade.at=performance.now()-350;   // the film (js/derail.js), then straight out of the black into the street

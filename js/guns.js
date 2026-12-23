@@ -22,7 +22,7 @@ const GUN_SHOP=(()=>{const cnt=new Map(),k=q=>Math.round(q.x)+','+Math.round(q.y
   if(d<1200||d>3500||!inDharavi(q.x,q.y)||worldBlocked(q.x,q.y)||!worldBlocked(q.x+ux*90,q.y+uy*90)||mk.some(m=>Math.hypot(m.x-q.x,m.y-q.y)<900))continue;
   const sc=Math.abs(d-1750)+(uy<-.9?0:600);if(sc<bs){bs=sc;best={x:q.x,y:q.y,ux,uy}}}   // about 1750 from home, ideally facing north
  return best&&{...best,word:'GUNS'}})();
-function drawGunShop(t){const s=GUN_SHOP;if(!s)return;const wx=s.x+s.ux*42,wy=s.y+s.uy*42;   // on the wall at the end of the gully
+function drawGunShop(t){if(V3.recording)return V3.live.gunShop(t);const s=GUN_SHOP;if(!s)return;const wx=s.x+s.ux*42,wy=s.y+s.uy*42;   // on the wall at the end of the gully
  G.save();G.translate(wx,wy);G.rotate(Math.atan2(s.ux,-s.uy));   // local +y points back down the gully
  gr(-70,-40,140,40,'#3c3f44');for(let i=-66;i<70;i+=8)gr(i,-40,4,40,'#2a2c30');   // rolling shutter, half down
  gr(-64,-4,128,18,'#6a4a2a');gr(-64,-4,128,4,'#8a6a42');                          // the counter

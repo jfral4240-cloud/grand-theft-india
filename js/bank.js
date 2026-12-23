@@ -71,7 +71,7 @@ function bankPaint(){const B=BANK,H=B.hall,cx=B.cx,fy=B.fy,bot=H.y+H.h,gold='#c9
  for(const w of B.walls.slice(0,5)){gr(w.x,w.y,w.w,w.h,'#d9cfb8');gr(w.x,w.y,w.w,6,gold)}
  for(const c of B.columns){gd(c.x+8,c.y+10,c.r,'rgba(0,0,0,.25)');gd(c.x,c.y,c.r+10,gold);gd(c.x,c.y,c.r,'#f5f0e6');gd(c.x,c.y,c.r-22,'#e6dfcf')}}   // marble columns, gold collars
 // ---------- every frame: the fountain, the vault door, the gold, and the roof ----------
-function bankDraw(t){if(area!=='dharavi')return;const B=BANK,H=B.hall,cx=B.cx;if(!inView(cx,B.y+B.h/2,B.w))return;const gold='#c9a227',gold2='#f0d36a';
+function bankDraw(t){if(area!=='dharavi')return;if(V3.recording)return V3.live.bank(t);const B=BANK,H=B.hall,cx=B.cx;if(!inView(cx,B.y+B.h/2,B.w))return;const gold='#c9a227',gold2='#f0d36a';
  const f=B.fountain;for(let i=0;i<6;i++){const q=(t*.6+i/6)%1;G.globalAlpha=(1-q)*.5;G.strokeStyle='#e6f6ff';G.lineWidth=4;G.beginPath();G.arc(f.x,f.y,70+q*(f.r-90),0,7);G.stroke()}G.globalAlpha=1;   // ripples
  for(let i=0;i<8;i++){const a=i/8*6.28+t*.3;gd(f.x+Math.cos(a)*(110+Math.sin(t*4+i)*8),f.y+Math.sin(a)*(110+Math.sin(t*4+i)*8),9,'rgba(230,246,255,.8)')}   // jets
  const V=B.vault,d=B.vaultDoor,dc={x:d.x+d.w/2,y:d.y+d.h/2};

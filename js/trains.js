@@ -63,6 +63,8 @@ function drawLocal(x0,cy,col,open,dir,label2){   // a Mumbai local, seen from ab
  G.save();G.translate(x0+coachX(dir==='n'?0:COACH.n-1)+(dir==='n'?60:COACH.len-60),cy);G.rotate(dir==='n'?-Math.PI/2:Math.PI/2);gt(label2,0,10,30,'#1d1b18','center',240);G.restore()}
 function drawStationTrains(s){
  for(const tr of trainsHere(s)){const t=trackOf(s,tr.L,tr.dir);if(t)drawLocal(tr.off,t.y+t.h/2,SCHED[tr.L].col,tr.open,tr.dir,towards(SCHED[tr.L],tr.dir))}
+ stationBoards(s)}
+function stationBoards(s){   // what the boards say
  if(!freeRoam()){for(const t of s.faces)t.hang[3]=[[t.num+'  '+t.line+' · '+towards(SCHED[t.line],t.dir),'#ffb020'],['SERVICES SUSPENDED','#ff5040']];
   s.hallBoard[3]=[['ALL SERVICES SUSPENDED','#ff5040'],['UNTIL FURTHER NOTICE','#ffb020']];return}
  let soon=1e9;for(const t of s.faces){if(lineClosed(t.line)){t.hang[3]=[[t.num+'  '+t.line+' · LINE CLOSED','#ff5040'],['DERAILMENT · REOPENS IN '+mmss(save.closed[t.line]),'#ffb020']];continue}

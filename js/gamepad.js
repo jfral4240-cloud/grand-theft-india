@@ -23,7 +23,7 @@ function pollPad(){requestAnimationFrame(pollPad);
  const now=performance.now(),pressed=i=>btn(i)&&!padWas[i];
  if(g.buttons.some(b=>b.pressed)||g.axes.some(a=>Math.abs(a)>.3))usingPad=true;
  const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3),lm=Math.hypot(lx,ly);
- const menu=screen!=='game'||paused;
+ const menu=screen!=='game'||paused;if(!menu&&V3.on)V3.pad(rx,ry,val(B.l2));   // in 3D the right stick looks round, and L2 aims
  // menus (and the title screen): D-pad / left stick are arrow keys with key repeat, ✕ confirms, ◯ goes back
  if(menu){padMove=padDrive=padAim=null;for(const k of ['Shift',' '])sendKey(k,false);triggerHeld=false;
   const onMap=screen==='game'&&page==='map'&&mapView==='dharavi';padMap=onMap?{x:Math.abs(lx)>.2?lx:0,y:Math.abs(ly)>.2?ly:0,z:val(B.r2)-val(B.l2)}:null;   // the street map: stick pans, triggers zoom (js/dharavi.js)
@@ -37,7 +37,7 @@ function pollPad(){requestAnimationFrame(pollPad);
   padMove=lm>.2?{dx:lx,dy:ly}:null;
   if(driving){padDrive={gas:val(B.r2)-val(B.l2),steer:Math.abs(lx)>.15?lx:0};sendKey(' ',btn(B.r1));padAim=null;triggerHeld=false}
   else{padDrive=null;sendKey(' ',false);
-   padAim=Math.hypot(rx,ry)>.4?Math.atan2(ry,rx):null;if(padAim!=null)dir=padAim;   // aim where the right stick points
+   padAim=!V3.on&&Math.hypot(rx,ry)>.4?Math.atan2(ry,rx):null;if(padAim!=null)dir=padAim;   // aim where the right stick points
    if(pressed(B.r2))attack();triggerHeld=btn(B.r2)}                                    // hold R2: automatic guns keep firing
   sendKey('Shift',btn(B.cross)&&!driving);
   if(pressed(B.triangle))tap('e');if(pressed(B.square))tap('f');if(pressed(B.l1))tap('q');if(pressed(B.up))tap('m');

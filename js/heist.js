@@ -104,20 +104,20 @@ function chaseTrail(){const tr=HR.chase.trail,l=tr[tr.length-1];if(Math.hypot(P.
 const copCar=()=>({k:'car',l:390,w:165,col:'#f4f4f2',hp:170,free:1,empty:0,locked:1,police:1,zone:'dharavi',v0:0,ang:0,x:0,y:0,shotAt:0,ramAt:0,stuckT:0,ti:0});
 const heistLane=(x,y)=>{const w=(a,b)=>worldBlocked(x+a,y+b,10);return w(180,0)&&w(-180,0)||w(0,180)&&w(0,-180)};   // a gully: walls close on both sides, no place for a police car to turn up
 function carSpot(c){const tr=HR.chase.trail;let d=0;   // somewhere back along the way you came, out of sight
- for(let i=tr.length-1;i>0;i--){d+=Math.hypot(tr[i].x-tr[i-1].x,tr[i].y-tr[i-1].y);if(d<1300)continue;if(d>4200)break;const q=tr[i-1],ang=Math.atan2(tr[i].y-q.y,tr[i].x-q.x);
+ for(let i=tr.length-1;i>0;i--){d+=Math.hypot(tr[i].x-tr[i-1].x,tr[i].y-tr[i-1].y);if(d<far3(1300))continue;if(d>far3(4200))break;const q=tr[i-1],ang=Math.atan2(tr[i].y-q.y,tr[i].x-q.x);
   if(!inView(q.x,q.y,420)&&!wallAt(q.x,q.y,ang,c)&&!carAt(q.x,q.y,ang,c)&&!heistLane(q.x,q.y))return{x:q.x,y:q.y,ang,ti:i}}
  if(Math.hypot(P.x-BANK.cx,P.y-BANK.y)>6000)return roadSpot(c);   // far from the bank (you came up out of a station): on a road round you, out of sight
  const sv=MAIN.appaEast&&MAIN.appaEast[1],y0=sv?sv.y+sv.h/2:BANK.y-500;   // just out of the bank: along Sea View Road
  for(const dx of [2600,-2600,3400,-3400,1900,-1900]){const q={x:BANK.cx+dx,y:y0},ang=dx>0?Math.PI:0;if(!inView(q.x,q.y,420)&&!wallAt(q.x,q.y,ang,c)&&!carAt(q.x,q.y,ang,c))return{...q,ang,ti:tr.length-1}}
  return null}
 function roadSpot(c){if(typeof NET==='undefined'||!NET)return null;   // a proper road near you, out of sight: best of all one with a straight run at you
- const near=NET.edges.map(e=>({e,q:rnProj(e.pts,P.x,P.y)})).filter(o=>o.q.d<2600).sort((u,v)=>u.q.d-v.q.d).slice(0,14);let far=null;
- for(const {e,q} of near)for(const ds of [800,-800,1000,-1000,1300,-1300,1800,-1800,2600,-2600]){const s0=q.s+ds;if(s0<0)continue;const pr=rnSub(e.pts,s0,s0+40);if(pr.length<2)continue;
-  const [[x1,y1],[x2,y2]]=pr,d=Math.hypot(x1-P.x,y1-P.y);if(d<700||d>3400)continue;let ang=Math.atan2(y2-y1,x2-x1);if(Math.cos(ang-Math.atan2(P.y-y1,P.x-x1))<0)ang+=Math.PI;
+ const near=NET.edges.map(e=>({e,q:rnProj(e.pts,P.x,P.y)})).filter(o=>o.q.d<far3(2600)).sort((u,v)=>u.q.d-v.q.d).slice(0,14);let far=null;
+ for(const {e,q} of near)for(const ds of [800,-800,1000,-1000,1300,-1300,1800,-1800,2600,-2600].map(far3)){const s0=q.s+ds;if(s0<0)continue;const pr=rnSub(e.pts,s0,s0+40);if(pr.length<2)continue;
+  const [[x1,y1],[x2,y2]]=pr,d=Math.hypot(x1-P.x,y1-P.y);if(d<far3(700)||d>far3(3400))continue;let ang=Math.atan2(y2-y1,x2-x1);if(Math.cos(ang-Math.atan2(P.y-y1,P.x-x1))<0)ang+=Math.PI;
   if(inView(x1,y1,420)||wallAt(x1,y1,ang,c)||carAt(x1,y1,ang,c))continue;const at={x:x1,y:y1,ang,ti:HR.chase.trail.length-1};
-  if(d<1100&&clearLine(x1,y1,P.x,P.y))return at;if(!far)far=at}
+  if(d<far3(1100)&&clearLine(x1,y1,P.x,P.y))return at;if(!far)far=at}
  if(far){far.road=1;return far}
- for(const r of [1300,1700,2200,2800])for(let g=Math.random()*6.28,i=0;i<18;i++,g+=.35){const x1=P.x+Math.cos(g)*r,y1=P.y+Math.sin(g)*r,ang=g+Math.PI;   // no proper road near: open ground round about, facing you
+ for(const r of [1300,1700,2200,2800].map(far3))for(let g=Math.random()*6.28,i=0;i<18;i++,g+=.35){const x1=P.x+Math.cos(g)*r,y1=P.y+Math.sin(g)*r,ang=g+Math.PI;   // no proper road near: open ground round about, facing you
   if(!inView(x1,y1,420)&&!wallAt(x1,y1,ang,c)&&!carAt(x1,y1,ang,c)&&!heistLane(x1,y1))return{x:x1,y:y1,ang,ti:HR.chase.trail.length-1}}
  return null}
 function netRoute(x0,y0,x1,y1){   // the way along the roads from one spot to another: the shortest, through the junctions
@@ -158,7 +158,7 @@ function copCarTick(c,dt,now){const ch=HR.chase,tr=ch.trail,dP=Math.hypot(P.x-c.
   if(hit){if(driving){hurtVehicle(driving,2);hurtPlayer(4)}else hurtPlayer(8);SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}
  // stuck, or left far behind: in sight it backs up and tries again; out of sight it is put back on your trail
  const tgt=Math.hypot(tx-c.x,ty-c.y);if(!c.prog||now-c.prog.at>1800){if(c.prog&&c.prog.d-tgt<120&&dP>300){c.stuckT++}else c.stuckT=0;c.prog={at:now,d:tgt}}
- if(dP>5200||c.stuckT>=1&&!inView(c.x,c.y,150))placeCar(c);else if(c.stuckT>=1&&!(c.rev>0)){c.rev=.8;c.revDir=Math.random()<.5?1:-1;c.stuckT=0}}
+ if(dP>far3(5200)||c.stuckT>=1&&!inView(c.x,c.y,150))placeCar(c);else if(c.stuckT>=1&&!(c.rev>0)){c.rev=.8;c.revDir=Math.random()<.5?1:-1;c.stuckT=0}}
 function copMove(c,dt){const n=Math.max(1,Math.ceil(Math.abs(c.v0)*dt/14)),ca=Math.cos(c.ang),sa=Math.sin(c.ang);   // small steps, sliding along walls
  for(let i=0;i<n;i++){const nx=c.x+ca*c.v0*dt/n,ny=c.y+sa*c.v0*dt/n,ok=(a,b)=>!wallAt(a,b,c.ang,c)&&!carAt(a,b,c.ang,c);
   if(ok(nx,ny)){c.x=nx;c.y=ny;continue}if(ok(nx,c.y)){c.x=nx;c.v0*=.99;continue}if(ok(c.x,ny)){c.y=ny;c.v0*=.99;continue}
@@ -247,11 +247,11 @@ function heistGoal(live){
  return out}}
 {const d0=drawIslandOver;drawIslandOver=function(wt){d0(wt);if(nearCrew()&&heistOpen()&&!paused&&!(save.heist||{}).pay){const t=ISL.table;gt(`${K('E')}: TALK TO THE CREW`,t.x+t.w/2,t.y-40,26,'#7ff0ad')}}}
 // the police cars: white, a blue band, POLICE on the side, and the lights going on the roof
-{const d0=drawCar;drawCar=function(c){d0(c);if(!c.police||c.burnt)return;const p=carPos(c),l=c.l,w=c.w,on=Math.floor(performance.now()/140)%2;
+{const d0=drawCar;drawCar=function(c){d0(c);if(V3.recording||V3.painting||!c.police||c.burnt)return;const p=carPos(c),l=c.l,w=c.w,on=Math.floor(performance.now()/140)%2;
  G.save();G.translate(p.x,p.y);G.rotate(p.ang);gr(-l*.42,-w*.5,l*.84,10,'#1d4fa8');gr(-l*.42,w*.5-10,l*.84,10,'#1d4fa8');
  gt('POLICE',l*.25,10,28,'#1d4fa8','center',l*.3);gr(-l*.08,-w*.36,36,w*.72,'#202124');gr(-l*.08+4,-w*.34,28,w*.33,on?'#ff2a1a':'#5a1010');gr(-l*.08+4,w*.01,28,w*.33,on?'#1a3a6a':'#2a7aff');
  if(!c.wrecked){G.globalAlpha=.35;gd(-l*.08+18,on?-w*.2:w*.2,90,on?'#ff3020':'#3080ff');G.globalAlpha=1}G.restore()}}
-function heistDraw(t){if(area!=='dharavi'||!HR)return;
+function heistDraw(t){if(area!=='dharavi'||!HR)return;if(V3.recording)return V3.live.heist(t);
  if(HR.stuck){const s=HR.stuck,k=Math.sin(t*16)>0;G.save();G.translate(s.x,s.y);gd(0,0,20,'#6a2a8a');gd(-5,-4,7,'#8a4aaa');gd(0,0,5,k?'#ff3030':'#5a1010');G.restore()}   // the sticky bomb on the vault door, blinking
  if(HR.alarm&&!HR.chase&&inView(BANK.cx,BANK.y+BANK.h/2,BANK.w)){const h=BANK.hall,k=.5+.5*Math.sin(t*12);for(const [a,b] of [[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]]){G.globalAlpha=.25+.35*k;gd(a,b,90+60*k,'#ff2a1a');G.globalAlpha=1;gd(a,b,22,k>.5?'#ff6a4a':'#8a1010')}}}   // the alarm lights on the roof
 {const d0=devaDraw;devaDraw=function(wt){d0(wt);heistDraw(wt)}}

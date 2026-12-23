@@ -1,5 +1,5 @@
 // Canvas, screen scaling, math helpers and drawing primitives shared by every scene.
-const c=document.getElementById('c'),x=c.getContext('2d'),W=1280,H=720;
+const c=document.getElementById('c');let x=c.getContext('2d'),W=1280,H=720;   // the 3D view (js/3d/) widens W and H for a moment while the world ticks, so things further off count as near
 let start=performance.now(),S=1,ox=0,oy=0;
 // Render resolution: the screen's real pixels, up to about 2560x1600's worth (beyond that the picture is scaled up a
 // little). It never drops when frames are slow: a sharp picture always beats a few frames.
@@ -9,6 +9,9 @@ function size(){const d0=devicePixelRatio||1,cap=Math.min(1,Math.sqrt(2560*1600/
  c.width=Math.max(320,Math.round(innerWidth*d));c.height=Math.max(180,Math.round(innerHeight*d));
  S=Math.min(c.width/W,c.height/H);ox=(c.width-W*S)/2;oy=(c.height-H*S)/2}
 addEventListener('resize',size);size();
+// The 3D view (js/3d/). This stand-in is replaced by js/3d/core.js; should that fail to load, the flat game plays on.
+var V3={on:false,ok:false,recording:false,painting:false,onScreen:(a,b)=>({x:a-camX,y:b-camY}),pre(){},begin(){return false},play(){return false},film(){return false},warm(){}};
+const far3=v=>V3.on?v*1.9:v;   // you can see further in 3D, so whatever has to turn up out of sight turns up further off
 const fw={n:0,at:0,slow:0,good:0,calm:0,last:0};
 function perfWatch(now){return   // the resolution no longer drops when frames are slow: that made the picture blurry
  if(document.hidden||now-fw.last>250||(typeof doorFade!=='undefined'&&doorFade)){fw.n=0;fw.at=now;fw.last=now;return}   // after a stall (tab hidden, loading): start over
@@ -40,7 +43,9 @@ function word(str,cx,y,u,cols,t,at){
   x.restore()})}
 function poly(pts,col){x.fillStyle=col;x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.fill()}
 function disc(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
-function rect(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h)}
+function rect(a,b,w,h,col){if(w===W&&h===H&&!a&&!b){fill(col);return}x.fillStyle=col;x.fillRect(a,b,w,h)}
+// the whole picture: in 3D that is the whole window, not just the 16:9 in the middle of it
+function fill(col){if(V3.on&&!V3.recording)V3.wash(col);else{x.fillStyle=col;x.fillRect(0,0,W,H)}}
 function line(pts,col,w){x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.stroke()}
 function label(txt,a,b,size,col,align){x.textAlign=align||'center';x.font=`bold ${size}px system-ui,sans-serif`;x.fillStyle=col;x.fillText(txt,a,b)}
 const GAP=20;   // the one spacing value: screen edges, padding and space between UI pieces

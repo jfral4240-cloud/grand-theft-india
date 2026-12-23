@@ -96,7 +96,7 @@ function valetHandOver(c){c.coming=0;c.empty=1;c.v0=0;   // the driver hops out 
  const rx=c.x-Math.sin(c.ang)*side*sd,ry=c.y+Math.cos(c.ang)*side*sd;
  valet.rider={x:rx,y:ry,ang:Math.atan2(ry-P.y,rx-P.x),p:0};
  think(`Scooter Bros: "Your ${carName(c).toLowerCase()}, boss. Keys are in it. Five stars!"`,3200)}
-function valetDraw(t){if(!valet||area!=='dharavi')return;const r=valet.rider;if(!r)return;   // the driver on his kick scooter
+function valetDraw(t){if(V3.recording)return V3.live.valet(t);if(!valet||area!=='dharavi')return;const r=valet.rider;if(!r)return;   // the driver on his kick scooter
  G.save();G.globalAlpha=cl((2.6-r.p)/.6);G.translate(r.x,r.y);G.rotate(r.ang);
  gr(-26,-7,52,14,'#2a2a2a');gd(-26,0,7,'#111');gd(26,0,7,'#111');gl([[24,0],[30,0]],'#ff9f0a',6);gl([[30,-16],[30,16]],'#ddd',4,'round');G.restore();
  G.save();G.globalAlpha=cl((2.6-r.p)/.6);person(r.x,r.y,r.ang,{shirt:'#ff9f0a',hair:'#17110d',v:0,ph:0},t,false);G.restore()}

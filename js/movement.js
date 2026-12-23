@@ -42,6 +42,7 @@ function walk(){
  else{dx=on('d','arrowright')-on('a','arrowleft');dy=on('s','arrowdown')-on('w','arrowup');
   if(!dx&&!dy&&joy&&!paused&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}   // the on-screen joystick
   if(!dx&&!dy&&padMove){dx=padMove.dx;dy=padMove.dy}}   // a controller's left stick
+ if(!auto&&V3.on)[dx,dy]=V3.steer(dx,dy);   // in 3D: forward is the way you look
  const len=Math.hypot(dx,dy);if(!len)return;
  const fromX=P.x,fromY=P.y,turn=Math.atan2(dy,dx)-dir;
  dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);if(padAim!=null)dir=padAim;   // aiming with the right stick wins

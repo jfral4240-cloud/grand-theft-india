@@ -68,6 +68,7 @@ function exitVehicle(quiet){const c=driving;if(!c)return;driving=null;c.empty=1;
 let crashAt=-1e9;
 function breakStall(s){if(s.broken)return;s.broken=true;const ux=Math.cos(s.ang),uy=Math.sin(s.ang);fillCapsule(s.x-ux*62,s.y-uy*62,s.x+ux*62,s.y+uy*62,84,0);
  for(const id of [...tiles.keys()]){const [i,j]=id.split(',').map(Number);if(i*TILE<s.x+140&&(i+1)*TILE>s.x-140&&j*TILE<s.y+140&&(j+1)*TILE>s.y-140)tiles.delete(id)}   // repaint it smashed
+ if(V3.rebuild){V3.rebuild(s.x,s.y,s.ang);if(V3.on)for(let i=0;i<9;i++){const a=Math.random()*7,v=120+Math.random()*320;DEBRIS.push({x:s.x+Math.cos(a)*30,y:s.y+Math.sin(a)*20,z:60+Math.random()*60,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:200+Math.random()*320,ang:a,spin:(Math.random()-.5)*16,kind:'panel',col:['#9a6e40','#7d5a34','#c49a5a','#c0392b','#2f8f5a'][i%5],w:40,h:12,at:performance.now()})}V3.repaint({x:s.x-140,y:s.y-140,w:280,h:280})}
  SHOTS.push({x0:s.x,y0:s.y,at:performance.now(),kind:'pow'})}
 const armorOf=c=>c&&c.mod&&!c.mod.b&&MODS[c.mod.s]&&MODS[c.mod.s].armor||1;   // the KAALI CHEEL takes a fifth of the damage (js/roads.js)
 function hurtVehicle(c,n){n/=armorOf(c);c.hp=Math.max(0,(c.hp??100)-n);if(!c.hp&&!c.wrecked){c.wrecked=true;c.wreckAt=performance.now();if(c===driving)think('The engine died. It is wrecked.',2600)}}
@@ -121,12 +122,12 @@ function unstick(c){   // nudge the vehicle to the nearest spot where it is clea
  for(let r=30;r<=420;r+=30)for(let k=0;k<16;k++)for(const da of [0,.25,-.25]){const a=k/16*Math.PI*2,x0=c.x+Math.cos(a)*r,y0=c.y+Math.sin(a)*r;
   if(!wallAt(x0,y0,c.ang+da,c)&&!carAt(x0,y0,c.ang+da,c)){c.x=x0;c.y=y0;c.ang+=da;c.v0=0;return true}}return false}
 function vehiclesTick(){const now=performance.now();   // wrecks in traffic get towed after a while and come back as new cars
- const seen=q=>Math.hypot(q.x-camX-W/2,q.y-camY-H/2)<1600;   // towed away (and back to the start of its route) only out of sight
+ const seen=q=>V3.on?V3.inView(q.x,q.y):Math.hypot(q.x-camX-W/2,q.y-camY-H/2)<1600;   // towed away (and back to the start of its route) only out of sight
  if(GOV)for(const c of GOV.cars)if(c.wrecked&&!c.fuse&&now-c.wreckAt>30000&&!seen(carPos(c))&&!seen(along(c.route,0))){c.wrecked=c.burnt=false;c.blastAt=0;c.hp=100;c.s=0}
  for(const c of CARS)if(c.wrecked&&!c.fuse&&now-c.wreckAt>30000&&!seen(carPos(c))){c.wrecked=c.burnt=false;c.blastAt=0;c.hp=100;c.s=-1200}
  junkerTick()}
 // ---------- drawing ----------
-function drawVehicles(t){const now=performance.now();for(const [a,b,c2,d,at] of SKIDS){const k=1-(now-at)/8000;if(k<=0)continue;gl([[a,b],[c2,d]],`rgba(20,18,16,${.35*k})`,10,'round')}
+function drawVehicles(t){if(V3.recording)return V3.live.vehicles(t);const now=performance.now();for(const [a,b,c2,d,at] of SKIDS){const k=1-(now-at)/8000;if(k<=0)continue;gl([[a,b],[c2,d]],`rgba(20,18,16,${.35*k})`,10,'round')}
  for(const c of PARKED)if(here(c))drawCar(c);if(driving)drawCar(driving);
  for(const c of [...PARKED.filter(here),...(driving?[driving]:[]),...(GOV&&area==='dharavi'?GOV.cars:[])]){if((c.hp??100)>45)continue;const p=vPos(c);if(Math.abs(p.x-camX-W/2)>W||Math.abs(p.y-camY-H/2)>H)continue;   // smoke from anything badly hurt
   for(let i=0;i<5;i++){const q=(t*.5+i/5)%1;G.globalAlpha=(1-q)*(c.wrecked?.5:.3);gd(p.x+Math.cos(p.ang)*c.l*.3+q*60,p.y+Math.sin(p.ang)*c.l*.3-q*160,20+q*50,c.wrecked?'#2a2622':'#9a948a')}G.globalAlpha=1}

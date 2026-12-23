@@ -36,7 +36,7 @@ function scamPaint(){const C=CALLC,d=C.door,t=performance.now()/1000;
  gr(C.x,C.y-34,C.w,34,'#33505e');for(let a=C.x;a<C.x+C.w;a+=110)gr(a,C.y-34,6,34,'#6a7a80');   // tinted windows along the front
  gr(d.x-150,C.y-46,300,46,'#1d1d1f');gr(d.x-140,C.y-40,135,36,'#7aa4b8');gr(d.x+5,C.y-40,135,36,'#7aa4b8');   // the glass doors
 }
-function scamRaidOutside(wt){const C=CALLC,d=C.door;if(area!=='dharavi'||!scamRaided()||!inView(d.x,C.y,900))return;const f=Math.floor(wt*4)%2;   // the raid, out front (drawn every frame: js/deva.js)
+function scamRaidOutside(wt){if(V3.recording)return V3.live.raidOut(wt);const C=CALLC,d=C.door;if(area!=='dharavi'||!scamRaided()||!inView(d.x,C.y,900))return;const f=Math.floor(wt*4)%2;   // the raid, out front (drawn every frame: js/deva.js)
  for(const [k,sx] of [[0,-430],[1,430]])cyberJeep(d.x+sx,C.y-165,k?Math.PI:0,f^k);   // the Cyber Crime Cell's jeeps across the forecourt
  for(const k of [-1,1])gl([[d.x-170,C.y-(k>0?70:14)],[d.x+170,C.y-(k>0?14:70)]],'#f2c418',7);gt('CYBER CRIME CELL · DO NOT CROSS',d.x,C.y-70,16,'#1d1d1f')}   // tape over the doors
 {const d0=devaDraw;devaDraw=function(wt){d0(wt);scamRaidOutside(wt)}}

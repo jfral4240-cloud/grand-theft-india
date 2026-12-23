@@ -5,15 +5,17 @@ const since=()=>(performance.now()-sceneStart)/1000;
 function base(col){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';   // black bars round the 16:9 picture (only the bars: the picture covers the rest)
  if(ox>0){x.fillRect(0,0,Math.ceil(ox),c.height);x.fillRect(Math.floor(c.width-ox),0,Math.ceil(ox),c.height)}if(oy>0){x.fillRect(0,0,c.width,Math.ceil(oy));x.fillRect(0,Math.floor(c.height-oy),c.width,Math.ceil(oy))}
  x.setTransform(S,0,0,S,ox,oy);x.save();x.beginPath();x.rect(0,0,W,H);x.clip();if(col)rect(0,0,W,H,col)}
-function shade(a){if(a>0){x.fillStyle=`rgba(0,0,0,${cl(a)})`;x.fillRect(0,0,W,H)}}
+function shade(a){if(a>0)fill(`rgba(0,0,0,${cl(a)})`)}
 // the house: one room-and-a-bit, 35 ft x 20 ft (about 700 sq ft), 30 px per foot
 const HOUSE={x:115,y:75,w:1050,h:600};
 function bucket(a,b,t){disc(a,b,19,'#3f5f7d');disc(a,b,14,'#6f8f96');const p=(t*.9+a*.01)%1;
  x.beginPath();x.arc(a,b,p*13,0,7);x.strokeStyle=`rgba(220,240,240,${1-p})`;x.lineWidth=1.5;x.stroke()}
 function house(t){
  valetTick();fitTick();   // the gym's fitness slips while you stay away (js/academy.js)   // Scooter Bros keeps driving whatever room you are in (js/locker.js)
+ if((derailCut||voyage)&&V3.on&&V3.film(t))return;   // the two films, in 3D (js/3d/films.js)
  if(derailCut){derailScene(t);return}   // the train blowing up, as a film (js/derail.js)
  if(voyage){voyageScene(t);return}   // the boat trip to or from Moti Tapu (js/island.js)
+ if(V3.on&&V3.play(t))return;   // the same places in 3D (js/3d/)
  if(area==='island'){islandScene(t);return}
  if(area==='motihome'){padScene(t);return}
  if(area==='academy'){academyScene(t);return}   // the Crime Academy (js/academy.js)   // inside your house on Moti Tapu (js/motihome.js)

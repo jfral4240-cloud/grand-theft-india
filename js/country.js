@@ -97,7 +97,7 @@ function drawCompound(){const W2=CHOP.walls,S2=CHOP.shed,D=CHOP.door,g=CHOP.gate
  const top=W2.y,bot=W2.y+W2.h;for(const [x0,y0,w0,h0] of [[W2.x,top,W2.w,40],[W2.x,top,40,W2.h],[W2.x+W2.w-40,top,40,W2.h],[W2.x,bot-40,g.x-W2.x,40],[g.x+g.w,bot-40,W2.x+W2.w-g.x-g.w,40]]){
   gr(x0,y0,w0,h0,'#7a7468');for(let k=0;k<Math.max(w0,h0);k+=30)w0>h0?gr(x0+k,y0,10,h0,'rgba(0,0,0,.2)'):gr(x0,y0+k,w0,10,'rgba(0,0,0,.2)')}   // tin walls
  gl([[W2.x+W2.w-200,W2.y+200],[W2.x+W2.w-200,W2.y+260]],'#2a2a2a',14);gd(W2.x+W2.w-200,W2.y+200,26,'#e8e2c0')}   // a floodlight on a pole
-function drawSmuggler(t){if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+90,y:CHOP.walls.y+CHOP.walls.h-150};   // the lookout and his dog by the gate
+function drawSmuggler(t){if(V3.recording)return V3.live.smuggler(t);if(!COUNTRY)return;const s={x:CHOP.gate.x+CHOP.gate.w+90,y:CHOP.walls.y+CHOP.walls.h-150};   // the lookout and his dog by the gate
  if(Math.abs(s.x-camX-W/2)>W||Math.abs(s.y-camY-H/2)>H)return;
  person(s.x,s.y,Math.PI/2+Math.sin(t*.5)*.6,{shirt:'#2a2a2a',hair:'#17110d',v:0,ph:0},t,false);
  const dx=s.x+90,dy=s.y+40,wag=Math.sin(t*8)*.4;ge(dx,dy,34,16,0,'#8a6a4a');gd(dx+34,dy-4,13,'#7a5a3a');gl([[dx-32,dy],[dx-52,dy-10+wag*10]],'#7a5a3a',6,'round')}

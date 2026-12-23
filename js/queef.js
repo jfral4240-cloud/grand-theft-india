@@ -146,13 +146,13 @@ function aqFinaleTick(sdt,now){const G2=AQG,f=G2.finale,q=G2.pl[f.j],ci=G2.cine,
   const fw=Math.floor((e-200)/550)+1;if(e>200&&fw>(f.fw||0)&&fw<=6){f.fw=fw;aqSound('pop')}if(e>1400&&!f.cheer){f.cheer=1;aqSound('cheer')}}}
 const aqRnd=(i,seed)=>{const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v)};
 function aqFinaleFx(ci,now){const G2=AQG,e=now-ci.at,f=G2.finale;x.save();
- if(ci.st==='flight'||ci.st==='launch'){const g=x.createRadialGradient(640,H/2,H*.25,640,H/2,H*.95);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,ci.st==='flight'?'rgba(120,0,0,.7)':'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,W,H);   // tunnel vision
+ if(ci.st==='flight'||ci.st==='launch'){const g=x.createRadialGradient(640,H/2,H*.25,640,H/2,H*.95);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,ci.st==='flight'?'rgba(120,0,0,.7)':'rgba(0,0,0,.55)');fill(g);   // tunnel vision
   x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;for(let k=0;k<26;k++){const a=Math.random()*Math.PI*2,r0=270+Math.random()*120,r1=r0+120+Math.random()*260;x.beginPath();x.moveTo(640+Math.cos(a)*r0,H/2+Math.sin(a)*r0);x.lineTo(640+Math.cos(a)*r1,H/2+Math.sin(a)*r1);x.stroke()}   // speed lines
-  if(ci.st==='flight'){x.fillStyle=`rgba(255,40,20,${.2*(1-cl((now-(G2.beatAt||0))/300))})`;x.fillRect(0,0,W,H)}}   // the heartbeat
- if(ci.st==='impact'){x.fillStyle=`rgba(255,40,20,${.35*(1-cl(e/1300))})`;x.fillRect(0,0,W,H);
+  if(ci.st==='flight')fill(`rgba(255,40,20,${.2*(1-cl((now-(G2.beatAt||0))/300))})`)}   // the heartbeat
+ if(ci.st==='impact'){fill(`rgba(255,40,20,${.35*(1-cl(e/1300))})`);
   for(let k=0;k<22;k++){const a=k/22*Math.PI*2+e/900;x.fillStyle=k%2?'rgba(255,225,77,.2)':'rgba(255,106,74,.16)';x.beginPath();x.moveTo(640,H/2);x.lineTo(640+Math.cos(a)*900,H/2+Math.sin(a)*900);x.lineTo(640+Math.cos(a+.13)*900,H/2+Math.sin(a+.13)*900);x.fill()}   // the sunburst
   const sc=1+2.5*(1-cl(e/160)),j2=(1-cl(e/600))*10;x.save();x.translate(640+(Math.random()-.5)*j2,H/2+40+(Math.random()-.5)*j2);x.scale(sc,sc);x.rotate(-.06);x.font='900 128px system-ui,sans-serif';x.textAlign='center';x.lineWidth=16;x.lineJoin='round';x.strokeStyle='#1a0804';x.strokeText('BONK!!!',0,0);x.fillStyle='#ffe14d';x.fillText('BONK!!!',0,0);x.restore()}
- if(ci.st==='final'&&f){x.fillStyle='rgba(8,4,2,.5)';x.fillRect(0,0,W,H);const t=e/1000,pal=['#ff3a2a','#ffe14d','#7ff0ad','#59b8ff','#ff8ad8','#ffffff'];
+ if(ci.st==='final'&&f){fill('rgba(8,4,2,.5)');const t=e/1000,pal=['#ff3a2a','#ffe14d','#7ff0ad','#59b8ff','#ff8ad8','#ffffff'];
   for(let b=0;b<6;b++){const u=(e-200-b*550)/1000;if(u<=0||u>=1.3)continue;const cx=200+aqRnd(b+50,f.seed)*880,cy=150+aqRnd(b+60,f.seed)*220,col=pal[b%pal.length];x.globalAlpha=1-u/1.3;   // fireworks
    for(let k=0;k<36;k++){const a=k/36*Math.PI*2,r=u*230*(1-u*.3);disc(cx+Math.cos(a)*r,cy+Math.sin(a)*r+u*u*90,3.5,col)}}
   x.globalAlpha=1;for(let i=0;i<150;i++){const vy=180+aqRnd(i+.3,f.seed)*260,y=-40-aqRnd(i+.9,f.seed)*500+vy*t;if(y<-20||y>H+20)continue;   // the confetti
@@ -163,7 +163,7 @@ function aqFinaleFx(ci,now){const G2=AQG,e=now-ci.at,f=G2.finale;x.save();
    x.font='bold 21px system-ui,sans-serif';x.lineWidth=6;const s2=`${G2.pl[f.j].name} SPELLS IT, WITH SOME HELP FROM BIBI`;x.strokeText(s2,640,H/2+98);x.fillStyle='#fff4d6';x.fillText(s2,640,H/2+98)}}
  x.restore()}
 // ---------- your controls ----------
-function aqPick(){let best=null,bs=-9;for(let j=1;j<AQG.pl.length;j++){const q=AQG.pl[j],a=Math.atan2(q.y-P.y,q.x-P.x),s=Math.cos(a-dir)-Math.hypot(q.x-P.x,q.y-P.y)/4000;if(s>bs){bs=s;best=j}}return best}   // whoever you face
+function aqPick(){let best=null,bs=-9;const look=V3.on?V3.view.yaw:dir;for(let j=1;j<AQG.pl.length;j++){const q=AQG.pl[j],a=Math.atan2(q.y-P.y,q.x-P.x),s=Math.cos(a-look)-Math.hypot(q.x-P.x,q.y-P.y)/4000;if(s>bs){bs=s;best=j}}return best}   // whoever you face
 const aqHailNeedle=(m,now)=>Math.sin((now-m.at)/1000*8.5);
 const aqPw=(m,now)=>{const u=((now-m.at)/1000/.55)%2;return u<1?u:2-u};   // the power needle: up and down, a sweep every .55 s
 function aqMine(tx,ty){const G2=AQG,b=G2.ball,now=performance.now();   // you have Bibi: the meters
@@ -188,7 +188,7 @@ function aqX(){const G2=AQG;if(!G2||paused||G2.phase!=='play'||G2.cine)return fa
 function aqTap(px,py){const G2=AQG;if(!G2)return false;if(G2.phase==='over'){aqClose();return true}const b=G2.ball;
  if(G2.cine){aqSkip();return true}
  if(G2.phase==='brawl'){aqPunch();return true}
- if(G2.phase==='play'&&b.state==='held'&&b.by===0){if(b.hail&&b.meter)aqMine(b.meter.tx,b.meter.ty);else if(b.pm&&b.pm.tx!=null)aqMine(b.pm.tx,b.pm.ty);else aqMine(px+camX,py+camY);return true}   // click: start the meter aimed there, click again to throw
+ if(G2.phase==='play'&&b.state==='held'&&b.by===0){if(b.hail&&b.meter)aqMine(b.meter.tx,b.meter.ty);else if(b.pm&&b.pm.tx!=null)aqMine(b.pm.tx,b.pm.ty);else{const q=V3.on?V3.groundAt(px,py):{x:px+camX,y:py+camY};aqMine(q.x,q.y)}return true}   // click: start the meter aimed there, click again to throw
  if(G2.phase==='play'&&b.state==='air'&&b.tgt===0){aqE();return true}
  return true}   // no punching your friends mid-game (unless they start it)
 // ---------- the fight: rocket the same boy three times and he comes for you, with his two nearest friends ----------
@@ -291,7 +291,7 @@ function aqFace(c,px,py,r,rot){c.save();c.translate(px,py);c.rotate(rot||0);
  c.lineCap='butt';c.beginPath();c.arc(0,0,r,0,7);c.strokeStyle='#3a2a20';c.lineWidth=Math.max(1.2,r*.08);c.stroke();c.restore()}
 // ---------- drawing in the world ----------
 function aqVisible(){const c=aqC();return!!c&&area==='dharavi'&&Math.abs(c.x-(camX+W/2))<W/2+900&&Math.abs(c.y-(camY+H/2))<H/2+900}
-function aqGround(){if(!aqVisible())return;const t=performance.now()/1000,c=aqC();
+function aqGround(){if(V3.recording)return V3.live.park(performance.now()/1000);if(!aqVisible())return;const t=performance.now()/1000,c=aqC();
  G.strokeStyle='rgba(255,255,255,.18)';G.lineWidth=6;G.setLineDash([24,22]);G.beginPath();G.arc(c.x,c.y,AQ_OUT,0,7);G.stroke();G.setLineDash([]);   // the line chalked round the circle: past it is OUT
  if(!AQG){AQ_CREW.forEach((k,i)=>{const h=aqHome(i+1);person(h.x,h.y,Math.atan2(c.y-h.y,c.x-h.x)+Math.sin(t*.7+i)*.3,k.look,t,false)});
   const h=aqHome(1);aqFace(G,h.x+30,h.y+28,17,.4);return}   // the boys, waiting for one more, Bibi at Pintu's feet
@@ -302,7 +302,7 @@ function aqGround(){if(!aqVisible())return;const t=performance.now()/1000,c=aqC(
   if(q.punchAt&&now-q.punchAt<200)gd(q.x+Math.cos(q.ang)*44,q.y+Math.sin(q.ang)*44,8,'#a96f48')}   // a fist coming at you
  if(b.state==='loose'||b.state==='dead'||b.state==='held'){gd(b.x+4,b.y+6,15,'rgba(0,0,0,.28)');if(b.state!=='held')aqFace(G,b.x,b.y,17,b.spin||0)}
  if(b.state==='air'){const s=b.z;gd(b.x+s*.3,b.y+s*.4,Math.max(8,15-s/40),`rgba(0,0,0,${Math.max(.1,.28-s/1500)})`)}}
-function aqOverhead(){if(!aqVisible()||!AQG)return;const G2=AQG,b=G2.ball,now=performance.now(),t=now/1000,ci=G2.cine;
+function aqOverhead(){if(V3.recording||!aqVisible()||!AQG)return;const G2=AQG,b=G2.ball,now=performance.now(),t=now/1000,ci=G2.cine;
  if(b.state==='air'&&b.tgt===0&&G2.phase==='play'){const u=Math.min(1,(G2.clk-b.t0)/b.T),r=(b.t0+b.T-G2.clk)/1000,ok=r<=(b.rocket?.12:b.hail?.13:.2),rr=26+70*(1-u);   // it is coming to you
   G.strokeStyle=ok?'rgba(127,240,173,.95)':'rgba(255,231,168,.9)';G.lineWidth=7;G.beginPath();G.arc(b.tx,b.ty,rr,0,7);G.stroke();G.beginPath();G.arc(b.tx,b.ty,24,0,7);G.lineWidth=3;G.stroke();
   gt(ok?'CATCH NOW!':`${K('E')}: CATCH`,P.x,P.y-78,ok?30:24,ok?'#7ff0ad':'#ffe7a8')}
@@ -364,7 +364,7 @@ function aqBars(ci,now){const G2=AQG,bh=Math.round(84*G2.lb);rect(0,0,W,bh,'#000
  if(ci.st==='flight'||ci.st==='launch'){x.font='bold 14px system-ui,sans-serif';x.textAlign='left';x.fillStyle='#9fd8ff';x.fillText(ci.kind==='final'?'ULTRA SLOW MOTION':'SLOW MOTION',24,bh/2+5)}
  if(ci.st!=='flight'){x.font='bold 12px system-ui,sans-serif';x.textAlign='right';x.fillStyle='rgba(255,244,214,.5)';x.fillText(`${K('E')}: SKIP`,W-24,H-bh/2+5)}
  x.restore()}
-function aqPrompt(wx,wy,txt){const px=wx-camX,py=wy-camY;x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
+function aqPrompt(wx,wy,txt){const q=V3.on?{x:640,y:H-150}:{x:wx-camX,y:wy-camY},px=q.x,py=q.y;x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
 function aqSummary(){const G2=AQG,w=520,h=210+G2.pl.length*24,px=640-w/2,py=150,s=aqSave(),won=G2.loser!==0;panel(px,py,w,h);
  label(won?(G2.rkWin?'WON WITH A ROCKET!':'YOU WIN!'):'Q-U-E-E-F. YOU LOSE.',640,py+44,28,won?'#7ff0ad':'#ff8a80');aqFace(x,640,py+98,30,0);

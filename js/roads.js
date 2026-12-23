@@ -146,7 +146,7 @@ function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r(
 // for a new one that suits the road (with the same small chance of being modded). A car that has been stuck in a jam
 // off screen for a while is lifted out and put down somewhere clear on another road, so jams never set solid.
 const RECYCLE={swapped:0,unjammed:0};
-const rnOffView=(p,m=700)=>Math.abs(p.x-camX-W/2)>W/2+m||Math.abs(p.y-camY-H/2)>H/2+m;
+const rnOffView=(p,m=700)=>V3.on?!V3.inView(p.x,p.y):Math.abs(p.x-camX-W/2)>W/2+m||Math.abs(p.y-camY-H/2)>H/2+m;
 function rnSpot(c,grid,pos,CELL2){   // somewhere clear on a random lane, out of sight: [leg, s] or null
  for(let t=0;t<12;t++){const e=NET.edges[Math.floor(Math.random()*NET.edges.length)],dir=Math.random()<.5?1:-1,ln=rnLane(e,dir),L=lenOf(ln);if(L<600)continue;
   const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);if(ain<0)continue;
@@ -201,7 +201,7 @@ function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
  cars.forEach((c,n)=>{const p=pos[n];let dt1=dt;
   rnRecycle(c,dt,p,grid,pos,CELL2);
   const fx0=Math.abs(p.x-cx),fy0=Math.abs(p.y-cy);
-  if(fx0>9000||fy0>8000){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>3500||fy0>3000){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
+  const wide=V3.on;if(fx0>(wide?26000:9000)||fy0>(wide?26000:8000)){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>(wide?14000:3500)||fy0>(wide?14000:3000)){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
   const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
   const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
@@ -301,7 +301,7 @@ function rnArrow(n,a){const p=rnArmPt(n,a,a.r+480,a.road.lane),h=a.ang+Math.PI,c
  for(const [on,sg] of [[L,-1],[Rt,1]]){if(!on)continue;G.beginPath();G.moveTo(-30,0);G.quadraticCurveTo(10,0,10,sg*55);G.stroke();G.beginPath();G.moveTo(10,sg*125);G.lineTo(-26,sg*50);G.lineTo(46,sg*50);G.fill()}
  G.restore()}
 // ---------- the lights, the signs and the fountain (drawn every frame, over the traffic) ----------
-function roadFurniture(t){if(!NET)return;const v={l:camX-600,r:camX+W+600,t:camY-600,b:camY+H+600};
+function roadFurniture(t){if(V3.recording)return V3.live.furniture(t);if(!NET)return;const v={l:camX-600,r:camX+W+600,t:camY-600,b:camY+H+600};
  for(const n of NET.ctl){if(n.x<v.l-1200||n.x>v.r+1200||n.y<v.t-1200||n.y>v.b+1200)continue;
   if(n.ctl==='round'){for(let i=0;i<22;i++){const q=(t*.9+i/22)%1,g=i*2.4+Math.floor(t*.9+i/22)*1.3,rr=12+q*95;gd(n.x+Math.cos(g)*rr,n.y+Math.sin(g)*rr-Math.sin(q*Math.PI)*40,7+4*(1-q),`rgba(225,240,250,${.75*(1-q)})`)}
    gd(n.x,n.y,22,'rgba(240,250,255,.9)');continue}
@@ -336,7 +336,7 @@ function rnLamps(c,l,w,inset,y0){const now=performance.now(),blink=Math.floor(no
  const L=c.leg;if(L&&L.turn&&blink&&!c.wrecked&&c.s>L.stopS-900){const sg=L.turn;for(const x0 of [l/2-inset-4,-l/2+inset+2]){G.fillStyle='rgba(255,170,20,.35)';G.beginPath();G.arc(x0,sg*(w/2-8),34,0,7);G.fill();rnRR(x0-9,sg*(w/2-8)-9,18,18,6,'#ffb020')}}}
 function rnTint(hex,k){const n=parseInt(hex.slice(1),16),f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}   // lighter (k>0) or darker (k<0)
 function rnWheels(l,w,xs,len=58,th=24){for(const x0 of xs)for(const sg of [-1,1])rnRR(x0-len/2,sg*(w/2-th/2+4)-th/2,len,th,6,'#121214')}
-function vehicleModel(c,l,w){const k=c.k;
+function vehicleModel(c,l,w){if(V3.painting)return;if(V3.recording)return V3.live.model(c,l,w);const k=c.k;
  if(c.mod&&!c.wrecked){const M=modOf(c),g=G.createRadialGradient(0,0,w*.3,0,0,l*.62),a=(c.mod.b?.75:.45)+.12*Math.sin(performance.now()/260+(c.i||0));g.addColorStop(0,M.glow+a+')');g.addColorStop(1,M.glow+'0)');G.fillStyle=g;G.beginPath();G.ellipse(0,0,l*.66,c.mod.b?w*1.7:w*1.05,0,0,7);G.fill()}   // neon underglow
  G.save();G.translate(14,20);if(c.tuk)rnRR(-l/2,-w*.66,l*.8,w*1.32,18,'rgba(0,0,0,.28)');else rnRR(-l/2,-w/2,l,w,k==='bike'?30:w*.3,'rgba(0,0,0,.28)');G.restore();   // the shadow (a tuk tuk's roof is wider than the bike under it)
  if(k==='auto'){   // an auto rickshaw: one wheel in front, the black-and-yellow canopy, a green nose

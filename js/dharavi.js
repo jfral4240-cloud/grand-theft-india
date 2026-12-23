@@ -7,7 +7,7 @@
 const FT=30;                                          // pixels per foot
 const WORLD={w:45500,h:64500},GOV_H=20800,NORTH=61500,GY0=-NORTH,GX0=-26000,DHW=25000,DHH=18500,TILE=512,CELL=10,GW=(WORLD.w-GX0)/CELL,GH=(WORLD.h-GY0)/CELL;   // the mainland reaches NORTH past y=0 and west past x=0: the grid starts at (GX0,GY0)
 let area='house',camX=0,camY=0;                       // area is 'house' or 'dharavi'
-const room=()=>area==='dharavi'||area==='station'||area==='garage'||area==='shop'||area==='island'||area==='locker'||area==='motihome'||area==='academy'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
+const room=()=>V3.on||area==='dharavi'||area==='station'||area==='garage'||area==='shop'||area==='island'||area==='locker'||area==='motihome'||area==='academy'?{x:-camX,y:-camY}:HOUSE;   // top-left corner of the current area on screen
 const DOOR={l:540,r:650};                             // the front door gap in the house's bottom wall (house coordinates)
 const BOUNDS={l:GX0,r:WORLD.w,t:GY0,b:WORLD.h};
 // Dharavi's outline, traced from area 12 on the city map at 65 world px per map px (the map's 2000 px wide image).
@@ -135,6 +135,7 @@ const towardGovandi=(px,py)=>segDist(px,py,EDGE[2][0],EDGE[2][1],EDGE[3][0],EDGE
   GULLIES.push({a:n,b:{x:n.x+nx*d,y:n.y+ny*d},w:90+rnd(n.i+n.j*7)*40,seed:n.i*1000+n.j})}}
 // ---------- 2. houses: every block between gullies is filled, back to back ----------
 const SHOP_WORDS=['चाय','किराना','मोबाइल','TAILOR','LEATHER','वड़ा पाव','PAPAD','दवाई','SCRAP','पान','PLASTIC','BAKERY','JUICE','ZARI WORK','KIRANA','SALOON','STEEL','CHAPPAL'];
+const shopWordAt=n=>SHOP_WORDS[((Math.floor(n)%SHOP_WORDS.length)+SHOP_WORDS.length)%SHOP_WORDS.length];   // any number will do: the shops north of the slum have negative places on the map
 const PILLARS=[];
 for(const L of LINES)for(let d=900;d<L.len;d+=1800){const p=along(L.path,d);if(inDharavi(p.x,p.y)&&!inside(p.x,p.y,STATION,100)&&!inside(p.x,p.y,NALA,100))PILLARS.push(p)}
 const OUT=[];   // the outline itself is handled by fillOutside()
@@ -265,6 +266,7 @@ mainlandBuild();   // everything north of here, on the mainland (js/mainland.js)
 govandiPeople();countryPeople();mainlandPeople();southPeople();
 roadNetBuild();   // every road joined up, junctions given lights, roundabouts or stop signs, and the traffic put on them (js/roads.js)
 cornerShopsBuild();   // shops round the towns, each with an inside (js/corners.js)
+mainlandSolids();   // the flyover's pillars and the garden fountain (js/mainland.js)
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
 for(const o of OBJECTS)for(let i=Math.max(Math.floor(GX0/TILE),Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(Math.floor(GY0/TILE),Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
@@ -291,17 +293,21 @@ function tileCanvas(i,j){
 // While a tile is being painted, shapes that fall wholly outside it are skipped (big things like a town's roads are
 // painted once per tile). Only while nothing has moved or turned the canvas: then coordinates are world coordinates.
 let CULL=null;   // the tile being painted, while shapes may be skipped
-const off=(l,t,r,b)=>CULL&&!G._mv&&(r<CULL.x-4||l>CULL.x+TILE+4||b<CULL.y-4||t>CULL.y+TILE+4);
-const tileSel=(list,m)=>CULL?list.filter(r=>!(r.x+r.w<CULL.x-m||r.x>CULL.x+TILE+m||r.y+r.h<CULL.y-m||r.y>CULL.y+TILE+m)):list;   // just the ones near the tile
+let TSZ=TILE;    // how big that tile is: the 3D view (js/3d/ground.js) paints the same ground in bigger and smaller squares
+let G3=0;        // painting the ground for the 3D view: no painted shadows (the sun casts real ones) and no specks smaller than this
+const shadowy=c=>typeof c==='string'&&c.startsWith('rgba(0,0,0,')&&parseFloat(c.slice(11))>=.2;
+const off=(l,t,r,b)=>CULL&&!G._mv&&(r<CULL.x-4||l>CULL.x+TSZ+4||b<CULL.y-4||t>CULL.y+TSZ+4);
+const tileSel=(list,m)=>CULL?list.filter(r=>!(r.x+r.w<CULL.x-m||r.x>CULL.x+TSZ+m||r.y+r.h<CULL.y-m||r.y>CULL.y+TSZ+m)):list;   // just the ones near the tile
 function cullable(g){g._mv=0;const st=[],sv=g.save,rs=g.restore;g.save=function(){st.push(this._mv);sv.call(this)};g.restore=function(){this._mv=st.length?st.pop():0;rs.call(this)};
  for(const m of ['translate','rotate','scale','transform','setTransform']){const f=g[m];g[m]=function(...a){this._mv=1;return f.apply(this,a)}}return g}
-const gr=(a,b,w,h,c)=>{if(off(Math.min(a,a+w),Math.min(b,b+h),Math.max(a,a+w),Math.max(b,b+h)))return;G.fillStyle=c;G.fillRect(a,b,w,h)};
-const gd=(a,b,r,c)=>{if(off(a-r,b-r,a+r,b+r))return;G.fillStyle=c;G.beginPath();G.arc(a,b,Math.max(0,r),0,7);G.fill()};
-const ge=(a,b,rx,ry,rot,c)=>{const m=Math.max(rx,ry);if(off(a-m,b-m,a+m,b+m))return;G.fillStyle=c;G.beginPath();G.ellipse(a,b,rx,ry,rot,0,7);G.fill()};
+const G3BOARDS=new Set(['#2b3a52','#14213d','#7a1a1a','#0d47a1','#1c2f6a','#16161a','#0f2a4a','#5c8fd6']);   // signboards: they stand up in 3D, so the ground goes without them
+const gr=(a,b,w,h,c)=>{if(G3&&(Math.max(Math.abs(w),Math.abs(h))<G3||G3BOARDS.has(c)||Math.min(Math.abs(w),Math.abs(h))>50&&shadowy(c)))return;if(off(Math.min(a,a+w),Math.min(b,b+h),Math.max(a,a+w),Math.max(b,b+h)))return;G.fillStyle=c;G.fillRect(a,b,w,h)};
+const gd=(a,b,r,c)=>{if(G3&&(r*2<G3||r>13&&shadowy(c)))return;if(off(a-r,b-r,a+r,b+r))return;G.fillStyle=c;G.beginPath();G.arc(a,b,Math.max(0,r),0,7);G.fill()};
+const ge=(a,b,rx,ry,rot,c)=>{const m=Math.max(rx,ry);if(G3&&(m*2<G3||m>13&&shadowy(c)))return;if(off(a-m,b-m,a+m,b+m))return;G.fillStyle=c;G.beginPath();G.ellipse(a,b,rx,ry,rot,0,7);G.fill()};
 const ptsOff=(pts,m)=>{if(!CULL||G._mv)return false;let l=1e9,t=1e9,r=-1e9,bt=-1e9;for(const p of pts){if(p[0]<l)l=p[0];if(p[0]>r)r=p[0];if(p[1]<t)t=p[1];if(p[1]>bt)bt=p[1]}return off(l-m,t-m,r+m,bt+m)};
 const gp=(pts,c)=>{if(ptsOff(pts,0))return;G.fillStyle=c;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.fill()};
 const gl=(pts,c,w,cap='butt')=>{if(ptsOff(pts,w))return;G.strokeStyle=c;G.lineWidth=w;G.lineCap=cap;G.beginPath();pts.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.stroke()};
-const gt=(s,a,b,size,c,align='center',max)=>{G.font=`bold ${size}px system-ui,"Noto Sans Devanagari",sans-serif`;G.textAlign=align;G.fillStyle=c;G.fillText(s,a,b,max)};
+const gt=(s,a,b,size,c,align='center',max)=>{if(G3&&!(typeof c==='string'&&c.startsWith('rgba(')&&parseFloat(c.slice(c.lastIndexOf(',')+1))<.34))return;G.font=`bold ${size}px system-ui,"Noto Sans Devanagari",sans-serif`;G.textAlign=align;G.fillStyle=c;G.fillText(s,a,b,max)};
 const speck=(r,n,cols,seed,size=[4,10])=>{for(let i=0;i<n;i++){const s=seed+i;gr(r.x+rnd(s)*r.w,r.y+rnd(s+.3)*r.h,size[0]+rnd(s+.6)*size[1],size[0]*.6,cols[i%cols.length])}};
 // ---------- painting the static world ----------
 const ROOFS=['#8e8a80','#7a6a5a','#3f5f7d','#a7a395','#4f6b4a','#8a5a45','#6e675f','#2f4f6f','#9a8a6a'];
@@ -364,8 +370,8 @@ const edgePath=()=>{G.beginPath();EDGE.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0
 function drawOutside(){   // beyond everywhere you can go: the sea round the mainland, and the dimmed rest of Mumbai to the south
  const T=TILE_AT,path=p=>{p.forEach((q,i)=>G[i?'lineTo':'moveTo'](q[0],q[1]));G.closePath()};
  G.save();G.beginPath();G.rect(GX0,GY0,WORLD.w-GX0,WORLD.h-GY0);path(EDGE);path(GOV.edge);if(COUNTRY)path(countryOutline());if(MAIN)path(MAIN.edge);if(SOUTH)for(const p of SOUTH.lands)path(p);G.clip('evenodd');
- gr(T.x,T.y,TILE,TILE,'#2c5566');   // water
- for(let i=0;i<10;i++){const s=T.x*3+T.y+i*4.3,wx=T.x+rnd(s)*TILE,wy=T.y+rnd(s+.5)*TILE;gl([[wx,wy],[wx+40,wy-10],[wx+80,wy]],'rgba(200,225,230,.25)',5,'round')}
+ gr(T.x,T.y,TSZ,TSZ,'#2c5566');   // water
+ for(let i=0;i<10;i++){const s=T.x*3+T.y+i*4.3,wx=T.x+rnd(s)*TSZ,wy=T.y+rnd(s+.5)*TSZ;gl([[wx,wy],[wx+40,wy-10],[wx+80,wy]],'rgba(200,225,230,.25)',5,'round')}
  if(MAIN){G.lineJoin='round';gl(MAIN.coast,'rgba(230,240,240,.4)',90);gl(MAIN.coast,'rgba(230,240,240,.15)',220)}   // surf along the mainland's shore
  if(SOUTH)southSurf(T);   // surf along the south's shores (js/south.js)
  G.restore();
@@ -411,7 +417,7 @@ function drawHome(){const h=HOME;gr(h.x+30,h.y+30,h.w,h.h,'rgba(0,0,0,.35)');gr(
 function drawSigns(){   // painted straight onto walls, the way it is done here
  gt('METRO ◄',STATION_DOOR.x+160,STATION_DOOR.y-200,34,'rgba(240,230,200,.6)');gt('WORLI DOCK ↙',4200,17200,34,'rgba(240,230,200,.6)')}
 // ---------- moving things, drawn every frame ----------
-function person(px,py,ang,p,t,moving){const step=moving?Math.sin(t*p.v/12+p.ph):0,skin='#a96f48';
+function person(px,py,ang,p,t,moving){if(V3.painting)return;if(V3.recording)return V3.live.person(px,py,ang,p,t,moving);const step=moving?Math.sin(t*p.v/12+p.ph):0,skin='#a96f48';
  G.save();G.translate(px,py);G.rotate(ang);G.scale(SIZE*(p.kid?.7:1),SIZE*(p.kid?.7:1));
  ge(5,7,24,25,0,'rgba(0,0,0,.28)');
  for(const k of [-1,1]){const f=2+k*step*20;ge(f,k*12,12,6.5,0,'#3a2a1a');ge(f+7,k*12,4,4.5,0,skin)}
@@ -419,7 +425,7 @@ function person(px,py,ang,p,t,moving){const step=moving?Math.sin(t*p.v/12+p.ph):
  ge(-2,0,14,25,0,p.shirt);if(p.saree)gp([[-10,-22],[6,-24],[-4,24],[-14,16]],'rgba(255,255,255,.35)');
  G.scale(.87,.87);ge(2,0,15,14,0,skin);ge(-1,0,13.5,14.5,0,p.hair);if(p.saree)ge(-12,0,6,6,0,p.hair);
  G.restore()}
-function drawPeople(t,v){
+function drawPeople(t,v){if(V3.recording)return V3.live.people(t,v);
  for(const p of nearCam(PEOPLE_GRID)){if(p.mode)continue;const len=Math.hypot(p.b.x-p.a.x,p.b.y-p.a.y);if(len<1)continue;const d=(t*p.v+p.ph)%(2*len),q=d<len?d/len:2-d/len;
   const px=p.a.x+(p.b.x-p.a.x)*q,py=p.a.y+(p.b.y-p.a.y)*q;if(px<v.l-60||px>v.r+60||py<v.t-60||py>v.b+60)continue;
   person(px,py,Math.atan2(p.b.y-p.a.y,p.b.x-p.a.x)+(d<len?0:Math.PI),p,t,true)}
@@ -427,7 +433,7 @@ function drawPeople(t,v){
 function drawCow(c){G.save();G.translate(c.x,c.y);G.rotate(c.turn);const pale=rnd(c.seed)>.4;
  ge(14,18,112,58,0,'rgba(0,0,0,.25)');ge(0,0,108,55,0,pale?'#e3ddd0':'#b9a78a');gd(-30+rnd(c.seed+1)*30,-14,24,'#4a3f36');gd(36,16,20,'#4a3f36');
  ge(126,-12,38,30,.4,pale?'#d8d0c0':'#a89878');gl([[136,-38],[160,-66]],'#b9ad90',10,'round');gl([[146,-6],[178,0]],'#b9ad90',10,'round');G.restore()}
-function drawCar(c){const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.ang);const l=c.l,w=c.w;
+function drawCar(c){if(V3.painting)return;if(V3.recording)return V3.live.car(c);const p=carPos(c);G.save();G.translate(p.x,p.y);G.rotate(p.ang);const l=c.l,w=c.w;
  if(c.blastAt){const q=(performance.now()-c.blastAt)/700;if(q<1){const s=1+.32*Math.sin(Math.PI*q);G.scale(s,s);G.rotate(Math.sin(q*11)*.1*(1-q))}}   // thrown up by its own blast
  if(c.burnt){drawBurnt(c,l,w);G.restore();return}
  vehicleModel(c,l,w);   // js/roads.js
@@ -519,7 +525,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261218b';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261223a';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and

@@ -15,7 +15,7 @@ let RAID=null,raidWait=0,raidRetry=0;   // RAID: {phase:'boat'|'fight'|'won'|'do
 const raidOn=()=>!!RAID&&(RAID.phase==='boat'||RAID.phase==='fight');
 const raidLeft=()=>RAID?RAID_WAVES.slice(RAID.wave).reduce((a,b)=>a+b,0)+RAID.cops.filter(c=>c.mode!=='down').length:0;
 function raidSay(who,text){if(RAID)RAID.say={who,text,at:performance.now()}}
-const RAID_POSTS=[[2380,2130],[2840,2130],[2490,2010],[2730,2010],[2280,1990],[2610,1890],[2900,2110]];   // where your side waits: round the gate, inside the wall
+const RAID_POSTS=[[-320,-170],[320,-170],[-170,-300],[170,-300],[-440,-320],[0,-430],[400,-190]].map(([a,b])=>[ISL.mid+a,ISL.wall.y+ISL.wall.h+b]);   // where your side waits: round the gate, inside the wall
 
 function raidStart(now){const I=ISL,J=I.jetty;if(RAID)raidClear();
  RAID={phase:'boat',at:now,wave:0,waveAt:0,lastWave:0,cops:[],allies:[],boat:{x:J.x+J.w+115,y:I.end-290,l:520,w:170},say:null};
@@ -49,7 +49,7 @@ function raidCalm(){if(!raidOn())return false;const now=performance.now();for(co
 {const k0=knockedOut;knockedOut=function(){const r=area==='island'&&raidOn();k0();if(r)raidLost()}}
 
 // ---------- the fighting ----------
-function routeTo(p,T,spd,dt){const Wl=ISL.wall,gx=2610,gy=Wl.y+Wl.h,inW=q=>inside(q.x,q.y,Wl);let to=T;   // through the gate when the wall is in between
+function routeTo(p,T,spd,dt){const Wl=ISL.wall,gx=ISL.mid,gy=Wl.y+Wl.h,inW=q=>inside(q.x,q.y,Wl);let to=T;   // through the gate when the wall is in between
  if(inW(p.pos)!==inW(T)){const near=Math.abs(p.pos.x-gx)<110;to=inW(p.pos)?(near&&p.pos.y>gy-200?{x:gx,y:gy+160}:{x:gx,y:gy-150}):(near&&p.pos.y<gy+200?{x:gx,y:gy-160}:{x:gx,y:gy+150})}
  const was={x:p.pos.x,y:p.pos.y};stepTo(p,to.x,to.y,spd,dt);
  if(Math.hypot(p.pos.x-was.x,p.pos.y-was.y)<spd*dt*.2){const d=Math.hypot(to.x-p.pos.x,to.y-p.pos.y)||1,s=p.ph%2<1?1:-1;stepTo(p,p.pos.x-(to.y-p.pos.y)/d*60*s,p.pos.y+(to.x-p.pos.x)/d*60*s,spd,dt)}}   // stuck on something: round it
@@ -68,26 +68,26 @@ function crewNade(p,T){const tx=T.x+(Math.random()-.5)*90,ty=T.y+(Math.random()-
  if(Math.random()<.6)raidSay(p.name,['GRENADE!','Catch this!','Fire in the hole!','Eat this, inspector!'][Math.floor(Math.random()*4)])}
 function allyAI(p,dt,now){const R0=RAID;if(!R0)return;const W=RAID_W[p.wpn];if(p.wasDown){p.wasDown=0;p.hp=120}spaceOut(p,R0.allies);
  if(R0.phase==='fight'&&now>(p.pickAt||0)){p.pickAt=now+1200;let best=null,bd=1e9;   // the nearest policeman still standing
-  for(const c of R0.cops){if(c.mode==='down'||!MOB.has(c))continue;const d=Math.hypot(c.pos.x-p.pos.x,c.pos.y-p.pos.y);if(d<bd){bd=d;best=c}}p.foe=best&&bd<1800?best:null}
+  for(const c of R0.cops){if(c.mode==='down'||!MOB.has(c))continue;const d=Math.hypot(c.pos.x-p.pos.x,c.pos.y-p.pos.y);if(d<bd){bd=d;best=c}}p.foe=best&&bd<far3(1800)?best:null}
  if(p.foe&&(p.foe.mode==='down'||R0.phase!=='fight')){p.foe=null;p.pickAt=0}
  if(!p.foe){const s=R0.phase==='won'?p.home:p.post,d=Math.hypot(s.x-p.pos.x,s.y-p.pos.y);   // waiting at the gate, or (it's over) going home
   if(d>24)routeTo(p,s,R0.phase==='won'?150:W.spd,dt);else if(R0.phase==='won'){MOB.delete(p);if(p.src==='bunty')isl.out=false;else p.src.out=0}
-  else p.pos.ang=Math.atan2(ISL.end-p.pos.y,2610-p.pos.x);return}
- const f=p.foe,T=f.pos,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y),see=d<780&&clearLine(p.pos.x,p.pos.y,T.x,T.y);
- if(!see||d>W.range){routeTo(p,T,W.spd,dt);return}
+  else p.pos.ang=Math.atan2(ISL.end-p.pos.y,ISL.mid-p.pos.x);return}
+ const f=p.foe,T=f.pos,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y),see=d<far3(780)&&clearLine(p.pos.x,p.pos.y,T.x,T.y);
+ if(!see||d>far3(W.range)){routeTo(p,T,W.spd,dt);return}
  if(p.wpn==='smg'&&d<210){stepTo(p,p.pos.x-(T.x-p.pos.x)/d*60,p.pos.y-(T.y-p.pos.y)/d*60,W.spd*.6,dt)}   // too close for comfort: backs off
  p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);
- if(p.nades&&now>p.nadeAt&&d>280&&d<680){p.nadeAt=now+18000+Math.random()*9000;crewNade(p,T);return}
+ if(p.nades&&now>p.nadeAt&&d>280&&d<far3(680)){p.nadeAt=now+18000+Math.random()*9000;crewNade(p,T);return}
  if(now-p.hitAt<W.cd)return;p.hitAt=now;
  if(p.wpn==='smg'){p.burst=(p.burst||0)+1;if(p.burst>=6){p.burst=0;p.hitAt=now+1000}raidHurt(f,8*fireAt(p,T,1,.3,.45))}   // bursts of six: they help, the fight is still yours
- else raidHurt(f,10*fireAt(p,T,5,cl(1.05-d/300),.5))}   // a sawn-off: five pellets, nasty up close
+ else raidHurt(f,10*fireAt(p,T,5,cl(1.05-d/far3(300)),.5))}   // a sawn-off: five pellets, nasty up close
 function copAI(p,dt,now){const R0=RAID;if(!R0)return;spaceOut(p,R0.cops);
  if(now>(p.pickAt||0)){p.pickAt=now+1800+Math.random()*1200;let best=null,bd=1e9;   // you, or whoever of your side is nearest
   for(const a of R0.allies){if(a.mode==='down'||!MOB.has(a))continue;const d=Math.hypot(a.pos.x-p.pos.x,a.pos.y-p.pos.y);if(d<bd){bd=d;best=a}}
   const dp=Math.hypot(P.x-p.pos.x,P.y-p.pos.y);p.foe=!best||dp<bd*1.3||dp<1100&&Math.random()<.35?null:best}
  if(p.foe&&(p.foe.mode==='down'||!MOB.has(p.foe)))p.foe=null;
- const T=p.foe?p.foe.pos:P,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y),see=d<720&&clearLine(p.pos.x,p.pos.y,T.x,T.y);
- if(!see||d>380){routeTo(p,T,p.spd,dt);return}
+ const T=p.foe?p.foe.pos:P,d=Math.hypot(T.x-p.pos.x,T.y-p.pos.y),see=d<far3(720)&&clearLine(p.pos.x,p.pos.y,T.x,T.y);
+ if(!see||d>far3(380)){routeTo(p,T,p.spd,dt);return}
  p.pos.ang=Math.atan2(T.y-p.pos.y,T.x-p.pos.x);if(now-p.hitAt<p.cd)return;p.hitAt=now;
  const k=fireAt(p,T,1,p.foe?.5:.45,.45);if(!k)return;if(p.foe)raidHurt(p.foe,18);else if(koAt<now-2500){p.contactAt=now;hurtPlayer(6);SHOTS.push({x0:P.x,y0:P.y,at:now,kind:'blood'})}}
 
@@ -117,10 +117,10 @@ function chEndCheck(now){
 (function raidLoop(now){if(typeof screen!=='undefined'&&screen==='game'&&!paused){raidTick(now);chEndCheck(now)}requestAnimationFrame(raidLoop)})(performance.now());
 
 // ---------- drawing ----------
-function npcGun(w){   // drawn in the hand, facing +x (drawMob in js/combat.js)
+function npcGun(w){if(V3.recording)return;   // drawn in the hand, facing +x (drawMob in js/combat.js)
  if(w==='sawnoff'){gr(12,-6,22,11,'#6b4a2a');gr(32,-6,28,5,'#2a2c30');gr(32,0,28,5,'#34373c')}   // a wooden grip and two short barrels
  else{gr(16,-5,28,10,'#1c1d20');gr(42,-2,12,4,'#2a2c30');gr(22,4,7,13,'#141516')}}            // a compact machine pistol, the magazine underneath
-function launchDraw(wt){const b=RAID.boat,now=performance.now(),u=cl((now-RAID.at)/6000),e=1-Math.pow(1-u,3),l=b.l,w=b.w;   // the coast police launch, in from the open sea
+function launchDraw(wt){if(V3.recording)return V3.live.launch(wt);const b=RAID.boat,now=performance.now(),u=cl((now-RAID.at)/6000),e=1-Math.pow(1-u,3),l=b.l,w=b.w;   // the coast police launch, in from the open sea
  G.save();G.translate(b.x,b.y+(1-e)*1700+Math.sin(wt*1.6)*4);G.rotate(-Math.PI/2+Math.sin(wt*1.1)*.015);
  if(u<1){G.globalAlpha=.55*(1-u*.5);for(const s of [-1,1])gl([[-l/2,s*w*.3],[-l/2-140-520*(1-u),s*(w*.3+60+260*(1-u))]],'#e8f4f8',16,'round');G.globalAlpha=1}   // the wake
  ge(14,18,l*.52,w*.56,0,'rgba(0,0,0,.25)');

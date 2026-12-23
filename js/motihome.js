@@ -94,7 +94,8 @@ function startTour(){held.clear();target=null;tour={b:{x:640,y:940,ang:-Math.PI/
 function endTour(){save.padTour=1;moveHome();tour.go={x:750,y:PAD.h+40};tour.pgo=null;tour.leaving=1;   // he lets himself out
  setTimeout(()=>think('COMING SOON',6000),1500)}
 function moveHome(){if(save.homeMoved)return;save.homeMoved=1;writeSave();   // the Dharavi house is not yours any more: repaint it locked up
- for(const id of [...tiles.keys()]){const [i,j]=id.split(',').map(Number);if(i*TILE<HOME.x+HOME.w+300&&(i+1)*TILE>HOME.x-300&&j*TILE<HOME.y+HOME.h+300&&(j+1)*TILE>HOME.y-300)tiles.delete(id)}}
+ for(const id of [...tiles.keys()]){const [i,j]=id.split(',').map(Number);if(i*TILE<HOME.x+HOME.w+300&&(i+1)*TILE>HOME.x-300&&j*TILE<HOME.y+HOME.h+300&&(j+1)*TILE>HOME.y-300)tiles.delete(id)}
+ if(V3.rebuild){V3.rebuild(HOME.x+HOME.w/2,HOME.y+HOME.h/2);V3.rebuild(OUTSIDE.x,OUTSIDE.y);V3.repaint({x:HOME.x-300,y:HOME.y-300,w:HOME.w+600,h:HOME.h+600})}}
 function tourStep(o,to,v,dt){if(!to)return true;const d=Math.hypot(to.x-o.x,to.y-o.y);if(d<4){o.moving=false;return true}const s=Math.min(d,v*dt);o.ang=Math.atan2(to.y-o.y,to.x-o.x);o.x+=(to.x-o.x)/d*s;o.y+=(to.y-o.y)/d*s;o.moving=true;return false}
 function tourTick(){const now=performance.now(),dt=paused?0:Math.min(.05,(now-(tourTick.at||now))/1000);tourTick.at=now;
  if(area!=='motihome')return;

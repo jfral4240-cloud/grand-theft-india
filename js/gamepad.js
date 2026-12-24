@@ -9,7 +9,7 @@ const B={cross:0,circle:1,square:2,triangle:3,l1:4,r1:5,l2:6,r2:7,create:8,optio
 let usingPad=false,padAim=null,padMove=null,padDrive=null;   // padMove {dx,dy} and padDrive {gas,steer}: analog input for walk() and driveTick()
 const padWas=[],padHeldKeys=new Set();
 let padRepeat={dir:null,at:0};
-const K=k=>{if(k==='E')promptAt=performance.now();return keyName(k)};   // (the touch screen's E button lights up while a prompt for E is showing: js/player.js)
+const K=k=>{if(k==='E')promptAt=performance.now();return byTouch()&&k==='M'?'TAP':keyName(k)};   // (the touch screen's E button lights up while a prompt for E is showing: js/player.js)
 const keyName=k=>usingPad?{E:'△',SPACE:'✕',N:'TOUCHPAD',M:'↑'}[k]||k:k;   // what to call a button in on-screen prompts
 function sendKey(key,down){if(down&&padHeldKeys.has(key))return;if(!down&&!padHeldKeys.has(key))return;down?padHeldKeys.add(key):padHeldKeys.delete(key);
  dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{key}))}

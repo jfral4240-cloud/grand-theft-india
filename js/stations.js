@@ -193,10 +193,10 @@ function fareTap(px,py){if(fare.stage==='evade'){jump();return}
  if(Math.abs(py-380)<110&&Math.abs(px-(640-250))<220)payFare();else if(Math.abs(py-380)<110&&Math.abs(px-(640+250))<220)startEvade();else{P.y+=40;gatePrevY=P.y;endFare()}}
 function fareScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,170,1120,400);
  if(fare.stage==='evade'){const z=fare.s.cfg.evade.zone,bx=240,bw=800,by=360;
-  label('JUMP THE GATE',640,235,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} when the marker is in the green`,640,272,20,'#e8dcc0');
+  label('JUMP THE GATE',640,235,40,'#d8c98f');label(`${byTouch()?'Tap':'Press '+(usingPad?'✕':'SPACE (or tap)')} when the marker is in the green`,640,272,20,'#e8dcc0');
   rect(bx,by-30,bw,60,'#3a2c18');rect(bx+(fare.zone-z/2)*bw,by-30,z*bw,60,'#3fae5a');
   const mx=bx+evadePos()*bw;rect(mx-5,by-46,10,92,'#fff4d6');return}
  label('FARE GATES',640,235,40,'#d8c98f');if(!phoneOn())label(`You have ₹${save.money}`,640,272,20,'#e8dcc0');
- for(const [cx,t1,t2,col] of [[640-250,`◄  PAY ₹${FARE}`,'LEFT / E','#2f6f8f'],[640+250,'JUMP THE GATE  ►','RIGHT / F','#c0392b']]){rect(cx-220,300,440,160,col);rect(cx-210,310,420,140,'rgba(0,0,0,.18)');label(t1,cx,380,30,'#fff');label(t2,cx,425,18,'rgba(255,255,255,.8)')}
- if(fare.said&&performance.now()-fare.saidAt<2500)label(fare.said,640,500,20,'#ff9a7a');else label('ESC: GO BACK',640,535,16,'#e8dcc0')}
+ for(const [cx,t1,t2,col] of [[640-250,`◄  PAY ₹${FARE}`,'LEFT / E','#2f6f8f'],[640+250,'JUMP THE GATE  ►','RIGHT / F','#c0392b']]){rect(cx-220,300,440,160,col);rect(cx-210,310,420,140,'rgba(0,0,0,.18)');label(t1,cx,380,30,'#fff');label(keyOrTap(t2,''),cx,425,18,'rgba(255,255,255,.8)')}
+ if(fare.said&&performance.now()-fare.saidAt<2500)label(fare.said,640,500,20,'#ff9a7a');else label(keyOrTap('ESC: GO BACK','✕: GO BACK'),640,535,16,'#e8dcc0')}
 mainlandStationAreas();   // the mainland's stations (js/mainland.js), built now that the helpers above exist

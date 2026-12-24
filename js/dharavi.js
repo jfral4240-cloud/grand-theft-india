@@ -556,8 +556,8 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
   blip(Math.max(a+m,Math.min(a+MINI.w-m,gx)),Math.max(b+m,Math.min(b+MINI.h-m,gy)),on?10:7,kind)}
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
- label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224e';
+ label(byTouch()?(touchOn('map')?'TAP: MAP':''):K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224f';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -677,7 +677,7 @@ function cityMap(){
  else if(CITY.complete&&CITY.naturalWidth){const k=Math.min(box.w/CITY.naturalWidth,box.h/CITY.naturalHeight),w=CITY.naturalWidth*k,h=CITY.naturalHeight*k,a=(W-w)/2,b=top;
   x.drawImage(CITY,a,b,w,h);const sx=CITY.naturalWidth/2000,sy=CITY.naturalHeight/1706;const uy=wy>=-10000?wy:-10000+(wy+10000)/STRETCH;pin(a+(1077+(wx-7500)/65)*sx*k,b+(745+(uy-2900)/65)*sy*k)}
  else label('Loading map…',640,360,24,'#fff4d6');
- label(mapView==='dharavi'?(usingPad?'R2/L2 ZOOM  ·  STICK MOVE  ·  TOUCHPAD SWITCH  ·  ◯ CLOSE':'SCROLL, PINCH OR +/− ZOOM  ·  DRAG OR ARROWS MOVE  ·  TAB SWITCH  ·  ESC CLOSE'):'TAB OR N: SWITCH MAP   ·   ESC, ENTER OR TAP TO CLOSE',640,H-GAP,15,'#e8dcc0')}
+ label(byTouch()?(mapView==='dharavi'?'PINCH OR + − : ZOOM  ·  DRAG: MOVE  ·  ✕: CLOSE':'TAP THE NAMES AT THE TOP TO SWITCH  ·  ✕: CLOSE'):mapView==='dharavi'?(usingPad?'R2/L2 ZOOM  ·  STICK MOVE  ·  TOUCHPAD SWITCH  ·  ◯ CLOSE':'SCROLL, PINCH OR +/− ZOOM  ·  DRAG OR ARROWS MOVE  ·  TAB SWITCH  ·  ESC CLOSE'):'TAB OR N: SWITCH MAP   ·   ESC, ENTER OR TAP TO CLOSE',640,H-GAP,15,'#e8dcc0')}
 // ---------- the front door and the world's edges ----------
 let thought=null;
 function think(text,ms=2800){thought={text,at:performance.now(),ms}}

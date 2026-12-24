@@ -1,4 +1,4 @@
-html,body{margin:0;height:100%;background:#120a24;overflow:hidden}
-canvas{position:fixed;left:0;top:0;display:block;width:100vw;height:100vh;cursor:pointer;touch-action:none}
+html,body{margin:0;height:100%;background:#120a24;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;left:0;top:0;display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 #gl{z-index:0;visibility:hidden}
 #c{z-index:1}

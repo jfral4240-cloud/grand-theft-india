@@ -140,7 +140,7 @@ function raidHud(){if(area!=='island'||!RAID)return;const now=performance.now(),
   label(who,-tw/2+20,7,18,cop?'#ff8a6a':'#7fc8f0','left');label(s.text,-tw/2+20+ww+16,8,24,'#fff4d6','left');x.restore()}
  if(!raidOn())return;const k=.5+.5*Math.sin(now/140),col=Math.floor(now/300)%2?`rgba(40,110,255,${.1+.12*k})`:`rgba(255,40,30,${.1+.12*k})`,e=12;
  rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col);   // the edges flash red and blue
- const pw=400,ph=92,px=GAP,py=H-GAP-ph,up=RAID.allies.filter(a=>a.mode!=='down').length;   // bottom left, where the heist panel goes
+ const pw=400,ph=92,px=GAP,py=hudY(ph),up=RAID.allies.filter(a=>a.mode!=='down').length;   // bottom left, where the heist panel goes
  rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle='#4f7fc8';x.lineWidth=2;x.strokeRect(px,py,pw,ph);
  label('COAST POLICE',px+16,py+34,13,'#8fa8d8','left');label(RAID.phase==='boat'?'LANDING':`${raidLeft()} LEFT`,px+130,py+35,20,'#ff8a6a','left');
  label(`WAVE ${Math.max(1,RAID.wave)}/${RAID_WAVES.length}`,px+pw-16,py+35,15,'#e8dcc0','right');rect(px+16,py+50,pw-32,1,'rgba(79,127,200,.35)');

@@ -81,4 +81,4 @@ function weaponWheel(){
   else rect(a-14,b-2,28,4,on?'#6a4f20':'#4a3a22')});
  disc(640,360,WIN-GAP/2,'rgba(10,6,3,.92)');
  const w=slots[pick];label(w?WEAPONS[w].name+(stackOf(w)?' ×'+stackOf(w):''):'EMPTY',640,367,w?21:19,w?'#fff4d6':'#8a7a5a');
- if(wheelPages()>1){label(`◄   WHEEL ${wheelPage+1} OF 2   ►`,640,360+WOUT+58,20,'#ffe7a8');label('← → : SWITCH WHEELS',640,360+WOUT+80,13,'#e8dcc0')}}
+ if(wheelPages()>1){label(`◄   WHEEL ${wheelPage+1} OF 2   ►`,640,360+WOUT+58,20,'#ffe7a8');label(keyOrTap('← → : SWITCH WHEELS','TAP HERE: SWITCH WHEELS'),640,360+WOUT+80,13,'#e8dcc0')}}

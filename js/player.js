@@ -54,7 +54,7 @@ if(save.joystick){save.touch={...save.touch,joy:true}}delete save.joystick;   //
 const touchOn=k=>!!(save.touch&&save.touch[k]);
 function toggleTouch(k){save.touch={...save.touch,[k]:!touchOn(k)};joy=null;writeSave()}
 const joyOn=()=>touchOn('joy');
-const joyHit=(px,py)=>joyOn()&&px<JOY.x+JOY.r+70&&py>JOY.y-JOY.r-70;
+const joyHit=(px,py)=>joyOn()&&!salimCut&&call.phase!=='talk'&&!inChapter()&&px<JOY.x+JOY.r+70&&py>JOY.y-JOY.r-70;
 function joyMove(px,py){const dx=px-JOY.x,dy=py-JOY.y,d=Math.hypot(dx,dy),k=d>JOY.r?JOY.r/d:1;joy.dx=dx*k/JOY.r;joy.dy=dy*k/JOY.r}
 function joyStart(e,px,py){joy={id:e.pointerId,dx:0,dy:0};joyMove(px,py)}
 const joyFull=()=>joy&&Math.hypot(joy.dx,joy.dy)>.95;

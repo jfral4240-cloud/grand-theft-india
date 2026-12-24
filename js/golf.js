@@ -138,6 +138,7 @@ function golfTick(dt,now){if(!GF)return;const g=gCourse();if(!g){GF=null;return}
  if(ph==='aim'&&!paused){const put=CLUBS[GF.club].putt,fine=held.has('shift'),r=(put?.55:1)*(fine?.25:1)*dt,on=(...k)=>k.some(v=>held.has(v))?1:0;
   GF.aim+=(on('d','arrowright')-on('a','arrowleft'))*r;
   if(padMove){if(Math.abs(padMove.dx)>.25)GF.aim+=padMove.dx*r;if(Math.abs(padMove.dy)>.7&&now-(GF.padAt||0)>300){GF.padAt=now;golfClub(padMove.dy<0?-1:1)}}
+  if(joy&&Math.abs(joy.dx)>.25)GF.aim+=joy.dx*r*.6;   // the stick turns you a little at a time
   golfStance()}
  if(ph==='swing'&&dt){const M=GF.meter;if(CLUBS[GF.club].putt){M.u+=dt/1.25;const q=M.u%2;M.m=q<1?q:2-q}
   else if(M.st==='up'){M.m+=dt/.95;if(M.m>=1.1){M.m=1.1;M.p=1.1;M.st='down'}}
@@ -306,7 +307,7 @@ function golfMeter(){const B=meterBox(),C=CLUBS[GF.club],M=GF.meter,now=performa
   const m=M?M.m:0;rect(X(m)-3,by-8,6,bh+16,'#ffffff');rect(X(m)-1,by-8,2,bh+16,'#111');
   label(`${C.name} · ${Math.round(clubCarry()/GPX)} m · LIE ${LIE_NAME[GF.lie]}`,B.x+20,B.y+25,15,'#ffe7a8','left');
   label(!M?`${K('E')}: SWING`:M.st==='up'?`${K('E')}: SET THE POWER`:`${K('E')}: HIT IT IN THE GREEN`,B.x+B.w-20,B.y+25,15,'#fff4d6','right')}
- label(joyOn()?'TAP THE GROUND TO AIM · MAP: LOOK · ◀ ▶: CLUB · TAP HERE TO SWING':(V3.on?'MOUSE OR A/D: AIM · CLICK: SWING · W/S CLUB · HOLD R: LOOK · X STEP AWAY':'A/D AIM (SHIFT: FINE) · W/S CLUB · HOLD R: LOOK · X STEP AWAY'),640,B.y+B.h-10,12,'rgba(232,220,192,.8)')}
+ label(joyOn()?'TAP THE GROUND TO AIM · STICK: FINE · MAP: LOOK · TAP HERE TO SWING · ✕: STEP AWAY':(V3.on?'MOUSE OR A/D: AIM · CLICK: SWING · W/S CLUB · HOLD R: LOOK · X STEP AWAY':'A/D AIM (SHIFT: FINE) · W/S CLUB · HOLD R: LOOK · X STEP AWAY'),640,B.y+B.h-10,12,'rgba(232,220,192,.8)')}
 function golfSummary(){const g=gCourse(),w=560,h=300,px=640-w/2,py=130;panel(px,py,w,h);const gs=golfSave(),par=GOLF_PARS.reduce((s,n)=>s+n,0),vs=GF.total-par;
  label('ROUND OVER · APPA GOLF CLUB',640,py+40,24,'#ffe7a8');
  const cols=['HOLE','1','2','3','TOTAL'],cw=w/6;cols.forEach((c,i)=>label(c,px+cw*(i+1),py+86,14,'#b89a4a'));

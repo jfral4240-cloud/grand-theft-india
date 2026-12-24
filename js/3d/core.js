@@ -16,7 +16,8 @@ const Q={
  ultra:{name:'ULTRA',px:8.4e6,msaa:4,ao:1,refl:.7,sh:4096,shFar:2048,far:520,near:70,people:130,ground:512,gk:1.2,gmin:0,bloom:6}};
 V.Q=Q;V.q=Q.high;
 // how much the city may take up (bytes), beyond what is in view: less on a computer with little memory. navigator.deviceMemory counts in GB and never says more than 8
-V.small=(navigator.deviceMemory||8)<=4;V.room={ground:V.small?56e6:110e6,blocks:V.small?40e6:90e6};
+V.small=(navigator.deviceMemory||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?4:8))<=4;   // (iPhones and iPads do not say)
+V.room={ground:V.small?56e6:110e6,blocks:V.small?40e6:90e6};
 // ---------- uniforms every material shares ----------
 const u=V.u={uTime:{value:0},uNight:{value:0},uSunDir:{value:new T.Vector3(.4,.8,.3)},uSunCol:{value:new T.Color(3,2.6,2.2)},
  uAmbSky:{value:new T.Color(.5,.6,.8)},uAmbGnd:{value:new T.Color(.3,.25,.2)},uZen:{value:new T.Color(.2,.4,.8)},uHor:{value:new T.Color(.9,.9,.9)},uGlow:{value:new T.Color(1,.8,.5)},

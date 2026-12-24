@@ -88,7 +88,7 @@ V.isleBuild=ms=>{if(!ig){ig=new T.Group();ig.visible=false;V.scene.add(ig);todo=
  const t0=performance.now();while(todo.length){todo.shift()();if(performance.now()-t0>ms)break}return 1-todo.length/all};
 V.isleGroup=()=>ig;
 V.hideIsle=()=>{V.isle=null;V.seaH=0;shown=false;if(ig)ig.visible=false};{const o0=V.outdoors;V.outdoors=()=>{o0();V.hideIsle()}}
-V.showIsle=()=>{V.outdoors();V.isle=topAt;V.seaH=SEA;V.walls=igW;V.block=(x,y,h)=>{const t=topAt(x,y);return t>0&&h<t+.1||h<floorI(x,y)};V.roof=null;V.floorAt=floorI;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(false);V.cityVisible(false);if(V.sky)V.sky.visible=true;if(ig)ig.visible=true;shown=true};
+V.showIsle=()=>{V.outdoors();V.isle=topAt;V.seaH=SEA;V.walls=igW;V.block=(x,y,h)=>{const t=topAt(x,y);return t>0&&h<t+.1||h<floorI(x,y)||V.inCabin(I.boat,x,y,h)};V.roof=null;V.floorAt=floorI;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(false);V.cityVisible(false);if(V.sky)V.sky.visible=true;if(ig)ig.visible=true;shown=true};
 V.isleLight=()=>{const n=V.u.uNight.value;V.u.uFog.value.x*=.40;if(n>.03)for(const q of LAMP)V.light(q[0],q[1],q[2],q[3]*n*.42,q[4]*n*.42,q[5]*n*.42);const c=V.cam.position;if(W3&&W3.blades){V.cam.getWorldDirection(D0);W3.blades.material.uniforms.uAt.value.set(c.x+D0.x*7,c.z+D0.z*7)}};const D0=new T.Vector3();
 // ---------- the gang ----------
 const TR={trousers:1,kurta:0,lungi:0,topi:0},GD={...TR,shoes:1,sandals:0,belt:1,sleeveS:1,longsleeve:0};

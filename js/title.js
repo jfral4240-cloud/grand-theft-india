@@ -81,4 +81,4 @@ function police(a,y,t){
  wheel(55,2,t);wheel(220,2,t);x.restore()}
 function wheel(a,b,t){disc(a,b,29,'#0b0716');disc(a,b,13,'#c9c2d8');x.strokeStyle='#0b0716';x.lineWidth=4;x.beginPath();
  for(let k=0;k<3;k++){const g=t*17+k*1.05;x.moveTo(a-Math.cos(g)*13,b-Math.sin(g)*13);x.lineTo(a+Math.cos(g)*13,b+Math.sin(g)*13)}x.stroke()}
-const soundText=()=>silent()?'\u266a TAP OR PRESS ENTER FOR MUSIC':muted?'M: UNMUTE':'M: MUTE';
+const soundText=()=>silent()?keyOrTap('\u266a TAP OR PRESS ENTER FOR MUSIC','\u266a TAP FOR MUSIC'):keyOrTap('M','TAP HERE')+(muted?': UNMUTE':': MUTE');

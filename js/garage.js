@@ -145,7 +145,7 @@ function salimCutHud(){const c=salimCut;if(!c)return;const bars=56;rect(0,0,W,ba
  panel(GAP,H-bars-170,W-GAP*2,160);face(who,GAP*2,H-bars-150);
  label(who==='SALIM'?'SALIM CHACHA':who,180,H-bars-124,22,who==='SALIM'?'#e8c98a':who==='BUNTY'?'#7fc8f0':'#f2c46d','left');
  x.font='bold 27px system-ui,sans-serif';x.fillStyle='#fff4d6';x.textAlign='left';wrap(text.slice(0,n),180,H-bars-80,W-180-GAP*2,36);
- label(usingPad?'△: NEXT   ·   CREATE: SKIP':'E / ENTER / TAP: NEXT   ·   X: SKIP',W-GAP*2,H-bars-22,13,'rgba(255,244,214,.6)','right')}
+ skipDraw();label(usingPad?'△: NEXT   ·   CREATE: SKIP':keyOrTap('E / ENTER / TAP: NEXT   ·   X: SKIP','TAP: NEXT'),W-GAP*2,H-bars-22,13,'rgba(255,244,214,.6)','right')}
 function garageScene(t){
  const now=performance.now();moveSalim(paused?0:Math.min(.05,(now-(garageScene.at||now))/1000));garageScene.at=now;
  walk();followGarage(false);const wt=(paused||performance.now())/1000;

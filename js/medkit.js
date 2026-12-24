@@ -7,7 +7,7 @@ const MEDKIT_MAX=5;
 const medkits=()=>save.medkits||0;
 let medAt=-1e9;   // when you last used one: the green flash on the screen, and the cooldown
 function giveMedkit(){save.medkits=Math.min(MEDKIT_MAX,medkits()+1);writeSave();
- if(!save.medTip){save.medTip=1;writeSave();setTimeout(()=>think('Med kit in my weapon wheel. Pick it, then F or click to patch up.',3800),600)}}
+ if(!save.medTip){save.medTip=1;writeSave();setTimeout(()=>think(keyOrTap('Med kit in my weapon wheel. Pick it, then F or click to patch up.','Med kit in my weapon wheel. Pick it, then hit to patch up.'),3800),600)}}
 function useMedkit(){const now=performance.now();if(now-medAt<1000||!medkits())return;
  if(hp>=maxHp()){if(!thought)think('Not a scratch on me. Save it for when it counts.',2200);return}
  medAt=now;heal(maxHp());for(const f of [...FX])if(f.bad)FX.splice(FX.indexOf(f),1);   // cleans you up too

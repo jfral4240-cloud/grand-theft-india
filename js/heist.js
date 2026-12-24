@@ -258,7 +258,7 @@ function heistDraw(t){if(area!=='dharavi'||!HR)return;if(V3.recording)return V3.
 function heistHud(){if(!HR||area!=='dharavi'&&area!=='station')return;const under=area==='station',onTrain=under&&stationOf().isTrain;const now=performance.now(),k=.5+.5*Math.sin(now/110);
  if(HR.alarm||HR.chase){const red=!HR.chase||Math.floor(now/260)%2===0,col=red?`rgba(255,40,30,${.18+.22*k})`:`rgba(40,110,255,${.18+.22*k})`,e=16;   // the screen edges flash
   rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}
- if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=H-GAP-ph-(onTrain?120:0);   // bottom left, clear of the speedometer and the minimap (and above the train's route strip)
+ if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=hudY(ph,onTrain);   // bottom left, clear of the speedometer and the minimap (and above the train's route strip)
  rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle='#c9a227';x.lineWidth=2;x.strokeRect(px,py,pw,ph);
  label('GOLD',px+16,py+34,13,'#b89a4a','left');label(`${HR.bars} BAR${HR.bars===1?'':'S'}`,px+70,py+35,20+pop*6,'#f0d36a','left');label(rupees(HR.bars*HEIST.bar),px+pw-16,py+35,20+pop*6,'#f0d36a','right');
  if(HR.chase||HR.alarm)rect(px+16,py+50,pw-32,1,'rgba(201,162,39,.35)');

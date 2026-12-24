@@ -15,7 +15,9 @@ const C=V.view={yaw:-Math.PI/2,pitch:-.13,d:3,side:.42,fov:60,aim:0,lookedAt:-1e
 V.snap=()=>{C.jump=true};
 V.look=(dx,dy)=>{C.yaw=wrap(C.yaw+dx);C.pitch=cl(C.pitch-dy,-1.25,.95);C.lookedAt=performance.now()};
 // what stops the camera: walls as high as they really are
-V.blockStreet=(x,y,h)=>V.cellAt(x,y)!==0&&h<V.heightAt(x,y)+.10;
+// the crew's boat has a cabin with a red roof: the camera stays out of it (and a bullet does not go through)
+V.inCabin=(b,x,y,h)=>{const dx=x-b.x,dy=y-b.y;if(Math.abs(dx)>300||Math.abs(dy)>300||h>(V.seaH||0)+2.6)return false;const c=Math.cos(b.ang),s=Math.sin(b.ang);return Math.abs(dx*c+dy*s)<b.l*.2&&Math.abs(dy*c-dx*s)<b.l*.107};
+V.blockStreet=(x,y,h)=>V.cellAt(x,y)!==0&&h<V.heightAt(x,y)+.10||V.inCabin(CREW_BOAT,x,y,h);
 V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;   // walls: the large surfaces of a room (js/3d/walls3.js). roof: how high the ceiling is, inside a room. floorAt(x,y): how high the floor is, where it is not flat
 let near=[];const tall=c=>c.k==='bus'?3.15:c.k==='truck'?2.75:c.k==='bike'?0:1.5;
 const nearCars=()=>{near.length=0;for(const c of area==='dharavi'?[...PARKED.filter(here),...carsBy(P.x,P.y)]:PARKED.filter(here)){if(c===driving||c.k==='bike')continue;const p=c._q||vPos(c);if(Math.abs(p.x-P.x)<1300&&Math.abs(p.y-P.y)<1300)near.push({x:p.x,y:p.y,c:Math.cos(p.ang),s:Math.sin(p.ang),l:c.l/2+6,w:c.w/2+6,h:tall(c)})}};
@@ -110,7 +112,7 @@ V.strike=()=>{if(area==='house'||paused||call.phase==='talk'||inChapter()||doorF
 V.running=false;
 V.steer=(dx,dy)=>{const on=(...k)=>k.some(v=>held.has(v))?1:0,ar=on('arrowright')-on('arrowleft');if(ar){V.look(ar*2.3*V.dt,0);dx=on('d')-on('a')}const c=Math.cos(C.yaw),s=Math.sin(C.yaw);return[-dy*c-dx*s,-dy*s+dx*c]};
 // ---------- the mouse, a pad's right stick, a finger ----------
-const el=c;let mine=false,denied=0,want0=false,touch=null,lastE=null,usedTouch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,dragged=false;
+const el=c;let mine=false,denied=0,want0=false,touch=null,thumb=null,lastE=null,usedTouch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,dragged=false;
 addEventListener('pointerdown',e=>{usedTouch=e.pointerType!=='mouse'},true);   // (the tap that starts the game counts too)
 V.lockd=()=>document.pointerLockElement===el;
 const sens=()=>.0021*(gfx().sens||1);
@@ -133,16 +135,19 @@ V.pointerDown=(e,px,py)=>{lastE=e;if(usedTouch)return V.touchDown(e,px,py);
  want0=true;grab();return true};
 // fingers: drag to look, tap to hit what you tap, hold still to keep firing; round buttons when the joystick is on
 const BT={fire:{x:1168,y:412,r:60},aim:{x:1052,y:462,r:38}};   // over the map in the corner
-V.touchDown=(e,px,py)=>{if(joyOn()&&!salimCut&&!cheatHit(px,py)){for(const k in BT){const b=BT[k];if(Math.hypot(px-b.x,py-b.y)<b.r+8){touch={id:e.pointerId,b:k,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now()};if(k==='fire')V.strike();if(k==='aim')rmb=!rmb;return true}}}return false};
+const btns=()=>!joyOn()||salimCut||driving||paused||inChapter()||call.phase==='talk'||GF?{}:AQG?(AQG.phase==='brawl'?{fire:{x:1080,y:478,r:50}}:{}):BT;   // none while you drive (js/touch.js has the brake) or play golf
+V.touchDown=(e,px,py)=>{if(!cheatHit(px,py)){const B=btns();for(const k in B){const b=B[k];if(Math.hypot(px-b.x,py-b.y)<b.r+8){thumb={id:e.pointerId,b:k,x:e.clientX,y:e.clientY};if(k==='fire')V.strike();if(k==='aim')rmb=!rmb;return true}}}return false};
 {const a0=attackAt;attackAt=function(px,py){if(!V.on)return a0(px,py);if(typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG&&AQG.phase==='play')return a0(px,py);if(lastE&&lastE.pointerType==='mouse'){V.strike();return}touch={id:lastE?lastE.pointerId:0,x:lastE?lastE.clientX:0,y:lastE?lastE.clientY:0,x0:lastE?lastE.clientX:0,y0:lastE?lastE.clientY:0,at:performance.now(),px,py}}}
-c.addEventListener('pointermove',e=>{if(!touch||touch.id!==e.pointerId||!V.on)return;const k=.0052*(gfx().sens||1);if(paused)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch.x=e.clientX;touch.y=e.clientY;if(Math.hypot(e.clientX-touch.x0,e.clientY-touch.y0)>9){touch.moved=1;dragged=true}if(touch.moved||touch.b)V.look(dx*k*(rmb?.6:1),dy*k*.8*(gfx().inv?-1:1))});
-const up=e=>{if(!touch||touch.id!==e.pointerId)return;const t=touch;touch=null;triggerHeld=false;if(!V.on||paused||t.b)return;if(!t.moved&&performance.now()-t.at<320){V.pointAt(t.px,t.py);V.strike();setTimeout(()=>triggerHeld=false,60)}};
+c.addEventListener('pointermove',e=>{if(!V.on)return;const k=.0052*(gfx().sens||1);
+ if(thumb&&thumb.id===e.pointerId){if(!paused)V.look((e.clientX-thumb.x)*k*(rmb?.6:1),(e.clientY-thumb.y)*k*.8*(gfx().inv?-1:1));thumb.x=e.clientX;thumb.y=e.clientY;return}   // the thumb on HIT can steer the view as well
+ if(!touch||touch.id!==e.pointerId)return;if(paused)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch.x=e.clientX;touch.y=e.clientY;if(Math.hypot(e.clientX-touch.x0,e.clientY-touch.y0)>9){touch.moved=1;dragged=true}if(touch.moved)V.look(dx*k*(rmb?.6:1),dy*k*.8*(gfx().inv?-1:1))});
+const up=e=>{if(thumb&&thumb.id===e.pointerId){thumb=null;triggerHeld=false;return}if(!touch||touch.id!==e.pointerId)return;const t=touch;touch=null;if(!thumb)triggerHeld=false;if(!V.on||paused)return;if(!t.moved&&performance.now()-t.at<320){V.pointAt(t.px,t.py);V.strike();setTimeout(()=>triggerHeld=false,60)}};
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,up);
-V.touchTick=()=>{if(touch&&!touch.b&&!touch.moved&&!touch.held&&performance.now()-touch.at>340&&!paused){touch.held=1;V.pointAt(touch.px,touch.py);V.strike()}};
+V.touchTick=()=>{if(touch&&!joyOn()&&!touch.moved&&!touch.held&&performance.now()-touch.at>340&&!paused){touch.held=1;V.pointAt(touch.px,touch.py);V.strike()}};
 // swing the view so that a point on the screen comes to its middle
 V.pointAt=(px,py)=>{const f=Math.tan(V.cam.fov*Math.PI/360),k=c.height/S/2;C.yaw=wrap(C.yaw+Math.atan((px-640)/k*f));C.pitch=cl(C.pitch-Math.atan((py-360)/k*f),-1.25,.95);V.cam.rotation.y=-C.yaw-Math.PI/2;V.cam.rotation.x=C.pitch;V.cam.updateMatrixWorld()};
 V.pad=(rx,ry,l2)=>{const m=Math.hypot(rx,ry);padAimOn=l2>.4;if(m>.14){const k=(m-.14)/.86/m*V.dt*(gfx().sens||1),q=mix(1,.5,C.aim);V.look(rx*k*3.1*q*(.6+.8*m),ry*k*2.1*q*(gfx().inv?-1:1))}};
-V.buttons=()=>{if(!joyOn()||salimCut||paused)return;for(const k in BT){if(k!=='fire'&&driving)continue;const b=BT[k],on=k==='aim'?rmb:touch&&touch.b===k;x.save();x.globalAlpha=on?.6:.32;disc(b.x,b.y,b.r,'rgba(0,0,0,.6)');x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.strokeStyle=on?'#ffe14d':'#e8dcc0';x.lineWidth=3;x.stroke();x.globalAlpha=.85;label(k==='fire'?'HIT':'AIM',b.x,b.y+7,k==='fire'?22:16,on?'#ffe14d':'#fff4d6');x.restore()}};
+V.buttons=()=>{const B=btns();for(const k in B){const b=B[k],on=k==='aim'?rmb:thumb&&thumb.b===k;x.save();x.globalAlpha=on?.6:.32;disc(b.x,b.y,b.r,'rgba(0,0,0,.6)');x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.strokeStyle=on?'#ffe14d':'#e8dcc0';x.lineWidth=3;x.stroke();x.globalAlpha=.85;label(k==='fire'?'HIT':'AIM',b.x,b.y+7,k==='fire'?22:16,on?'#ffe14d':'#fff4d6');x.restore()}};
 // ---------- the crosshair ----------
 V.cross=()=>{if(driving||paused||salimCut||inChapter()||call.phase==='talk'||C.shot)return;const g=GUNS[equipped()],b=typeof BOMBS!=='undefined'&&BOMBS[equipped()],a=g||b?.55+.45*C.aim:.22,A=V.aimed,foe=A&&A.person&&performance.now()-A.at<120&&(!g||A.d*100<gunReach(g))||g&&V.onHeli(gunReach(g)+1200);x.save();x.translate(640,360);x.globalAlpha=foe?1:a;x.strokeStyle=foe?'#ff5a3c':'#fff4d6';x.fillStyle=x.strokeStyle;x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=3;x.lineWidth=2;
  if(g){const r=(g.pellets>1?15:6+g.spread*70)*(1-.35*C.aim)+Math.max(0,1-(performance.now()-shotAt)/160)*9;for(let i=0;i<4;i++){x.rotate(Math.PI/2);x.beginPath();x.moveTo(r,0);x.lineTo(r+7,0);x.stroke()}x.beginPath();x.arc(0,0,1.3,0,7);x.fill()}

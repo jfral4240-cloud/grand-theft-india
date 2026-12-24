@@ -88,5 +88,5 @@ function derailScene(now){const d=derailCut,T=(performance.now()-d.at)/1000,L=dc
  const vg=x.createRadialGradient(640,360,280,640,360,820);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,0,.6)');x.fillStyle=vg;x.fillRect(0,0,W,H);
  const bar=78;rect(0,0,W,bar,'#000');rect(0,H-bar,W,bar,'#000');
  const cut=Math.min(tt/.25,(DC_SHOTS[s]-tt)/.3);if(s<3&&cut<1&&!(s===0&&tt>1))shade(1-Math.max(0,cut));if(T>L-.5)shade((T-(L-.5))/.5);   // cuts to black (the aisle ends in white instead)
- if(T>.6&&s<3)label(usingPad?'CREATE: SKIP':'X: SKIP',W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
+ if(T>.6&&s<3)label(usingPad?'CREATE: SKIP':keyOrTap('X: SKIP','TAP: SKIP'),W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
  x.restore()}

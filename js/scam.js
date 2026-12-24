@@ -260,8 +260,8 @@ function scamScreen(){if(!SC)return;const P0=SCP,now=performance.now();
   else{label('HOW IT WORKS',P0.x+P0.w/2,P0.y+330,16,'#9fd8ff');
    ['Pick a line off the script: NICE, SCARY, TECH or THREAT. Watch how they react.','Every sort of mark likes different things. The wrong lines cost you TRUST and PATIENCE.','When their TRUST is high, ASK for the gift cards. Too early and they smell it.','Watch out for YouTubers. And for anyone who wants your address.']
     .forEach((l,i)=>label(l,P0.x+P0.w/2,P0.y+366+i*28,15,'#e8dcc0'))}
-  rect(SC_GO.x,SC_GO.y,SC_GO.w,SC_GO.h,sum?'#2e7d32':'#c0392b');label(sum?`${K('E')}: DONE`:`${K('E')}: PUT THE HEADSET ON`,SC_GO.x+SC_GO.w/2,SC_GO.y+37,18,'#fff4d6');
-  if(!sum)label('ESC: NOT TODAY',P0.x+P0.w/2,P0.y+P0.h-16,12,'#7a8a9a');return}
+  rect(SC_GO.x,SC_GO.y,SC_GO.w,SC_GO.h,sum?'#2e7d32':'#c0392b');label(keyOrTap(K('E')+': ','')+(sum?'DONE':'PUT THE HEADSET ON'),SC_GO.x+SC_GO.w/2,SC_GO.y+37,18,'#fff4d6');
+  if(!sum)label(keyOrTap('ESC: NOT TODAY','✕: NOT TODAY'),P0.x+P0.w/2,P0.y+P0.h-16,12,'#7a8a9a');return}
  const m=SC.mark;rect(P0.x+20,P0.y+80,310,P0.h-100,'#1d2632');   // the mark's card
  scamFace(P0.x+175,P0.y+150,m);label(m.name+', '+m.age,P0.x+175,P0.y+230,22,'#fff4d6');label(m.place,P0.x+175,P0.y+256,14,'#9fb0c0');
  scamBar(P0.x+44,P0.y+300,262,m.trust,m.trust>=70?'#7ff0ad':m.trust>=40?'#e8c04a':'#e8583a','TRUST');scamBar(P0.x+44,P0.y+350,262,m.pat,m.pat>=50?'#5f9ad8':'#e8583a','PATIENCE');
@@ -273,10 +273,10 @@ function scamScreen(){if(!SC)return;const P0=SCP,now=performance.now();
  for(let i=SC.log.length-1;i>=0&&yy>ty0;i--){const e=SC.log[i],ls=scWrap(e.t,tw-120,15),who=e.who==='you'?'YOU':e.who==='them'?m.name:'';
   for(let j=ls.length-1;j>=0;j--){label(ls[j],e.who==='you'?tx+tw-16:tx+(who?110:16),yy,15,e.who==='you'?'#9fd8ff':e.who==='them'?'#fff4d6':'#f1b26a',e.who==='you'?'right':'left');if(j===0&&e.who==='them')label(who+':',tx+16,yy,13,'#9fb0c0','left');yy-=22}yy-=8}
  x.restore();
- if(SC.phase==='talk'){SC.opts.forEach((o,k)=>{const r=scOpt(k);rect(r.x,r.y,r.w,r.h,'#233040');rect(r.x,r.y,6,r.h,SC_KCOL[k]);label(`${k+1} · ${SC_KINDS[k]}`,r.x+16,r.y+20,12,SC_KCOL[k]==='#6a3fa0'?'#b89ae8':SC_KCOL[k],'left');
+ if(SC.phase==='talk'){SC.opts.forEach((o,k)=>{const r=scOpt(k);rect(r.x,r.y,r.w,r.h,'#233040');rect(r.x,r.y,6,r.h,SC_KCOL[k]);label(keyOrTap(k+1+' · ','')+SC_KINDS[k],r.x+16,r.y+20,12,SC_KCOL[k]==='#6a3fa0'?'#b89ae8':SC_KCOL[k],'left');
    scWrap(o.t,r.w-30,13).slice(0,2).forEach((l,i)=>label(l,r.x+16,r.y+40+i*17,13,'#e8dcc0','left'))});
-  rect(SC_ASK.x,SC_ASK.y,SC_ASK.w,SC_ASK.h,m.trust>=70?'#c88a10':'#6a5a30');label('5 · ASK FOR THE GIFT CARDS',SC_ASK.x+SC_ASK.w/2,SC_ASK.y+35,17,'#fff4d6');
-  rect(SC_HANG.x,SC_HANG.y,SC_HANG.w,SC_HANG.h,'#4a4a52');label('H · HANG UP',SC_HANG.x+SC_HANG.w/2,SC_HANG.y+35,16,'#e8dcc0')}
+  rect(SC_ASK.x,SC_ASK.y,SC_ASK.w,SC_ASK.h,m.trust>=70?'#c88a10':'#6a5a30');label(keyOrTap('5 · ','')+'ASK FOR THE GIFT CARDS',SC_ASK.x+SC_ASK.w/2,SC_ASK.y+35,17,'#fff4d6');
+  rect(SC_HANG.x,SC_HANG.y,SC_HANG.w,SC_HANG.h,'#4a4a52');label(keyOrTap('H · ','')+'HANG UP',SC_HANG.x+SC_HANG.w/2,SC_HANG.y+35,16,'#e8dcc0')}
  else{const r=SC.res;rect(tx,P0.y+392,tw,148,'#0e141c');label(r.txt,tx+tw/2,P0.y+460,40,r.col);
   label(r.res==='paid'?`${typeof rupees==='function'?rupees(Math.round(parseInt(r.txt.replace(/\D/g,''))*SC_RATE*SC_CUT)):''} OF THAT IS YOURS`:r.res==='sting'?'THEY HAVE TRACED THE LINE':r.res==='bait'?'TWO MILLION PEOPLE JUST WATCHED YOU':'NEXT ONE',tx+tw/2,P0.y+500,15,'#b8b0a0');
   rect(SC_NEXT.x,SC_NEXT.y,SC_NEXT.w,SC_NEXT.h,r.res==='sting'?'#c0392b':'#2e5f9f');label(r.res==='sting'?`${K('E')}: RUN!`:SC.n>=SC_CALLS?`${K('E')}: END THE SHIFT`:`${K('E')}: NEXT CALL`,SC_NEXT.x+SC_NEXT.w/2,SC_NEXT.y+37,18,'#fff4d6')}}

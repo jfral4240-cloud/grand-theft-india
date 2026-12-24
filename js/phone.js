@@ -14,7 +14,7 @@ function phoneRecharged(){phoneTurnsOn()}
 function phoneTurnsOn(){   // the first time it switches on: the network, then Bunty
  if(!(save.sms||[]).length){sms(PH_NET,'Welcome! Your 1-month plan is active: unlimited calls and texts.');
   sms('BUNTY','Heard you finally got a phone. Worli Dock. I will meet you outside the station. Crew is waiting. Do not be late.')}
- setTimeout(()=>think('The phone is on. New messages: press M.',3200),3400);ringFrom=performance.now()+7000}
+ setTimeout(()=>think(keyOrTap('The phone is on. New messages: press M.','The phone is on. New messages: tap the phone button.'),3200),3400);ringFrom=performance.now()+7000}
 // ---------- Bunty's call: what you need before you leave for Worli Dock ----------
 // The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹10,000 in your
 // BuckMe and the machine pistol from Ramu's back room. The goal line tracks both.
@@ -88,10 +88,11 @@ function goalText(){
  if(save.atBoat)return 'GOAL: GET ON THE BOAT';
  if(save.buntyMet)return 'GOAL: FOLLOW BUNTY TO THE BOAT';
  return 'GOAL: TAKE THE TRAIN TO WORLI DOCK'}
+let ringBox=null;   // where it says so: a finger can answer right there (js/touch.js)
 function phoneRingHud(){if(!ringing()||paused)return;const now=performance.now(),pulse=.5+.5*Math.sin(now/120);
  ringSound();if(now-ringRumbleAt>2600){ringRumbleAt=now;rumble(400,.25,.35)}
- const jc=typeof jobCall==='function'&&jobCall(),txt=`${jc?jc.who:'BUNTY'} CALLING  ·  ${K('M')}: ANSWER`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
- rect(640-w/2,GAP,w,40,'rgba(0,0,0,.8)');rect(640-w/2,GAP,w,3,`rgba(52,199,89,${.5+pulse*.5})`);
+ const jc=typeof jobCall==='function'&&jobCall(),txt=`${jc?jc.who:'BUNTY'} CALLING  ·  ${keyOrTap(K('M')+': ANSWER','TAP TO ANSWER')}`;x.font='bold 18px system-ui,sans-serif';const w=x.measureText(txt).width+70;
+ ringBox={x:640-w/2,y:GAP,w,h:40,at:now};rect(640-w/2,GAP,w,40,'rgba(0,0,0,.8)');rect(640-w/2,GAP,w,3,`rgba(52,199,89,${.5+pulse*.5})`);
  x.beginPath();x.arc(640-w/2+24,GAP+20,11,0,7);x.fillStyle='#34c759';x.fill();label('✆',640-w/2+24,GAP+25,14,'#fff');label(txt,640+14,GAP+26,18,'#fff4d6')}
 // ---------- calls ----------
 const CONTACTS=[['BUNTY','Crew']];
@@ -243,13 +244,13 @@ function phoneScreenUI(){
   label(who==='YOU'?'You:':who+':',s.x+14,top+140,13,'#a1a1a6','left');
   phWrap(line,s.w-30,16).forEach((l,i)=>label(l,s.x+14,top+164+i*22,16,'#fff','left'));
   x.beginPath();x.arc(s.x+s.w/2,s.y+s.h-62,32,0,7);x.fillStyle='#ff3b30';x.fill();label('✆',s.x+s.w/2,s.y+s.h-50,30,'#fff');
-  label(c.i<c.lines.length-1?'ENTER: next':'ENTER: hang up',s.x+s.w/2,s.y+s.h-12,12,'#a1a1a6');phHit({x:s.x,y:s.y+sb,w:s.w,h:s.h-sb},callNext)}
+  label(keyOrTap('ENTER','TAP')+(c.i<c.lines.length-1?': next':': hang up'),s.x+s.w/2,s.y+s.h-12,12,'#a1a1a6');phHit({x:s.x,y:s.y+sb,w:s.w,h:s.h-sb},callNext)}
  x.restore()}
 function phoneScreenDraw(){ph.hits=[];rect(0,0,W,H,'rgba(8,5,2,.6)');const b=PH_BODY;
  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=40;x.shadowOffsetY=12;rr(b.x,b.y,b.w,b.h,40,'#0d0d0f');x.restore();
  rr(b.x+2,b.y+2,b.w-4,b.h-4,38,null,'#3a3a3c',2);rr(b.x+b.w/2-40,b.y+18,80,14,7,'#000');   // the slab and its camera notch
  phoneScreenUI();
- label(ph.view==='payAmt'?'TYPE AN AMOUNT · ENTER: SEND · BACKSPACE: DELETE · ESC: BACK':'ARROWS / CLICK · ENTER: OPEN · ESC: BACK · M: PUT AWAY',640,H-14,13,'#e8dcc0')}
+ label(byTouch()?(ph.view==='call'?'':ph.view==='payAmt'?'TYPE AN AMOUNT WITH THE KEYS · ✕: BACK':'TAP TO OPEN · DRAG TO SCROLL · ✕: BACK'):ph.view==='payAmt'?'TYPE AN AMOUNT · ENTER: SEND · BACKSPACE: DELETE · ESC: BACK':'ARROWS / CLICK · ENTER: OPEN · ESC: BACK · M: PUT AWAY',640,H-14,13,'#e8dcc0')}
 // ---------- scrolling: the mouse wheel, or drag the screen (a tap still taps) ----------
 // Caught on the window before the canvas sees it, so a drag that starts on a row scrolls instead of opening it.
 const gamePt=e=>{const d=pxr();return{px:(e.clientX*d-ox)/S,py:(e.clientY*d-oy)/S}};

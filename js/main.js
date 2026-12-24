@@ -1,6 +1,6 @@
 // Main loop, title screen frame, music and input. Loaded last.
 function frame(now){perfWatch(now);
- if(screen==='game'){V3.pre();house(paused?(paused-sceneStart)/1000:since());requestAnimationFrame(frame);return}
+ if(screen==='game'){V3.pre();house(paused?(paused-sceneStart)/1000:since());uprightNote();requestAnimationFrame(frame);return}
  const t=(now-start)/1000,film=V3.title?V3.title(t):(V3.show&&V3.show(false),V3.begin()&&V3.warm(7),false);   // the 3D city gets ready behind the drawing, then takes its place behind the logo (js/3d/title3.js)
  if(!film){x.setTransform(1,0,0,1,0,0);x.fillStyle='#0b0618';x.fillRect(0,0,c.width,c.height)}
  x.setTransform(S,0,0,S,ox,oy);x.save();if(!film){x.beginPath();x.rect(0,0,W,H);x.clip()}
@@ -19,15 +19,15 @@ function frame(now){perfWatch(now);
  const v=x.createRadialGradient(640,360,300,640,360,800);v.addColorStop(0,'rgba(60,45,20,0)');v.addColorStop(1,'rgba(25,18,8,.65)');x.fillStyle=v;x.fillRect(0,0,W,H)}
  const bar=55*ease(prog(t,0,.8))*(1-ease(prog(t,4.6,.8)));x.fillStyle='#000';x.fillRect(0,0,W,bar);x.fillRect(0,H-bar,W,bar);
  if(!music||t>5.6){x.globalAlpha=.55+.45*Math.sin(t*5);x.textAlign='center';x.font='bold 28px system-ui,sans-serif';
-  x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);
-  x.fillStyle='#fff4d6';x.fillText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);x.globalAlpha=1}
+  x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(keyOrTap('PRESS ENTER OR TAP','TAP')+(music?' TO START':' FOR MUSIC'),640,H-GAP);
+  x.fillStyle='#fff4d6';x.fillText(keyOrTap('PRESS ENTER OR TAP','TAP')+(music?' TO START':' FOR MUSIC'),640,H-GAP);x.globalAlpha=1}
  if(debug)label('DEBUG MODE ON',GAP,t<5?75:GAP+17,17,'#7ff0ad','left');
  else if(devN>1&&performance.now()-devAt<900)label(`DEBUG MODE: ${DEV_TAPS-devN} MORE`,GAP,t<5?75:GAP+17,17,'#e8dcc0','left');
  label(soundText(),W-GAP,t<5?H-75:H-GAP,17,'#e8dcc0','right');
  const fade=1-prog(t,0,1);if(fade){x.fillStyle=`rgba(11,6,24,${fade})`;x.fillRect(0,0,W,H)}
  if(leaving){const a=(performance.now()-leaving)/900;if(film)V3.wash(`rgba(0,0,0,${cl(a)})`);else shade(a);setVolume(1-a);   // fade picture and music out
   if(a>=1){leaving=0;screen='game';sceneStart=performance.now();resetCall()}}
- x.restore();requestAnimationFrame(frame)}
+ x.restore();uprightNote();requestAnimationFrame(frame)}
 function titleStreet(t){   // the drawn street, its sky and its train (js/title.js)
  const g=x.createLinearGradient(0,0,0,600);
  g.addColorStop(0,'#4d5254');g.addColorStop(.6,'#8a8575');g.addColorStop(1,'#a89573');
@@ -66,8 +66,9 @@ async function music(){
  catch(e){   // opened straight from disk (file://), where fetch is blocked: fall back to a plain audio element
   track=new Audio(MUSIC_URL);track.loop=true;track.volume=muted?0:.8;wake()}}
 function wake(){   // browsers only allow sound after a tap or key press
- if(audio.state!=='running')audio.resume();
+ if(audio.state!=='running')audio.resume().catch(()=>{});
  if(track&&track.paused)track.play().catch(()=>{})}
+for(const k of ['pointerup','touchend'])addEventListener(k,()=>{if(audio&&audio.state!=='running')wake()},true);   // for a finger only lifting it counts as a tap
 music();   // tries to autoplay; browsers may wait for a tap or key
 let screen='intro';
 const elapsed=()=>(performance.now()-start)/1000;
@@ -86,9 +87,11 @@ c.addEventListener('pointerdown',e=>{
  const d=pxr(),px=(e.clientX*d-ox)/S,py=(e.clientY*d-oy)/S;
  const wasSilent=silent();wake();
  if(screen==='game'){
+  if(leaveHit(px,py)){leavePage();return}   // ✕ in the corner of a page (js/touch.js)
   if(derailCut){skipDerail();return}
   if(voyage){skipVoyage();return}
   if(copChoice&&!paused){choiceTap(px,py);return}
+  if(touchTap(e,px,py))return;   // the phone, weapons, brake and cancel buttons (js/touch.js)
   if(V3.on&&!paused&&V3.pointerDown(e,px,py))return;   // looking round, aiming and hitting in 3D (js/3d/play.js)
   if(paused&&page==='map')mapDown(e,px,py);
   else if(paused&&page==='shop')shopTap(px,py);
@@ -111,8 +114,8 @@ c.addEventListener('pointerdown',e=>{
   else if(promptTapAt(px,py))promptTapAt(px,py)();
   else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
   else if(touchOn('tap')&&shopTapAt(px,py))useShop(shopTapAt(px,py));
-  else if(touchOn('tap')&&call.phase==='talk')advance();
-  else if(touchOn('tap')&&inChapter())skipChapter();
+  else if((touchOn('tap')||joyOn())&&call.phase==='talk')advance();
+  else if((touchOn('tap')||joyOn())&&inChapter())skipChapter();
   else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&tapOn(px,py,PHONE.x,PHONE.y,1.1,75))advance();
   else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&tapOn(px,py,P.x,P.y,1.1,40))openWheel();
   else if(touchOn('tap')&&canOpenTrunk()&&area==='house'&&tapOn(px,py,TRUNK.x+TRUNK.w/2,TRUNK.y+TRUNK.h/2,.4,75))openTrunk();

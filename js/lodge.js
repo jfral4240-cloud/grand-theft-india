@@ -30,7 +30,7 @@ function checkinScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');
  [['________',0],['Dharavi',1],['Trek to Barfi Gaon',2],['Trail pass',3]].forEach(([v,i])=>label(v,cols[i],y,17,'#17120d','left'));if(Math.sin(t*6)>0)rect(cols[0]+92,y-18,3,22,'#17120d');
  label(phoneOn()?`TRAIL PASS ₹${LODGE_FEE} · PAID FROM BUCKME`:`TRAIL PASS ₹${LODGE_FEE} · YOU HAVE ₹${save.money??0}`,640,y+40,15,'#5a3a1a');
  CK_BTN.forEach((b,i)=>{rect(b.x,CK_Y,b.w,50,i?'#8a7a5a':'#2e7d32');label(b.label(),b.x+b.w/2,CK_Y+32,18,'#fff4d6')});
- label('ENTER: SIGN & PAY · ESC: LEAVE',640,636,12,'#7a6a4a');
+ label(keyOrTap('ENTER: SIGN & PAY · ESC: LEAVE',''),640,636,12,'#7a6a4a');
  const age=(performance.now()-lodge.saidAt)/1000;if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(lodge.said,640,548,16,'#c0392b');x.restore()}}
 function lodgePrompt(){if(!nearDesk())return;const d=lodgeDesk(),q=V3.onScreen(d.x,d.y,2),px=q.x,py=V3.on?q.y:q.y-120,txt=K('E')+(save.checkedIn?': FRONT DESK':': CHECK IN · TRAIL PASS');
  x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}

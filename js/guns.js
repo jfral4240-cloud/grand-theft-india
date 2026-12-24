@@ -69,4 +69,4 @@ function stashScreen(){const list=ownedGuns(),h=stashRowY(list.length)-150+40;
  list.forEach((id,i)=>{const y=stashRowY(i),on=i===stash.pick,inT=stashed(id);rect(640-300,y-28,600,56,on?'#b8903f':'#3a2c18');
   WEAPONS[id].icon(640-250,y-2,.9);label(WEAPONS[id].name,640-190,y+8,21,on?'#17120d':'#fff4d6','left');
   label(inT?(area==='motihome'?'IN THE LOCKER':'IN THE TRUNK'):'ON YOU',640+280,y+8,16,inT?(on?'#5a3a10':'#e8b860'):(on?'#1a4a2a':'#7ff0ad'),'right')});
- label('ENTER OR TAP: PUT IN / TAKE OUT   ·   ESC: CLOSE',640,stashRowY(list.length)+10,15,'#e8dcc0')}
+ label(keyOrTap('ENTER OR TAP: PUT IN / TAKE OUT   ·   ESC: CLOSE','TAP: PUT IN / TAKE OUT   ·   ✕: CLOSE'),640,stashRowY(list.length)+10,15,'#e8dcc0')}

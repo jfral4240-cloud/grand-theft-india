@@ -4,11 +4,14 @@ let start=performance.now(),S=1,ox=0,oy=0;
 // Render resolution: the screen's real pixels, up to about 2560x1600's worth (beyond that the picture is scaled up a
 // little). It never drops when frames are slow: a sharp picture always beats a few frames.
 let RQ=1,RQ_MAX=1;
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(a,b,w,h,r){r=Math.max(0,Math.min(Array.isArray(r)?r[0]:r||0,Math.abs(w)/2,Math.abs(h)/2));this.moveTo(a+r,b);this.arcTo(a+w,b,a+w,b+h,r);this.arcTo(a+w,b+h,a,b+h,r);this.arcTo(a,b+h,a,b,r);this.arcTo(a,b,a+w,b,r);this.closePath()};   // phones before 2022 have no roundRect
 const pxr=()=>c.width/innerWidth;   // canvas pixels per CSS pixel, for turning pointer positions into game positions
 function size(){const d0=devicePixelRatio||1,cap=Math.min(1,Math.sqrt(2560*1600/(innerWidth*d0*innerHeight*d0))),d=d0*Math.min(RQ,cap);
  c.width=Math.max(320,Math.round(innerWidth*d));c.height=Math.max(180,Math.round(innerHeight*d));
- S=Math.min(c.width/W,c.height/H);ox=(c.width-W*S)/2;oy=(c.height-H*S)/2}
-addEventListener('resize',size);size();
+ S=Math.min(c.width/W,c.height/H);ox=(c.width-W*S)/2;oy=(c.height-H*S)/2;seenW=innerWidth;seenH=innerHeight;
+ for(const q of [c,document.getElementById('gl')])if(q){q.style.width=innerWidth+'px';q.style.height=innerHeight+'px'}}   // exactly the part of the window you can see: on a phone, 100vh also counts what is behind the address bar
+let seenW=0,seenH=0;addEventListener('resize',size);size();
+setInterval(()=>{if(innerWidth!==seenW||innerHeight!==seenH)size()},400);   // some phones say they have turned before they know their new size
 // The 3D view (js/3d/). This stand-in is replaced by js/3d/core.js; should that fail to load, the flat game plays on.
 var V3={on:false,ok:false,recording:false,painting:false,onScreen:(a,b)=>({x:a-camX,y:b-camY}),pre(){},begin(){return false},play(){return false},film(){return false},warm(){}};
 const far3=v=>V3.on?v*1.9:v;   // you can see further in 3D, so whatever has to turn up out of sight turns up further off
@@ -43,7 +46,11 @@ function word(str,cx,y,u,cols,t,at){
   x.restore()})}
 function poly(pts,col){x.fillStyle=col;x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.fill()}
 function disc(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
-function rect(a,b,w,h,col){if(w===W&&h===H&&!a&&!b){fill(col);return}x.fillStyle=col;x.fillRect(a,b,w,h)}
+function rect(a,b,w,h,col){if(w===W&&h===H&&!a&&!b){fill(col);return}
+ if((w===W&&!a||h===H&&!b)&&V3.on&&!V3.recording){const l=ox/S,t=oy/S,thin=16;   // film bars and flashing edges belong at the edges of the window, which can be wider or taller than 16:9 (a phone)
+  if(w===W&&!a&&(!b||b+h===H)){a=-l-1;w=W+2*l+2;if(h>thin){if(!b)b=-t-1;h+=t+1}else b+=b?t:-t}
+  else if(h===H&&!b&&w<=thin&&(!a||a+w===W)){b=-t-1;h=H+2*t+2;a+=a?l:-l}}
+ x.fillStyle=col;x.fillRect(a,b,w,h)}
 // the whole picture: in 3D that is the whole window, not just the 16:9 in the middle of it
 function fill(col){if(V3.on&&!V3.recording)V3.wash(col);else{x.fillStyle=col;x.fillRect(0,0,W,H)}}
 function line(pts,col,w){x.strokeStyle=col;x.lineWidth=w;x.beginPath();pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.stroke()}

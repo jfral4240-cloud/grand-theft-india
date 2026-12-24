@@ -397,7 +397,7 @@ function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  const lost=!WS.stars&&now-WS.lostAt<2800;if(!WS.stars&&!lost)return;
  const seen=wSeen(now),under=area==='station',onTrain=under&&stationOf().isTrain,k=.5+.5*Math.sin(now/110);
  if(WS.stars&&seen&&area==='dharavi'){const red=Math.floor(now/260)%2===0,a=.06+.05*WS.stars*k,col=red?`rgba(255,40,30,${a})`:`rgba(40,110,255,${a})`,e=12;rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}   // the screen edges flash while they can see you
- const D=WS.stars&&WS.desc,pop=Math.max(0,1-(now-WS.popAt)/500),pw=400,ph=D?118:92,px=GAP,py=H-GAP-ph-(onTrain?120:0),fade=lost?Math.min(1,(2800-(now-WS.lostAt))/500):1;
+ const D=WS.stars&&WS.desc,pop=Math.max(0,1-(now-WS.popAt)/500),pw=400,ph=D?118:92,px=GAP,py=hudY(ph,onTrain),fade=lost?Math.min(1,(2800-(now-WS.lostAt))/500):1;
  x.save();x.globalAlpha=fade;
  rect(px,py,pw,ph,'rgba(10,8,6,.85)');x.strokeStyle=pop>0&&Math.floor(now/80)%2?'#ff4030':'#c9a227';x.lineWidth=2+pop*2;x.strokeRect(px,py,pw,ph);
  let st,sc;if(lost){st='LOST THEM';sc='#7ff0ad'}else if(WS.bust>0){st='BEING ARRESTED';sc=`rgba(90,168,255,${.6+.4*k})`}else if(seen){st='SPOTTED';sc=`rgba(255,80,60,${.6+.4*k})`}else{st='SEARCHING '+mmss(WS.cool);sc='#f1d58a'}

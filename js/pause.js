@@ -5,12 +5,12 @@ function pauseGame(){if(screen!=='game'||paused)return;joy=null;paused=performan
 function resumeGame(){const gap=performance.now()-paused;sceneStart+=gap;call.at+=gap;gotAt+=gap;if(thought)thought.at+=gap;if(doorFade)doorFade.at+=gap;lastRing=0;paused=0;lastStep=performance.now();held.clear();target=null}
 // debug mode: type //dev on the start screen (or tap its top left corner five times, js/main.js), then open DEBUG in the pause menu
 let debug=false,typed='';
-const KEEP_ON_RESET=['touch','joystick','gfx'];   // settings, not progress
+const KEEP_ON_RESET=['touch','touchAsked','joystick','gfx'];   // settings, not progress
 function resetGame(){   // wipe all progress (keeping your settings) and start again from the title screen
  for(const k of Object.keys(save))if(!KEEP_ON_RESET.includes(k))delete save[k];writeSave();wiping=true;paused=0;location.reload()}
 function pauseItems(){
  if(page==='reset')return[['YES, ERASE MY GAME',resetGame],['NO, GO BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='RESET GAME')}]];
- if(page==='debug')return[['CHEATS (` KEY)',()=>{resumeGame();openCheats()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
+ if(page==='debug')return[[keyOrTap('CHEATS (` KEY)','CHEATS'),()=>{resumeGame();openCheats()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  if(page==='pad')return[['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='CONTROLLER')}]];
  if(page==='gfx')return[...(V3.options?V3.options():[]),['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='GRAPHICS')}]];   // js/3d/play.js
@@ -39,16 +39,17 @@ function pauseScreen(){
  if(page==='stash'){stashScreen();return}
  if(page==='courses'){coursesScreen();return}   // js/academy.js
  if(page==='steal'){stealScreen();return}
- rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'||page==='pad'?600:page==='touch'||page==='gfx'?480:380;panel(640-pw/2,m.y,pw,m.h);
- label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='debug'?'DEBUG':page==='touch'?'TOUCH':page==='gfx'?'GRAPHICS':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
+ rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'||page==='pad'?600:page==='touch'||page==='gfx'||page==='asktouch'?480:380;panel(640-pw/2,m.y,pw,m.h);
+ label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='debug'?'DEBUG':page==='touch'?'TOUCH':page==='asktouch'?'TOUCH SCREEN?':page==='gfx'?'GRAPHICS':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
  if(page==='gfx'){const n=V3.note?V3.note():'The 3D files did not load. Reload the page to try again.';if(n)label(n,640,Math.min(H-GAP,m.y+m.h+30),16,'#e8dcc0')}
- if(page==='controls')(V3.on?[['Look around','Move the mouse (click the picture once)'],['Walk · sprint','WASD · hold Shift'],['Shoot, hit or throw','Left mouse button, hold for automatic'],['Aim','Hold the right mouse button'],['Turn without a mouse','Left and right arrow keys'],['Punch or swing','F'],['Weapon wheel','Q or Tab'],['Answer, open, shop, get in or out','E or Enter'],['Pickpocket','E next to someone'],['Drive','W/S gas and brake, A/D steer, Space handbrake'],
-   ['Next line · skip a scene','Enter, Space or tap · X'],['City map','N or tap the minimap'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Touch screens','Joystick, HIT and E buttons: TOUCH CONTROLS'],['Picture quality · mouse speed','GRAPHICS in this menu'],['Pause and free the mouse','Esc, P or the pause button']]:
+ if(page==='asktouch')label('A stick to walk with, and round buttons. You can switch them on and off in PAUSE > TOUCH CONTROLS.',640,m.y+m.h+30,17,'#e8dcc0');
+ if(page==='controls')(byTouch()?TOUCH_HELP():V3.on?[['Look around','Move the mouse (click the picture once)'],['Walk · sprint','WASD · hold Shift'],['Shoot, hit or throw','Left mouse button, hold for automatic'],['Aim','Hold the right mouse button'],['Turn without a mouse','Left and right arrow keys'],['Punch or swing','F'],['Weapon wheel','Q or Tab'],['Answer, open, shop, get in or out','E or Enter'],['Pickpocket','E next to someone'],['Drive','W/S gas and brake, A/D steer, Space handbrake'],
+   ['Next line · skip a scene','Enter, Space or tap · X'],['City map','N or tap the minimap'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Touch screens','TOUCH CONTROLS in this menu'],['Picture quality · mouse speed','GRAPHICS in this menu'],['Pause and free the mouse','Esc, P or the pause button']]:
   [['Walk','WASD or arrow keys'],['Shoot or punch','Click or tap where to aim'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],
-   ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Steal a vehicle / drive','E beside it · W/S gas, A/D steer, Space brake'],['Touch screens','Joystick, E button, taps: TOUCH CONTROLS'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Pause','Esc, P or the pause button']])
-  .forEach(([a,b],i)=>{const y=m.y+86+i*32.5;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<16)rect(360,y+10,560,1,'#4a3a22')});
+   ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Steal a vehicle / drive','E beside it · W/S gas, A/D steer, Space brake'],['Touch screens','TOUCH CONTROLS in this menu'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Pause','Esc, P or the pause button']])
+  .forEach(([a,b],i)=>{const y=m.y+86+i*(byTouch()?37:32.5);label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<16)rect(360,y+10,560,1,'#4a3a22')});
  if(page==='pad')[['Walk · steer','Left stick'],[V3.on?'Look around':'Aim','Right stick'],['Shoot or punch · gas','R2 (hold for automatic)'],[V3.on?'Aim · brake / reverse':'Brake / reverse','L2'],['Sprint · handbrake','Hold ✕ · R1'],
    ['Interact · get in or out','△'],['Melee straight ahead','▢'],['Weapon wheel','L1'],['Phone','D-pad ↑'],['Map','Touchpad'],['Pause · skip','Options · Create'],['Menus','D-pad / stick, ✕ select, ◯ back']]
   .forEach(([a,b],i)=>{const y=m.y+86+i*34;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<11)rect(360,y+10,560,1,'#4a3a22')});
- pauseItems().forEach(([name],i)=>{const y=itemY(i),on=i===pick,bw=page==='touch'||page==='gfx'?420:340;rect(640-bw/2,y-28,bw,56,on?'#b8903f':'#3a2c18');label(name,640,y+8,23,on?'#17120d':'#fff4d6')})}
-const itemAt=(px,py)=>pauseItems().findIndex((_,i)=>Math.abs(px-640)<(page==='touch'||page==='gfx'?210:170)&&Math.abs(py-itemY(i))<=28);
+ pauseItems().forEach(([name],i)=>{const y=itemY(i),on=i===pick,bw=page==='touch'||page==='gfx'||page==='asktouch'?420:340;rect(640-bw/2,y-28,bw,56,on?'#b8903f':'#3a2c18');label(name,640,y+8,23,on?'#17120d':'#fff4d6')})}
+const itemAt=(px,py)=>pauseItems().findIndex((_,i)=>Math.abs(px-640)<(page==='touch'||page==='gfx'||page==='asktouch'?210:170)&&Math.abs(py-itemY(i))<=28);

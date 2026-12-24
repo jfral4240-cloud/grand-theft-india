@@ -6,7 +6,7 @@
 const edge=()=>({l:-ox/S-1,t:-oy/S-1,w:c.width/S+2,h:c.height/S+2});
 const look=(cut,white=0)=>{const e=edge(),g=x.createRadialGradient(640,360,300,640,360,Math.hypot(e.w,e.h)*.58);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(8,4,0,.55)');x.fillStyle=g;x.fillRect(e.l,e.t,e.w,e.h);if(white>0)V.wash(`rgba(255,246,226,${cl(white)})`);
  rect(e.l,e.t,e.w,78-e.t,'#000');rect(e.l,H-78,e.w,e.t+e.h-(H-78),'#000');if(cut>0)V.wash(`rgba(0,0,0,${cl(cut)})`)};
-const skip=()=>label(usingPad?'CREATE: SKIP':'X: SKIP',W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
+const skip=()=>label(usingPad?'CREATE: SKIP':keyOrTap('X: SKIP','TAP: SKIP'),W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
 const say=(s,a)=>{if(a<=0)return;x.save();x.globalAlpha=cl(a)*.85;label(s,GAP*2,H-78-28,18,'#fff4d6','left');x.restore()};
 // films are shot at sundown, or in the last blue light when it is already dark out
 const minute=()=>typeof darkness==='function'&&darkness(gameMin)>.45?1137:1066;

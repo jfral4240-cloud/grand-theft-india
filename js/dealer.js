@@ -101,5 +101,5 @@ function dealerScreen(){const s=DEAL_STOCK[deal.i],col=s.cols[deal.col[deal.i]],
  rect(DL_BUY.x,DL_BUY.y,DL_BUY.w,DL_BUY.h,'#2e7d32');label(`BUY · ₹${s.price.toLocaleString('en-IN')}`,DL_BUY.x+DL_BUY.w/2,DL_BUY.y+34,18,'#fff4d6');
  rect(DL_LEAVE.x,DL_LEAVE.y,DL_LEAVE.w,DL_LEAVE.h,'#8a7a5a');label('LEAVE',DL_LEAVE.x+DL_LEAVE.w/2,DL_LEAVE.y+34,16,'#fff4d6');
  label(phoneOn()?`PAID FROM BUCKME · YOU HAVE ₹${(save.money||0).toLocaleString('en-IN')}`:`YOU HAVE ₹${(save.money||0).toLocaleString('en-IN')}`,DL.x+30,DL.y+DL.h-30,13,'#5a3a1a','left');
- label('↑↓ CHOOSE · ←→ COLOUR · ENTER BUY · ESC LEAVE',DL.x+DL.w-30,DL.y+DL.h-30,12,'#7a6a4a','right');
+ label(keyOrTap('↑↓ CHOOSE · ←→ COLOUR · ENTER BUY · ESC LEAVE','TAP A VEHICLE AND A COLOUR'),DL.x+DL.w-30,DL.y+DL.h-30,12,'#7a6a4a','right');
  const age=(performance.now()-deal.saidAt)/1000;if(age<2.8){x.save();x.globalAlpha=Math.min(1,(2.8-age)/.4);label(deal.said,DL.x+670,DL.y+470,14,'#c0392b');x.restore()}}

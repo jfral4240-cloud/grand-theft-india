@@ -129,18 +129,18 @@ function examScreen(){const e=ac.exam,c=e.c,n=c.exam.length;rect(0,0,W,H,'rgba(8
  if(e.over){const ok=e.right>=PASS;label(`${e.right} OUT OF ${n}`,640,300,54,ok?'#7ff0ad':'#ff8a80');
   label(ok?'PASSED':'FAILED',640,370,34,ok?'#7ff0ad':'#ff8a80');
   label(ok?'MASTERJI: "Good. Now go and use it."':`MASTERJI: "You need ${PASS}. Sit the lesson again, and this time listen."`,640,430,16,'#e8dcc0');
-  label('ENTER OR TAP: CONTINUE',640,600,15,'#e8dcc0');return}
+  label(keyOrTap('ENTER OR TAP: CONTINUE','TAP: CONTINUE'),640,600,15,'#e8dcc0');return}
  const [q,opts]=c.exam[e.q];label(`QUESTION ${e.q+1} OF ${n}`,640,200,15,'#e8dcc0');label(q,640,252,22,'#fff4d6');
  e.order.forEach((o,i)=>{const y=optY(i),on=e.picked<0&&i===e.pick,mine=e.picked===o;
   const bg=e.picked>=0?(o===0?'#2f6a44':mine?'#7a2a24':'#3a2c18'):on?'#b8903f':'#3a2c18';rect(640-340,y,680,60,bg);
   label(`${i+1}.  ${opts[o]}`,640-320,y+37,18,on?'#17120d':'#fff4d6','left')});
- label(e.picked<0?'1 2 3, OR ↑ ↓ AND ENTER, OR TAP':e.picked===0?'RIGHT!  ·  ENTER: NEXT':'WRONG.  ·  ENTER: NEXT',640,590,15,e.picked<0?'#e8dcc0':e.picked===0?'#7ff0ad':'#ff8a80')}
+ label(e.picked<0?keyOrTap('1 2 3, OR ↑ ↓ AND ENTER, OR TAP','TAP THE RIGHT ANSWER'):e.picked===0?'RIGHT!  ·  '+keyOrTap('ENTER','TAP')+': NEXT':'WRONG.  ·  '+keyOrTap('ENTER','TAP')+': NEXT',640,590,15,e.picked<0?'#e8dcc0':e.picked===0?'#7ff0ad':'#ff8a80')}
 function coursesScreen(){if(ac.exam){examScreen();return}rect(0,0,W,H,'rgba(8,5,2,.72)');const h=courseRowY(COURSES.length)-150+70;panel(640-360,140,720,h);
  label('THE CRIME ACADEMY',640,186,30,'#d8c98f');label('MASTERJI: "Classes are free. Passing the exam is not."',640,214,15,'#e8dcc0');
  COURSES.forEach((c,i)=>{const y=courseRowY(i),on=i===ac.pick,done=skill(c.id);rect(640-340,y-10,680,90,on?'#b8903f':'#3a2c18');
   label(c.name,640-320,y+22,21,on?'#17120d':'#fff4d6','left');label(c.desc,640-320,y+50,14,on?'#3a2810':'#e8dcc0','left');
   label(done?'PASSED ✓':'FREE',640+320,y+22,18,done?(on?'#1a4a2a':'#7ff0ad'):(on?'#17120d':'#f1d58a'),'right')});
- const f=courseRowY(COURSES.length)+20;if(ac.msg)label(ac.msg,640,f,16,'#ff8a80');label('ENTER OR TAP: STUDY, THEN SIT THE EXAM   ·   ESC: LEAVE',640,f+(ac.msg?26:0),15,'#e8dcc0')}
+ const f=courseRowY(COURSES.length)+20;if(ac.msg)label(ac.msg,640,f,16,'#ff8a80');label(keyOrTap('ENTER OR TAP: STUDY, THEN SIT THE EXAM   ·   ESC: LEAVE','TAP ONE: STUDY, THEN SIT THE EXAM   ·   ✕: LEAVE'),640,f+(ac.msg?26:0),15,'#e8dcc0')}
 // ---------- the gym: 7 hidden fitness levels ----------
 const FIT_AT=[4,9,15,22,30,39,49];   // fitness points needed for each level (a great, fresh set is worth about one)
 const gymFit=()=>{const f=save.fit||(save.fit={pts:0,idle:0});f.str??=0;f.cardio??=0;f.power??=0;f.tire??={};return f};
@@ -225,6 +225,7 @@ function academyE(){if(area!=='academy')return false;
  const g=gymNear();if(g){startWorkout(g);return true}
  return false}
 function fitTick(){const now=performance.now(),dt=paused||screen!=='game'?0:Math.min(.05,(now-(fitTick.at||now))/1000);fitTick.at=now;if(!dt)return;
+ if(workout&&joy&&Math.hypot(joy.dx,joy.dy)>.5)quitWorkout();
  if(workout&&['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].some(k=>held.has(k)))quitWorkout();   // walk off mid-set
  if(workout&&!salimCut)workoutTick(dt);
  const f=gymFit();for(const g in f.tire)f.tire[g]=Math.max(0,f.tire[g]-dt/100);   // a tired muscle group is fresh again after a couple of minutes

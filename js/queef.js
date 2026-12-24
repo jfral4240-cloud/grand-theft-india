@@ -27,7 +27,7 @@ const aqName=i=>i===0?'YOU':AQG.pl[i].name;
 const aqNear=()=>{const c=aqC();return!!c&&area==='dharavi'&&!driving&&Math.hypot(P.x-c.x,P.y-c.y)<430};
 const aqRand=()=>(Math.random()+Math.random()+Math.random()-1.5)/.5;   // roughly normal, -3..3
 const aqSave=()=>save.aq||(save.aq={wins:0,losses:0});
-const aqFK=()=>typeof usingPad!=='undefined'&&usingPad?'R2':'F';
+const aqFK=()=>typeof usingPad!=='undefined'&&usingPad?'R2':keyOrTap('F','HIT');
 const aqDown=q=>q.down!=null&&AQG.clk-q.down<1800;   // flat on the grass, seeing stars
 const aqOut=(px,py)=>{const c=aqC();return Math.hypot(px-c.x,py-c.y)>AQ_OUT};
 const aqAny=arr=>arr[Math.floor(Math.random()*arr.length)];
@@ -337,12 +337,12 @@ function aqHud(){if(screen!=='game'||paused)return;const now=performance.now();
    label(q.name,px+14,y,14,i===0?'#7ff0ad':q.mad&&!q.beaten?'#ff5a3a':'#fff4d6','left');for(let k=0;k<AQ_WORD.length;k++)label(AQ_WORD[k],px+88+k*17,y,15,k<q.letters?'#ff6a4a':'rgba(232,220,192,.25)');
    if(i&&q.rockets&&G2.phase!=='brawl')label('●'.repeat(q.rockets),px+178,y,11,'#ff6a4a','left')});   // rockets taken: three and he fights
   const sy=py+56+G2.pl.length*30+52;let st='';
-  if(G2.phase==='brawl')st=`FIGHT! ${aqFK()} TO PUNCH`;else if(b.state==='held'&&b.by===0)st=b.hail?(b.meter?`${K('E')}: LET GO!`:`HAIL MARY: ${K('E')} OR CLICK TO THROW`):'YOU HAVE BIBI! THROW HIM!';
+  if(G2.phase==='brawl')st=`FIGHT! ${aqFK()} TO PUNCH`;else if(b.state==='held'&&b.by===0)st=b.hail?(b.meter?`${K('E')}: LET GO!`:`HAIL MARY: ${K('E')} OR ${keyOrTap('CLICK','TAP')} TO THROW`):'YOU HAVE BIBI! THROW HIM!';
   else if(b.state==='air'&&b.tgt===0)st=`INCOMING! ${K('E')} TO CATCH`;else if(b.state==='loose'&&b.fetch===0)st='GO GET BIBI!';
   else if(G2.last===0&&G2.phase==='play')st='YOU TOUCHED IT LAST';
   if(st)label(st,px+w/2,sy,13,G2.phase==='brawl'?'#ff8a6a':b.state==='air'?'#7ff0ad':'#ffe7a8');
   if(G2.phase==='play'&&b.state==='held'&&b.by===0){const j=aqPick();
-   label(b.hail?`HOLD STILL · ${K('E')} TWICE · X: CANCEL`:b.pm?`${K('E')} AGAIN TO THROW${b.pm.tx==null&&j?' AT '+G2.pl[j].name:''} · THE RED END IS A ROCKET · X: CANCEL`:`${K('E')}/${aqFK()}: POWER UP A THROW AT ${j?G2.pl[j].name:''}${j&&G2.pl[j].letters===AQ_WORD.length-1?' · ROCKET HIM FOR THE GAME!':' · OR CLICK WHERE TO THROW'}`,640,H-GAP-14,15,'rgba(255,244,214,.85)');
+   label(b.hail?`HOLD STILL · ${K('E')} TWICE · ${keyOrTap('X','✕')}: CANCEL`:b.pm?`${K('E')} AGAIN TO THROW${b.pm.tx==null&&j?' AT '+G2.pl[j].name:''} · THE RED END IS A ROCKET · ${keyOrTap('X','✕')}: CANCEL`:`${byTouch()?K('E'):K('E')+'/'+aqFK()}: POWER UP A THROW AT ${j?G2.pl[j].name:''}${j&&G2.pl[j].letters===AQ_WORD.length-1?' · ROCKET HIM FOR THE GAME!':keyOrTap(' · OR CLICK WHERE TO THROW',' · OR TAP WHERE TO THROW')}`,640,H-GAP-14,15,'rgba(255,244,214,.85)');
    if(b.hail&&b.meter){const m=aqHailNeedle(b.meter,now),bx=640-200,by=H-GAP-70;panel(bx-10,by-30,420,60);rect(bx,by,400,18,'#26302a');rect(bx+170,by,60,18,'#3aa85a');rect(bx+200+m*200-3,by-6,6,30,'#ffffff');label('HAIL MARY',640,by-12,13,'#ffe7a8')}
    if(!b.hail){const bx=640-220,by=H-GAP-62,bw=440,pw=b.pm?aqPw(b.pm,now):0;panel(bx-12,by-30,bw+24,58);rect(bx,by,bw,18,'#26302a');   // the power meter
     rect(bx,by,bw*AQ_LOB,18,'rgba(127,200,240,.35)');rect(bx+bw*AQ_ROCKET,by,bw*(1-AQ_ROCKET),18,pw>=AQ_ROCKET?'#ff6a4a':'#8a2a22');

@@ -51,7 +51,7 @@ function choiceHud(){if(!copChoice)return;const a=cl((performance.now()-copChoic
   rect(b.x,b.y,b.w,b.h,on?'rgba(60,40,12,.96)':'rgba(18,13,8,.9)');x.strokeStyle=on?'#f1d58a':'#6a5634';x.lineWidth=on?5:2;x.strokeRect(b.x,b.y,b.w,b.h);
   label((i+1)+'',b.x+34,b.y+48,26,on?'#f1d58a':'#8a7a5a');label(t1,b.x+b.w/2,b.y+62,38,i?'#ff6a4a':'#7ff0ad');label(t2,b.x+b.w/2,b.y+100,19,'#e8dcc0');
   if(i===0)label('Costs ₹2,000 if they find something',b.x+b.w/2,b.y+130,15,'rgba(255,244,214,.6)');else label('There are four of them, and they are armed',b.x+b.w/2,b.y+130,15,'rgba(255,244,214,.6)')});
- label(usingPad?'◀ ▶ CHOOSE   ·   ✕ CONFIRM':'← → OR 1 / 2 CHOOSE   ·   E / ENTER CONFIRM   ·   OR TAP ONE',640,H-22,14,'rgba(255,244,214,.65)');x.restore()}
+ label(usingPad?'◀ ▶ CHOOSE   ·   ✕ CONFIRM':keyOrTap('← → OR 1 / 2 CHOOSE   ·   E / ENTER CONFIRM   ·   OR TAP ONE','TAP ONE'),640,H-22,14,'rgba(255,244,214,.65)');x.restore()}
 function choiceKey(k){if(!copChoice)return false;
  if(['arrowleft','a','arrowup','w','1'].includes(k)){copChoice.pick=0;if(k==='1')choose(0);return true}
  if(['arrowright','d','arrowdown','s','2'].includes(k)){copChoice.pick=1;if(k==='2')choose(1);return true}
@@ -127,7 +127,7 @@ function voyageScene(now){const T=(performance.now()-voyage.at)/1000,shots=VOY[v
  const vg=x.createRadialGradient(640,360,280,640,360,820);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,0,.6)');x.fillStyle=vg;x.fillRect(0,0,W,H);
  const bar=78;rect(0,0,W,bar,'#000');rect(0,H-bar,W,bar,'#000');
  const cut=Math.min(tt/.35,(shots[s]-tt)/.35);if(cut<1)shade(1-Math.max(0,cut));if(s===0&&T<.6)shade(1-T/.6);if(T>L-.8)shade((T-(L-.8))/.8);
- if(T>1&&T<L-.8)label(usingPad?'CREATE: SKIP':'X: SKIP',W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
+ if(T>1&&T<L-.8)label(usingPad?'CREATE: SKIP':keyOrTap('X: SKIP','TAP: SKIP'),W-GAP,H-28,13,'rgba(255,244,214,.45)','right');
  G=null;x.restore()}
 function seaTop(off,col){rect(0,0,W,H,col||'#1f5a78');   // open water from above, rolling past
  for(let i=0;i<70;i++){const yy=rnd(i)*H,xx=((rnd(i+.3)*1600-off*(.8+rnd(i+.6)*.4))%1600+1600)%1600-160,w=40+rnd(i+.9)*90;

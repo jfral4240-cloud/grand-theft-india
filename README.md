@@ -44,7 +44,7 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | --- | --- |
 | Walk | WASD (in the 3D view the ← and → keys turn the camera; in the view from above the arrow keys walk too) |
 | PS5 controller | Plug in or pair a DualSense (works best in Chrome or Edge). Left stick walk/steer, right stick aim, R2 shoot (hold for automatic) or gas, L2 brake, hold ✕ sprint, R1 handbrake, △ interact/get in or out, ▢ melee, L1 weapon wheel, D-pad ↑ phone, touchpad map, Options pause, Create skip. Menus: D-pad, ✕ select, ◯ back. The full list is in the pause menu under CONTROLLER |
-| Touch screens | Drag anywhere to look around, tap to shoot or hit. Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK AND BUTTONS (drag in the bottom-left corner to walk or drive, push all the way to sprint; round buttons on the right: **E** does whatever the E key does here, such as steal or get in and out of a vehicle, pickpocket, shop, talk and go through doors, and lights up when there is something to do; HIT and AIM in the 3D view), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. With either of those two on you can also tap an E: STEAL or E: PICKPOCKET label itself. In a skill check, tap to stop the marker, or tap LEAVE to back out. The taps listed below only work once turned on |
+| Touch screens | Hold the phone sideways. The first time you play with a finger the game asks whether you want the touch controls; until you say yes they are all off, and PAUSE → TOUCH CONTROLS switches each one on or off. **JOYSTICK AND BUTTONS**: the stick bottom left walks and drives (all the way out sprints); **E** does whatever the E key does here and lights up when there is something to do; the phone and weapon buttons open the phone and the weapon wheel; HIT and AIM (3D view) turn into BRAKE behind the wheel; ✕ steps away from the golf ball or cancels a throw. **TAP TO INTERACT**: phone, trunk, stalls, dialogue. **TAP YOURSELF: WEAPONS**. **TAP MINIMAP: MAP**. Drag anywhere else to look around, tap somebody to hit or shoot them. With the first or second one on you can also tap an E: STEAL or E: PICKPOCKET label, or TAP TO ANSWER when somebody calls. In a skill check, tap to stop the marker. Every page has a ✕ in the top right corner, a scene has SKIP there, and PAUSE → CONTROLS lists all of this |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
@@ -132,6 +132,7 @@ js/chapter.js     Chapter 1 banner cutscene, and the Chapter 1 complete cutscene
 js/movement.js    walking, collisions, stamina, landline
 js/player.js      player drawing and movement input
 js/pause.js       pause, controls and debug menus
+js/touch.js       playing by touch: phone, weapon, brake and cancel buttons, the ✕ on pages, the first question, the sideways note
 js/country.js     the outskirts north of Govandi, the harbour coast and the outside of Salim's compound
 js/mainland.js   the mainland north of Dharavi (following the city map's coast, stretched north): Juhu Beach, Appa Heights, Filmi Nagar, Little Bengaluru, Himshikhar and Barfi Gaon, the Jari Mari and Behrampada slums, Udyog Yard, farmland and scrub, malls, gun shops, hospitals and dhabas, the highways and their traffic, the metro lines carried north and their stations
 js/south.js       the city south of Dharavi: the Sea Link, Mahim, Worli, Parel, Antop Hill, Dhobi Ghat, Crawford Market, Marine Drive, the Fort and C.S.T., Colaba, the Gateway and Sassoon Dock, the lines carried south and the Coastal line
@@ -194,11 +195,14 @@ js/3d/title3.js     the city behind the title: its shots, and getting them ready
 js/main.js        main loop, music, input (must load last)
 ```
 
+**Keys and fingers.** Whatever a key does needs a way to do it by touch as well (`js/touch.js`). A page that closes with Esc gets its ✕ from `PAGE_KEYS`; words on the screen that name a key go through `keyOrTap('E: …', 'TAP: …')`. Size things from `innerWidth` and `innerHeight`, never from `100vh`: on a phone that includes the part behind the address bar.
+
 **Keeping it light.** The game has to run on a laptop with 4 GB of memory and no real graphics card, so when adding to it:
 
 - Everything built for the 3D view must also be thrown away. City blocks and ground squares go four seconds after they were last wanted, or sooner when they add up to more than `V.room` (`js/3d/core.js`). Count in time, never in frames: a slow computer needs the room most.
 - Signs share a few big sheets on the graphics chip (`js/3d/geo.js`). A board's place is used again once nothing shows it, so anything drawn with `V.sign` needs `V.signHold` / `V.signFree` (blocks, rooms and props do this by themselves).
 - `V.sees(x, y, z, radius)` says which of the three drawings (the picture, the sharp shadows near you, the wide shadows) something shows up in. Vehicles, people and city blocks are only handed to those. Vehicles further off use a plainer copy of their model.
+- iPhones and iPads do not say how much memory they have (`navigator.deviceMemory`), so every touch device that keeps quiet about it gets the small `V.room`.
 - There are about a thousand cars. Never go through `GOV.cars` more than once a frame: ask `carsBy(x, y)` (`js/vehicles.js`) for the ones close by.
 - The walkable grid holds four cells in a byte: read and write it with `gridAt`, `gridSet` and `gridFill` (`js/dharavi.js`).
 

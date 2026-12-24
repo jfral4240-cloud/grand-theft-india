@@ -4,6 +4,7 @@
 V.wrap=wrap;V.cl=cl;V.mix=mix;
 // ---------- 3D whenever it can be drawn (there is no switch: only without a graphics card does the flat view step in) ----------
 const gfx=()=>save.gfx||(save.gfx={});V.gfx=gfx;
+{const g=gfx();if(!g.def){delete g.q;g.def=1}}   // AUTO is the level to start with: one picked before that was so is put back to AUTO, once. What you pick from now on stays
 if(save.gfx)delete save.gfx.flat;   // there used to be a switch: nobody stays behind in the flat view because of it
 const KINDS3={dharavi:1};V.kinds=KINDS3;   // the places that have a 3D scene (js/3d/rooms.js adds the insides)
 V.can=()=>V.ok&&!V.lost&&(derailCut||voyage?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));

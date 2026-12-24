@@ -283,9 +283,11 @@ function mainlandBuild(){const r=prng(9191);
  // --- the slums: Jari Mari and Behrampada, gully mazes like Dharavi's right up to the station door, with a bazaar lane through each ---
  {const jst=M.stations.find(s=>s.name==='JARI MARI'),bst=M.stations.find(s=>s.name==='BEHRAMPADA');
   M.slums.push(mazeSlum(M,{name:'JARI MARI',poly:rectPoly(JARI),box:JARI,seed:5151,onRoad,keep:[{x:35500,y:-17950,w:1640,h:1500}],solid:[jst.hall],
-   market:[[[36400,-29700],[36700,-26000],[36300,-22000],[36700,-18000]],[[36600,-16500],[36200,-13000],[36600,-10050]],[[32550,-21772],[34500,-21900],[36350,-21950]]],katta:'MUNNA KEY MAKER'}));
+   market:[[[36400,-29700],[36700,-26000],[36300,-22000],[36700,-18000]],[[36600,-16500],[36200,-13000],[36600,-10050]],[[32550,-21772],[34500,-21900],[36350,-21950]]],katta:'MUNNA KEY MAKER',places:[{name:'JARI MARI STATION',x:36320,y:-16950}],
+   lanes:[{name:'LAMBI GULLY',via:[[34100,-29700],[34100,-10300]]},{name:'LOHAR GULLY',via:[[33000,-25850],[38600,-25850]]},{name:'PATRA GULLY',via:[[33000,-19300],[38600,-19300]]},{name:'MANDIR GULLY',via:[[33000,-13300],[38600,-13300]]}]}));
   M.slums.push(mazeSlum(M,{name:'BEHRAMPADA',poly:BEHRAM,box:polyBox(BEHRAM),seed:6262,onRoad,keep:[{x:23820,y:-7450,w:1600,h:1500}],solid:[bst.hall],
-   market:[[[15550,-6300],[18000,-6100],[20500,-6400],[22900,-6650],[23850,-6650]],[[19400,-8800],[19700,-6200],[19500,-3700]]],katta:'KHAN LOCKSMITH'}))}
+   market:[[[15550,-6300],[18000,-6100],[20500,-6400],[22900,-6650],[23850,-6650]],[[19400,-8800],[19700,-6200],[19500,-3700]]],katta:'KHAN LOCKSMITH',places:[{name:'BEHRAMPADA STATION',x:24620,y:-6450}],
+   lanes:[{name:'DARZI GULLY',via:[[17300,-8200],[17300,-4900]]},{name:'NAAN GULLY',via:[[22000,-8700],[22000,-3300]]},{name:'PURANI GULLY',via:[[16000,-4900],[24600,-4900]]}]}))}
  // --- at the foot of the trail: the Himshikhar Lodge, where trekkers check in (js/lodge.js) ---
  M.booth={x:CHECKPOINT.x+90,y:CHECKPOINT.y-1000,w:780,h:340};fillRect(M.booth,2);
  // --- out in the city: a mall at Saki Naka, a gun shop on Link Road, a hospital, dhabas on the highways ---
@@ -332,9 +334,9 @@ function mainlandBuild(){const r=prng(9191);
  for(const T of M.towns)for(const q of T.roads)fillRect(q,0);
  for(const [k,t] of [[0,.15],[0,.5],[0,.82],[1,.5]]){const [a,b]=EDGE[k],[c,d]=EDGE[k+1],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=uy,ny=-ux;   // n points out of Dharavi
   const gx=a+(c-a)*t,gy=b+(d-b)*t;let best=null,bd=1e9;
-  for(const g2 of GULLIES){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b);const dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
+  for(const g2 of GULLIES.filter(g=>g.main)){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b);const dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
   const gate={x:gx,y:gy,ux,uy,nx,ny};M.dGates.push(gate);fillCapsule(gx-nx*120,gy-ny*120,gx+nx*420,gy+ny*420,170,0);
-  if(best&&bd<1600){const g3={a:{x:gx-nx*100,y:gy-ny*100},b:best,w:120,seed:Math.floor(r()*1e6)};gate.gully=g3;fillCapsule(g3.a.x,g3.a.y,g3.b.x,g3.b.y,g3.w,0)}}
+  if(best&&bd<1600){const g3={a:{x:gx-nx*100,y:gy-ny*100},b:best,w:160,main:1,seed:Math.floor(r()*1e6)};gate.gully=g3;fillCapsule(g3.a.x,g3.a.y,g3.b.x,g3.b.y,g3.w,0)}}
  // the stations go on the map too
  for(const s of M.stations)M.blips.unshift([s.door,'train',s.name+' STATION',1]);
  // --- painting ---
@@ -375,7 +377,7 @@ function mainlandBuild(){const r=prng(9191);
  for(const S of M.slums){const b=S.box;
   for(const h of S.houses)add({x:h.x-90,y:h.y-90,w:h.w+180,h:h.h+180,layer:7.6,draw:()=>drawHouse(h)});
   for(const g of S.gullies){const gb={x:Math.min(g.a.x,g.b.x)-g.w,y:Math.min(g.a.y,g.b.y)-g.w,w:Math.abs(g.b.x-g.a.x)+g.w*2,h:Math.abs(g.b.y-g.a.y)+g.w*2};
-   add({...gb,layer:7.61,draw:()=>gl([[g.a.x,g.a.y],[g.b.x,g.b.y]],'#211b15',g.w+22,'round')});add({...gb,layer:7.62,draw:()=>drawGully(g)})}
+   add({...gb,layer:7.61,draw:()=>gl([[g.a.x,g.a.y],[g.b.x,g.b.y]],'#211b15',g.w+22,'round')});add({...gb,layer:g.main?7.622:7.62,draw:()=>drawGully(g)})}
   for(const m of S.market)for(let i=1;i<m.length;i++){const [a,b2]=m[i-1],[c,d]=m[i];add({x:Math.min(a,c)-MARKET_W,y:Math.min(b2,d)-MARKET_W,w:Math.abs(c-a)+MARKET_W*2,h:Math.abs(d-b2)+MARKET_W*2,layer:7.625,draw:()=>drawMarket(a,b2,c,d)})}
   for(const p of S.keep)add({...p,layer:7.63,draw:()=>drawPlaza(p)});
   for(const s of S.stalls)add({x:s.x-120,y:s.y-120,w:240,h:240,layer:7.64,draw:()=>drawStall(s)});
@@ -569,6 +571,9 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
   const px=n.x+a*step*1.3,py=n.y+b*step*1.3,toRoad=o.onRoad(px,py,40);if(!(o.inR||inMainland)(px,py)||(!toRoad&&within(px,py)))continue;
   if(pil.some(p=>segDist(p.x,p.y,n.x,n.y,px,py)<140)||o.solid.some(q=>inside(px,py,q,80)))continue;
   if(rr()<(toRoad?.7:.4))S.gullies.push({a:n,b:{x:px,y:py},w:90+rr()*30,seed:Math.floor(rr()*1e6)})}}
+ // the back-room gun shop sits at the dead end nearest the bazaar, so that one has to stay (easing below)
+ const tally=new Map();for(const g of S.gullies)for(const q of [g.a,g.b])tally.set(q,(tally.get(q)||0)+1);
+ const back=S.gullies.flatMap(g=>[[g.a,g.b],[g.b,g.a]]).filter(([q,e])=>tally.get(q)===1&&within(q.x,q.y)&&Math.hypot(q.x-e.x,q.y-e.y)>300).map(([q])=>({q,d:mDist(q.x,q.y)})).filter(e=>e.d>500&&e.d<1800).sort((a,b)=>a.d-b.d)[0];
  // houses: every block between four junctions, cut into 1-4 houses
  const blocks=[...o.keep.map(q=>[q,0]),...o.solid.map(q=>[q,40]),...pil.map(p=>[{x:p.x-75,y:p.y-75,w:150,h:150},20])];
  const fit=h=>{for(let n=0;n<6;n++){const b=blocks.find(([q,m])=>hit(h,q,m));if(!b)break;const [q,m]=b;
@@ -581,6 +586,10 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
  for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const a=node(i,j),b=node(i+1,j),c=node(i,j+1),d=node(i+1,j+1);
   const blk={x:Math.min(a.x,c.x),y:Math.min(a.y,b.y),w:Math.max(b.x,d.x)-Math.min(a.x,c.x),h:Math.max(c.y,d.y)-Math.min(a.y,b.y)};
   for(const p of split(blk,0)){const h={...p,seed:Math.floor(rr()*1e6),two:rr()>.7};if(fit(h)){S.houses.push(h);fillRect(h,1)}}}
+ // easier to get about in: main lanes out to the open on every side, fewer dead ends, more room (js/lanes.js)
+ easeMaze({name:o.name,nodes,NX,NY,linked,key,gullies:S.gullies,rr:prng(o.seed+1),keep:back?[back.q]:[],crosses,markets:o.market,places:o.places,
+  lanes:o.lanes.map(L=>{const via=L.via.map(p=>[...p]),end=(p,q)=>{const l=Math.hypot(p[0]-q[0],p[1]-q[1]),x=p[0]+(p[0]-q[0])/l*620,y=p[1]+(p[1]-q[1])/l*620;return(o.inR||inMainland)(x,y)&&!o.solid.some(r=>inside(x,y,r,100))?[{raw:[[x,y]]}]:[]};
+   return{name:L.name,via:[...end(via[0],via[1]),...via,...end(via[via.length-1],via[via.length-2])]}})});
  for(const g of S.gullies)fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
  for(const m of o.market)for(let i=1;i<m.length;i++)fillCapsule(m[i-1][0],m[i-1][1],m[i][0],m[i][1],MW,0);
  for(const q of o.keep)fillRect(q,0);for(const q of o.solid)fillRect(q,2);   // (the metro is underground: no pillars to make solid)
@@ -589,19 +598,19 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
   for(const side of [-1,1])for(let t=80+rr()*80;t<len-60;t+=170+rr()*110){if(rr()<.12)continue;
    const off=side*(MW/2-48),cx=a+ux*t+nx*off,cy=b+uy*t+ny*off,s={x:cx,y:cy,ang:Math.atan2(uy,ux),side,seed:Math.floor(rr()*1e6)};
    if(!within(cx,cy)||o.keep.some(q=>inside(cx,cy,q,60))||o.onRoad(cx,cy,120)||pil.some(p=>Math.hypot(p.x-cx,p.y-cy)<220))continue;
-   if(S.gullies.some(g=>(!g.a.open||!g.b.open)&&segDist(cx,cy,g.a.x,g.a.y,g.b.x,g.b.y)<g.w/2+90&&mDist((g.a.x+g.b.x)/2,(g.a.y+g.b.y)/2)>MW/2-20))continue;
+   if(S.gullies.some(g=>g.main&&segDist(cx,cy,g.a.x,g.a.y,g.b.x,g.b.y)<g.w/2+110||(!g.a.open||!g.b.open)&&segDist(cx,cy,g.a.x,g.a.y,g.b.x,g.b.y)<g.w/2+90&&mDist((g.a.x+g.b.x)/2,(g.a.y+g.b.y)/2)>MW/2-20))continue;
    S.stalls.push(s);STALLS.push(s);fillCapsule(cx-ux*62,cy-uy*62,cx+ux*62,cy+uy*62,84,2)}}
  // clutter, wires and washing over the gullies, people, cows resting at dead ends
  for(const g of S.gullies){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y),n=Math.floor(len/120);
-  for(let k=0;k<n;k++)if(rr()<.5){const q=(k+.5)/n,side=rr()>.5?1:-1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,off=side*(g.w/2-14);
+  for(let k=0;k<n;k++)if(rr()<.5&&!(g.main&&k%2)){const q=(k+.5)/n,side=rr()>.5?1:-1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,off=side*(g.w/2-14);
    S.bits.push({x:g.a.x+(g.b.x-g.a.x)*q+nx*off,y:g.a.y+(g.b.y-g.a.y)*q+ny*off,kind:Math.floor(rr()*8),ang:Math.atan2(g.b.y-g.a.y,g.b.x-g.a.x),seed:Math.floor(rr()*1e6)})}
-  for(let k=0;k<len/160;k++)if(rr()<.55)OVERHEAD.push({g,q:rr(),kind:rr()<.35?'wash':'wire',seed:Math.floor(rr()*1e6),sag:rr()});
-  if(rr()<.35&&clear(g.a.x,g.a.y,g.b.x,g.b.y,20))PEOPLE.push({a:g.a,b:g.b,...look()})}
+  for(let k=0;k<len/160;k++)if(rr()<.55)OVERHEAD.push({g,q:rr(),kind:rr()<.35&&!g.main?'wash':'wire',seed:Math.floor(rr()*1e6),sag:rr()});
+  if(rr()<(g.main?.7:.35)&&clear(g.a.x,g.a.y,g.b.x,g.b.y,20))PEOPLE.push({a:g.a,b:g.b,...look()})}
  for(const m of o.market)for(let i=1;i<m.length;i++){const [a,b]=m[i-1],[c,d]=m[i];for(let n=0;n<4;n++){const q=(rr()-.5)*60,len=Math.hypot(c-a,d-b),nx=-(d-b)/len*q,ny=(c-a)/len*q;
   PEOPLE.push({a:{x:a+nx,y:b+ny},b:{x:c+nx,y:d+ny},...look()})}
   const g={a:{x:a,y:b},b:{x:c,y:d},w:MW};for(let q=.05;q<1;q+=.1+rr()*.08)OVERHEAD.push({g,q,kind:rr()<.7?'tarp':'wire',seed:Math.floor(rr()*1e6),sag:rr()})}
  const cnt=new Map(),k2=q=>Math.round(q.x)+','+Math.round(q.y);for(const g of S.gullies)for(const q of [g.a,g.b])cnt.set(k2(q),(cnt.get(k2(q))||0)+1);
- const ends=[];for(const g of S.gullies)for(const [q,e] of [[g.a,g.b],[g.b,g.a]]){if(cnt.get(k2(q))!==1||!within(q.x,q.y)||mDist(q.x,q.y)<400)continue;
+ const ends=[];for(const g of S.gullies)for(const [q,e] of [[g.a,g.b],[g.b,g.a]]){if(g.main||cnt.get(k2(q))!==1||!within(q.x,q.y)||mDist(q.x,q.y)<400)continue;
   const len=Math.hypot(q.x-e.x,q.y-e.y)||1,ux=(q.x-e.x)/len,uy=(q.y-e.y)/len;if(len>300&&!worldBlocked(q.x-ux*30,q.y-uy*30,30))ends.push({x:q.x-ux*30,y:q.y-uy*30,ux,uy,turn:Math.atan2(uy,ux),from:mDist(q.x,q.y)})}
  // the back-room gun shop, at a dead end a short walk off the bazaar
  {const e=ends.filter(e=>e.from>500&&e.from<1800).sort((a,b)=>a.from-b.from)[0]||ends[0];if(e){const s={x:e.x,y:e.y,ux:e.ux,uy:e.uy,word:'KATTA',name:o.katta,seed:M.shops.length};
@@ -970,7 +979,7 @@ function mainlandPlace(){const x=P.x,y=P.y,M=MAIN;
   const m=M.malls.find(q=>inside(x,y,q,500)||inside(x,y,q.lot,100));if(m)return m.name;const tp=T.techs.find(q=>inside(x,y,q))||T.lux.find(q=>inside(x,y,q));if(tp)return B+' · '+tp.name;
   if(T.sites.some(q=>inside(x,y,q)))return B+' · BUILDING SITE';const rd=T.roads.find(q=>inside(x,y,q));return B+(rd?' · '+rd.name:'')}
  if(((x-BARFI.x)/BARFI.rx)**2+((y-BARFI.y)/BARFI.ry)**2<1)return 'BARFI GAON';if(inPoly(HIMSHIKHAR,x,y))return 'HIMSHIKHAR RANGE';
- if(inPoly(JUHU,x,y))return 'JUHU BEACH';if(inside(x,y,JARI))return 'JARI MARI';if(inPoly(BEHRAM,x,y))return 'BEHRAMPADA';if(inside(x,y,UDYOG))return 'UDYOG YARD';
+ if(inPoly(JUHU,x,y))return 'JUHU BEACH';if(inside(x,y,JARI))return lanePlace(x,y,'JARI MARI','JARI MARI');if(inPoly(BEHRAM,x,y))return lanePlace(x,y,'BEHRAMPADA','BEHRAMPADA');if(inside(x,y,UDYOG))return 'UDYOG YARD';
  if(Math.hypot(x-CHECKPOINT.x,y-CHECKPOINT.y)<900||(MAIN.booth&&x>MAIN.booth.x-300&&x<MAIN.booth.x+MAIN.booth.w+300&&y>MAIN.booth.y-300&&y<MAIN.booth.y+MAIN.booth.h+300))return 'HIMSHIKHAR LODGE';
  for(const m of M.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  for(const d of M.dhabas)if(inside(x,y,d,500))return d.name;
@@ -993,7 +1002,7 @@ function mainlandMinimap(){const M=MAIN;if(!M)return;
  G.restore();mainlandMinimapRest()}
 function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  polyPath(M.lake.poly);G.fillStyle='#9fb8a8';G.fill();gr(M.dump.x,M.dump.y,M.dump.w,M.dump.h,'#6e5e46');
- for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
+ for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');lanesMap(S.name,S.gullies);for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
  {const g=M.golf;gr(g.x,g.y,g.w,g.h,'#7fa35a');for(const h of g.holes){gl([h.tee,h.green],'#98c470',600,'round');gd(h.green[0],h.green[1],320,'#b0d888')}for(const [x,y,rx,ry] of g.bunkers)ge(x,y,rx,ry,.3,'#e3cf98');ge(g.pond.x,g.pond.y,g.pond.rx,g.pond.ry,0,'#5f9fbf')}   // the golf course
  for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house,M.golf.house,BANK.hall])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  for(const rd of MROADS)gl(rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');

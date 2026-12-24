@@ -109,10 +109,20 @@ V.overhead=(A,B,o)=>{const g=o.g,len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y)||1,nx=-
 V.gullyDoors=(B,g)=>{const {a,b,w,seed:s}=g,len=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len;for(let i=0;i<len/200;i++){const q=rnd(s+i*3+50),sd=rnd(s+i+60)>.5?1:-1,o=sd*(w/2),px=a.x+(b.x-a.x)*q+nx*o,py=a.y+(b.y-a.y)*q+ny*o;
   if(!open(px-nx*sd*16,py-ny*sd*16)||V.cellAt(px+nx*sd*22,py+ny*sd*22)!==1)continue;let d=-14;while(d<30&&V.cellAt(px+nx*sd*d,py+ny*sd*d)===0)d+=3;const X=px+nx*sd*(d-7),Y=py+ny*sd*(d-7);
   door(B,X*U,0,Y*U,Math.atan2(-ny*sd,-nx*sd),.74,1.92,pick(['#4a7a8a','#8a4a3a','#5f7a4a','#7a5a38','#3f5f8a','#a07a3a'],s+i),rnd(s+i*5))}};
+// ---------- the main lanes (js/lanes.js): a board over every way into a crossing, and lamps along the walls ----------
+const ROW=.27,arrow=(g,x,y,r,turn)=>{g.save();g.translate(x,y);g.rotate(turn*Math.PI/2);g.beginPath();for(const [a,b] of [[0,-1],[.85,0],[.32,0],[.32,.95],[-.32,.95],[-.32,0],[-.85,0]])g.lineTo(a*r,b*r);g.closePath();g.fill();g.restore()};
+const laneRows=(g,x,y,w,h,rows,title)=>{const n=rows.length+(title?1:0),k=h/n;g.fillStyle='#e9dfc3';g.fillRect(x,y,w,h);g.fillStyle='#17426b';g.fillRect(x+k*.09,y+k*.09,w-k*.18,h-k*.18);g.textBaseline='middle';const font=(q,s)=>g.font=`bold ${q}px system-ui,"Noto Sans Devanagari",sans-serif`;
+ if(title){g.fillStyle='#e9dfc3';g.fillRect(x,y,w,k);g.fillStyle='#7a1f1a';g.textAlign='center';font(k*.62);g.fillText(title,x+w/2,y+k*.54,w-k*.5)}
+ rows.forEach((r,i)=>{const c=y+(i+(title?1:0)+.5)*k;g.fillStyle='#fff';arrow(g,x+k*.62,c,k*.3,r.turn);font(k*.56);g.textAlign='right';g.fillStyle='#bcd4ea';g.fillText(r.far,x+w-k*.28,c+k*.04);const f=g.measureText(r.far).width;g.textAlign='left';g.fillStyle=r.home?'#ffd257':'#fff';g.fillText(r.name,x+k*1.15,c+k*.04,w-k*1.6-f)})};
+V.laneBoard=(A,B,b)=>{const half=b.w/2-9,w=Math.min(2.5,b.w*U-.1),C=Math.cos(b.ang),N=Math.sin(b.ang),face=(rows,title,s)=>{const n=rows.length+(title?1:0);if(!n)return 0;const h=n*ROW,key=(title||'')+rows.map(r=>r.turn+r.name+r.far).join('|');
+  V.board(B,b.x*U+C*s*.03,2.42+h/2,b.y*U+N*s*.03,s>0?b.ang:b.ang+Math.PI,w,h,key,{px:n*44,lit:150,off:.012,paint:(g,x,y,W,H)=>laneRows(g,x,y,W,H,rows,title)});return h};
+ const h=Math.max(face(b.front,'',1),face(b.back.rows,b.back.lane,-1));B.push(b.x*U,0,b.y*U,b.ang+Math.PI/2);B.mt('white',4,60).col('#5f666b');B.ao(.8,1);for(const e of [-1,1])B.rod([e*half*U,0,0],[e*half*U,2.46+h,0],.032,6);B.ao(1);B.box(-half*U,2.42,-.018,half*U,2.42+h,.018,'nsewtb');B.pop();if(V.lamp)V.lamp(B,b.x*U,2.3,b.y*U,3.6,[.9,.8,.62])};
+V.laneLamp=(B,l)=>{const x=l.x*U,z=l.y*U,X=l.hx*U,Z=l.hy*U;B.mt('white').col('#4a4f55');B.rod([x,0,z],[x,2.9,z],.03,5);B.tube([[x,2.9,z],[x+(X-x)*.5,3.05,z+(Z-z)*.5],[X,3,Z]],.02,4);B.mt('white',7,255).col('#fff0cf');B.ball(X,2.95,Z,.075,.06,.075,7,5);if(V.lamp)V.lamp(B,X,2.7,Z,6.4,[2.3,1.6,.86])};
+V.buildLanes=()=>{for(const s of LANE_SIGNS)for(const b of s.boards)V.put(b.x,b.y,3.6,(A,B)=>V.laneBoard(A,B,b));for(const l of LANE_LAMPS)V.put(l.x,l.y,3.2,(A,B)=>V.laneLamp(B,l))};
 // ---------- Dharavi ----------
 V.buildDharavi=()=>{for(const h of HOUSES)V.put(h.x+h.w/2,h.y+h.h/2,h.two?5.6:3.2,(A,B,D)=>V.shanty(A,B,D,h));
  for(const g of GULLIES)V.put((g.a.x+g.b.x)/2,(g.a.y+g.b.y)/2,3,(A,B)=>V.gullyDoors(B,g));
- for(const s of STALLS)V.put(s.x,s.y,3,(A,B,D)=>V.stall(A,B,D,s,STALL_WORDS));for(const b of BITS)V.put(b.x,b.y,2,(A,B,D)=>V.bit(A,B,D,b));for(const c of COWS)V.put(c.x,c.y,2,(A,B)=>V.cow(B,c));
+ for(const s of STALLS)V.put(s.x,s.y,3,(A,B,D)=>V.stall(A,B,D,s,STALL_WORDS));for(const b of BITS)V.put(b.x,b.y,2,(A,B,D)=>V.bit(A,B,D,b));for(const c of COWS)V.put(c.x,c.y,2,(A,B)=>V.cow(B,c));V.buildLanes();
  for(const o of OVERHEAD){const g=o.g;V.put(g.a.x+(g.b.x-g.a.x)*o.q,g.a.y+(g.b.y-g.a.y)*o.q,4,(A,B)=>V.overhead(A,B,o))}
  const R=(r,h,fn)=>{V.put(r.x+r.w/2,r.y+r.h/2,h,(A,B,D)=>{V.solid(r.x,r.y,r.w,r.h,h);A.push(r.x*U,0,r.y*U);B.push(r.x*U,0,r.y*U);D.push(r.x*U,0,r.y*U);fn(A,B,D,r.w*U,r.h*U)})};
  R(MOSQUE,7,(A,B,D,w,h)=>{A.ao(.7,1).mt('plaster').col('#f2ead2');A.box(0,0,0,w,3.6,h,'nsew');A.ao(1).mt('roof').col('#e8e0cc');A.flat(0,0,w,h,3.6);A.mt('plaster').col('#2f8a5a');A.box(-.06,3.35,-.06,w+.06,3.75,h+.06,'nsew');for(let i=0;i<=8;i++){A.col('#f6f0de');const x=i/8*w;for(const z of [0,h])A.box(x-.12,3.75,z-.12,x+.12,4.15,z+.12)}

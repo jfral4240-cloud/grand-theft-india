@@ -1,6 +1,6 @@
 // Dharavi at true scale: 30 px per foot, the same scale as the player and his house.
-// The slum is a maze: crooked 2.5-4 ft gullies carved between houses packed back to back,
-// with dead ends and only a few loops, like the real thing. Built once at load from a fixed seed.
+// The slum is a maze: crooked gullies carved between houses packed back to back, with a few paved main lanes running
+// through it from gate to gate (js/lanes.js). Built once at load from a fixed seed.
 // Static things are painted into cached 512x512 tiles; moving things are drawn every frame.
 
 // ---------- where the player is ----------
@@ -69,7 +69,8 @@ const GRID=new Uint8Array(GW*GH);
 function fillRect(r,v){const x0=Math.max(0,Math.floor((r.x-GX0)/CELL)),x1=Math.min(GW-1,Math.floor((r.x+r.w-GX0)/CELL)),y0=Math.max(0,Math.floor((r.y-GY0)/CELL)),y1=Math.min(GH-1,Math.floor((r.y+r.h-GY0)/CELL));
  for(let j=y0;j<=y1;j++)GRID.fill(v,j*GW+x0,j*GW+x1+1)}
 function fillCapsule(a,b,c,d,w,v){const r=w/2,x0=Math.max(0,Math.floor((Math.min(a,c)-r-GX0)/CELL)),x1=Math.min(GW-1,Math.ceil((Math.max(a,c)+r-GX0)/CELL)),y0=Math.max(0,Math.floor((Math.min(b,d)-r-GY0)/CELL)),y1=Math.min(GH-1,Math.ceil((Math.max(b,d)+r-GY0)/CELL));
- for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(segDist(i*CELL+5+GX0,j*CELL+5+GY0,a,b,c,d)<r)GRID[j*GW+i]=v}
+ const dx=c-a,dy=d-b,l=dx*dx+dy*dy,rr=r*r;   // every cell whose middle is nearer the line than r (segDist, written out: this runs for millions of cells)
+ for(let j=y0;j<=y1;j++){const v0=j*CELL+5+GY0-b;for(let i=x0,k=j*GW+x0;i<=x1;i++,k++){const u=i*CELL+5+GX0-a;let q=l?(u*dx+v0*dy)/l:0;q=q<0?0:q>1?1:q;const e=u-dx*q,f=v0-dy*q;if(e*e+f*f<rr)GRID[k]=v}}}
 function fillCircle(px,py,r,v){fillCapsule(px,py,px,py,r*2,v)}
 function fillOutside(){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];   // scanline fill of everything beyond Dharavi's edge
  for(let i=0,k=EDGE.length-1;i<EDGE.length;k=i++){const [a,b]=EDGE[i],[d,e]=EDGE[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
@@ -120,13 +121,13 @@ const linked=new Set(),key=(a,b)=>a.j*NX+a.i<b.j*NX+b.i?(a.j*NX+a.i)+':'+(b.j*NX
    for(const u of loose){for(const v of nbrs(u))if(main.has(v)&&!(u===t&&v===n)&&!crossesBuilding(u,v)){linked.add(key(u,v));joined=true;break}if(joined)break}
    if(!joined)linked.add(key(n,t))}   // nothing else to join to: put it back rather than strand anyone
   if(!fixed)break}
- window.PINWHEELS_LEFT=NODES.filter(c=>pinwheel(c)).length}
+}
 for(const k of linked){const [p,q]=k.split(':').map(Number),a=NODES[p],b=NODES[q];
  if(a.open&&b.open)continue;                                       // both ends already on open ground
  GULLIES.push({a,b,w:72+rand()*44,seed:Math.floor(rand()*1e6)})}
 // little connecting gullies from doors and plazas to the nearest junction
 function connect(px,py){const n=NODES.filter(m=>!m.dead&&!m.open).reduce((m,n)=>Math.hypot(n.x-px,n.y-py)<Math.hypot(m.x-px,m.y-py)?n:m);
- GULLIES.push({a:{x:px,y:py},b:n,w:100,seed:Math.floor(rand()*1e6)})}
+ GULLIES.push({a:{x:px,y:py},b:n,w:100,door:1,seed:Math.floor(rand()*1e6)})}
 connect(OUTSIDE.x,OUTSIDE.y+60);connect(STATION_DOOR.x+200,STATION_DOOR.y);
 const towardGovandi=(px,py)=>segDist(px,py,EDGE[2][0],EDGE[2][1],EDGE[3][0],EDGE[3][1]);
 { // no wall on the Govandi side: about half the junctions near it send a gully on through, so the slum runs into the town
@@ -163,8 +164,21 @@ for(const h of HOUSES)for(const r of ROADS){
  if(r.v&&h.y+h.h>r.y&&h.y<r.y+r.h){if(Math.abs(r.x-(h.x+h.w))<3)h.shop='right';else if(Math.abs(h.x-(r.x+r.w))<3)h.shop='left'}
  if(h.shop&&!h.word)h.word=SHOP_WORDS[h.seed%SHOP_WORDS.length]}
 // ---------- 3. carve the gullies, then put back the nala and everything solid ----------
+// first make the maze easier to get about in: main lanes, fewer dead ends, more room (js/lanes.js)
+const GUN_SPOT=NODES.reduce((m,n)=>Math.hypot(n.x-14327,n.y-10272)<Math.hypot(m.x-14327,m.y-10272)?n:m);   // Ramu's back room is at the end of this gully (js/guns.js): it must stay a dead end
+{const bridge=i=>FOOTBRIDGES[i]+BRIDGE_W/2,over=x=>({raw:[[x,NALA.y-50],[x,NALA.y+NALA.h+50]]}),east=y=>{const a=EDGE[2],b=EDGE[3];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])};
+ const intoNala=(a,b)=>{for(let q=0;q<=1;q+=.1)if(inside(a.x+(b.x-a.x)*q,a.y+(b.y-a.y)*q,NALA,40))return true;return false};
+ const down=(name,i,gn,gs)=>({name,via:[gn,[bridge(i),gn[1]+500],[bridge(i),NALA.y-200],over(bridge(i)),[bridge(i),NALA.y+NALA.h+200],[bridge(i),gs[1]-300],gs]});
+ const across=(name,via)=>{const [,y]=via[via.length-1];return{name,via:[...via,{raw:[[east(y)+260,y+30]]}]}};
+ const E=easeMaze({name:'DHARAVI',nodes:NODES,NX,NY,linked,key,gullies:GULLIES,rr:prng(4242),keep:[GUN_SPOT],wet:n=>inside(n.x,n.y,NALA,40),crosses:(a,b)=>crossesBuilding(a,b)||intoNala(a,b),markets:[MARKET],
+  places:[{name:'METRO STATION',x:STATION_DOOR.x,y:STATION_DOOR.y},{name:save.homeMoved?'OLD HOUSE':'HOME',home:1,x:OUTSIDE.x,y:OUTSIDE.y},{name:'MASJID',x:MOSQUE.x+MOSQUE.w/2,y:MOSQUE.y+MOSQUE.h+60},{name:'WATER TANK',link:1,x:TOILET.x+300,y:TOILET.y+TOILET.h+60},{name:'GOVANDI',x:east(4450)+260,y:4480},{name:'GOVANDI',x:east(10500)+260,y:10530},{name:'GOVANDI',x:east(15100)+260,y:15130}],
+  lanes:[down('KOLI GULLY',1,[3164,3750],[3700,17900]),down('MASJID GULLY',4,[8512,2450],[9500,17750]),down('DHOBI GULLY',7,[13400,1350],[13900,17600]),down('TANKI GULLY',11,[19880,1850],[20200,16500]),
+   across('KUMBHAR GULLY',[[1000,4550],[23700,4450]]),across('STATION GULLY',[[900,10100],[6200,10100],[STATION_DOOR.x+200,STATION_DOOR.y],[OUTSIDE.x,OUTSIDE.y+60],[14327,10650],[23700,10500]]),
+   across('CHAMDA GULLY',[[2300,15850],[MOSQUE.x+350,MOSQUE.y+MOSQUE.h+250],[20175,15600],[23700,15100]])]});
+ window.PINWHEELS_LEFT=E.lost;
+ for(const g of GULLIES)if(g.door){const L=E.lanes.find(l=>l.pts.includes(g.b));if(L){g.main=L;g.w=160}}}
 // gullies widen near the town
-for(const g of GULLIES){const d=towardGovandi((g.a.x+g.b.x)/2,(g.a.y+g.b.y)/2);if(d<2500)g.w+=50*(1-d/2500)}
+for(const g of GULLIES){const d=towardGovandi((g.a.x+g.b.x)/2,(g.a.y+g.b.y)/2);if(d<2500&&!g.main)g.w+=50*(1-d/2500)}
 for(const g of GULLIES)fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
 for(let i=1;i<MARKET.length;i++)fillCapsule(MARKET[i-1][0],MARKET[i-1][1],MARKET[i][0],MARKET[i][1],MARKET_W,0);
 {let a=NALA.x;const gaps=FOOTBRIDGES.map(x0=>[x0,x0+BRIDGE_W]);
@@ -191,7 +205,7 @@ for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i],len=Mat
 const COWS=[];
 { // cows rest at the dead ends of gullies, where they are in nobody's way
  const cnt=new Map(),k=q=>Math.round(q.x)+','+Math.round(q.y);for(const g of GULLIES)for(const q of [g.a,g.b])cnt.set(k(q),(cnt.get(k(q))||0)+1);
- const ends=[];for(const g of GULLIES)for(const [q,o] of [[g.a,g.b],[g.b,g.a]]){if(cnt.get(k(q))!==1||!inDharavi(q.x,q.y)||marketDist(q.x,q.y)<900)continue;
+ const ends=[];for(const g of GULLIES)for(const [q,o] of [[g.a,g.b],[g.b,g.a]]){if(g.main||cnt.get(k(q))!==1||!inDharavi(q.x,q.y)||marketDist(q.x,q.y)<900)continue;
   const len=Math.hypot(q.x-o.x,q.y-o.y)||1,ux=(q.x-o.x)/len,uy=(q.y-o.y)/len,cx=q.x-ux*30,cy=q.y-uy*30;
   if(len>400&&!worldBlocked(cx,cy,30)&&Math.hypot(cx-OUTSIDE.x,cy-OUTSIDE.y)>600)ends.push({x:cx,y:cy,turn:Math.atan2(uy,ux)})}
  for(let n=0;COWS.length<12&&n<400;n++){const e=ends[Math.floor(rand()*ends.length)];if(!e||COWS.some(o=>Math.hypot(o.x-e.x,o.y-e.y)<1800))continue;
@@ -216,16 +230,16 @@ const SHIRTS=['#c0392b','#e8d6a8','#2f6f8f','#d98c2b','#6a4c93','#3a7d44','#f2f2
 const look=()=>({shirt:SHIRTS[Math.floor(rand()*SHIRTS.length)],saree:rand()>.6,hair:rand()>.85?'#9a9a9a':'#17110d',kid:rand()>.85,v:50+rand()*45,ph:rand()*1e4});
 const clear=(a,b,c,d,r)=>{for(let q=0;q<=1;q+=40/Math.max(40,Math.hypot(c-a,d-b)))if(worldBlocked(a+(c-a)*q,b+(d-b)*q,r))return false;return true};
 const PEOPLE=[];
-for(const g of GULLIES)if(rand()<.35&&clear(g.a.x,g.a.y,g.b.x,g.b.y,20))PEOPLE.push({a:g.a,b:g.b,...look()});
+for(const g of GULLIES)if(rand()<(g.main?.7:.35)&&clear(g.a.x,g.a.y,g.b.x,g.b.y,20))PEOPLE.push({a:g.a,b:g.b,...look()});
 for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i];for(let n=0;n<5;n++){const o=(rand()-.5)*60,len=Math.hypot(c-a,d-b),nx=-(d-b)/len*o,ny=(c-a)/len*o;
  PEOPLE.push({a:{x:a+nx,y:b+ny},b:{x:c+nx,y:d+ny},...look()})}}
 const BITS=[];   // things left in the gullies by the people who live there
 for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y),n=Math.floor(len/120);
- for(let k=0;k<n;k++)if(rand()<.55){const q=(k+.5)/n,side=rand()>.5?1:-1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,off=side*(g.w/2-14);
+ for(let k=0;k<n;k++)if(rand()<.55){const q=(k+.5)/n,side=rand()>.5?1:-1,nx=-(g.b.y-g.a.y)/len,ny=(g.b.x-g.a.x)/len,off=side*(g.w/2-14);if(inside(g.a.x+(g.b.x-g.a.x)*q,g.a.y+(g.b.y-g.a.y)*q,NALA,20)||g.main&&k%2)continue;   // nothing on the footbridges, and less in the way on the main lanes
   BITS.push({x:g.a.x+(g.b.x-g.a.x)*q+nx*off,y:g.a.y+(g.b.y-g.a.y)*q+ny*off,kind:Math.floor(rand()*8),ang:Math.atan2(g.b.y-g.a.y,g.b.x-g.a.x),seed:Math.floor(rand()*1e6)})}}
 const OVERHEAD=[];   // wires and washing lines strung across the gullies, tarps over the market
 for(let i=1;i<MARKET.length;i++){const g={a:{x:MARKET[i-1][0],y:MARKET[i-1][1]},b:{x:MARKET[i][0],y:MARKET[i][1]},w:MARKET_W};for(let q=.05;q<1;q+=.09+rand()*.08)OVERHEAD.push({g,q,kind:rand()<.7?'tarp':'wire',seed:Math.floor(rand()*1e6),sag:rand()})}
-for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);for(let k=0;k<len/160;k++)if(rand()<.6)OVERHEAD.push({g,q:rand(),kind:rand()<.35?'wash':'wire',seed:Math.floor(rand()*1e6),sag:rand()})}
+for(const g of GULLIES){const len=Math.hypot(g.b.x-g.a.x,g.b.y-g.a.y);for(let k=0;k<len/160;k++)if(rand()<.6)OVERHEAD.push({g,q:rand(),kind:rand()<.35&&!g.main?'wash':'wire',seed:Math.floor(rand()*1e6),sag:rand()})}
 const CARS=[];
 const KINDS=[{k:'auto',l:255,w:130,v:430},{k:'auto',l:255,w:130,v:430},{k:'auto',l:255,w:130,v:430},{k:'taxi',l:360,w:150,v:520},{k:'bike',l:195,w:70,v:600},{k:'bus',l:1080,w:240,v:360},{k:'truck',l:750,w:240,v:330},{k:'car',l:390,w:165,v:560}];
 for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.median)/2;
@@ -250,7 +264,7 @@ function moveCars(dt){
 for(const h of HOUSES)add({x:h.x-90,y:h.y-90,w:h.w+180,h:h.h+180,layer:2,draw:()=>drawHouse(h)});
 for(const g of GULLIES){const b={x:Math.min(g.a.x,g.b.x)-g.w,y:Math.min(g.a.y,g.b.y)-g.w,w:Math.abs(g.b.x-g.a.x)+g.w*2,h:Math.abs(g.b.y-g.a.y)+g.w*2};
  add({...b,layer:3,draw:()=>gl([[g.a.x,g.a.y],[g.b.x,g.b.y]],'#211b15',g.w+22,'round')});
- add({...b,layer:4,draw:()=>drawGully(g)})}
+ add({...b,layer:g.main?4.1:4,draw:()=>drawGully(g)})}
 for(let i=1;i<MARKET.length;i++){const [a,b]=MARKET[i-1],[c,d]=MARKET[i];add({x:Math.min(a,c)-MARKET_W,y:Math.min(b,d)-MARKET_W,w:Math.abs(c-a)+MARKET_W*2,h:Math.abs(d-b)+MARKET_W*2,layer:4.5,draw:()=>drawMarket(a,b,c,d)})}
 for(const p of PLAZAS.slice(0,5))add({...p,layer:5,draw:()=>drawPlaza(p)});
 add({...grow(COURT,40),layer:5,draw:()=>drawPlaza(COURT)});
@@ -267,6 +281,7 @@ govandiPeople();countryPeople();mainlandPeople();southPeople();
 roadNetBuild();   // every road joined up, junctions given lights, roundabouts or stop signs, and the traffic put on them (js/roads.js)
 cornerShopsBuild();   // shops round the towns, each with an inside (js/corners.js)
 mainlandSolids();   // the flyover's pillars and the garden fountain (js/mainland.js)
+clearStumps([...HOUSES,...(MAIN?MAIN.slums.flatMap(S=>S.houses):[])]);lanesFinish();   // the slums' main lanes: direction boards and lamps (js/lanes.js)
 OBJECTS.forEach((o,i)=>o.i=i);
 const TILE_OBJ=new Map();
 for(const o of OBJECTS)for(let i=Math.max(Math.floor(GX0/TILE),Math.floor(o.x/TILE));i<=Math.min(Math.floor(WORLD.w/TILE),Math.floor((o.x+o.w)/TILE));i++)for(let j=Math.max(Math.floor(GY0/TILE),Math.floor(o.y/TILE));j<=Math.min(Math.floor(WORLD.h/TILE),Math.floor((o.y+o.h)/TILE));j++){
@@ -335,7 +350,7 @@ function drawShop(h){const {x:a,y:b,w,h:hh,seed:s}=h,awn=['#c0392b','#2f6f8f','#
  else if(h.shop==='up'){strip(a+6,b-70,w-12,70);sign(a+w/2,b+50,Math.min(w-30,380),0)}
  else if(h.shop==='right'){strip(a+w,b+6,70,hh-12,1);sign(a+w-50,b+hh/2,Math.min(hh-30,380),-Math.PI/2)}
  else{strip(a-70,b+6,70,hh-12,1);sign(a+50,b+hh/2,Math.min(hh-30,380),Math.PI/2)}}
-function drawGully(g){const {a,b,w,seed:s}=g;
+function drawGully(g){const {a,b,w,seed:s}=g;if(g.main){drawLane(g);return}
  gl([[a.x,a.y],[b.x,b.y]],'#4f463a',w,'round');
  const len=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len,side=rnd(s)>.5?1:-1,o=side*(w/2-9);
  gl([[a.x+nx*o,a.y+ny*o],[b.x+nx*o,b.y+ny*o]],'rgba(30,40,35,.75)',9);                          // open drain along one side
@@ -465,7 +480,7 @@ function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Ma
   const v=cj<0||cj>=GH||ci<0||ci>=GW?1:GRID[cj*GW+ci]>0;d[o]=v?58:150;d[o+1]=v?48:136;d[o+2]=v?40:110;d[o+3]=255}}
  tg.putImageData(img,0,0);g.imageSmoothingEnabled=k<=res;g.drawImage(tmp,0,0,rw*k,rh*k);g.imageSmoothingEnabled=true;
  const g0=G;G=g;G.save();G.setTransform(k,0,0,k,-rx*k,-ry*k);G.beginPath();G.rect(rx,ry,rw,rh);G.clip();   // world coordinates from here on
- G.save();edgePath();G.clip();gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
+ G.save();edgePath();G.clip();lanesMap('DHARAVI');gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
  G.save();G.beginPath();G.rect(GX0,GY0,WORLD.w-GX0,WORLD.h-GY0);EDGE.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();GOV.edge.slice().reverse().forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.fillStyle='#2f3439';G.fill('evenodd');G.restore();
  govandiMinimap();   // Govandi gets drawn as a proper map rather than from the walk grid
  countryMinimap();  // and so do the outskirts and the harbour
@@ -525,7 +540,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224b';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -607,6 +622,7 @@ function mapNames(){if(MAP_NAMES)return MAP_NAMES;const out=[],M=MAIN,c=r=>[r.x+
   for(const T of M.towns)for(const q of T.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0])}
  if(SOUTH)for(const q of SROADS)if(q.name&&!q.hide){const p=along(q.pts,lenOf(q.pts)/2);roads.push([q.name,p.x,p.y,p.ang])}
  if(GOV)for(const q of GOV.roads)if(q.name)roads.push([q.name,q.x+q.w/2,q.y+q.h/2,q.v?Math.PI/2:0]);
+ for(const A of LANE_AREAS)for(const L of A.lanes){const p=L.pts,i=Math.max(1,Math.floor(p.length*.62)),a=p[i-1],b=p[i];roads.push([L.name,(a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)>Math.abs(b.y-a.y)?0:Math.PI/2])}
  const seen=new Set(),areas=out.filter(o=>o[0]).reverse().filter(o=>!seen.has(o[0])&&seen.add(o[0])).reverse();   // one label per place (the hand-placed one wins over a buildings' centre)
  return MAP_NAMES={areas,roads}}
 function mapLabel(t2,px,py,size,col,ang=0,alpha=1){if(alpha<=0)return;x.save();x.globalAlpha=alpha;x.translate(px,py);if(Math.abs(ang)>Math.PI/2)ang+=Math.PI;x.rotate(ang);
@@ -725,7 +741,7 @@ function placeName(){
  if(inSouth(P.x,P.y))return southPlace();
  for(const [r,name] of PLACES)if(inside(P.x,P.y,r,10))return 'DHARAVI · '+name;
  if(marketDist(P.x,P.y)<MARKET_W/2+20)return 'DHARAVI · BAZAAR GULLY';
- return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?(save.homeMoved?'DHARAVI · YOUR OLD HOUSE':'DHARAVI · OUTSIDE HOME'):'DHARAVI · THE GULLIES'}
+ return Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<400?(save.homeMoved?'DHARAVI · YOUR OLD HOUSE':'DHARAVI · OUTSIDE HOME'):'DHARAVI · '+lanePlace(P.x,P.y,'THE GULLIES')}
 // ---------- the Dharavi scene ----------
 function follow(snap){const yf=yardFocus();if(yf){const tx=Math.max(GX0,Math.min(WORLD.w-W,yf.x-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,yf.y-H/2));if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*.12;camY+=(ty-camY)*.12}camX=Math.round(camX*S)/S;camY=Math.round(camY*S)/S;return}   // meeting Salim: frame you both
  const lead=driving?Math.max(-120,Math.min(240,driving.v0*.3)):0;let lx=driving?Math.cos(driving.ang)*lead:0,ly=driving?Math.sin(driving.ang)*lead:0;   // look ahead when driving

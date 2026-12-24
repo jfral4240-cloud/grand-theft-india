@@ -36,5 +36,5 @@ V.bankBuild3=()=>{const K=BANK,H=K.hall,cx=K.cx,fy=K.fy,HH=7.4,m=r=>[(r.x-K.x)*U
   V.lamp(B,c,1,Y(K.fountain.y),6,[.6,.9,1.3]);for(const [l,r] of [[.8,c-K.gate*U-1],[c+K.gate*U+1,w-.8]])for(let k=l+1;k<r-.4;k+=2.6)V.shrub(D,k,z0-2,.62,k)});
  for(const [a,b,p,q] of [[K.x,fy,cx-K.gate-40,fy],[cx+K.gate+40,fy,K.x+K.w,fy],[K.x,fy,K.x,K.y+K.h],[K.x+K.w,fy,K.x+K.w,K.y+K.h],[K.x,K.y+K.h,K.x+K.w,K.y+K.h]])V.railing(null,[[a,b],[p,q]],2.2,'#24201c',1.6,{post:'#d8a838'})};
 // ---------- the lights of the street, thrown on the light map every frame ----------
-V.lampsNear=(x,y)=>{const n=V.u.uNight.value;V.cityLamps(x,y,Math.max(n,.32));if(n<.04)return;lampsBuild();const R=7600;for(const l of lampsIn(x-R,y-R,x+R,y+R))V.light(l.hx,l.hy,10.5,2.3*n,1.55*n,.80*n);for(const l of V.seaLamps||[])if(Math.abs(l[0]-x)<R&&Math.abs(l[1]-y)<R)V.light(l[0],l[1],10.5,2.3*n,1.55*n,.80*n)};
+V.lampsNear=(x,y)=>{const n=V.u.uNight.value;V.cityLamps(x,y,Math.max(n,.32));if(n<.04)return;lampsBuild();const R=7600;for(const l of lampsIn(x-R,y-R,x+R,y+R))if(!l.lane)V.light(l.hx,l.hy,10.5,2.3*n,1.55*n,.80*n);for(const l of V.seaLamps||[])if(Math.abs(l[0]-x)<R&&Math.abs(l[1]-y)<R)V.light(l[0],l[1],10.5,2.3*n,1.55*n,.80*n)};
 })();

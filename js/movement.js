@@ -27,6 +27,10 @@ function staminaBar(){   // slim meter at the bottom of the screen, only there w
 function resetWalk(){if(typeof gatePrevY!=='undefined')gatePrevY=null;if(save.area==='lane'||save.area==='dharavi'&&save.world!==4){save.area='dharavi';save.pos=null}   // saves from older versions of the outside
  area=(save.area==='dharavi'||save.area==='garage'||save.area==='locker'||(save.area==='island'||save.area==='motihome'||save.area==='academy')&&save.copsDone||save.station&&save.area==='station'&&STATIONS[save.station])&&save.glock19?save.area:'house';auto=null;doorFade=null;thought=null;const q=save.pos,ok=q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&!blocked(q.x,q.y);   // ignore a bad save
  Object.assign(P,ok?q:area==='station'?stationOf().spawn:area==='garage'?GARAGE.spawn:area==='locker'?LOCKER.spawn:area==='island'?ISL.spawn:area==='motihome'?PAD.spawn:area==='academy'?AC.spawn:area==='dharavi'?OUTSIDE:START);if(area==='island')followIsland(true);if(area==='motihome')followPad(true);if(area==='academy')followAc(true);if(area==='dharavi')follow(true);if(area==='station')followStation(true);if(area==='garage')followGarage(true);if(area==='locker')followLocker(true);held.clear();target=null;movedAt=-1e9;lastStep=performance.now();dir=Math.PI/2;stride=0;stamina=100;winded=false;sprintAt=-1e9;tryAt=-1e9;if(typeof restoreRide==='function')restoreRide()}
+// out of doors, walking into a crooked wall or a corner takes you along it or round it instead of stopping you dead
+let slideSide=1;const SLIDES=[.35,.7,1.05,1.3];
+function slide(ox,oy,ux,uy,step){for(const q of SLIDES)for(const s of [slideSide,-slideSide]){const c=Math.cos(q),n=Math.sin(q)*s,k=step*Math.max(.35,c),a=ox+(ux*c-uy*n)*k,b=oy+(uy*c+ux*n)*k;
+  if(!blocked(a,b)){P.x=a;P.y=b;slideSide=s;return}}}   // the same way round as a moment ago, so you never dither
 function walk(){
  const now=performance.now(),dt=Math.min(.05,(now-lastStep)/1000);lastStep=now;
  if(!paused&&now-movedAt>3000&&now-saveAt>60000)savePos(100);   // occasional autosave: standing still, moved a fair way, a minute since the last one
@@ -48,7 +52,8 @@ function walk(){
  dir+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*14);if(padAim!=null)dir=padAim;   // aiming with the right stick wins
  const sprint=!auto&&(on('shift')||joyFull())&&!winded&&fxCanSprint();
  for(let i=0;i<4;i++){const step=230*fxSpeed()*(sprint?SPRINT*fxSprint():1)*dt/4,a=P.x+dx/len*step,b=P.y+dy/len*step;
-  if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b}
+  const ox=P.x,oy=P.y;if(!blocked(a,P.y))P.x=a;if(!blocked(P.x,b))P.y=b;
+  if(!auto&&area==='dharavi'&&Math.hypot(P.x-ox,P.y-oy)<step*.45)slide(ox,oy,dx/len,dy/len,step)}
  const moved=Math.hypot(P.x-fromX,P.y-fromY);if(moved){walked(moved);movedAt=now;stride+=moved/17;if(on('shift')||joyFull())tryAt=now;
   if(sprint){sprintAt=now;stamina=Math.max(0,stamina-DRAIN*fxDrain()*dt);if(!stamina)winded=true}};doorCheck()}
 function landline(t){

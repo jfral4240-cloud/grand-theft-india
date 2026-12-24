@@ -47,9 +47,9 @@ function southBuild(M,H){const r=prng(4545);
  const dY=x=>x<D4[0]?D5[1]+(D4[1]-D5[1])*(x-D5[0])/(D4[0]-D5[0]):D4[1]+(D3[1]-D4[1])*(x-D4[0])/(D3[0]-D4[0]);   // Dharavi's south wall at x
  const top=(x,w)=>Math.max(dY(x),dY(x+w))+60;
  const gateAt=(gx)=>{const k=gx<D4[0]?4:3,[a,b]=EDGE[k],[c,d]=EDGE[k+1],len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=uy,ny=-ux,gy=dY(gx);   // n points out of Dharavi
-  let best=null,bd=1e9;for(const g2 of GULLIES){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b),dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
+  let best=null,bd=1e9;for(const g2 of GULLIES.filter(g=>g.main)){const q=nearestOn(gx-nx*200,gy-ny*200,g2.a,g2.b),dd=Math.hypot(q.x-gx,q.y-gy);if(dd<bd&&dd>150&&inDharavi(q.x,q.y)){bd=dd;best=q}}
   const gate={x:gx,y:gy,ux:-ux,uy:-uy,nx,ny};M.dGates.push(gate);fillCapsule(gx-nx*120,gy-ny*120,gx+nx*420,gy+ny*420,170,0);
-  if(best&&bd<1600){const g3={a:{x:gx-nx*100,y:gy-ny*100},b:best,w:120,seed:Math.floor(r()*1e6)};gate.gully=g3;fillCapsule(g3.a.x,g3.a.y,g3.b.x,g3.b.y,g3.w,0)}};
+  if(best&&bd<1600){const g3={a:{x:gx-nx*100,y:gy-ny*100},b:best,w:160,main:1,seed:Math.floor(r()*1e6)};gate.gully=g3;fillCapsule(g3.a.x,g3.a.y,g3.b.x,g3.b.y,g3.w,0)}};
  for(const gx of [3700,9500,13900,20200])gateAt(gx);
  // ---------- the Sea Link: open over the water, railings along both sides ----------
  const L=SEA_LINK.pts;for(let k=1;k<L.length;k++){const [a,b]=L[k-1],[c,d]=L[k];fillCapsule(a,b,c,d,SEA_LINK.w-40,0);
@@ -108,7 +108,8 @@ function southBuild(M,H){const r=prng(4545);
   landmarks:[CRAWFORD,CST,hallOf('slCrawford'),hallOf('slMarine'),fh,fh.amb],obstacles:[]});
  // ---------- Antop Hill: a gully maze right up to the station door ----------
  M.slums.push(mazeSlum(M,{name:'ANTOP HILL',poly:rectPoly(ANTOP),box:ANTOP,seed:7272,onRoad,inR:inSouth,keep:[{x:20400,y:22500,w:2200,h:1400}],solid:[hallOf('slAntop')],
-  market:[[[16550,26450],[19000,26300],[21500,26600],[25450,26400]],[[21500,23800],[21300,25200],[21500,26600]]],katta:'PAPPU PUNCTURE WALA'}));
+  market:[[[16550,26450],[19000,26300],[21500,26600],[25450,26400]],[[21500,23800],[21300,25200],[21500,26600]]],katta:'PAPPU PUNCTURE WALA',places:[{name:'ANTOP HILL STATION',x:21500,y:22640}],
+  lanes:[{name:'TOPI GULLY',via:[[18500,22800],[18500,29200]]},{name:'KHADI GULLY',via:[[23800,22800],[23800,29200]]},{name:'NAVI GULLY',via:[[16800,24500],[25200,24500]]},{name:'DHABA GULLY',via:[[16800,27850],[25200,27850]]}]}));
  // ---------- Mahim: a middle-class town between Dharavi's railway wall and the sea, round Shivaji Park ----------
  {const mahim=[[-9300,10650],[-2100,10250],[350,12550],[2250,17950],[1900,20600],[-6400,20600],[-10100,19850],[-10350,15600]];
   const MR={cadell:RD({x:-9600,y:13000,w:10100,h:800,kerb:120,median:80,name:'CADELL ROAD'}),gokhale:RD({x:-10000,y:17400,w:11800,h:800,kerb:120,name:'GOKHALE ROAD'}),
@@ -207,7 +208,7 @@ function southPlace(){const x=P.x,y=P.y,S=SOUTH;
  const st=S.stations.find(s=>inside(x,y,s.hall,400));if(st)return st.name==='C.S.T.'?'C.S.T. · SOUTH TERMINUS':st.name+' STATION';
  if(onSeaLink(x,y))return 'BANDRA-WORLI SEA LINK';
  if(inside(x,y,SPARK,100))return 'MAHIM · SHIVAJI PARK';
- if(inside(x,y,DHOBI,150))return 'WORLI · DHOBI GHAT';if(inside(x,y,ANTOP))return 'ANTOP HILL';if(inside(x,y,CRAWFORD,300))return 'FORT · CRAWFORD MARKET';
+ if(inside(x,y,DHOBI,150))return 'WORLI · DHOBI GHAT';if(inside(x,y,ANTOP))return lanePlace(x,y,'ANTOP HILL','ANTOP HILL');if(inside(x,y,CRAWFORD,300))return 'FORT · CRAWFORD MARKET';
  if(inside(x,y,GATEWAY,300))return 'COLABA · GATEWAY OF INDIA';if(inside(x,y,SASSOON,200))return 'COLABA · SASSOON DOCK';{const K=S.dock;if(onJetty(x,y))return 'WORLI KOLIWADA · JETTY';if(inside(x,y,K.apron,250)){if(inside(x,y,K.shed,80))return 'WORLI KOLIWADA · FISH AUCTION';if(inside(x,y,K.ice,200))return 'WORLI KOLIWADA · ICE FACTORY';if(inside(x,y,K.fish,250))return 'WORLI KOLIWADA · KOLIWADA FISH STALL';if(inside(x,y,K.store,250))return 'WORLI KOLIWADA · KOLI NET & GENERAL STORE';if(K.nets.some(n=>inside(x,y,n,150)))return 'WORLI KOLIWADA · NET YARD';if(x<-3900)return 'WORLI KOLIWADA · DRYING RACKS';return 'WORLI KOLIWADA'}}
  for(const m of MAIN.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  const rd=SROADS.find(q=>q.name&&pathDist(q.pts,x,y)<q.w/2+40);if(rd)return rd.name;
@@ -383,7 +384,7 @@ function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>
  G.save();G.beginPath();p(S.edge);G.clip();gr(GX0,4300,WORLD.w-GX0,WORLD.h-4300,'#a89c84');
  for(const g of S.grounds){polyPath(g.poly);G.fillStyle='#86a86a';G.fill()}
  for(const T of MAIN.towns)if(T.under)minimapTown(T);
- const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#8a7660');for(const Sl of MAIN.slums)if(Sl.name==='ANTOP HILL'){for(const h of Sl.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');for(const m of Sl.market)gl(m,'#cdb98f',MARKET_W)}
+ const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#8a7660');for(const Sl of MAIN.slums)if(Sl.name==='ANTOP HILL'){for(const h of Sl.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');lanesMap('ANTOP HILL',Sl.gullies);for(const m of Sl.market)gl(m,'#cdb98f',MARKET_W)}
  gr(SPARK.x,SPARK.y,SPARK.w,SPARK.h,'#b8a878');
  gr(DHOBI.x,DHOBI.y,DHOBI.w,DHOBI.h,'#8fa3a8');for(const q of [S.crawford.hall,S.gate.hotel,...S.sassoon.sheds,...S.stations.map(s=>s.hall)])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  gr(GATEWAY.x,GATEWAY.y,GATEWAY.w,GATEWAY.h,'#d8ccb0');gr(SASSOON.x,SASSOON.y,SASSOON.w,SASSOON.h,'#9a948a');

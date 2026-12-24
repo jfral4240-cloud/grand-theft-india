@@ -2,61 +2,88 @@
 // the street scene itself: the same world, the same rules, one frame at a time.
 (()=>{const V=V3,T=THREE,U=V.U,P2=Math.PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mix=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{v=cl((v-a)/(b-a));return v*v*(3-2*v)};
 V.wrap=wrap;V.cl=cl;V.mix=mix;
-// ---------- on or off ----------
+// ---------- 3D whenever it can be drawn (there is no switch: only without a graphics card does the flat view step in) ----------
 const gfx=()=>save.gfx||(save.gfx={});V.gfx=gfx;
-V.want=()=>!(save.gfx&&save.gfx.flat);
+if(save.gfx)delete save.gfx.flat;   // there used to be a switch: nobody stays behind in the flat view because of it
 const KINDS3={dharavi:1};V.kinds=KINDS3;   // the places that have a 3D scene (js/3d/rooms.js adds the insides)
-V.can=()=>V.ok&&!V.lost&&V.want()&&(derailCut||voyage?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));
+V.can=()=>V.ok&&!V.lost&&(derailCut||voyage?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));
 let shown=null;V.show=on=>{if(shown===on)return;shown=on;const g=document.getElementById('gl');if(g)g.style.visibility=on?'visible':'hidden'};
-V.pre=()=>{V.played=1;if(V.ok&&!V.ready&&V.want())V.finish();V.on=V.can();V.show(V.on)};   // called at the start of every game frame
+V.pre=()=>{V.played=1;if(V.ok&&!V.ready)V.finish();V.on=V.can();V.show(V.on)};   // called at the start of every game frame
 // ---------- the camera ----------
 const C=V.view={yaw:-Math.PI/2,pitch:-.13,d:3,side:.42,fov:60,aim:0,lookedAt:-1e9,x:0,y:0,h:1.5,px:0,py:0,ph:1.5,fade:1,jump:true,shot:null};
 V.snap=()=>{C.jump=true};
 V.look=(dx,dy)=>{C.yaw=wrap(C.yaw+dx);C.pitch=cl(C.pitch-dy,-1.25,.95);C.lookedAt=performance.now()};
 // what stops the camera: walls as high as they really are
 V.blockStreet=(x,y,h)=>V.cellAt(x,y)!==0&&h<V.heightAt(x,y)+.10;
-V.block=V.blockStreet;V.roof=null;V.floorAt=null;   // roof: how high the ceiling is, inside a room. floorAt(x,y): how high the floor is, where it is not flat
+V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;   // walls: the large surfaces of a room (js/3d/walls3.js). roof: how high the ceiling is, inside a room. floorAt(x,y): how high the floor is, where it is not flat
 let near=[];const tall=c=>c.k==='bus'?3.15:c.k==='truck'?2.75:c.k==='bike'?0:1.5;
 const nearCars=()=>{near.length=0;for(const c of area==='dharavi'?[...PARKED.filter(here),...(GOV?GOV.cars:[]),...CARS]:PARKED.filter(here)){if(c===driving||c.k==='bike')continue;const p=c._q||vPos(c);if(Math.abs(p.x-P.x)<1300&&Math.abs(p.y-P.y)<1300)near.push({x:p.x,y:p.y,c:Math.cos(p.ang),s:Math.sin(p.ang),l:c.l/2+6,w:c.w/2+6,h:tall(c)})}};
 V.blockCar=(x,y,h)=>{for(const o of near){const dx=x-o.x,dy=y-o.y;if(h<o.h&&Math.abs(dx*o.c+dy*o.s)<o.l&&Math.abs(dy*o.c-dx*o.s)<o.w)return true}return false};
-// how far you can go from a point along a direction before something is in the way (metres)
-const march=(x,y,h,dx,dy,dh,L,r=.16,blk=V.block)=>{const st=.07,nx=-dy*100*r,ny=dx*100*r;let t=0;for(;t<L;t+=st){const a=x+dx*t*100,b=y+dy*t*100,z=h+dh*t;if(blk(a,b,z)||blk(a+nx,b+ny,z)||blk(a-nx,b-ny,z)||z<(V.floorAt?V.floorAt(a,b)+.22:.22)||V.roof&&z>V.roof-.15)return Math.max(0,t-st)}return L};
-V.march=march;const soil=(x,y,h,dx,dy,dh,L)=>{for(let t=.4;t<L;t+=.12)if(h+dh*t<V.floorAt(x+dx*t*100,y+dy*t*100)+.26)return Math.max(.3,t-.12);return 9};   // over ground that slopes
-const camTo=(x,h,y,yaw,pitch,roll=0)=>{const c=V.cam;c.position.set(x*U,h,y*U);c.rotation.set(0,0,0);c.rotation.order='YXZ';c.rotation.y=-yaw-Math.PI/2;c.rotation.x=pitch;c.rotation.z=roll;C.x=x;C.y=y;C.h=h;C.ry=yaw;C.rp=pitch};
+// ---------- the camera stays on your side of every wall ----------
+// Something solid counts as a wall unless it is only a post (a pole, a trunk, a pillar: no more than 40 cm across). Those the
+// camera may look past. Everything else it keeps CLR metres away from, so that no corner of the picture gets into it.
+const CLR=.28,SLIM=.17,posts=new Map();let postsOf='';V.newPosts=()=>posts.clear();
+let drawnToo=true;const hard=(x,y,h)=>V.block(x,y,h)||drawnToo&&!!V.walls&&V.wallIn(V.walls,x,y,h);
+const post=(x,y,h)=>{const of=area+(V.indoor&&V.roomNow?V.roomNow().key:'');if(of!==postsOf||posts.size>30000){posts.clear();postsOf=of}
+ const cx=Math.floor(x/10),cy=Math.floor(y/10),lv=Math.max(0,Math.min(3,Math.floor(h/.5))),k=(cx+4000)*4e5+(cy+8000)*4+lv,was=posts.get(k);if(was!==undefined)return was;
+ const z=Math.min(h,1.5),seen=new Set([cx*1e5+cy]),todo=[[cx,cy]];let a=cx,b=cx,c=cy,d=cy,is=true;
+ while(todo.length){const [i,j]=todo.pop();a=Math.min(a,i);b=Math.max(b,i);c=Math.min(c,j);d=Math.max(d,j);if(b-a>3||d-c>3){is=false;break}
+  for(const [e,f] of [[1,0],[-1,0],[0,1],[0,-1]]){const q=(i+e)*1e5+j+f;if(!seen.has(q)&&hard((i+e)*10+5,(j+f)*10+5,z)){seen.add(q);todo.push([i+e,j+f])}}}
+ posts.set(k,is);return is};
+const wallAt=(x,y,h)=>hard(x,y,h)&&!post(x,y,h),RING=[0,1,2,3,4,5,6,7].map(i=>[Math.cos(i*Math.PI/4)*100,Math.sin(i*Math.PI/4)*100]);
+// is there room for something r metres round here?
+const room=(x,y,h,r)=>{if(V.roof&&h>V.roof-Math.min(.24,r))return false;if(h<(V.floorAt?V.floorAt(x,y):0)+.08+Math.min(.16,r))return false;const up=V.walls?1:0;for(let k=up;k>=-1;k-=up+1){const z=h+k*Math.min(.13,r);if(wallAt(x,y,z))return false;for(const [a,b] of RING)if(wallAt(x+a*r,y+b*r,z))return false}return !V.walls||!wallAt(x,y,h)};
+const clearOf=(x,y,h)=>{for(const r of [CLR,.24,.20,.16,.13,.10,.07,.04])if(room(x,y,h,r))return r;return 0};
+// how far you can go from a point along a direction before a wall, the ceiling or the ground is that close (metres)
+const march=(x,y,h,dx,dy,dh,far,r=CLR)=>{r=Math.min(r,clearOf(x,y,h));if(r<=0)return 0;const ok=t=>room(x+dx*t*100,y+dy*t*100,h+dh*t,r);let t=0;
+ while(t<far){const n=Math.min(far,t+.10);if(!ok(n)){let a=t,b=n;for(let i=0;i<4;i++){const m=(a+b)/2;if(ok(m))a=m;else b=m}return a}t=n}return far};
+V.march=march;V.clearOf=clearOf;V.wallAt=wallAt;
+// the same for vehicles that are taller than you
+const past=(x,y,h,dx,dy,dh,far)=>{if(!near.length)return far;for(let t=0;t<far;t+=.08)if(V.blockCar(x+dx*t*100,y+dy*t*100,h+dh*t))return Math.max(0,t-.25);return far};
+const camTo=(x,h,y,yaw,pitch,roll=0)=>{const c=V.cam;c.position.set(x*U,h,y*U);c.rotation.set(0,0,0);c.rotation.order='YXZ';c.rotation.y=-yaw-Math.PI/2;c.rotation.x=pitch;c.rotation.z=roll;C.x=x;C.y=y;C.h=h;C.ry=yaw;C.rp=pitch;lens()};
 V.camTo=camTo;
+// close to a wall the front of the picture is drawn from nearer by, so that its corners cannot reach the wall
+const lens=()=>{const c=V.cam,t=Math.tan(c.fov*Math.PI/360),r=clearOf(C.x,C.y,C.h),n=r<=0?.12:cl((r-.09)/Math.sqrt(1+t*t*(1+c.aspect*c.aspect)),.03,.12);if(Math.abs(c.near-n)>.003){c.near=n;c.updateProjectionMatrix()}};
 V.setFov=f=>{const a=V.cam.aspect||16/9;if(a<1.3)f=Math.min(100,2*Math.atan(Math.tan(f*Math.PI/360)*1.3/a)*180/Math.PI);if(Math.abs(V.cam.fov-f)>.02){V.cam.fov=f;V.cam.updateProjectionMatrix()}};
 // look from one point at another (game pixels and metres)
-V.lookFrom=(x,y,h,tx,ty,th,fov=50,roll=0)=>{const dx=(tx-x)*U,dy=(ty-y)*U,d=Math.hypot(dx,dy)||.001;camTo(x,h,y,Math.atan2(dy,dx),Math.atan2(th-h,d),roll);V.setFov(fov);V.focus.set(tx*U,0,ty*U);V.u.uCut.value.w=0};
-// how much free space there is on both sides of the line from you to the camera (at most `most` metres)
-const beside=(ax,ay,reach,most)=>{const cy=Math.cos(C.yaw),sy=Math.sin(C.yaw),cp=Math.cos(C.pitch),sp=Math.sin(C.pitch);let to=most;for(const f of [0,.35,.7]){const d=Math.max(0,reach)*f,x=ax-cy*cp*d*100,y=ay-sy*cp*d*100,h=C.ph-sp*d;if(!V.block(x,y,h))for(const s of [-1,1])to=Math.min(to,march(x,y,h,-sy*s,cy*s,0,to+.1,.01)-.07)}return to};
-// indoors, looking along a wall from behind it, you would see past its end into nothing: come in until both edges of the picture show the room
-const within=(ax,ay,dx,dy,d,least)=>{const hf=Math.atan(Math.tan(C.fov*Math.PI/360)*(V.cam.aspect||1.78))*1.1,edge=[-hf,hf].map(s=>[Math.cos(C.yaw+s)*20,Math.sin(C.yaw+s)*20]);
- const fine=d=>edge.every(([ex,ey])=>{let x=ax-dx*d*100,y=ay-dy*d*100;for(let i=0;i<40;i++,x+=ex,y+=ey)if(!V.block(x,y,2.3))return true;return false});while(d>least&&!fine(d))d-=.15;return d};
-const bigV=k=>k==='bus'?2.5:k==='truck'?2.1:k==='bike'?1.18:1.25;
+V.lookFrom=(x,y,h,tx,ty,th,fov=50,roll=0)=>{const dx=(tx-x)*U,dy=(ty-y)*U,d=Math.hypot(dx,dy)||.001;V.setFov(fov);camTo(x,h,y,Math.atan2(dy,dx),Math.atan2(th-h,d),roll);V.focus.set(tx*U,0,ty*U);V.u.uCut.value.w=0};
+// how wide the see-through hole round the line from the camera to you may be without reaching a wall (at most `most` metres).
+// The hole is a cone: at the camera it is about a third as wide as next to you (js/3d/core.js, uCut)
+const beside=(px,py,ph,most)=>{const dx=px-C.x,dy=py-C.y,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,n=Math.max(3,Math.ceil(l/22));let to=most;
+ for(let i=0;i<=n;i++){const f=i/n,k=.35+.65*f,x=C.x+dx*f,y=C.y+dy*f,h=mix(C.h,ph,f)-Math.min(.35,to*k);for(const s of [-1,1])for(let t=0;t<to*k+.12;t+=.04)if(wallAt(x+nx*s*t*100,y+ny*s*t*100,h)){to=Math.max(0,t-.12)/k;break}if(to<.1)return 0}return to};
+const bigV=k=>k==='bus'?2.5:k==='truck'?2.1:k==='bike'?1.18:1.25,topV=k=>k==='bus'?3.15:k==='truck'?2.75:k==='bike'||k==='auto'?1.75:1.5;
 V.follow=dt=>{const now=performance.now(),D=driving,k=r=>C.jump?1:1-Math.exp(-dt*r),F=V.floorAt?V.floorAt(P.x,P.y):0;let dist,side,ph,fov,px=P.x,py=P.y;
  const aim=C.aim+=((V.aiming()&&!D?1:0)-C.aim)*k(14);
- if(D){const L=(D.l||390)*U,v=D.v0||0,q=Math.min(1,Math.abs(v)/900);ph=bigV(D.k);dist=(D.k==='bike'?2.9:1.9+L*1.06)*(1+q*.10)*(C.zoom||1);side=0;fov=60+q*13;px=D.x;py=D.y;
+ if(D){const len=(D.l||390)*U,v=D.v0||0,q=Math.min(1,Math.abs(v)/900);ph=bigV(D.k);dist=(D.k==='bike'?2.9:1.9+len*1.06)*(1+q*.10)*(C.zoom||1);side=0;fov=60+q*13;px=D.x;py=D.y;
   if(now-C.lookedAt>(V.lockd()?1100:700)&&Math.abs(v)>30){const to=D.ang+(D.steer||0)*.10*Math.sign(v||1);C.yaw=wrap(C.yaw+wrap(to-C.yaw)*k(1.4+3.2*Math.min(1,Math.abs(v)/350)));C.pitch+=((D.k==='bus'||D.k==='truck'?-.17:-.135)-C.pitch)*k(2)}}
  else{ph=F+mix(1.50,1.56,aim);dist=mix(3.05*(C.zoom||1),1.42,aim);side=mix(.40,.50,aim);fov=mix(60,44,aim)+(V.running?3.5:0);
   // nobody is steering the view: drift round behind the way you are walking
   if(now-C.lookedAt>1600&&now-movedAt<120&&!V.facing()&&!C.still){const d=wrap(dir-C.yaw);if(Math.abs(d)<2.2)C.yaw=wrap(C.yaw+d*k(V.lockd()?.5:1.5))}}
- if(C.jump){C.px=px;C.py=py;C.ph=ph;C.d=dist;C.side=side;C.fov=fov}C.px=px;C.py=py;C.ph+=(ph-C.ph)*k(9);C.side+=(side-C.side)*k(10);C.fov+=(fov-C.fov)*k(D?3:9);
- const cy=Math.cos(C.yaw),sy=Math.sin(C.yaw),cp=Math.cos(C.pitch),sp=Math.sin(C.pitch);let sx=C.side;nearCars();if(sx>.01)sx=Math.min(march(px,py,C.ph,-sy,cy,0,sx+.2,.02),march(px,py,C.ph,-sy,cy,0,sx+.2,.02,V.blockCar))-.2;sx=Math.max(0,sx);
- // with a wall close beside you, the view moves over behind you instead of coming into your neck
- {let to=1;if(sx>.02&&!D){const q=s=>march(px-sy*s*100,py+cy*s*100,C.ph,-cy*cp,-sy*cp,-sp,dist+.2)-.2;let best=q(sx);if(best<Math.min(dist,1.6))for(const f of [.66,.33,0]){const b=q(sx*f)-(1-f)*.12;if(b>best+.04){best=b;to=f}}}C.sq=C.jump||C.sq==null?to:C.sq+(to-C.sq)*k(7);sx*=C.sq}
- const ax=px-sy*sx*100,ay=py+cy*sx*100;
- const wall=march(ax,ay,C.ph,-cy*cp,-sy*cp,-sp,dist+.2,D?.3:.16)-.2,car=march(ax,ay,C.ph,-cy*cp,-sy*cp,-sp,dist+.2,.06,V.blockCar)-.2,down=V.isle?soil(ax,ay,C.ph,-cy*cp,-sy*cp,-sp,dist+.2):sp<0||V.floorAt?9:Math.max(.3,(C.ph-.25)/Math.max(sp,.01));
- // a wall behind you does not push the camera into your neck: it comes in a little, and looks out through the wall, with
- // everything between it and you left out (uNear). Vehicles and the ground do stop it
- let out=Math.max(wall,V.tight??(D?4:2.35));if(V.indoor&&!D&&wall<Math.min(dist,out)){
-  // only an outer wall is looked through (it has no back). In front of a cupboard or a partition the camera stays on your side of it
-  const B=V.box,inner=(x,y,h)=>(!B||x>B[2]&&y>B[2]&&x<B[0]-B[2]&&y<B[1]-B[2])&&V.block(x,y,h),most=Math.min(dist,out);
-  out=Math.max(wall,Math.min(march(ax,ay,C.ph,-cy*cp,-sy*cp,-sp,most+.2,.16,inner)-.2,within(ax,ay,cy*cp,sy*cp,most,wall)))}
- const free=Math.min(car,down,out),want=Math.max(.28,Math.min(dist,free));C.d+=(want-C.d)*(want<C.d?k(26):k(4.5));if(C.d>free)C.d=Math.max(.28,free);C.clip=(C.jump?1:C.clip||0)+((wall<C.d-.08?1:0)-(C.jump?1:C.clip||0))*k(16);V.u.uNear.value=C.clip>.03&&!V.indoor?(C.d+(D?-.9:.10))*C.clip:0;
+ if(C.jump){C.px=px;C.py=py;C.ph=ph;C.d=dist;C.side=side;C.fov=fov}C.px=px;C.py=py;C.ph+=(ph-C.ph)*k(9);C.side+=(side-C.side)*k(10);nearCars();drawnToo=true;if(V.walls&&!room(px,py,C.ph,.04))drawnToo=false;   // (you are right up against something: only the room's own walls count then)
+ const cy=Math.cos(C.yaw),sy=Math.sin(C.yaw),cp=Math.cos(C.pitch),sp=Math.sin(C.pitch),
+ // how far back the camera can go from s metres to your right, looking a little to the side of where it does (o)
+ back=(s,o=0)=>{const a=C.yaw+o,x=px-sy*s*100,y=py+cy*s*100,c=Math.cos(a)*cp,e=Math.sin(a)*cp;return Math.min(march(x,y,C.ph,-c,-e,-sp,dist,SLIM),o?9:past(x,y,C.ph,-c,-e,-sp,dist))};
+ // over your right shoulder, if there is room for it. Beside a wall it moves in behind you, or over to the other shoulder
+ const R=Math.min(march(px,py,C.ph,-sy,cy,0,.9,.04),past(px,py,C.ph,-sy,cy,0,.9)),Lf=Math.min(march(px,py,C.ph,sy,-cy,0,.9,.04),past(px,py,C.ph,sy,-cy,0,.9)),lo=Math.min(0,-(Lf-CLR)),hi=Math.max(0,R-CLR),
+  fit=s=>Lf+R<2*CLR?(R-Lf)/2:cl(s,Lf<CLR?CLR-Lf:lo,R<CLR?R-CLR:hi);let to=fit(C.side);
+ if(!D){let best=back(to);if(best<Math.min(dist,1.7)){const s0=to;for(const s of [s0*.5,0,-C.side*.6,-C.side]){const f=fit(s),b=back(f)-Math.abs(f-s0)*.35;if(b>best+.06){best=b;to=f}}}}
+ C.sx=C.jump||C.sx==null?to:C.sx+(to-C.sx)*k(9);C.sx=cl(C.sx,-Math.max(0,Lf-.05),Math.max(0,R-.05));const sx=C.sx,ax=px-sy*sx*100,ay=py+cy*sx*100;
+ // it eases in before a corner gets in the way, and out again slowly. It is never further back than there is room
+ const free=back(sx);let want=Math.min(dist,free);for(const [o,w] of [[.17,.65],[-.17,.65],[.36,.35],[-.36,.35]])want=Math.min(want,mix(dist,back(sx,o),w));
+ // not right inside a post either
+ for(let i=0;i<9&&want>.5;i++){const a=ax-cy*cp*want*100,b=ay-sy*cp*want*100,z=C.ph-sp*want;if(!hard(a,b,z)&&!RING.some(([e,f])=>hard(a+e*.2,b+f*.2,z)))break;want-=.09}
+ C.d=Math.max(0,Math.min(free,C.d+(want-C.d)*(want<C.d?k(14):k(4.5))));
+ const tight=D?0:cl((1.5-C.d)/1.3)*(1-aim);C.fov+=(fov+tight*11-C.fov)*k(D?3:9);
+ let h=C.ph-sp*C.d;
+ // no room behind the vehicle: up over its roof
+ if(D){const a=C.yaw-D.ang,e=Math.min(((D.l||390)*U/2+.45)/Math.max(.01,Math.abs(Math.cos(a))),((D.w||165)*U/2+.45)/Math.max(.01,Math.abs(Math.sin(a))));h=Math.max(h,mix(h,topV(D.k)+.46,sm(e+.7,e,C.d*cp)));if(V.roof)h=Math.min(h,V.roof-.24)}
  let j=0,jh=0;if(shake>.5&&!paused){j=(Math.random()-.5)*shake*.0016;jh=(Math.random()-.5)*shake*.0016;shake*=Math.pow(.9,dt*60)}else if(!paused)shake=0;
- const J=V.jolt||0;camTo(ax-cy*cp*C.d*100,C.ph-sp*C.d+J*(Math.sin(now*.031)*.5+Math.sin(now*.0173+1)),ay-sy*cp*C.d*100,C.yaw+j,C.pitch+jh,j*.6+J*.25*Math.sin(now*.0047));V.setFov(C.fov);C.fade=D?1:cl((C.d-.45)/.45);{const free=C.d<=Math.max(wall,.28)+.04;let to=free?.36:.95;if(V.indoor)to=Math.max(free?.02:.2,beside(ax,ay,Math.min(C.d,wall+.2),to));C.hole=C.jump||C.hole==null?to:C.hole+(to-C.hole)*k(9)}C.jump=false;   // the see-through hole round you is only as wide as it has to be, or the wall beside the camera would go too
-
- V.focus.set(px*U,F,py*U);V.u.uCut.value.set(px*U,F+(D?1.1:1.15),py*U,D?0:V.indoor?C.hole:.62)};
+ const J=V.jolt||0;V.setFov(C.fov);camTo(ax-cy*cp*C.d*100,h+J*(Math.sin(now*.031)*.5+Math.sin(now*.0173+1)),ay-sy*cp*C.d*100,C.yaw+j,C.pitch+jh,j*.6+J*.25*Math.sin(now*.0047));
+ // right up against you, you are left out of the picture
+ {const q=Math.hypot(C.d,sx);C.roomy=q>.76?(C.roomy||0)+dt:0;C.body=D||C.jump&&q>.62||C.roomy>.16?1:q<.62?0:C.body??1;C.fade=C.jump||C.fade==null?C.body:C.fade+(C.body-C.fade)*k(16);if(Math.abs(C.fade-C.body)<.04)C.fade=C.body}
+ // people, leaves, cloth and posts between the camera and you are seen through. A wall beside that line never is
+ {const to=D?0:beside(px,py,F+1.15,.62);C.hole=C.jump||C.hole==null?to:Math.min(to,C.hole+(to-C.hole)*k(9))}C.jump=false;
+ V.focus.set(px*U,F,py*U);V.u.uCut.value.set(px*U,F+(D?1.1:1.15),py*U,C.hole>.09?C.hole:0)};
 // ---------- aiming: what is under the middle of the picture ----------
 const v0=new T.Vector3();let crowdNow=null;
 V.aimRay=(far=90)=>V.wide(()=>aim1(far),9000);const aim1=far=>{const c=V.cam.position;V.cam.getWorldDirection(v0);const ox=c.x*100,oy=c.z*100,oh=c.y,dx=v0.x,dy=v0.z,dh=v0.y,near=Math.max(.3,((P.x-ox)*dx+(P.y-oy)*dy)*U+.35);
@@ -140,11 +167,10 @@ function autoQ(now,ms){if(aq.off||gfx().q||V.soft||paused||hold||doorFade||docum
  if(now<aq.from)return;aq.n++;aq.ms+=ms;if(aq.ms<2000)return;const a=aq.ms/aq.n,i=LV.indexOf(V.qk);aq.n=aq.ms=0;
  if(aq.was){const w=aq.was;aq.was=0;if(a>w*.94){setLv(Math.min(2,i+1));aq.off=true;return}}   // drawing less did not help: the screen itself is slow, so put it back
  if(a>25){aq.good=0;if(++aq.slow>=2&&i>0){if(now-aq.upAt<30000)aq.top=i-1;aq.was=a;setLv(i-1)}}else{aq.slow=0;if(a<17.6&&++aq.good>=15&&i<aq.top){aq.upAt=now;setLv(i+1)}}}
-V.toggle=()=>{const g=gfx();if(V.ok&&!V.lost&&V.want())g.flat=1;else{delete g.flat;if(!V.ok){g.force=1;V.tried=false;if(!V.begin()){g.flat=1;V.none=true}}}V.dirty=true;writeSave()};
-V.options=()=>{const g=gfx(),on=V.ok&&!V.lost&&V.want(),L=['auto',...LV],q=g.q||'auto',sp=[.5,.75,1,1.25,1.5,2,2.5],s=g.sens||1,go=(n,l,fn)=>[n,()=>{fn();V.dirty=true;writeSave()}],r=[['3D VIEW: '+(on?'ON':V.none||V.lost?'NOT AVAILABLE':'OFF'),V.toggle]];if(!on)return r;
+V.options=()=>{const g=gfx(),r=[],L=['auto',...LV],q=g.q||'auto',sp=[.5,.75,1,1.25,1.5,2,2.5],s=g.sens||1,go=(n,l,fn)=>[n,()=>{fn();V.dirty=true;writeSave()}];if(!V.ok||V.lost)return r;
  r.push(go('QUALITY: '+(q==='auto'?'AUTO ('+V.q.name+')':V.q.name),0,()=>{const k=L[(L.indexOf(q)+1)%L.length];if(k==='auto'){delete g.q;delete g.auto;aq.off=false;aq.top=2;V.setQuality('high')}else{g.q=k;V.setQuality(k)}}));
  r.push(go('LOOK SPEED: '+Math.round(s*100)+'%',0,()=>{g.sens=sp[(sp.findIndex(v=>v>=s)+1)%sp.length]}));r.push(go('LOOK UP AND DOWN: '+(g.inv?'FLIPPED':'NORMAL'),0,()=>{if(g.inv)delete g.inv;else g.inv=1}));return r};
-V.note=()=>V.none?'This browser cannot draw in 3D.':V.slow&&!V.ok?'This browser is not using a graphics card, so 3D would be slow here.':V.ok&&V.want()?'':'The classic view from above.';
+V.note=()=>!V.boot?'The 3D files did not load. Reload the page to try again.':V.lost?'The 3D picture was lost. Reload the page to get it back.':V.ok?'':V.slow?'No graphics card in use, so you see the flat view. Turn on hardware acceleration in your browser for 3D.':'This browser cannot draw in 3D, so you see the flat view.';
 V.flash=0;
 // draw the world: what: {live(t): puts down everything that moves, light, city: the open world is drawn}
 V.picture=(t,o)=>{const f=o.ahead??3000,c0=V.cam.position;V.lightsAt(c0.x*100+Math.cos(C.ry??C.yaw)*f,c0.z*100+Math.sin(C.ry??C.yaw)*f);V.fleetBegin();V.folkBegin();o.live(t);V.folkEnd();V.fleetEnd();V.fxOut();V.signUpload();V.draw()};
@@ -157,7 +183,7 @@ V.holding=()=>!!hold;V.holdOn=()=>{if(!hold)hold={at:performance.now(),n:0,max:1
 V.loading=()=>{const L=V.settle(paused?20:46);hold.max=Math.max(hold.max,L);hold.k=Math.max(hold.k||0,1-L/hold.max);V.clear();V.wash('#0b0a08');if(performance.now()-hold.at>250){const w=360,a=640-w/2,y=402;label(placeName(),640,356,24,'#d8c98f');rect(a,y,w,6,'rgba(255,255,255,.14)');rect(a,y,w*hold.k,6,'#ffc21f')}x.restore();if(L<=0||performance.now()-hold.at>25000){hold=null;V.snap();return false}return true};
 V.street=t=>{V.frameIn();const now=performance.now(),dt=V.dt,wt=(paused||now)/1000;
  if(pv.a!==area||Math.hypot(P.x-pv.x,P.y-pv.y)>2500){pv.a=area;V.snap();V.cam.position.set(P.x*U,2,P.y*U);if(V.settle(0)>0)V.holdOn();C.yaw=dir;C.pitch=-.12}pv.x=P.x;pv.y=P.y;
- V.outdoors&&V.outdoors();V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(true);V.cityVisible(true);if(V.sky)V.sky.visible=true;
+ V.outdoors&&V.outdoors();V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(true);V.cityVisible(true);if(V.sky)V.sky.visible=true;
  if(hold&&V.loading())return;
  V.lockTick();V.touchTick();
  V.wide(()=>{const x0=P.x,y0=P.y;walk();V.fenceTick(dt);V.running=!driving&&now-sprintAt<150;V.faceTick();combatTick();vehiclesTick();buntyLeash();moveCars(dt);govandiTraffic(dt);buntyTick(dt);copsTick(dt);salimYardTick(dt);worldAt=now},5200);
@@ -176,7 +202,7 @@ let hintAt=0;V.hint=()=>{if(joyOn()||performance.now()-gotAt<3600)return;if(!hin
 let eye=1;V.eye=dt=>{let n=0,s=0;const px=P.x,py=P.y,d=V.u.uSunDir.value,l=Math.hypot(d.x,d.z)||1,sx=d.x/l,sz=d.z/l,e=d.y/l;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=px+i*130,b=py+j*130;n++;for(let r=40;r<900;r+=45){if(V.heightAt(a+sx*r,b+sz*r)>r*U*e+.3){s++;break}}}const day=1-V.u.uNight.value,to=1+.62*(s/n)*day;eye+=(to-eye)*(1-Math.exp(-dt*1.6));V.fx.exposure=eye};
 // ---------- starting ----------
 V.soft=false;
-V.begin=()=>{if(!V.want()||V.ok||V.tried)return V.ok;V.tried=true;if(!V.boot())return false;try{const g=V.R.getContext(),i=g.getExtension('WEBGL_debug_renderer_info'),n=String(i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):'');V.gpu=n;V.soft=/swiftshader|llvmpipe|software|basic render/i.test(n)}catch(e){}
+V.begin=()=>{if(V.ok||V.tried)return V.ok;V.tried=true;if(!V.boot||!V.boot())return false;try{const g=V.R.getContext(),i=g.getExtension('WEBGL_debug_renderer_info'),n=String(i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):'');V.gpu=n;V.soft=/swiftshader|llvmpipe|software|basic render/i.test(n)}catch(e){}
  if(V.soft&&!gfx().force){V.ok=false;V.slow=true;return false}   // no graphics card: the flat view plays far better there
  V.gen=V.paintTextures(512);return true};
 V.ready=false;

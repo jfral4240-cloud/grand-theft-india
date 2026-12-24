@@ -51,7 +51,7 @@ const film=now=>{if(!call)call={phase:'done',line:0,at:-1e9,tries:0};   // (star
    V.picture(t,{live:q=>{s.live(q,u,tt);V.liveStreet(q)}})}))}finally{GOV.cars=all;V.keepOff=null;V.strolling=V.filming=V.on=false}
  V.clear();veil(Math.max(1-tt/.55,1-(s.len-tt)/.45));x.restore()};
 // called for every frame of the title: true when the picture behind the logo is this one, false while it is still the drawing
-const title=t=>{const now=performance.now();if(!V.begin()||V.lost||!V.want()){V.show(false);V.titleDark=0;return false}
+const title=t=>{const now=performance.now();if(!V.begin()||V.lost){V.show(false);V.titleDark=0;return false}
  if(!first||V.played){V.played=0;plan()}   // the first time, and after leaving a game
  let ready=false;if(!on){V.show(false);ready=work(t<5?10:9);if(back>0){back--;if(ready){on=true;at0=now}}}   // back from a game: straight to the film if it all still stands
  if(!on){if(!dip){V.titleDark=0;if(ready&&t>5.4)dip=now;return false}V.titleDark=cl((now-dip)/450);if(now-dip<460)return false;on=true;at0=now}

@@ -160,7 +160,7 @@ const shop3=m=>{const S=styleOf(m),W=u(m.w),Z=u(m.h),t=u(m.wall),H=S.H,pn=[],c=m
  const glass=g=>{for(const p of pn)p[0]==='lid'?K.lid(g,p[1],p[2],p[3],p[4],p[5]):K.pane(g,...p)};
  const south=[...win.map(q=>({a:[q.a+t,q.lo,Z],u:[q.b-q.a,0,0],v:[0,q.hi-q.lo,0],n:[0,0,-1],len:4.5,k:.06})),{a:[dl,0,Z],u:[dr-dl,0,0],v:[0,dh,0],n:[0,0,-1],len:4.5,k:.05}];
  const key=lampsAt[pre?lampsAt.length-1:lampsAt.reduce((b,q,i)=>Math.hypot(q[0]-m.w/2,q[1]-m.h*.55)<Math.hypot(lampsAt[b][0]-m.w/2,lampsAt[b][1]-m.h*.55)?i:b,0)];
- return{name:'shop',t:m.wall,tight:1.75,mirror:S.floor[2]>=100,w:m.w,h:m.h,H,build,glass,solids,sky:true,guns,shafts:south,key:{x:key[0],y:key[1],h:key[2]},exp:S.rough?1.18:1.02,fans:!pre&&(S.ceil==='beam'||S.ceil==='tin')?[[m.w/2,m.h*.62]]:[],
+ return{name:'shop',t:m.wall,mirror:S.floor[2]>=100,w:m.w,h:m.h,H,build,glass,solids,sky:true,guns,shafts:south,key:{x:key[0],y:key[1],h:key[2]},exp:S.rough?1.18:1.02,fans:!pre&&(S.ceil==='beam'||S.ceil==='tin')?[[m.w/2,m.h*.62]]:[],
   day:S.rough?[[.42,.38,.32],[.27,.22,.17]]:[[.56,.55,.53],[.44,.42,.39]],night:S.rough?[[.075,.062,.052],[.056,.044,.036]]:[[.20,.19,.175],[.155,.145,.13]],
   lamps:t2=>{V.lampList(lampsAt,(S.rough?1:.62)*(1-.28*V.dayIn)*(S.rough&&Math.sin(t2*27)>.975?.6:1),10);const d=V.dayIn;if(d>.05){V.lampPt((m.door.l+m.door.r)/2,m.h-20,1.6,6,1.8*d,1.7*d,1.5*d)}if(m.word==='DHABA')V.lampPt(c.x+120,100,1.5,3.5,2.4+.4*Math.sin(t2*11),1.0,.25);if(m.word==='BAKERY')V.lampPt(c.x+140,170,1.0,3,1.6+.2*Math.sin(t2*9),.8,.25)}}};
 // ---------- who runs each place ----------

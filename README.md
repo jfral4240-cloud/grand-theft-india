@@ -26,6 +26,7 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | | |
 |---|---|
 | Look and move | The mouse (or the right stick, or dragging a finger) turns the camera, W walks the way you are looking. ← and → turn the camera without a mouse. Behind the wheel the camera swings round behind the vehicle by itself |
+| Walls | The camera stays on your side of every wall, roof and floor, indoors and out. In a narrow gully or a small room it moves in close behind you, looks over the shoulder that has room, and shows the view through your own eyes when there is no room at all. A lamp post or a pole between you and the camera turns see-through |
 | Aim and shoot | The dot in the middle of the screen is where you hit. Left mouse button shoots, throws or swings; hold the right one (L2 on a controller) to aim over the shoulder. Guns reach much further than in the flat view (a Glock about 31 m, an AK-47 about 36 m), and so do people's eyes |
 | Fences | Park and garden fences are waist high: walk or run at one and you vault it, and so do the police and anyone running away. Vehicles and explosions knock a fence flat, one stretch at a time. Stone gate posts stop a car |
 | Weather and light | The sun and the moon move with the game's clock and cast real shadows. Windows, shop signs, street lamps and headlights come on after dark, and the sun shines in through windows |
@@ -33,8 +34,8 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | Indoors | Every inside is a real room: your house, the shops, the stations and trains, the bank, Salim's garage, the car locker, the call centre, the dealership, the Crime Academy and your house on Moti Tapu |
 | Title screen | The drawn intro plays while the city gets ready. Then the real city takes its place behind the logo: Dharavi's roofs at sundown, the bazaar, a police chase through Govandi and the roofs at night. If you left off out in the open somewhere else, the camera circles that place instead |
 | Films | The boat to Moti Tapu, the train blowing up, the hail mary and the match-point finale are filmed in the real places |
-| GRAPHICS (pause menu) | 3D VIEW: turns it off and on (off is the classic view from above). QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
-| What it needs | Any phone or computer with a graphics card and a browser from the last few years. Without one (or if the 3D files cannot load) the game shows the classic view from above instead. The first visit downloads about half a megabyte more than before |
+| GRAPHICS (pause menu) | QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
+| What it needs | Any phone or computer with a graphics card and a browser from the last few years. The game is always in 3D there; there is no switch to turn it off. Without a graphics card (or if the 3D files cannot load) the classic view from above steps in by itself, and GRAPHICS says why. The first visit downloads about half a megabyte more than before |
 
 ## Controls
 

@@ -81,7 +81,14 @@ const doorOf=(h,side)=>side==='n'?{x:h.x+h.w/2,y:h.y,ox:0,oy:-1}:side==='s'?{x:h
 // made solid last of all: by then the roads have been cleared and the corner shops have their places, so neither is changed by it
 function mainlandSolids(){if(!MAIN)return;for(const [x,y] of MAIN.flyover.pillars)fillCircle(x,y,58,2);for(const [x,y,r] of gatePosts())fillCircle(x,y,r,2);if(SOUTH)for(const [x,y] of cstPosts())fillCircle(x,y,24,2);
  for(const g of [MAIN.appaGarden,MAIN.filmiGarden,MAIN.appaPark,MAIN.filmiPark]){fillCircle(g.x+g.w/2,g.y+g.h/2,200,2);for(const b of gardenBenches(g))fillCapsule(...b,44,2)}
- for(const c of MAIN.club.courts){for(const x of [c.x-10,c.x+c.w-10])fillRect({x,y:c.y,w:20,h:c.h},2);fillRect({x:c.x+c.w/2-80,y:c.y+c.h-20,w:160,h:20},0)}}   // the tennis courts: fenced all round, with a way in at the bottom
+ for(const c of MAIN.club.courts){for(const x of [c.x-10,c.x+c.w-10])fillRect({x,y:c.y,w:20,h:c.h},2);fillRect({x:c.x+c.w/2-80,y:c.y+c.h-20,w:160,h:20},0)}   // the tennis courts: fenced all round, with a way in at the bottom
+ {const s=MAIN.filmiSchool;fillRect({x:s.x+120,y:s.y+120,w:s.w-240,h:520},2)}if(SOUTH){const K=SOUTH.spark;fillCircle(K.x+K.w/2,K.y+K.h/2,170,2)}   // Filmi Nagar's school, the statue in Shivaji Park
+ for(const p of [...GOV.plots,...MAIN.towns.flatMap(T=>T.plots)])if(p.road){const right=Math.abs(p.x+p.w-p.road.x)<5;for(let y=p.y+100;y<p.y+p.h-400;y+=420)fillRect({x:right?p.x+p.w-60:p.x+1,y:y-10,w:58,h:379},2)}   // the little shops in a society's wall are deeper than the wall
+ // houses that ended up on a road go last of all, so that nothing else in the city moves because of them
+ for(const T of MAIN.towns){for(const c of T.infill)if(c.gone){fillRect(c,0);const i=OBJECTS.findIndex(o=>o.of===c);if(i>=0)OBJECTS.splice(i,1)}T.infill=T.infill.filter(c=>!c.gone);
+  // and no slum lane runs on through a house beside the slum: it ends at the wall
+  for(const [c,o] of [...[...T.infill,...T.chawls].map(c=>[c,c]),...T.plots.flatMap(p=>p.wings.map(b=>[b,p]))]){let open=0;for(let a=c.x+35;a<c.x+c.w-30;a+=30)for(let b=c.y+35;b<c.y+c.h-30;b+=30)if(!GRID[Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)])open++;
+   if(open<10)continue;fillRect(c,2);for(const q of OBJECTS)if(q.of===o)q.layer=7.635;for(let i=PEOPLE.length-1;i>=0;i--){const {a,b}=PEOPLE[i];if(a&&b&&hit({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)},c,10)&&!clear(a.x,a.y,b.x,b.y,12))PEOPLE.splice(i,1)}}}}
 // the stone posts of the park's gate, of the club's two and of Govandi's town gates
 const gatePosts=()=>{const q=GOV.park,c=MAIN.club,X=q.x+q.w/2,Y=q.y+q.h,o=[[X-220,Y,30],[X+220,Y,30]];for(const y of [c.y,c.y+c.h])for(const s of [-150,150])o.push([c.x+1800+s,y,28]);
  for(const g of GOV.gates)if(!g.open){const v=g.road.v,W=(v?g.road.w:g.road.h)/2+10;for(const s of [-W,W])o.push(v?[g.x+s,g.y,32]:[g.x,g.y+s,32])}return o};
@@ -352,11 +359,11 @@ function mainlandBuild(){const r=prng(9191);
     const poly=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,k])=>[x[0]+u[0]*hu*i+v[0]*hv*k,x[1]+u[1]*hu*i+v[1]*hv*k]);
     M.junctions.push({x:x[0],y:x[1],r:Math.max(p.w,q.w)/2-75,poly})}}}
  for(const T of M.towns){const b=polyBox(T.poly);add({...grow(b,60),layer:7.36,draw:()=>drawTownGround(T)});add({...grow(b,60),layer:7.37,draw:()=>drawTownLanes(T)});add({...grow(b,60),layer:7.38,draw:()=>drawTownRoads(T)});
-  for(const p of T.plots)add({x:p.x-200,y:p.y-200,w:p.w+400,h:p.h+400,layer:7.6,draw:()=>drawSociety(p)});
+  for(const p of T.plots)add({of:p,x:p.x-200,y:p.y-200,w:p.w+400,h:p.h+400,layer:7.6,draw:()=>drawSociety(p)});
   for(const p of T.lux)add({x:p.x-300,y:p.y-300,w:p.w+600,h:p.h+600,layer:7.6,draw:()=>drawLuxPlot(p)});
   for(const p of T.villas)add({...grow(p,60),layer:7.4,draw:()=>drawVillaGround(p)});
-  for(const c of T.chawls)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.6,draw:()=>drawChawl(c)});
-  for(const c of T.infill)add({x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.6,draw:()=>drawSmallHouse(c)});
+  for(const c of T.chawls)add({of:c,x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.6,draw:()=>drawChawl(c)});
+  for(const c of T.infill)add({of:c,x:c.x-100,y:c.y-100,w:c.w+300,h:c.h+300,layer:7.6,draw:()=>drawSmallHouse(c)});
   for(const g of T.gardens)add({...grow(g,20),layer:7.4,draw:()=>drawMPark(g)});
   for(const b of T.blds)add({x:b.x-80,y:b.y-80,w:b.w+260,h:b.h+260,layer:7.6,draw:()=>drawBlrBld(b)});
   for(const p of T.techs)add({x:p.x-200,y:p.y-200,w:p.w+440,h:p.h+440,layer:7.55,draw:()=>drawTechPark(p)});
@@ -446,6 +453,7 @@ function buildTown(T,M){const rr=prng(T.seed);T.plots=[];T.lux=[];T.villas=[];T.
  if(pk){const taken=[...T.roads,...T.lanes,...T.plots,...T.chawls,...T.infill,...T.blds,...T.techs,...T.lux,...T.sites,...T.lots,...obstacles],b=polyBox(P);   // every gap left over gets a small house
   for(let y=b.y;y<b.y+b.h-380;y+=440)for(let x=b.x;x<b.x+b.w-380;x+=440){const c={x,y,w:380,h:380};
    if(![[x,y],[x+380,y],[x,y+380],[x+380,y+380]].every(([u,v])=>ok(u,v))||taken.some(q=>hit(c,q,60)))continue;T.infill.push({...c,face:rr()<.5?'up':'down',seed:Math.floor(rr()*1e6)})}}
+ for(const c of T.infill)if(all.some(q=>hit(c,q,-60)))c.gone=1;   // it stands on a road that only runs along part of its row: taken away again at the end (mainlandSolids)
  // what is inside each compound: a middle-class society (Govandi's), or a rich one
  for(const p of T.plots){const s=p.seed,r2=prng(s),wall=24,ring=T.style==='blr'?200:260;p.name=SOCIETIES[s%SOCIETIES.length];p.col=FACADES[s%FACADES.length];
   const gw=420,gx=p.x+wall+ring*.6+r2()*(p.w-gw-wall*2-ring*1.2);p.gate={x:gx,w:gw};
@@ -572,7 +580,7 @@ function mazeSlum(M,o){const rr=prng(o.seed),B=o.box,within=(x,y)=>inPoly(o.poly
   return q.w>q.h?[...split({x:q.x,y:q.y,w:q.w*k,h:q.h},depth+1),...split({x:q.x+q.w*k,y:q.y,w:q.w*(1-k),h:q.h},depth+1)]:[...split({x:q.x,y:q.y,w:q.w,h:q.h*k},depth+1),...split({x:q.x,y:q.y+q.h*k,w:q.w,h:q.h*(1-k)},depth+1)]};
  for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const a=node(i,j),b=node(i+1,j),c=node(i,j+1),d=node(i+1,j+1);
   const blk={x:Math.min(a.x,c.x),y:Math.min(a.y,b.y),w:Math.max(b.x,d.x)-Math.min(a.x,c.x),h:Math.max(c.y,d.y)-Math.min(a.y,b.y)};
-  for(const p of split(blk,0)){const h={...p,seed:Math.floor(rr()*1e6),two:rr()>.7};if(fit(h)){S.houses.push(h);fillRect(h,2)}}}
+  for(const p of split(blk,0)){const h={...p,seed:Math.floor(rr()*1e6),two:rr()>.7};if(fit(h)){S.houses.push(h);fillRect(h,1)}}}
  for(const g of S.gullies)fillCapsule(g.a.x,g.a.y,g.b.x,g.b.y,g.w,0);
  for(const m of o.market)for(let i=1;i<m.length;i++)fillCapsule(m[i-1][0],m[i-1][1],m[i][0],m[i][1],MW,0);
  for(const q of o.keep)fillRect(q,0);for(const q of o.solid)fillRect(q,2);   // (the metro is underground: no pillars to make solid)

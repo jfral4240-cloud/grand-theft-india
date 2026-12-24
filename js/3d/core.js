@@ -17,11 +17,11 @@ V.Q=Q;V.q=Q.high;
 // ---------- uniforms every material shares ----------
 const u=V.u={uTime:{value:0},uNight:{value:0},uSunDir:{value:new T.Vector3(.4,.8,.3)},uSunCol:{value:new T.Color(3,2.6,2.2)},
  uAmbSky:{value:new T.Color(.5,.6,.8)},uAmbGnd:{value:new T.Color(.3,.25,.2)},uZen:{value:new T.Color(.2,.4,.8)},uHor:{value:new T.Color(.9,.9,.9)},uGlow:{value:new T.Color(1,.8,.5)},
- uFog:{value:new T.Vector4(.0035,.02,0,1)},uLamp:{value:null},uLampBox:{value:new T.Vector4(0,0,1/128,1)},uCut:{value:new T.Vector4(0,0,0,0)},uGone:{value:[0,1,2,3,4,5].map(()=>new T.Vector4(0,0,1,0))},uSoft:{value:0},uGoneN:{value:0},uPix:{value:.0006},uNear:{value:0},uNoise:{value:null},uTex:{value:null},uIndoor:{value:0},
+ uFog:{value:new T.Vector4(.0035,.02,0,1)},uLamp:{value:null},uLampBox:{value:new T.Vector4(0,0,1/128,1)},uCut:{value:new T.Vector4(0,0,0,0)},uGone:{value:[0,1,2,3,4,5].map(()=>new T.Vector4(0,0,1,0))},uSoft:{value:0},uGoneN:{value:0},uPix:{value:.0006},uNoise:{value:null},uTex:{value:null},uIndoor:{value:0},
  uPL:{value:Array.from({length:14},()=>new T.Vector4())},uPC:{value:Array.from({length:14},()=>new T.Vector4())},uPN:{value:0},uKey:{value:0},uRefl:{value:null},uReflM:{value:new T.Matrix4()},uReflK:{value:0},uReflP:{value:new T.Vector4(0,1,0,0)}};
 // ---------- shader pieces ----------
 const COMMON=`
-uniform float uTime,uNight,uIndoor,uNear;uniform vec3 uSunDir,uSunCol,uAmbSky,uAmbGnd,uZen,uHor,uGlow;uniform vec4 uFog,uLampBox,uCut,uGone[6];uniform int uGoneN;uniform sampler2D uLamp,uNoise;
+uniform float uTime,uNight,uIndoor;uniform vec3 uSunDir,uSunCol,uAmbSky,uAmbGnd,uZen,uHor,uGlow;uniform vec4 uFog,uLampBox,uCut,uGone[6];uniform int uGoneN;uniform sampler2D uLamp,uNoise;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float h11(float p){return fract(sin(p*127.1)*43758.5453);}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -147,7 +147,6 @@ void main(){
 #else
  if((f>3.5&&f<4.5)||f>7.5){if(t.a<.42)discard;}
 #endif
- if(uNear>0.&&-(viewMatrix*vec4(vW,1.)).z<uNear-.09*ign(gl_FragCoord.xy))discard;   // the camera is inside a wall: whatever stands between it and you is left out
  if(uCut.w>.0){vec3 a=cameraPosition,b=uCut.xyz-a;float L=length(b);vec3 d=b/L;vec3 r=vW-a;float s=dot(r,d);if(s>0.&&s<L-.55){float q=length(r-d*s);float R=uCut.w*mix(.35,1.,s/L);if(q<R&&ign(gl_FragCoord.xy)>smoothstep(R*.45,R,q))discard;}}
  for(int i=0;i<6;i++){if(i>=uGoneN)break;vec4 g=uGone[i];vec2 d=vW.xz-g.xy;float l=length(g.zw);vec2 u=g.zw/l;if(vW.y>.03&&vW.y<2.9&&abs(dot(d,u))<l&&abs(d.y*u.x-d.x*u.y)<.62)discard;}   // a stall that has just been smashed, until its block is built again
  vec3 v=normalize(cameraPosition-vW);float ao=vC.a;vec3 alb=t.rgb*vC.rgb;
@@ -330,8 +329,8 @@ function mirrorPass(cam){const k=V.q.refl,I=V.indoor;u.uReflK.value=0;if(!k||!I|
  u.uReflM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(rfCam.projectionMatrix).multiply(rfCam.matrixWorldInverse);u.uReflP.value.set(m[0],m[1],m[2],m[3]);
  if(!m[1]){rP.set(rN,m[3]-.02).applyMatrix4(rfCam.matrixWorldInverse);rV.set(rP.normal.x,rP.normal.y,rP.normal.z,rP.constant);const e=rfCam.projectionMatrix.elements;rQ.set((Math.sign(rV.x)+e[8])/e[0],(Math.sign(rV.y)+e[9])/e[5],-1,(1+e[10])/e[14]);rV.multiplyScalar(2/rV.dot(rQ));e[2]=rV.x;e[6]=rV.y;e[10]=rV.z+1;e[14]=rV.w}   // nothing behind a wall mirror shows in it
  rfCam.projectionMatrixInverse.copy(rfCam.projectionMatrix).invert();
- const cw=u.uCut.value.w,un=u.uNear.value,sv=sky.visible,q=u.uHor.value;u.uCut.value.w=0;u.uNear.value=0;sky.visible=false;u.uRefl.value=null;R.setRenderTarget(rfRT);R.setClearColor(new T.Color(q.r*.9,q.g*.9,q.b*.9),1);R.clear(true,true,false);R.render(V.scene,rfCam);
- u.uCut.value.w=cw;u.uNear.value=un;sky.visible=sv;u.uRefl.value=rfRT.texture;u.uReflK.value=1;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=false}
+ const cw=u.uCut.value.w,sv=sky.visible,q=u.uHor.value;u.uCut.value.w=0;sky.visible=false;u.uRefl.value=null;R.setRenderTarget(rfRT);R.setClearColor(new T.Color(q.r*.9,q.g*.9,q.b*.9),1);R.clear(true,true,false);R.render(V.scene,rfCam);
+ u.uCut.value.w=cw;sky.visible=sv;u.uRefl.value=rfRT.texture;u.uReflK.value=1;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=false}
 let farAt=0;const farC=new T.Vector3(1e9,0,0),farD=new T.Vector3();
 V.draw=()=>{targets();const cam=V.cam,q=V.q;R.info.reset();cam.updateMatrixWorld();u.uPix.value=1.1*Math.tan(cam.fov*Math.PI/360)/H0;
  u.uTime.value=V.time;if(sky.visible){sky.material.uniforms.uInv.value.multiplyMatrices(new T.Matrix4().extractRotation(cam.matrixWorld),cam.projectionMatrixInverse);sky.material.uniforms.uMoon.value=V.moon?1:0;{const f=V.focus,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};sky.material.uniforms.uMtn.value=typeof area!=='undefined'&&area==='dharavi'?sm((-f.z-255)/100)*sm((f.x-110)/70):0}}

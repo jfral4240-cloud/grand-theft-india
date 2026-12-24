@@ -203,7 +203,7 @@ function one(q,row){const {key,x,y,ang,look,o}=q,t=V.time,D=dress(look);let S=st
  return D}
 const pm=new T.Matrix4();
 V.folkEnd=()=>{if(!meshes)init();Q.sort((a,b)=>a.d-b.d);const n=Math.min(Q.length,V.q.people,MAXP),near=V.q.people>90?24:V.q.people>60?17:11;let a=0,b=0;V.cam.getWorldDirection(v0);let r=0;
- for(let i=0;i<Q.length&&r<n;i++){const q=Q[i];if(q.d>9){const dx=q.x*U-V.cam.position.x,dz=q.y*U-V.cam.position.z;if((dx*v0.x+dz*v0.z)/q.d<-.1)continue}if(V.u.uNear.value>.6&&q.d>0&&(q.x*U-V.cam.position.x)*v0.x+(q.y*U-V.cam.position.z)*v0.z<V.u.uNear.value-.35)continue;one(q,r);if(q.d<near||q.o.fine)meshes[0].userData.r.array[a++]=r;else meshes[1].userData.r.array[b++]=r;r++}
+ for(let i=0;i<Q.length&&r<n;i++){const q=Q[i];if(q.d>9){const dx=q.x*U-V.cam.position.x,dz=q.y*U-V.cam.position.z;if((dx*v0.x+dz*v0.z)/q.d<-.1)continue}one(q,r);if(q.d<near||q.o.fine)meshes[0].userData.r.array[a++]=r;else meshes[1].userData.r.array[b++]=r;r++}
  [a,b].forEach((k,i)=>{const o=meshes[i];o.geometry.instanceCount=k;o.visible=k>0;if(k)o.userData.r.needsUpdate=true});if(r)tex.needsUpdate=true;V.folk=r};
 // ---------- on a motorbike, or at the bars of an auto ----------
 const RL=new WeakMap();const look=(c,i,f)=>{let a=RL.get(c);if(!a)RL.set(c,a={});return a[i]||(a[i]=f())};

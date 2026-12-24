@@ -12,7 +12,7 @@ const say=(s,a)=>{if(a<=0)return;x.save();x.globalAlpha=cl(a)*.85;label(s,GAP*2,
 const minute=()=>typeof darkness==='function'&&darkness(gameMin)>.45?1137:1066;
 // the open world round a spot, as if you stood there
 const there=(a,b,fn)=>{const ar=area,px=P.x,py=P.y;area='dharavi';P.x=a;P.y=b;try{return fn()}finally{area=ar;P.x=px;P.y=py}};
-const street=()=>{V.outdoors();V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.jolt=0;V.tight=undefined;V.u.uIndoor.value=0;V.groundVisible(true);V.cityVisible(true);V.sky.visible=true};
+const street=()=>{V.outdoors();V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(true);V.cityVisible(true);V.sky.visible=true};
 const cityOn=ms=>{const p=V.cam.position;V.city(p.x,p.z);V.ground(p.x*100,p.z*100,0);V.paintGround(ms*.45);V.paintCity(ms*.55)};
 const shake=k=>{if(k<=0)return;const p=V.cam.position,t=performance.now()/1000;p.x+=Math.sin(t*71)*k;p.y+=Math.sin(t*83+1)*k;p.z+=Math.sin(t*67+2)*k;V.cam.rotation.z+=Math.sin(t*59)*k*.12};
 // ---------- the boat ----------
@@ -83,7 +83,7 @@ const ring=(A,B,D,N)=>{A.ao(.55,.8).mt('concrete').col('#8f877a');A.quad([0,-.6,
  A.ao(.8).mt('rock').col('#6a6258');A.flat(0,0,SG,TW,-.58,.9);for(const c0 of [2.15,TW-2.15]){A.mt('concrete').col('#7c766a');for(let i=0;i<SG/.75;i++)A.box(.2+i*.75,-.58,c0-1.15,.45+i*.75,-.46,c0+1.15,'nsewt');for(const s of [-.74,.74]){A.mt('steel',6,200).col('#a8a49a');A.box(0,-.46,c0+s-.035,SG,-.32,c0+s+.035,'nst')}}
  B.ao(1);for(const [y,r,cc] of [[1.5,.035,'#1d1f22'],[1.62,.025,'#4a2c22'],[1.74,.035,'#24262a']]){B.mt('white',3,60).col(cc);B.rod([0,y,.09],[SG,y,.09],r,5);B.rod([0,y,TW-.09],[SG,y,TW-.09],r,5)}
  for(const s of [0,1]){A.mt('white',3,90).col('#2a2c2f');const zz=s?TW-.12:.12;A.box(4.1,2.45,Math.min(zz,s?TW:0),4.9,2.62,Math.max(zz,s?TW:0),'nsewtb');N.mt('white',7,255).col('#ffe0a0');N.box(4.16,2.47,s?TW-.15:.12,4.84,2.60,s?TW-.12:.15,'nsb');N.mt('white',7,24).col('#d8a860');N.ao(1);N.quad(s?[6.2,1.2,TW-.004]:[2.8,1.2,.004],s?[2.8,1.2,TW-.004]:[6.2,1.2,.004],s?[2.8,3.0,TW-.12]:[6.2,3.0,.12],s?[6.2,3.0,TW-.12]:[2.8,3.0,.12])}};
-const TUN={name:'dctunnel',w:15000,h:TW*100,H:TH,t:0,sun:false,exp:1.25,size:26,cx:7500,cy:TW*50,tight:1,day:[[.050,.048,.046],[.040,.036,.032]],night:[[.050,.048,.046],[.040,.036,.032]],block:()=>false,build:(A,B)=>{A.mt('white').col('#000');A.box(-3,-1,-1,-2.9,8,TW+1);A.box(153,-1,-1,153.1,8,TW+1);B.mt('white').col('#000');B.box(-3,8,-2,153,8.1,TW+2)},lamps:()=>{},key:()=>({x:7700,y:TW*50-60,h:5.0,fov:150})};
+const TUN={name:'dctunnel',w:15000,h:TW*100,H:TH,t:0,sun:false,exp:1.25,size:26,cx:7500,cy:TW*50,day:[[.050,.048,.046],[.040,.036,.032]],night:[[.050,.048,.046],[.040,.036,.032]],block:()=>false,build:(A,B)=>{A.mt('white').col('#000');A.box(-3,-1,-1,-2.9,8,TW+1);A.box(153,-1,-1,153.1,8,TW+1);B.mt('white').col('#000');B.box(-3,8,-2,153,8.1,TW+2)},lamps:()=>{},key:()=>({x:7700,y:TW*50-60,h:5.0,fov:150})};
 const tunnel=(d,tt,u,t)=>{const BT=.62,k=tt-BT,bang=k>0,X0=7500,zc=(TW-2.15)*100,CLp=V.rail3.CL*100,v=k>0?Math.max(4,22-k*13):22,run=d.run=(d.run||0)+v*V.dt,cx=X0+560,hit=X0-CLp*1.5;
  V.roomScene('dctunnel',TUN,{film:()=>{const f=k>0&&k<.18?.85*(1-k/.18):0,cut=Math.min(tt/.22,(DC_SHOTS[1]-tt)/.26);look(1-cut,f);skip()},live:q=>{
    const o=run%SG;for(let i=-1;i<16;i++){const x0=(i*SG-o)*100+1500;V.many('dcring',ring,x0,0);for(const s of [0,1]){V.puff(2,x0+450,s?TW*100-24:24,2.5,.5,[1.7,1.25,.65],.8);if(Math.abs(x0+450-X0-100)<1500&&s)V.lampPt(x0+450,TW*100-90,2.4,5.6,3.4,2.6,1.5)}}

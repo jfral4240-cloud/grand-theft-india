@@ -168,7 +168,7 @@ const station3=s=>{const W=s.w*U,Zt=s.wallY*U,Zg=s.gatesY*U,Zh=s.h*U,ki=Object.k
  const rec={name:'station',w:s.w,h:s.h,H:6.4,build:(A,B,D,N)=>{BO.length=0;build(A,B,D,N);stall(A,B,D,N);
    s.faces.forEach((t,i)=>{const z=t.hang[1]*U+(t.side==='up'?-.35:.35);for(const x of [8.1,17.0]){white(A,'#17181b',3,90);A.box(x-.07,2.92,z-1.28,x+.07,3.50,z+1.28,'nsewtb');white(B,'#2a2c30',6,60);for(const q of [-.9,.9])B.rod([x,3.50,z+q],[x,HV+.7,z+q],.014,4);for(const a of [0,Math.PI])BO.push([faceR(i),x+(a?-.07:.07),3.21,z,a,2.46,.50])}})},
   extra:g=>g.add(ledMesh(BO)),glass:g=>{const m=s.office,x=(m.x+m.w)*U-.03;for(const z of [m.y*U+.75,m.y*U+2.15])K.pane(g,x,z-.42,x,z+.42,1.18,1.95);for(const b of bays){const g0=b.m-b.g,g1=b.m+b.g;for(const [a,c] of b.lean?[[g0,g1]]:[[g0,b.m],[b.m,g1]])g.quad([1.2,b.y(a),a],[W-1.2,b.y(a),a],[W-1.2,b.y(c),c],[1.2,b.y(c),c],0,0,1,1,1,1)}},
-  floor:(x,y)=>stationLevel(s,x,y),sky:true,yaw:-H2,pitch:-.06,exp:1.16,tight:2.0,size:Math.hypot(W,Zh)*.72,day:[[.46,.46,.45],[.36,.33,.29]],night:[[.20,.20,.215],[.16,.15,.145]],
+  floor:(x,y)=>stationLevel(s,x,y),sky:true,yaw:-H2,pitch:-.06,exp:1.16,size:Math.hypot(W,Zh)*.72,day:[[.46,.46,.45],[.36,.33,.29]],night:[[.20,.20,.215],[.16,.15,.145]],
   lamps:()=>{V.lampList(LA,.62+.38*(1-V.dayIn),12)},key:()=>{const y=cl(P.y/100,.8,Zh-.8)*100,h=P.y<s.wallY?3.6:P.y<s.wallY+300?2.8:3.9;return stationLevel(s,P.x,P.y)<-.4?{x:2410,y:cl(P.y,q0.y+60,q0.y+q0.h-60),h:-1.12,fov:150}:{x:cl(P.x+60,140,s.w-140),y,h,soft:3}},
   shafts:bays.map(b=>({a:[1.2,b.lean?b.y(b.m-b.g):b.h-.1,b.m-b.g],u:[W-2.4,0,0],v:[0,0,b.g*2],n:[0,-1,0],len:7.5,k:.085})),
   block:(x,y,h)=>{if(x<54||x>s.w-54||y<74||y>s.h-46)return true;

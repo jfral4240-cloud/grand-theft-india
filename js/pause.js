@@ -13,7 +13,7 @@ function pauseItems(){
  if(page==='debug')return[['CHEATS (` KEY)',()=>{resumeGame();openCheats()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='DEBUG')}]];
  if(page==='controls')return[['BACK',()=>{page='main';pick=1}]];
  if(page==='pad')return[['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='CONTROLLER')}]];
- if(page==='gfx')return[...(V3.options?V3.options():[['3D VIEW: NOT AVAILABLE',()=>{}]]),['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='GRAPHICS')}]];   // js/3d/play.js
+ if(page==='gfx')return[...(V3.options?V3.options():[]),['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='GRAPHICS')}]];   // js/3d/play.js
  if(page==='touch'){const all=TOUCH.every(([k])=>touchOn(k));return[...TOUCH.map(([k,n])=>[n+': '+(touchOn(k)?'ON':'OFF'),()=>toggleTouch(k)]),
   [all?'ALL OFF':'ALL ON',()=>{save.touch=Object.fromEntries(TOUCH.map(([k])=>[k,!all]));joy=null;writeSave()}],['BACK',()=>{page='main';pick=pauseItems().findIndex(i=>i[0]==='TOUCH CONTROLS')}]]}
  const list=[['RESUME',resumeGame],['CONTROLS',()=>{page='controls';pick=0}],['CONTROLLER',()=>{page='pad';pick=0}],[muted?'SOUND: OFF':'SOUND: ON',toggleMute],['GRAPHICS',()=>{page='gfx';pick=0}],['TOUCH CONTROLS',()=>{page='touch';pick=0}]];
@@ -41,9 +41,9 @@ function pauseScreen(){
  if(page==='steal'){stealScreen();return}
  rect(0,0,W,H,'rgba(8,5,2,.72)');const m=menuBox(),pw=page==='controls'||page==='pad'?600:page==='touch'||page==='gfx'?480:380;panel(640-pw/2,m.y,pw,m.h);
  label(page==='pad'?'PS5 CONTROLLER':page==='controls'?'CONTROLS':page==='reset'?'RESET GAME?':page==='debug'?'DEBUG':page==='touch'?'TOUCH':page==='gfx'?'GRAPHICS':'PAUSED',640,m.y+GAP+32,44,'#d8c98f');
- if(page==='gfx'&&V3.note&&V3.note())label(V3.note(),640,Math.min(H-GAP,m.y+m.h+30),16,'#e8dcc0');
+ if(page==='gfx'){const n=V3.note?V3.note():'The 3D files did not load. Reload the page to try again.';if(n)label(n,640,Math.min(H-GAP,m.y+m.h+30),16,'#e8dcc0')}
  if(page==='controls')(V3.on?[['Look around','Move the mouse (click the picture once)'],['Walk · sprint','WASD · hold Shift'],['Shoot, hit or throw','Left mouse button, hold for automatic'],['Aim','Hold the right mouse button'],['Turn without a mouse','Left and right arrow keys'],['Punch or swing','F'],['Weapon wheel','Q or Tab'],['Answer, open, shop, get in or out','E or Enter'],['Pickpocket','E next to someone'],['Drive','W/S gas and brake, A/D steer, Space handbrake'],
-   ['Next line · skip a scene','Enter, Space or tap · X'],['City map','N or tap the minimap'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Touch screens','Drag to look, tap to hit: TOUCH CONTROLS'],['Quality · mouse speed · 2D view','GRAPHICS in this menu'],['Pause and free the mouse','Esc, P or the pause button']]:
+   ['Next line · skip a scene','Enter, Space or tap · X'],['City map','N or tap the minimap'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Touch screens','Drag to look, tap to hit: TOUCH CONTROLS'],['Picture quality · mouse speed','GRAPHICS in this menu'],['Pause and free the mouse','Esc, P or the pause button']]:
   [['Walk','WASD or arrow keys'],['Shoot or punch','Click or tap where to aim'],['Sprint','Hold Shift while walking'],['Answer the phone','E, Enter or tap the phone'],['Open the trunk','E, Enter or tap the trunk'],['Weapon wheel','Q, Tab or tap your character'],
    ['Next line of dialogue','Enter, Space or tap'],['Skip a call or cutscene','X'],['City map','N or tap the minimap'],['Shop at a stall','E, Enter or tap the stall'],['Punch or swing straight ahead','F'],['Pickpocket','E next to someone'],['Steal a vehicle / drive','E beside it · W/S gas, A/D steer, Space brake'],['Touch screens','Joystick and taps: TOUCH CONTROLS'],['Your phone (once you have one)','M'],['Mute sound','M before you have a phone, or SOUND here'],['Pause','Esc, P or the pause button']])
   .forEach(([a,b],i)=>{const y=m.y+86+i*32.5;label(a,360,y,19,'#f1d58a','left');label(b,920,y,19,'#fff4d6','right');if(i<16)rect(360,y+10,560,1,'#4a3a22')});

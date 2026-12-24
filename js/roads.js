@@ -18,13 +18,61 @@ function rnOffset(pts,o){const nrm=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=Mat
   return[p[0]+mx/ml*o/dot,p[1]+my/ml*o/dot]})}
 const rnWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function rnBez(p0,h0,p3,h1,k){const out=[],c1=[p0[0]+Math.cos(h0)*k,p0[1]+Math.sin(h0)*k],c2=[p3[0]-Math.cos(h1)*k,p3[1]-Math.sin(h1)*k],
- n=Math.max(4,Math.min(28,Math.ceil((Math.hypot(p3[0]-p0[0],p3[1]-p0[1])+k)/55)));
+ n=Math.max(6,Math.min(44,Math.ceil((Math.hypot(p3[0]-p0[0],p3[1]-p0[1])+k)/36)));
  for(let i=0;i<=n;i++){const t=i/n,u=1-t,a=u*u*u,b=3*u*u*t,c=3*u*t*t,d=t*t*t;out.push([a*p0[0]+b*c1[0]+c*c2[0]+d*p3[0],a*p0[1]+b*c1[1]+c*c2[1]+d*p3[1]])}return out}
-function rnSpeeds(p){const k=[1];   // how fast to take each bit of a path: slower the tighter it bends
- const hd=i=>Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0]);
- for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])||1;let t=0;
-  if(i>1)t=Math.max(t,Math.abs(rnWrap(hd(i)-hd(i-1))));if(i<p.length-1)t=Math.max(t,Math.abs(rnWrap(hd(i+1)-hd(i))));
-  k.push(t<.01?1:Math.max(.32,Math.min(1,Math.sqrt(l/t/750))))}p._k=k;return p}
+const RN_EASE=330,RN_NOM=520;   // how hard they like to brake, and a usual speed (both in pixels: 100 to the metre)
+function rnSpeeds(p){const n=p.length,k=Array(n).fill(1),l=[0],h=[0];   // p._k[i]: how fast to be going at each point of a path (1: as fast as he likes). Slower the tighter it bends, and slowed down for in good time
+ for(let i=1;i<n;i++){l.push(Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])||1);h.push(Math.atan2(p[i][1]-p[i-1][1],p[i][0]-p[i-1][0]))}
+ for(let i=1;i<n-1;i++){const t=Math.abs(rnWrap(h[i+1]-h[i]));if(t>.01)k[i]=Math.max(.34,Math.min(1,Math.sqrt(Math.min(l[i],l[i+1])/t/900)))}
+ for(let i=n-2;i>=0;i--)k[i]=Math.min(k[i],Math.sqrt(k[i+1]*k[i+1]+2*RN_EASE*l[i+1]/RN_NOM/RN_NOM));
+ p._k=k;return p}
+const rnLimit=(p,i,rem)=>{const k=p._k;return k?Math.min(Math.max(k[i-1],k[i]),Math.sqrt(k[i]*k[i]+2*RN_EASE*Math.max(0,rem)/RN_NOM/RN_NOM)):1};   // the same between two points: on piece i, with rem still to go to its end
+// ---------- the shape of the roads ----------
+// The city was laid out along straight lines with corners in them, and stays that way (R.cut says where on a road each of
+// those corners is). But a road turns in a curve: that is what the traffic, the tar, the kerbs and the lamps follow.
+// what stands round (x, y): a test for whether a point there is free
+function rnFree(x,y,r){const near=OBJECTS.filter(o=>o.layer>=7.36&&o.layer<9&&o.w<1500&&o.h<1500&&o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r);return(a,b)=>!worldBlocked(a,b,0)&&!near.some(o=>inside(a,b,o))}
+function rnCurve(p,nodes){const P=p.pts,n=P.length,S=[0],H=[0];for(let i=1;i<n;i++){S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));H.push(Math.atan2(P[i][1]-P[i-1][1],P[i][0]-P[i-1][0]))}
+ p.cut=S;if(n<3||!p.mroad||p.mroad.bridge)return;
+ const J=nodes.map(q=>({...rnProj(P,q.x,q.y),room:q.arms0>2?740:60})).filter(q=>q.d<400),out=[P[0]],cut=[0];let len=0;const put=(x,y)=>{const l=out[out.length-1],d=Math.hypot(x-l[0],y-l[1]);if(d>1){len+=d;out.push([x,y])}};
+ const arc=(i,T)=>{const [x,y]=P[i],t=rnWrap(H[i+1]-H[i]),r=T/Math.tan(Math.abs(t)/2),g=H[i]-Math.sign(t)*Math.PI/2,cx=x-Math.cos(H[i])*T-Math.cos(g)*r,cy=y-Math.sin(H[i])*T-Math.sin(g)*r,m=Math.max(2,Math.ceil(r*Math.abs(t)/65),Math.ceil(Math.abs(t)/.09)),q=[];for(let j=0;j<=m;j++){const w=g+t*j/m;q.push([cx+Math.cos(w)*r,cy+Math.sin(w)*r,-Math.cos(w),-Math.sin(w)])}return q};
+ const A=P.map((q,i)=>i&&i<n-1?Math.abs(rnWrap(H[i+1]-H[i])):0),Ts=A.map((a,i)=>{if(a<.03||J.some(j=>Math.abs(j.s-S[i])<160))return 0;let u=i-1,v=i+1;while(u&&A[u]<.03)u--;while(v<n-1&&A[v]<.03)v++;   // the bend before it and the one after
+  let T=Math.min(2800*Math.tan(a/2),1400,(S[i]-S[u])*(u?.49:.95),(S[v]-S[i])*(v<n-1?.49:.95));for(const j of J)T=Math.min(T,Math.abs(j.s-S[i])-j.room);   // how long before the corner it begins to turn (a junction keeps its straight arms)
+  const big=()=>T>=110&&T*Math.tan(a/4)>120,free=big()&&rnFree(P[i][0],P[i][1],T+p.w);while(big()&&arc(i,T).some(([u,v,nx,ny])=>[p.w/2-60,p.w/2+10].some(d=>!free(u+nx*d,v+ny*d))))T*=.86;   // (130 pixels either side of a main road were kept free: more than that has to be looked at)
+  return T>=110?T:0});
+ for(let i=1;i<n-1;i++){if(!Ts[i]){if(!Ts.some((T,k)=>T&&Math.abs(S[k]-S[i])<T+5))put(...P[i]);cut.push(len);continue}
+  const q=arc(i,Ts[i]);q.forEach(([u,v],j)=>{put(u,v);if(j===q.length>>1)cut.push(len);if(j)fillCapsule(q[j-1][0],q[j-1][1],u,v,p.w-20,0)})}
+ put(...P[n-1]);cut.push(len);p.pts=out;p.cut=cut}
+const rnKw=q=>Math.min(22,(q.kerb||110)*.32);   // how wide a road's kerb stones are
+// where the kerbs run round a junction: from the + side of each arm to the - side of the next one. a.kp and a.km say how
+// far out along an arm its own kerbs begin
+function rnCorners(n){const A=n.arms,round=n.ctl==='round',hk=a=>a.road.cw/2+rnKw(a.road)/2;n.cor=[];for(const a of A)a.kp=a.km=Math.min(a.r+25,a.edge.len*.45);
+ for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length];let gap=b.ang-a.ang;if(i===A.length-1)gap+=Math.PI*2;
+  if(round){const a0=a.ang+Math.asin(Math.min(.95,a.road.cw/2/RN_OUTER)),a1=a.ang+gap-Math.asin(Math.min(.95,b.road.cw/2/RN_OUTER)),pts=[];if(a1<=a0)continue;
+   for(let k=0;k<=24;k++){const g=a0+(a1-a0)*k/24;pts.push([n.x+Math.cos(g)*(RN_OUTER+11),n.y+Math.sin(g)*(RN_OUTER+11)])}
+   a.kp=Math.sqrt(RN_OUTER**2-(a.road.cw/2)**2);b.km=Math.sqrt(RN_OUTER**2-(b.road.cw/2)**2);n.cor.push({a,b,pts});continue}
+  if(gap<.5)continue;const ha=hk(a),hb=hk(b);
+  if(gap<=2.5){const ua=[Math.cos(a.ang),Math.sin(a.ang)],ub=[Math.cos(b.ang),Math.sin(b.ang)],pa=rnArmPt(n,a,0,ha),pb=rnArmPt(n,b,0,-hb),den=ua[0]*ub[1]-ua[1]*ub[0];if(Math.abs(den)<.2)continue;   // a rounded corner
+   const t1=((pb[0]-pa[0])*ub[1]-(pb[1]-pa[1])*ub[0])/den,C=[pa[0]+ua[0]*t1,pa[1]+ua[1]*t1],Rf=Math.min(260,a.r*.6,b.r*.6),tt=Rf/Math.tan(gap/2),bx=ua[0]+ub[0],by=ua[1]+ub[1],bl=Math.hypot(bx,by),dO=Rf/Math.sin(gap/2),O=[C[0]+bx/bl*dO,C[1]+by/bl*dO];
+   const g0=Math.atan2(C[1]+ua[1]*tt-O[1],C[0]+ua[0]*tt-O[0]),dg=rnWrap(Math.atan2(C[1]+ub[1]*tt-O[1],C[0]+ub[0]*tt-O[0])-g0),pts=[];for(let k=0;k<=12;k++){const g=g0+dg*k/12;pts.push([O[0]+Math.cos(g)*Rf,O[1]+Math.sin(g)*Rf])}
+   a.kp=t1+tt;b.km=(C[0]-n.x)*ub[0]+(C[1]-n.y)*ub[1]+tt;n.cor.push({a,b,pts,C});continue}
+  const p0=rnArmPt(n,a,a.kp,ha),p3=rnArmPt(n,b,b.km,-hb);   // the side where no road comes in: the kerb carries on
+  let pts;if(gap<3.9)pts=rnBez(p0,a.ang+Math.PI,p3,b.ang,Math.hypot(p3[0]-p0[0],p3[1]-p0[1])*.35);
+  else{const g0=a.ang+Math.PI/2,sw=gap-Math.PI;pts=[p0];for(let k=0;k<=12;k++){const g=g0+sw*k/12,r=ha+(hb-ha)*k/12;pts.push([n.x+Math.cos(g)*r,n.y+Math.sin(g)*r])}pts.push(p3)}
+  n.cor.push({a,b,pts,C:[n.x,n.y],thru:1})}}
+// two roads that meet end to end at an angle, or are not equally wide: one bend, as wide as each of them at its own end
+function rnElbow(n){const [a,b]=n.arms,qa=a.road,qb=b.road;if([qa,qb].some(q=>q.mroad&&q.mroad.bridge))return;
+ const t=rnWrap(b.ang-a.ang-Math.PI),at=Math.abs(t),ha=qa.cw/2,hb=qb.cw/2,ka=rnKw(qa),kb=rnKw(qb);if(at<.05&&Math.abs(ha-hb)<15)return;const free=rnFree(n.x,n.y,1900);
+ for(const T of at<.3?[620,520,430,350,250]:[1150,1050,950,860,780,700,620,540,460,380,290,215]){if(T>a.edge.len*.45||T>b.edge.len*.45)continue;const r=T/Math.tan(Math.max(at,.02)/2);if(r<Math.max(ha,hb)+110)break;
+  const c=rnBez(rnArmPt(n,a,T,0),a.ang+Math.PI,rnArmPt(n,b,T,0),b.ang,at<.1?T*.7:4/3*Math.tan(at/4)*r),m=c.length-1,L=[],Rt=[],l=[],rt=[],F=[];let ok=true;
+  c.forEach((p,i)=>{const u=c[Math.max(0,i-1)],v=c[Math.min(m,i+1)],d=Math.hypot(v[0]-u[0],v[1]-u[1]),nx=-(v[1]-u[1])/d,ny=(v[0]-u[0])/d,f=i/m,e=f*f*(3-2*f),h=ha+(hb-ha)*e,k=ka+(kb-ka)*e,at2=o=>[p[0]+nx*o,p[1]+ny*o];
+   Rt.push(at2(h+k/2));L.push(at2(-h-k/2));rt.push(at2(h));l.push(at2(-h));const w=h+qa.kerb+(qb.kerb-qa.kerb)*e;F.push([at2(-w),at2(w)]);
+   for(const o of at<.3?[-h-30,h+30]:[t>0?h+30:-h-30])if(ok&&!free(...at2(o)))ok=false});
+  if(!ok)continue;
+  n.elb={T,c,L,R:Rt,l,r:rt,F};a.r=b.r=a.kp=a.km=b.kp=b.km=T;for(let i=1;i<=m;i++)fillCapsule(c[i-1][0],c[i-1][1],c[i][0],c[i][1],Math.min(qa.cw,qb.cw)+60,0);return}}
+// the bends close to (x, y): the nearest point of the road's middle there, how far off it is, and how wide the road is
+function rnTurns(x,y){const out=[];for(const n of NET.nodes)if(n.elb&&Math.hypot(n.x-x,n.y-y)<n.elb.T+600){const q=rnProj(n.elb.c,x,y),r=n.arms.reduce((b,a)=>a.road.cw>b.cw?a.road:b,n.arms[0].road);if(q.s>5&&q.s<lenOf(n.elb.c)-5)out.push({...q,h:r.cw/2,k:r.kerb})}
+ for(const p of NET.roads)if(p.mroad&&p.mroad.pts.length<p.pts.length){const q=rnProj(p.pts,x,y);if(q.d<p.w)out.push({...q,h:p.cw/2,k:p.kerb})}return out}
 const RN_ISLAND=330,RN_RING=520,RN_OUTER=700;   // a roundabout: the island, the middle of the lane round it, the outside of the tarmac
 function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
  const rectLine=q=>q.v?[[q.x+q.w/2,q.y],[q.x+q.w/2,q.y+q.h]]:[[q.x,q.y+q.h/2],[q.x+q.w,q.y+q.h/2]];
@@ -43,6 +91,8 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
  for(const p of R)for(const q of R){if(p===q)continue;
   p.pts.forEach((e,k)=>{const end=k===0||k===p.pts.length-1,pr=rnProj(q.pts,e[0],e[1]);if(pr.d<(end?q.w/2+200:60))cand.push([pr.x,pr.y])})}
  const nodes=[];for(const [x,y] of cand){const n=nodes.find(n=>Math.hypot(n.x-x,n.y-y)<380);if(n){n.c++;n.sx+=x;n.sy+=y;n.x=n.sx/n.c;n.y=n.sy/n.c}else nodes.push({x,y,c:1,sx:x,sy:y,arms:[]})}
+ for(const n of nodes)n.arms0=R.reduce((k,p)=>{const q=rnProj(p.pts,n.x,n.y);return k+(q.d>130?0:q.s<150||q.s>p.len-150?1:2)},0);
+ for(const p of R){rnCurve(p,nodes);p.len=lenOf(p.pts)}
  // 2. cut every road at its junctions; its loose ends are dead ends
  const edges=[];
  for(const p of R){const at=[];for(const n of nodes){const pr=rnProj(p.pts,n.x,n.y);if(pr.d<130)at.push({n,s:pr.s})}
@@ -59,7 +109,7 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
  // 3. a short stub poking past a junction (a road's last few metres) is not worth driving down
  for(let changed=true;changed;){changed=false;for(const n of nodes)if(n.arms.length===1&&n.arms[0].edge.len<1600){const e=n.arms[0].edge,o=e.a===n?e.b:e.a;
   o.arms=o.arms.filter(a=>a.edge!==e);n.arms=[];e.gone=1;changed=true}}
- NET={nodes:nodes.filter(n=>n.arms.length),edges:edges.filter(e=>!e.gone),legs:new Map(),ctl:[]};
+ NET={roads:R,nodes:nodes.filter(n=>n.arms.length),edges:edges.filter(e=>!e.gone),legs:new Map(),ctl:[]};
  NET.edges.forEach((e,i)=>{e.id=i;e.lanes={}});
  for(const n of NET.nodes){n.id=NET.nodes.indexOf(n);
   for(const a of n.arms){const e=a.edge,pts=a.dir>0?e.pts:e.pts.slice().reverse(),q=along(pts,Math.min(320,e.len/2));a.ang=Math.atan2(q.y-n.y,q.x-n.x);a.road=e.road}
@@ -90,12 +140,13 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
    else if(deg===1)d=60;
    else if(deg===2){const o=n.arms.find(b=>b!==a),bend=Math.abs(rnWrap(o.ang-a.ang-Math.PI));d=bend<.12?20:Math.max(a.road.cw,o.road.cw)*.45}
    else{d=0;for(const b of n.arms){if(b===a)continue;const sn=Math.abs(Math.sin(b.ang-a.ang));if(sn<.35)continue;d=Math.max(d,b.road.cw/2/sn)}d+=200}
-   a.r=Math.min(d,a.edge.len*.45)}}
+   a.r=Math.min(d,a.edge.len*.45)}
+  if(deg>2)rnCorners(n);else{for(const a of n.arms)a.kp=a.km=0;if(deg===2){rnElbow(n);const [a,b]=n.arms,o=Math.abs(a.road.lane-b.road.lane)*5;if(!n.elb&&o>60)for(const k of n.arms)k.rd=Math.min(k.edge.len*.45,Math.max(k.r,o))}}}   // rd: where the two are not equally wide, they drift across over a longer way
  // 6. what gets painted: each road skips its markings through a junction; each junction is painted by whoever paints its roads
  for(const q of R){q.gaps=[];if(q.mroad)q.mroad.net=q;else if(q.q)q.q.net=q}
  NET.boxes={};
- for(const n of NET.nodes){const deg=n.arms.length;if(deg<3)continue;
-  for(const a of n.arms){const q=a.road,s=rnProj(q.pts,n.x,n.y).s;q.gaps.push([s-a.r-30,s+a.r+30])}
+ for(const n of NET.nodes){const deg=n.arms.length;if(deg<3&&!n.elb)continue;
+  for(const a of n.arms){const q=a.road,s=rnProj(q.pts,n.x,n.y).s;const m=a.r+(n.elb?0:30);q.gaps.push([s-m,s+m])}
   n.sys=n.arms.some(a=>a.road.zone==='gov')?'gov':(n.arms.find(a=>a.road.town)||{road:{zone:'main'}}).road.zone;
   n.sty=n.arms.reduce((b,a)=>a.road.cw>b.road.cw?a:b).road.style;
   const m=Math.max(...n.arms.map(a=>a.r))+(n.ctl==='round'?400:300),box={x:n.x-m,y:n.y-m,w:m*2,h:m*2,n};(NET.boxes[n.sys]=NET.boxes[n.sys]||[]).push(box);
@@ -120,12 +171,22 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
    if(room)break}
   if(!room){cx=n.x;cy=n.y}
   const E={x:n.x,y:n.y,ux,uy,cx,cy,R,room,q,ext:Math.max(0,(cx-n.x)*ux+(cy-n.y)*uy),cu:(cx-n.x)*ux+(cy-n.y)*uy};NET.ends.push(E);n.end=E;
+  if(room){E.rr=(R-q.kerb)*.58;a.r=Math.min(a.edge.len*.45,Math.max(60,E.rr*.5-E.cu+320))}   // they drive round it: rr is the middle of their way
+  const hk=q.cw/2+rnKw(q)/2,rk=R-q.kerb,inB=d=>o=>{const p=rnArmPt(n,a,d,o);return Math.hypot(p[0]-cx,p[1]-cy)<rk};
+  if(room){for(const [k,o] of [['kp',hk],['km',-hk]]){let d=0;while(d<R*2&&inB(d)(o))d+=10;a[k]=d;if(!d){let e=0;while(e<E.ext+R*.6&&!inB(-e)(o))e+=10;if(e>=E.ext+R*.6)e=E.ext;if(e>20)(E.run=E.run||[]).push([rnArmPt(n,a,0,o),rnArmPt(n,a,-e,o)])}}   // round the turning circle, from one side of the road to the other
+   const f=Math.atan2(uy,ux),out=g=>{const x=cx+Math.cos(g)*(rk+9),y=cy+Math.sin(g)*(rk+9),dx=x-n.x,dy=y-n.y;return !(Math.abs(-dx*uy+dy*ux)<q.cw/2&&Math.cos(g-f)<0)};let g0=f,g1=f;while(g0>f-Math.PI&&out(g0-.04))g0-=.04;while(g1<f+Math.PI&&out(g1+.04))g1+=.04;
+   E.ring=[];for(let i=0,m=Math.ceil((g1-g0)/.09);i<=m;i++){const g=g0+(g1-g0)*i/m;E.ring.push([cx+Math.cos(g)*(rk+9),cy+Math.sin(g)*(rk+9)])}}
+  else{a.kp=a.km=q.kerb;(E.run=[]).push([rnArmPt(n,a,q.kerb,-q.cw/2),rnArmPt(n,a,q.kerb,q.cw/2)])}
   if(room){fillCircle(cx,cy,R,0);if(E.ext)fillCapsule(n.x,n.y,cx,cy,q.w/2,0)}
   const m=R+60;add({x:cx-m,y:cy-m,w:m*2,h:m*2,layer:7.385,road:1,draw:()=>rnDrawEnd(E)})}
+ // 6c. a median stops short of junctions, of the end of its road and of where the road runs into another one
+ for(const q of R)if(q.median){const e=[[-1e3,130],[q.len-130,q.len+1e3]];for(const n of NET.nodes)if(n.arms.length===1&&n.arms[0].road===q){const s=rnProj(q.pts,n.x,n.y).s;e.push([s-700,s+700])}q.med=rnPieces(0,q.len,[...q.gaps.map(([u,v])=>[u-q.median/2-15,v+q.median/2+15]),...e]).filter(([u,v])=>v-u>240)}
+ // 6d. nobody strolls down the middle of a bend: those who were on the footpath there step back onto it
+ for(const p of PEOPLE)if(p.a&&p.b)for(const k of ['a','b'])for(const q of rnTurns(p[k].x,p[k].y)){const e=p[k];const o=q.d<q.h+12&&q.d>q.h-300?q.h+Math.min(45,q.k*.5):0;if(!o)continue;const f=q.d>1?o/q.d:0,x=q.x+(e.x-q.x)*f,y=q.y+(e.y-q.y)*f;if(f&&!worldBlocked(x,y,18))p[k]={...e,x,y}}
  // 7. the vehicles, spread along every lane
  for(const e of NET.edges)for(const dir of [1,-1]){const p=e.road,ln=rnLane(e,dir),L=lenOf(ln);
   const gap=p.sobo?1300:p.zone==='main'?2600:p.zone==='gov'?(p.light?3800:2600):p.style==='blr'?(p.jam?700:1900):p.style==='lux'?3600:3000;
-  for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const c={i:GOV.cars.length,kf:1,gf:1};rnFresh(c,p,r);
+  for(let s=r()*gap*.6;s<L-250;s+=gap*(.75+r()*.7)){const c={i:GOV.cars.length};rnFresh(c,p,r);
    const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);
    c.leg=rnLeg(N,ain,rnChoose(c,N,ain,r));c.route=c.leg.pts;c.len=c.leg.len;c.s=s;GOV.cars.push(c)}}}
 // what drives on a road: autos and bikes on the light ones, taxis and buses in South Bombay, cars and taxis in Appa Heights
@@ -134,11 +195,12 @@ const RN_SOBO=()=>['taxi','taxi','taxi','bus','bus','car','car','bike','truck'].
 const rnKinds=p=>p.zone==='fort'||p.sobo?RN_SOBO():p.light?RN_LIGHT():p.style==='lux'?RN_POSH():KINDS;
 const RN_COLS=['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a','#d4b106','#5b6770','#8a1f2b'];
 function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r()*kinds.length)];   // a brand-new vehicle (in place of whatever c was), for road p
- for(const k of ['mod','tuk','livery','blr','wrecked','burnt','fuse','blastAt','wreckAt','stuck','honk','braking','goLeg','waitAt','offT','life'])delete c[k];
+ for(const k of ['mod','tuk','livery','blr','wrecked','burnt','fuse','blastAt','wreckAt','stuck','honk','braking','goLeg','waitAt','offT','life','back','brT'])delete c[k];
  Object.assign(c,{...K,v:K.v*(.85+r()*.3),col:RN_COLS[Math.floor(r()*RN_COLS.length)],zone:p.zone,road:p,hp:100});
  if((c.k==='car'||c.k==='bike')&&(((save.jobs||{}).salim||0)>=2||((save.heist||{}).stage||0)>=1)&&r()<(c.k==='bike'?(p.style==='lux'?.35:.06):(p.style==='lux'?.2:.02)))modCar(c,r);   // only once Salim has asked you for one (js/jobs.js). Cars: 1 in 50 (1 in 5 in Appa Heights); bikes: 3 in 50 (about 1 in 3 there)
    // very rarely a modded car or bike: someone's pride and joy (in rich Appa Heights, about one car in three)
  if(c.k==='bike'&&!c.mod&&r()<.3){c.tuk=1;c.col=['#2a9d8f','#e76f51','#e9c46a','#8a3ffc','#2f9d44','#d62f5a'][Math.floor(r()*6)]}   // about one bike in three is a tuk tuk (the three-wheeler from FILMI MOTORS, js/dealer.js)
+ c.cur=c.v*.8;   // how fast it is going just now
  if(p.style==='blr'){c.blr=1;if(c.k==='bus'&&p.zone==='blr')c.livery=['#1f5fa8','#3a7ad0','BMTC']}
  return c}
 // ---------- keeping the traffic fresh ----------
@@ -157,11 +219,12 @@ function rnSpot(c,grid,CELL2){   // somewhere clear on a random lane, out of sig
 function rnRecycle(c,dt,p,grid,CELL2){if(c.fuse||c.coming||c.free)return;
  if(!rnOffView(p)){c.offT=0;return}c.offT=(c.offT||0)+dt;c.life??=30+Math.random()*60;
  if((c.stuck||0)>10&&c.offT>8){const sp=rnSpot(c,grid,CELL2);if(sp){const [leg,s0,road]=sp;rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;RECYCLE.unjammed++}return}   // stuck in a jam: lifted out
- if(c.offT>c.life){const road=c.road||(c.leg&&c.leg.node.arms[c.leg.ain].road);if(!road)return;rnFresh(c,road);RECYCLE.swapped++}}   // turned off; a new one in its place
+ if(c.offT>c.life){const road=c.road||(c.leg&&c.leg.node.arms[c.leg.ain].road);if(!road)return;const v=c.cur;rnFresh(c,road);if(v!=null)c.cur=Math.min(c.cur,v);RECYCLE.swapped++}}   // turned off; a new one in its place
 function rnLane(e,dir){let ln=e.lanes[dir];if(ln)return ln;   // one direction's lane along an edge, from stop line to stop line
  const from=dir>0?e.a:e.b,to=dir>0?e.b:e.a,af=from.arms.find(a=>a.edge===e&&a.dir===dir),at=to.arms.find(a=>a.edge===e&&a.dir===-dir);
- const pts=dir>0?e.pts:e.pts.slice().reverse();let r0=af?af.r:0,r1=at?at.r:0;if(r0+r1>e.len-60){const k=(e.len-60)/(r0+r1);r0*=k;r1*=k}
- ln=roundRoute(rnOffset(rnSub(pts,r0,e.len-r1),e.road.lane),700);return e.lanes[dir]=ln}
+ const pts=dir>0?e.pts:e.pts.slice().reverse();let r0=af?af.rd||af.r:0,r1=at?at.rd||at.r:0;if(r0+r1>e.len-60){const k=(e.len-60)/(r0+r1);r0*=k;r1*=k}
+ ln=rnOffset(rnSub(pts,r0,e.len-r1),e.road.lane);let sharp=0;for(let i=1;i<ln.length-1;i++)sharp=Math.max(sharp,Math.abs(rnWrap(Math.atan2(ln[i+1][1]-ln[i][1],ln[i+1][0]-ln[i][0])-Math.atan2(ln[i][1]-ln[i-1][1],ln[i][0]-ln[i-1][0]))));
+ if(sharp>.2)ln=roundRoute(ln,700);return e.lanes[dir]=ln}
 function rnChoose(c,N,ain,rand=Math.random){   // which way to go at a junction: mostly straight on, never back the way it came unless it has to
  const lightK=c.k==='auto'||c.k==='bike',inA=N.arms[ain];let opts=[];
  N.arms.forEach((a,j)=>{if(j===ain||(a.road.light&&!lightK))return;const turn=Math.abs(rnWrap(a.ang-inA.ang-Math.PI));opts.push({j,w:turn<.5?3:1,a})});
@@ -176,21 +239,36 @@ function rnLeg(N,ain,aout){const key=N.id+':'+ain+':'+aout;let L=NET.legs.get(ke
   const E=[N.x+Math.cos(ai)*RN_RING,N.y+Math.sin(ai)*RN_RING],X=[N.x+Math.cos(ai+sw)*RN_RING,N.y+Math.sin(ai+sw)*RN_RING],dE=Math.hypot(E[0]-p0[0],E[1]-p0[1]),dX=Math.hypot(X[0]-p3[0],X[1]-p3[1]);
   turn=rnBez(p0,h0,E,ai+Math.PI/2,dE*.45);const n=Math.ceil(sw/.12);for(let i=1;i<n;i++){const g=ai+sw*i/n;turn.push([N.x+Math.cos(g)*RN_RING,N.y+Math.sin(g)*RN_RING])}
   turn.push(...rnBez(X,ai+sw+Math.PI/2,p3,h1,dX*.45));turn=turn.filter((p,i)=>!i||Math.hypot(p[0]-turn[i-1][0],p[1]-turn[i-1][1])>.5);L={entry:E}}
+ else if(ain===aout&&N.end&&N.end.room){const {cx,cy,rr,ux,uy}=N.end,f=Math.atan2(uy,ux),g0=f-Math.PI*2/3,sw=Math.PI*4/3,on=g=>[cx+Math.cos(g)*rr,cy+Math.sin(g)*rr],E=on(g0),X=on(g0+sw);   // round the turning circle and back
+  turn=rnBez(p0,h0,E,g0+Math.PI/2,Math.hypot(E[0]-p0[0],E[1]-p0[1])*.42);for(let i=1,n=Math.ceil(sw/.11);i<n;i++)turn.push(on(g0+sw*i/n));turn.push(...rnBez(X,g0+sw+Math.PI/2,p3,h1,Math.hypot(X[0]-p3[0],X[1]-p3[1])*.42));L={}}
+ else if(N.elb){const c=rnWrap(B.ang-A.ang-Math.PI),t=Math.abs(c),r=N.elb.T/Math.tan(Math.max(t,.02)/2)+A.road.lane*(c>0?1:-1);turn=rnBez(p0,h0,p3,h1,t<.1?N.elb.T*.7:4/3*Math.tan(t/4)*r);L={}}   // round a bend, keeping to its own side
  else{const d=Math.hypot(p3[0]-p0[0],p3[1]-p0[1]);turn=rnBez(p0,h0,p3,h1,ain===aout?Math.max(280,A.road.lane*1.7):d*.42);L={}}
  const pts=rnSpeeds([...inL,...turn.slice(1)]);
  const dh=ain===aout?1:rnWrap(B.ang-A.ang-Math.PI);
- Object.assign(L,{pts,len:lenOf(pts),stopS:lenOf(inL),node:N,ain,aout,turn:dh<-.45?-1:dh>.45?1:0,sf:A.edge.road.style==='blr'?.6:A.edge.road.light&&A.edge.road.zone==='gov'?.8:1});
+ Object.assign(L,{pts,inL,outL,len:lenOf(pts),stopS:lenOf(inL),node:N,ain,aout,turn:dh<-.45?-1:dh>.45?1:0,sf:A.edge.road.style==='blr'?.6:A.edge.road.light&&A.edge.road.zone==='gov'?.8:1});
  NET.legs.set(key,L);return L}
 function rnNext(c){const L=c.leg,B=L.node.arms[L.aout],e=B.edge,dir=B.dir,N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);return rnLeg(N,ain,rnChoose(c,N,ain))}
 function rnLight(N,g){const T=N.green+N.amber+N.red,tt=(ROADT+N.off)%(T*N.groups),slot=Math.floor(tt/T),w=tt-slot*T;return slot!==g?'r':w<N.green?'g':w<N.green+N.amber?'a':'r'}
 function rnMayGo(c,L,dS){const N=L.node,A=N.arms[L.ain];   // may this driver go on past the stop line?
- if(N.ctl==='lights'){const s=rnLight(N,A.g);return s==='g'||(s==='a'&&dS<c.l/2+170)}
+ if(N.ctl==='lights'){const s=rnLight(N,A.g);return s==='g'||(s==='a'&&(c.cur||0)**2/1500>dS-c.l/2-30)}   // on amber: only if he could not stop any more
  if(c.goLeg===L||(N.ctl==='stop'&&!A.stop))return true;   // cleared already, or on the main road
  if(dS-c.l/2>80){c.waitAt=0;return false}   // still rolling up to the line
  if(!c.waitAt)c.waitAt=ROADT;const w=ROADT-c.waitAt;
  if(N.ctl==='stop'&&w<.9)return false;   // a full stop first
  const clear=N.ctl==='round'?!N.ins.some(q=>Math.hypot(q.x-L.entry[0],q.y-L.entry[1])<950):N.busy===0&&N.near===0;
  if((clear&&ROADT-(N.lastGo||-9)>.8)||w>7){c.goLeg=L;N.lastGo=ROADT;c.waitAt=0;return true}return false}
+// ---------- how they drive ----------
+// Both axles stay on the lane and the body points from the back one to the front one, so a car swings into a turn and out
+// of it bit by bit (a bus more slowly than a bike), the way yours does. c.cur is how fast it is going just now: that
+// takes time to build up and time to lose, so they pull away, ease up to a red light and queue up behind each other.
+const RP={x:0,y:0,i:1,rem:0};
+function rnAt(path,d){if(!path._c)along(path,0);const c=path._c;let lo=1,hi=path.length-1;while(lo<hi){const m=(lo+hi)>>1;if(c[m]<d)lo=m+1;else hi=m}   // like along(), into RP
+ const a=path[lo-1],b=path[lo],q=(d-c[lo-1])/(c[lo]-c[lo-1]||1);RP.x=a[0]+(b[0]-a[0])*q;RP.y=a[1]+(b[1]-a[1])*q;RP.i=lo;RP.rem=c[lo]-d}
+function rnPoint(c,s){const L=c.leg,b=c.back;if(s>L.len)rnAt(L.outL,s-L.len);else if(s<0&&b&&b.outL===L.inL)rnAt(b.pts,b.len+s);else rnAt(L.pts,s)}   // a point on his way: also just past the end of this leg, or still on the last one
+function rnPose(c){const b=c.l*.3,s=c.s;rnPoint(c,s-b);const x0=RP.x,y0=RP.y;rnPoint(c,s+b);const x1=RP.x,y1=RP.y,on=s+b<=c.leg.len,i=on?RP.i:c.leg.pts.length-1,rem=on?RP.rem:0;
+ let x=(x0+x1)/2,y=(y0+y1)/2;if(c.l>600){rnPoint(c,s);x=(x+RP.x)/2;y=(y+RP.y)/2}   // a long one swings wide, or its side would be on the footpath
+ return{x,y,ang:Math.atan2(y1-y0,x1-x0),i,rem}}
+const RN_PULL={bike:380,auto:260,car:300,taxi:300,truck:160,bus:150},RN_BRAKE=430,RN_HARD=1700;   // pulling away, braking for something he saw coming, and stamping on it
 function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
  const CELL2=TG.CELL,due=trafficTick%3===0||TG.cars!==cars||TG.n!==cars.length||performance.now()-TG.at>200,grid=due?trafficGrid(cars):TG.grid,X=TG.x,Y=TG.y;   // who is where (js/vehicles.js), so each car only looks at the cars near it
  if(due){for(const N of NET.ctl){N.busy=0;N.near=0;N.ins=[]}
@@ -202,105 +280,39 @@ function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
   if(fx0>x2||fy0>y2){if((n+trafficTick)%16)continue;dt1=dt*16}else if(fx0>x1||fy0>y1){if((n+trafficTick)%4)continue;dt1=dt*4}   // off screen: less often, in bigger steps
   const c=cars[n];if(!c)break;const p=carPos(c);   // (someone may have been taken out of the traffic meanwhile)
   rnRecycle(c,dt1,p,grid,CELL2);
-  const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
+  const fx=Math.cos(p.ang),fy=Math.sin(p.ang),L=c.leg,top=c.v*(L?L.sf:1),was=c.cur??top;
+  let want=c.wrecked?0:top*rnLimit(c.route,p.i,p.rem??0),need=c.wrecked?900:0,room=1e9,blocked=false;
+  // something ahead: gap pixels of clear road left before it, and it is doing v itself
+  const slow=(gap,v)=>{const u=gap>0?v+Math.sqrt(2*RN_BRAKE*gap):v*.7;if(u<want)want=u;if(was>v)need=Math.max(need,gap>0?(was-v)*(was-v)/2/Math.max(gap,12):Math.min(RN_HARD,(was-v)*9));room=Math.min(room,Math.max(0,gap+v*dt1))};
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
+  const look=was*was/(2*RN_BRAKE)+110+(dt1>dt?was*dt1:0),mine=(o,ang,v)=>Math.max(0,v*Math.cos(ang-p.ang));   // how far on he has to look, and how fast someone else is going his way
   const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
-  let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
-  if(!stop){const ci=Math.floor(p.x/CELL2),cj=Math.floor(p.y/CELL2);
-   for(let i=ci-1;i<=ci+1&&!stop;i++)for(let j=cj-1;j<=cj+1&&!stop;j++)for(const m of grid.get(i*4096+j)||[]){if(m===n||Math.abs(X[m]-p.x)>1500||Math.abs(Y[m]-p.y)>1500)continue;const o=cars[m],q=carPos(o);
-    if(!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
-    const turn=Math.abs(rnWrap(q.ang-p.ang));
-    if((c.stuck||0)>4&&c.i<o.i&&(o.stuck||0)>4)continue;   // two drivers nose to nose, each waiting for the other: the first one goes
-    if(turn<.8||c.i>o.i){stop=true;break}}}   // queue behind cars going your way; at a crossing the later car gives way
-  c.stuck=stop&&!forMe?(c.stuck||0)+dt1:0;
-  c.honk=forMe&&!c.wrecked;
-  const L=c.leg;let gf=1,hold=1e9;
-  if(L&&L.node.ctl&&!c.wrecked){const dS=L.stopS-c.s;if(dS>0&&dS<1200&&!rnMayGo(c,L,dS)){gf=Math.max(0,Math.min(1,(dS-c.l/2-40)/650));hold=L.stopS-c.l/2-30}}   // easing up to the stop line, and never past it
-  const k=c.route._k;let kt=1;if(k){const i=p.i||1;kt=Math.min(k[i]||1,k[Math.min(k.length-1,i+3)]||1,k[Math.min(k.length-1,i+7)]||1)}   // and for the bend coming up
-  c.kf=(c.kf||1)+(kt-(c.kf||1))*Math.min(1,dt1*2.5);c.gf=gf<(c.gf??1)?gf:(c.gf??1)+(gf-(c.gf??1))*Math.min(1,dt1*1.4);
-  c.braking=!c.wrecked&&(stop||c.gf<.9||kt<c.kf-.08);
-  if(!stop&&!c.wrecked){c.s=Math.max(c.s,Math.min(hold,c.s+c.v*(L?L.sf:1)*c.kf*c.gf*dt1));if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}
-  for(let g=0;c.s>c.len&&g<6;g++){if(!c.leg){c.s=0;break}c.s-=c.len;c.leg=rnNext(c);c.route=c.leg.pts;c.len=c.leg.len;c.goLeg=null;c.waitAt=0}
+  if(area==='dharavi'){const dx=P.x-p.x,dy=P.y-p.y,f=dx*fx+dy*fy;if(f>0&&f<look+900){const side=Math.abs(-dx*fy+dy*fx);
+   if(driving){if(side<(c.w+driving.w)/2+10)slow(f-(c.l+driving.l)/2-110,mine(driving,driving.ang,driving.v0||0))}
+   else if(side<c.w/2+R+10&&(forMe||f>c.l/2+R+170))slow(f-c.l/2-R-100,0)}}
+  for(const o of PARKED){const q=vPos(o),dx=q.x-p.x,dy=q.y-p.y;if(Math.abs(dx)>1500||Math.abs(dy)>1500)continue;const f=dx*fx+dy*fy,g=f-(c.l+o.l)/2;   // and for anything parked in the road
+   if(f>0&&g<look&&Math.abs(-dx*fy+dy*fx)<(c.w+o.w)/2+20){slow(g-70,mine(o,q.ang,o.v0||0));if(g<90)blocked=true}}
+  {const ci=Math.floor(p.x/CELL2),cj=Math.floor(p.y/CELL2);
+   for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)for(const m of grid.get(i*4096+j)||[]){if(m===n)continue;const ax=X[m]-p.x,ay=Y[m]-p.y;if(ax*fx+ay*fy<-60||Math.abs(ax)>1500||Math.abs(ay)>1500)continue;
+    const o=cars[m],M=o.leg;if(L&&M&&M!==L&&M.node===L.node&&M.aout===L.aout&&c.s>L.stopS-40&&o.s>M.stopS-40&&!o.wrecked){const d=c.len-c.s-o.len+o.s;if(d>0||!d&&c.i>o.i){slow(d-(c.l+o.l)/2-50,o.cur||0);continue}}   // two of them turning into the same road: whoever is nearest it goes first
+    const q=carPos(o),dx=q.x-p.x,dy=q.y-p.y,f=dx*fx+dy*fy,g=f-(c.l+o.l)/2,half=(c.w+o.w)/2+20;if(f<=0||g>=look)continue;
+    const side=Math.abs(-dx*fy+dy*fx),turn=Math.abs(rnWrap(q.ang-p.ang));
+    if(g<90){if(side>=half)continue;
+     if((c.stuck||0)>4&&c.i<o.i&&(o.stuck||0)>4)continue;   // two drivers nose to nose, each waiting for the other: the first one goes
+     if(turn<.8||c.i>o.i){slow(g-70,turn<.8?mine(o,q.ang,o.wrecked?0:o.cur||0):0);blocked=true}continue}   // queue behind cars going your way; at a crossing the later car gives way
+    if(turn>.8||side>700)continue;   // further on: only someone going the same way, and only if he is on the way I am going
+    if(L){rnPoint(c,Math.min(c.s+f,L.len+1500));if(Math.hypot(RP.x-q.x,RP.y-q.y)>=half)continue}else if(side>=half)continue;
+    slow(g-70,mine(o,q.ang,o.wrecked?0:o.cur||0))}}
+  let hold=1e9;
+  if(L&&L.node.ctl&&!c.wrecked){const dS=L.stopS-c.s;if(dS>0&&dS<1400&&!rnMayGo(c,L,dS)){hold=L.stopS-c.l/2-30;slow(hold-c.s,0)}}   // easing up to the stop line, and never past it
+  let cur=was;if(want<was)cur=Math.max(want,was-Math.max(480,Math.min(RN_HARD,need*1.25))*dt1);else cur=Math.min(want,was+(RN_PULL[c.k]||280)*(1-.5*Math.min(1,was/top))*dt1);
+  if(want<14&&cur<14)cur=0;c.cur=cur;
+  c.stuck=blocked&&!forMe&&cur<30?(c.stuck||0)+dt1:0;c.honk=forMe&&!c.wrecked&&cur<60;
+  c.brT=(was-cur)/dt1>130||cur<14&&want<60?.25:(c.brT||0)-dt1;c.braking=!c.wrecked&&c.brT>0;
+  if(cur>0){c.s=Math.max(c.s,Math.min(hold,c.s+Math.min(cur*dt1,dt1>dt?room:1e9)));if(cur>60&&Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}
+  for(let g=0;c.s>c.len&&g<6;g++){if(!L){c.s=0;break}c.s-=c.len;const b=c.leg;c.leg=rnNext(c);c.back=b;c.route=c.leg.pts;c.len=c.leg.len;c.goLeg=null;c.waitAt=0}
   const q=carPos(c);X[n]=q.x;Y[n]=q.y}}
 
-// ---------- painting the roads (G is the tile canvas, in world coordinates) ----------
-const RN_TAR={main:'#3b3a37',mid:'#42403c',lux:'#363533',blr:'#3e3b37',gov:'#42403c'};
-const RN_KERB=st=>st==='lux'?['#ece8dc','#2b2926']:['#d4ae3e','#2b2926'];   // kerb stones painted in stripes, as on every Mumbai main road
-function rnPieces(s0,s1,gaps){let out=[[s0,s1]];   // the stretches of [s0,s1] not inside a junction
- for(const [g0,g1] of gaps){const nx=[];for(const [a,b] of out){if(g1<=a||g0>=b){nx.push([a,b]);continue}if(g0>a)nx.push([a,g0]);if(g1<b)nx.push([g1,b])}out=nx}return out}
-function rnDrawEnd(E){const {q,R,cx,cy,ux,uy}=E,k=q.kerb||110,st=q.style,tar=RN_TAR[st]||RN_TAR.mid,fp=st==='lux'?'#b3ab9a':st==='blr'?'#837c70':'#7d766a',[c1,c2]=RN_KERB(st);
- const px=-uy,py=ux,hw=q.w/2,ang=Math.atan2(uy,ux);
- if(E.room){if(E.ext){G.save();G.translate(E.x,E.y);G.rotate(ang);gr(-10,-hw,E.ext+10,q.w,fp);gr(-10,-hw+k,E.ext+10,q.w-2*k,tar);   // the road carries on a little way to its turning circle
-   for(const sy of [-hw+k-9,hw-k-9]){gr(-10,sy,E.ext+10,18,c1);for(let x=50;x<E.ext;x+=120)gr(x,sy,60,18,c2)}G.restore()}
-  gd(cx,cy,R,fp);for(let t=0;t<6.28;t+=.21)gl([[cx+Math.cos(t)*(R-k),cy+Math.sin(t)*(R-k)],[cx+Math.cos(t)*R,cy+Math.sin(t)*R]],'rgba(0,0,0,.12)',3);   // paving round the bulb
-  gd(cx,cy,R-k,tar);const kr=R-k+9;G.lineWidth=18;G.strokeStyle=c1;G.beginPath();G.arc(cx,cy,kr,0,Math.PI*2);G.stroke();G.setLineDash([60,60]);G.strokeStyle=c2;G.stroke();G.setLineDash([]);
-  G.save();G.translate(E.x,E.y);G.rotate(ang);gr(E.cu-R-30,-hw+k,R+30,q.w-k*2,tar);G.restore();   // the carriageway runs into the bulb
-  if(st==='lux'&&R-k>q.w*.55){gd(cx,cy,R*.24,'#c8c0ac');gd(cx,cy,R*.24-16,'#5f8a46');gd(cx,cy,R*.1,'#3f6e34')}   // a planted island in the posh ones
-  else if(R-k>320){G.strokeStyle='rgba(235,230,215,.55)';G.lineWidth=10;G.setLineDash([50,50]);G.beginPath();G.arc(cx,cy,(R-k)*.5,0,Math.PI*2);G.stroke();G.setLineDash([])}
-  return}
- G.save();G.translate(E.x,E.y);G.rotate(ang);   // no room to turn: close the end off properly
- gr(-k,-hw,k,q.w,fp);for(let y=-hw;y<hw;y+=60)gr(-k,y,k,3,'rgba(0,0,0,.12)');gr(-k-9,-hw+k,18,q.w-2*k,c1);
- for(let y=-hw+k+60;y<hw-k-30;y+=150){gd(-k-60,y,20,'#2b2926');gd(-k-60,y,12,'#e8e2d0')}
- gr(-k-160,-hw+k+20,12,q.w-2*k-40,'rgba(240,235,220,.55)');G.restore();
- const sx=E.x-ux*(k+40)+px*(hw-k/2),sy=E.y-uy*(k+40)+py*(hw-k/2);gl([[sx,sy],[sx+ux*40,sy+uy*40]],'#2b2a27',10);gr(sx-40,sy-40,80,80,'#1d4f8f');gr(sx-30,sy-30,60,60,'#f0ece0');gr(sx-12,sy-30,24,42,'#c0392b')}
-function rnKerb(a,b,style,w=22){const [c1,c2]=RN_KERB(style);gl([a,b],c1,w);G.setLineDash([60,60]);gl([a,b],c2,w);G.setLineDash([])}
-function rnFoot(q,fp,style){const k=q.kerb;   // a town road's two footpaths: paving slabs, then the painted kerb stones
- const sides=q.v?[{x:q.x,y:q.y,w:k,h:q.h},{x:q.x+q.w-k,y:q.y,w:k,h:q.h}]:[{x:q.x,y:q.y,w:q.w,h:k},{x:q.x,y:q.y+q.h-k,w:q.w,h:k}];
- for(const f of sides){gr(f.x,f.y,f.w,f.h,fp);
-  if(q.v){for(let y=f.y-(f.y%60);y<f.y+f.h;y+=60)gr(f.x,y,f.w,3,'rgba(0,0,0,.12)');gr(f.x+f.w/2-1,f.y,3,f.h,'rgba(0,0,0,.07)')}
-  else{for(let x=f.x-(f.x%60);x<f.x+f.w;x+=60)gr(x,f.y,3,f.h,'rgba(0,0,0,.12)');gr(f.x,f.y+f.h/2-1,f.w,3,'rgba(0,0,0,.07)')}}
- const kw=Math.min(22,k*.32);
- if(q.v){rnKerb([q.x+k-kw/2,q.y],[q.x+k-kw/2,q.y+q.h],style,kw);rnKerb([q.x+q.w-k+kw/2,q.y],[q.x+q.w-k+kw/2,q.y+q.h],style,kw)}
- else{rnKerb([q.x,q.y+k-kw/2],[q.x+q.w,q.y+k-kw/2],style,kw);rnKerb([q.x,q.y+q.h-k+kw/2],[q.x+q.w,q.y+q.h-k+kw/2],style,kw)}}
-function rnTar(a,b,R,seed){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1||!R)return;   // wear on a straight bit of carriageway: tyre tracks, oil, repairs, grit, manholes
- const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux,P=(s,o)=>[a[0]+ux*s+nx*o,a[1]+uy*s+ny*o];
- for(const o of [R.lane,-R.lane]){for(const t of [-58,58])gl([P(0,o+t),P(len,o+t)],'rgba(0,0,0,.075)',30);gl([P(0,o),P(len,o)],'rgba(18,14,10,.07)',16)}
- for(let n=0;n<len/1500;n++){const s=seed+n*3.7,q=rnd(s)*len,o=(rnd(s+.3)-.5)*(R.cw-260),pw=140+rnd(s+.6)*300,ph=90+rnd(s+.9)*130;
-  gp([P(q,o),P(q+pw,o),P(q+pw,o+ph),P(q,o+ph)],rnd(s+.2)<.6?'rgba(0,0,0,.13)':'rgba(255,255,255,.045)')}
- for(let n=0;n<len/55;n++){const s=seed*1.3+n*1.7,p=P(rnd(s)*len,(rnd(s+.5)-.5)*(R.cw-40));gr(p[0],p[1],5+rnd(s+.1)*10,4,rnd(s+.2)<.55?'rgba(0,0,0,.17)':'rgba(255,255,255,.05)')}
- for(let q=900+rnd(seed)*900;q<len-200;q+=2100+rnd(seed+q)*900){const p=P(q,(rnd(seed+q*.01)<.5?-1:1)*Math.max(40,R.lane*.4));gd(p[0],p[1],36,'#545249');gd(p[0],p[1],29,'#34332f');
-  for(const t of [-14,0,14])gl([[p[0]-22,p[1]+t],[p[0]+22,p[1]+t]],'rgba(110,108,100,.6)',4)}}
-function rnMarkings(R,s0,s1){if(!R)return;const h=R.cw/2;   // edge lines, and down the middle a dashed white line or a double yellow one
- for(const [p,q] of rnPieces(s0,s1,R.gaps)){if(q-p<30)continue;const A=along(R.pts,p),B=along(R.pts,q),len=q-p,ux=(B.x-A.x)/len,uy=(B.y-A.y)/len,nx=-uy,ny=ux,O=o=>[[A.x+nx*o,A.y+ny*o],[B.x+nx*o,B.y+ny*o]];
-  for(const o of [-(h-34),h-34])gl(O(o),'rgba(232,228,214,.7)',10);
-  if(R.median)continue;
-  if(R.light||R.cw<560){G.setLineDash([150,150]);gl(O(0),'rgba(232,228,214,.85)',12);G.setLineDash([])}
-  else{gl(O(-12),'#d4b03c',9);gl(O(12),'#d4b03c',9);for(let t=200;t<len;t+=600){const c=[A.x+ux*t,A.y+uy*t];gd(c[0],c[1],7,'#f3eedd')}}}}   // and cat's eyes
-function rnDrawNodes(sys){if(!NET||!NET.boxes[sys])return;for(const b of tileSel(NET.boxes[sys],0))rnDrawNode(b.n)}
-function rnArmPt(n,a,d,o){const c=Math.cos(a.ang),s=Math.sin(a.ang);return[n.x+c*d-s*o,n.y+s*d+c*o]}   // d out along an arm, o across it (+ is the side traffic comes in on)
-function rnQuad(n,a,d0,d1,o0,o1){return[rnArmPt(n,a,d0,o0),rnArmPt(n,a,d1,o0),rnArmPt(n,a,d1,o1),rnArmPt(n,a,d0,o1)]}
-function rnDrawNode(n){const A=n.arms,tar=RN_TAR[n.sty]||RN_TAR.main,round=n.ctl==='round';
- if(round){gd(n.x,n.y,RN_OUTER+110,'#a39c8c');gd(n.x,n.y,RN_OUTER+110,'rgba(0,0,0,.04)')}   // a paved ring round the roundabout
- for(const a of A)gp(rnQuad(n,a,0,a.r+25,-a.road.cw/2,a.road.cw/2),RN_TAR[a.road.style]||tar);
- if(round){gd(n.x,n.y,RN_OUTER,tar);
-  for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length],a0=a.ang+Math.asin(Math.min(.95,a.road.cw/2/RN_OUTER)),a1=(b.ang<=a.ang?b.ang+Math.PI*2:b.ang)-Math.asin(Math.min(.95,b.road.cw/2/RN_OUTER));
-   if(a1<=a0)continue;const pts=[];for(let k=0;k<=24;k++){const g=a0+(a1-a0)*k/24;pts.push([n.x+Math.cos(g)*RN_OUTER,n.y+Math.sin(g)*RN_OUTER])}
-   const [c1,c2]=RN_KERB(n.sty);gl(pts,c1,22);G.setLineDash([60,60]);gl(pts,c2,22);G.setLineDash([])}}
- else for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length];let gap=b.ang-a.ang;if(i===A.length-1)gap+=Math.PI*2;if(gap<.5||gap>2.5)continue;   // round off each kerbed corner
-  const ua=[Math.cos(a.ang),Math.sin(a.ang)],ub=[Math.cos(b.ang),Math.sin(b.ang)],pa=rnArmPt(n,a,0,a.road.cw/2),pb=rnArmPt(n,b,0,-b.road.cw/2);
-  const den=ua[0]*ub[1]-ua[1]*ub[0];if(Math.abs(den)<.2)continue;const t1=((pb[0]-pa[0])*ub[1]-(pb[1]-pa[1])*ub[0])/den,C=[pa[0]+ua[0]*t1,pa[1]+ua[1]*t1];
-  const Rf=Math.min(260,a.r*.6,b.r*.6),tt=Rf/Math.tan(gap/2),Ta=[C[0]+ua[0]*tt,C[1]+ua[1]*tt],Tb=[C[0]+ub[0]*tt,C[1]+ub[1]*tt],bx=ua[0]+ub[0],by=ua[1]+ub[1],bl=Math.hypot(bx,by),dO=Rf/Math.sin(gap/2),O=[C[0]+bx/bl*dO,C[1]+by/bl*dO];
-  let g0=Math.atan2(Ta[1]-O[1],Ta[0]-O[0]),g1=Math.atan2(Tb[1]-O[1],Tb[0]-O[0]),dg=rnWrap(g1-g0);const arc=[];for(let k=0;k<=12;k++){const g=g0+dg*k/12;arc.push([O[0]+Math.cos(g)*Rf,O[1]+Math.sin(g)*Rf])}
-  gp([C,...arc],tar);gl([C,Ta],tar,26);gl([C,Tb],tar,26);const [c1,c2]=RN_KERB(n.sty);gl(arc,c1,22);G.setLineDash([50,50]);gl(arc,c2,22);G.setLineDash([])}
- if(round){gd(n.x,n.y,RN_ISLAND+16,RN_KERB(n.sty)[0]);G.setLineDash([60,60]);G.strokeStyle=RN_KERB(n.sty)[1];G.lineWidth=32;G.beginPath();G.arc(n.x,n.y,RN_ISLAND,0,7);G.stroke();G.setLineDash([]);   // the island
-  gd(n.x,n.y,RN_ISLAND-16,'#5d8743');for(let i=0;i<70;i++){const g=i/70*Math.PI*2,rr=RN_ISLAND-60+(i%2)*18;gd(n.x+Math.cos(g)*rr,n.y+Math.sin(g)*rr,15,['#e0503a','#f2c23a','#f4f0e6','#d0508a'][i%4])}
-  for(let i=0;i<240;i++){const s=n.x+i*1.7,g=rnd(s)*6.3,rr=rnd(s+.4)*(RN_ISLAND-90);gr(n.x+Math.cos(g)*rr,n.y+Math.sin(g)*rr,5,12,'rgba(150,190,90,.3)')}
-  gd(n.x+14,n.y+18,150,'rgba(0,0,0,.25)');gd(n.x,n.y,150,'#c9c1ae');gd(n.x,n.y,124,'#8e8a80');gd(n.x,n.y,110,'#4f93b4');gd(n.x-20,n.y-24,60,'rgba(255,255,255,.18)');gd(n.x,n.y,34,'#b8b1a0');   // a fountain
-  G.setLineDash([90,70]);G.strokeStyle='rgba(232,228,214,.55)';G.lineWidth=10;G.beginPath();G.arc(n.x,n.y,RN_OUTER-40,0,7);G.stroke();G.setLineDash([])}
- for(const a of A){const q=a.road,h=q.cw/2,med=(q.median||0)/2;
-  for(let o=-h+30;o<h-50;o+=76)gp(rnQuad(n,a,a.r-190,a.r-50,o,o+40),'rgba(236,232,220,.9)');   // the zebra crossing
-  if(n.ctl==='round')for(let o=med+20;o<h-40;o+=70)gp([rnArmPt(n,a,a.r-10,o),rnArmPt(n,a,a.r-10,o+46),rnArmPt(n,a,a.r-40,o+23)],'rgba(236,232,220,.9)');   // give way: shark's teeth
-  else if(n.ctl==='lights'||a.stop)gp(rnQuad(n,a,a.r-(a.stop?30:22),a.r,med,h-10),'rgba(236,232,220,.92)');   // the stop line
-  if(a.stop&&a.edge.len>a.r+700){const p=rnArmPt(n,a,a.r+170,q.lane);G.save();G.translate(p[0],p[1]);G.rotate(a.ang+Math.PI+Math.PI/2);G.font='bold 70px system-ui,sans-serif';G.textAlign='center';
-   G.save();G.scale(1,1.6);G.fillStyle='rgba(236,232,220,.85)';G.fillText('STOP',0,8);G.restore();G.restore()}
-  if(a.edge.len>a.r+1200&&n.arms.length>2)rnArrow(n,a)}}
-function rnArrow(n,a){const p=rnArmPt(n,a,a.r+480,a.road.lane),h=a.ang+Math.PI,col='rgba(236,232,220,.8)';   // what you can do at the junction ahead, painted in your lane
- let L=0,S=0,Rt=0;for(const b of n.arms){if(b===a)continue;const d=rnWrap(b.ang-h);if(Math.abs(d)<.5)S=1;else if(d<0)L=1;else Rt=1}
- G.save();G.translate(p[0],p[1]);G.rotate(h);G.fillStyle=col;G.strokeStyle=col;G.lineWidth=18;G.lineCap='butt';
- G.beginPath();G.moveTo(-170,0);G.lineTo(S?60:-10,0);G.stroke();
- if(S){G.beginPath();G.moveTo(130,0);G.lineTo(50,-36);G.lineTo(50,36);G.fill()}
- for(const [on,sg] of [[L,-1],[Rt,1]]){if(!on)continue;G.beginPath();G.moveTo(-30,0);G.quadraticCurveTo(10,0,10,sg*55);G.stroke();G.beginPath();G.moveTo(10,sg*125);G.lineTo(-26,sg*50);G.lineTo(46,sg*50);G.fill()}
- G.restore()}
 // ---------- the lights, the signs and the fountain (drawn every frame, over the traffic) ----------
 function roadFurniture(t){if(V3.recording)return V3.live.furniture(t);if(!NET)return;const v={l:camX-600,r:camX+W+600,t:camY-600,b:camY+H+600};
  for(const n of NET.ctl){if(n.x<v.l-1200||n.x>v.r+1200||n.y<v.t-1200||n.y>v.b+1200)continue;

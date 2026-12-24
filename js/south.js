@@ -264,9 +264,9 @@ function drawSeaLink(k,f){const L=SEA_LINK.pts,[a,b]=L[k-1],[c,d]=L[k],len=Math.
  if(clip){G.save();polyPath(clip);G.clip()}drawSeaSpan(k,f,a,b,c,d,len,ux,uy,nx,ny,R,cw);if(clip)G.restore()}
 function drawSeaSpan(k,f,a,b,c,d,len,ux,uy,nx,ny,R,cw){const glr=(p,c,w)=>gl(p,c,w,'round');const L=SEA_LINK.pts;
  G.lineCap='round';if(f===0){if(k>1&&k<L.length-1){glr([[a+40,b+70],[c+40,d+70]],'rgba(0,0,0,.28)',SEA_LINK.w+200);for(let s=0;s<len;s+=1400){gd(a+ux*s+40,b+uy*s+160,160,'rgba(0,0,0,.25)')}}return}   // its shadow on the water, and the piers' (a layer below every deck, so no shadow falls on the bridge)
- if(f===1)return glr([[a,b],[c,d]],'#8e8a80',SEA_LINK.w+90);if(f===2)return glr([[a,b],[c,d]],'#b4ae9f',SEA_LINK.w+40);if(f===3)return glr([[a,b],[c,d]],RN_TAR.main,cw);if(R)rnTar([a,b],[c,d],R,a*3+b);
+ if(f===1)return glr([[a,b],[c,d]],'#8e8a80',SEA_LINK.w+90);if(f===2)return glr([[a,b],[c,d]],'#b4ae9f',SEA_LINK.w+40);if(f===3)return glr([[a,b],[c,d]],RN_TAR.main,cw);let s0=0;for(let i=1;i<k;i++)s0+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);if(R)rnTar(R,s0,s0+len,a*3+b);
  for(const o of [-1,1]){glr([[a+nx*o*(cw/2+30),b+ny*o*(cw/2+30)],[c+nx*o*(cw/2+30),d+ny*o*(cw/2+30)]],'#e8e2d0',22);glr([[a+nx*o*535,b+ny*o*535],[c+nx*o*535,d+ny*o*535]],'#d8d4cc',26)}
- if(R){let s0=0;for(let i=1;i<k;i++)s0+=Math.hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]);rnMarkings(R,s0,s0+len)}
+ if(R)rnMarkings(R,s0,s0+len);
  for(let s=300;s<len;s+=900)for(const o of [-1,1]){const x=a+ux*s+nx*o*520,y=b+uy*s+ny*o*520;gd(x,y,18,'#4a4f55');gd(x-nx*o*40,y-ny*o*40,14,'#fff2c0')}   // lamp posts
  if(k===SEA_LINK.longest){G.save();G.translate(a+ux*len*.5,b+uy*len*.5);G.rotate(Math.atan2(uy,ux));gt('BANDRA-WORLI SEA LINK',0,-cw/4+28,80,'rgba(240,235,220,.25)');G.restore()}}
 function drawPylon(){const p=SOUTH.pylon,L=SEA_LINK.pts;   // the cable-stayed tower where the bridge swings furthest out
@@ -389,7 +389,7 @@ function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>
  gr(DHOBI.x,DHOBI.y,DHOBI.w,DHOBI.h,'#8fa3a8');for(const q of [S.crawford.hall,S.gate.hotel,...S.sassoon.sheds,...S.stations.map(s=>s.hall)])gr(q.x,q.y,q.w,q.h,'#fff4d6');
  gr(GATEWAY.x,GATEWAY.y,GATEWAY.w,GATEWAY.h,'#d8ccb0');gr(SASSOON.x,SASSOON.y,SASSOON.w,SASSOON.h,'#9a948a');
  for(const b of MAIN.blds)if(b.y>40000)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const q of [...MAIN.malls,...MAIN.clinics,...MAIN.arms])gr(q.x,q.y,q.w,q.h,'#fff4d6');
- for(const rd of SROADS)if(!rd.bridge)gl(rd.pts,'#d8d0b8',rd.w*1.4,'round');{const K=S.dock;gr(K.apron.x,K.apron.y,K.apron.w,K.apron.h,'#b4ad9e');gr(K.shed.x,K.shed.y,K.shed.w,K.shed.h,'#9aa8ac');for(const q of [K.fish,K.store,K.ice])gr(q.x,q.y,q.w,q.h,'#fff4d6');for(const n of K.nets)gr(n.x,n.y,n.w,n.h,n.c)}
+ for(const rd of SROADS)if(!rd.bridge)gl(rd.net?rd.net.pts:rd.pts,'#d8d0b8',rd.w*1.4,'round');{const K=S.dock;gr(K.apron.x,K.apron.y,K.apron.w,K.apron.h,'#b4ad9e');gr(K.shed.x,K.shed.y,K.shed.w,K.shed.h,'#9aa8ac');for(const q of [K.fish,K.store,K.ice])gr(q.x,q.y,q.w,q.h,'#fff4d6');for(const n of K.nets)gr(n.x,n.y,n.w,n.h,n.c)}
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'&&inSouth(n.x,n.y)){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}
  G.restore();
  for(const j of S.dock.jetties)gl([[j.x,j.y0],[j.x,j.y1]],'#d8d0b8',j.w*1.6);gl([[-4700,35600],[-4500,37400],[-3900,38700],[-3000,39100]],'#8a867e',500,'round');   // Koliwada's jetties and its breakwater

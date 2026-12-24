@@ -3,7 +3,7 @@
 // coarser ones further off. Anything that stands up (buildings, trees, stalls, parked cars) is left out, because
 // js/3d/city.js builds it for real. Water is marked in the picture's alpha, and the shader makes it move and shine.
 (()=>{const V=V3,T=THREE,U=V.U,BASE=256,TOP=8;   // the smallest square is 2.56 m; each level is twice the last
-const WET={'#2c5566':0,'#4f6a5c':.46,'#2fb5d6':.62,'#45c4e0':.62,'#5f8a96':.55,'#4f93b4':.6,'#2f3a33':.5,'#3f7f9a':.6,'#3a7a94':.6,'#4a90a8':.6,'#9fb8bd':.72};   // water colours: how solid the painted colour stays (0: open sea)
+const WET={'#2c5566':0,'#4f6a5c':.46,'#2fb5d6':.62,'#45c4e0':.62,'#5f8a96':.55,'#4f93b4':.6,'#2f3a33':.5,'#3f7f9a':.6,'#3a7a94':.6,'#4a90a8':.6,'#9fb8bd':.72,'#4a555a':.5};   // water colours: how solid the painted colour stays (0: open sea)
 V.WET=WET;
 const fsd=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'fillStyle');
 function wetContext(g){for(const m of ['fill','fillRect']){const f=g[m];g[m]=function(...a){const s=fsd.get.call(this);if(typeof s==='string'){const k=WET[s];if(k!==undefined){const o=this.globalCompositeOperation,al=this.globalAlpha;this.globalCompositeOperation='destination-out';this.globalAlpha=1;f.apply(this,a);this.globalCompositeOperation=o;if(k){this.globalAlpha=k;f.apply(this,a)}this.globalAlpha=al;return}}return f.apply(this,a)}}return g}

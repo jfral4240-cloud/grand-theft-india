@@ -155,7 +155,7 @@ function country(){const C=COUNTRY;for(const h of C.huts)put(...mid(h),4,(A,B)=>
 // ---------- everything ----------
 V.placeAll=()=>{if(V.placed===2)return;V.placed=2;const run=(n,f)=>{try{f()}catch(e){V.lastErr=e;(V.placeErrs=V.placeErrs||[]).push(n+': '+e.stack.split('\n').slice(0,3).join(' | '))}};
  run('dharavi',V.buildDharavi);run('govandi',govandi);run('mainland',mainland);run('south',south);run('country',country);
- run('corners',()=>{for(const s of CORNER.shops||CORNER)put(s.x,s.y,5,(A,B,D)=>K.corner(A,B,D,s))});run('junctions',()=>{for(const n of NET.ctl)K.junction(n)});
+ run('corners',()=>{for(const s of CORNER.shops||CORNER)put(s.x,s.y,5,(A,B,D)=>K.corner(A,B,D,s))});run('junctions',()=>{for(const n of NET.ctl)K.junction(n)});run('roads',V.placeRoads);
  run('lamps',()=>{lampsBuild();for(const l of LAMPS)if(l.post&&!(SEA_LINK&&pathDist(SEA_LINK.pts,l.x,l.y)<560))put(l.x,l.y,7,(A,B)=>V.lampPost(A,B,l))})};
 V.bronze=A=>{A.rod([-.12,0,-.14],[-.02,.9,-.1],.13,7);A.rod([.12,0,.14],[.02,.9,.1],.13,7);A.ball(0,1.25,0,.24,.42,.3,10,7);A.ball(0,1.85,0,.16,.2,.15,9,7);A.rod([0,1.5,.28],[.55,1.75,.3],.075,6);A.rod([.55,1.75,.3],[.9,2.3,.3],.03,5);A.rod([0,1.5,-.28],[.1,.95,-.42],.075,6);A.ball(.0,2.02,0,.2,.1,.18,8,4)};
 })();

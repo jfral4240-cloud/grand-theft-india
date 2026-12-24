@@ -231,7 +231,7 @@ function roadNear(x,y){let b=null;if(typeof NET==='undefined'||!NET)return null;
 function dropCar(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);const j=WS.cars.indexOf(c);if(j>=0)WS.cars.splice(j,1);
  if(c.traffic&&GOV&&!c.wrecked){const sp=rnSpot(c,new Map(),1500);if(sp){const [leg,s0,road]=sp;for(const k of ['free','x','y','empty','locked','wcar','siren','crew','deployed','leave','traffic','route','ri','routeAt','v0','sees','lookAt','stuckT','rev','prog','taken','wander'])delete c[k];
   rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;GOV.cars.push(c)}}}   // a patrol car out of the traffic goes back into it
-function patrolJoins(c){if(!WS.cars.includes(c)&&GOV.cars.includes(c)){const v=c.v||500;takeFromTraffic(c);Object.assign(c,{empty:0,locked:1,wcar:1,siren:1,zone:'dharavi',v0:v,crew:2,traffic:1,stuckT:0,shotAt:0,ramAt:0});PARKED.push(c);WS.cars.push(c)}}
+function patrolJoins(c){if(!WS.cars.includes(c)&&GOV.cars.includes(c)){const v=c.cur??500;takeFromTraffic(c);Object.assign(c,{empty:0,locked:1,wcar:1,siren:1,zone:'dharavi',v0:v,crew:2,traffic:1,stuckT:0,shotAt:0,ramAt:0});PARKED.push(c);WS.cars.push(c)}}
 function deploy(c){c.deployed=1;c.v0=0;c.empty=1;c.locked=0;const n=c.crew;c.crew=0;   // the doors open and out they get
  for(let i=0;i<n;i++){const sd=i?1:-1;for(const f of [0,.3,-.3]){const x0=c.x+Math.cos(c.ang)*c.l*f-Math.sin(c.ang)*sd*(c.w/2+R+14),y0=c.y+Math.sin(c.ang)*c.l*f+Math.cos(c.ang)*sd*(c.w/2+R+14);if(!blocked(x0,y0)){makeCop(x0,y0);break}}}}
 function carTick(c,dt,now){if(c===driving)return;const dP=Math.hypot(P.x-c.x,P.y-c.y),five=WS.stars>=5;
@@ -248,8 +248,8 @@ function carTick(c,dt,now){if(c===driving)return;const dP=Math.hypot(P.x-c.x,P.y
    c.route=typeof NET!=='undefined'&&NET?netRoute(c.x,c.y,g.x,g.y)||[[g.x,g.y]]:[[g.x,g.y]];c.ri=0;want*=.8}
   const r=c.route;while(c.ri<r.length-1&&Math.hypot(r[c.ri][0]-c.x,r[c.ri][1]-c.y)<260)c.ri++;tx=r[c.ri][0];ty=r[c.ri][1];if(c.ri>=r.length-1&&Math.hypot(tx-c.x,ty-c.y)<300)c.ri=r.length;want*=.85}
  const stop=!driving&&c.sees&&dP<620;   // you're on foot and they're on to you: pull up and get out
- if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);c.ang+=(c.revDir||1)*1.6*dt}
- else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));c.ang+=Math.max(-3*dt,Math.min(3*dt,diff));
+ if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);steerTo(c,-(c.revDir||1)*9,1.8,dt)}
+ else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));steerTo(c,diff,3,dt);
   if(stop)want=0;else if(c.sees){const you=driving?Math.abs(driving.v0):0;if(dP<650)want=Math.min(want,Math.max(480,you+300))}
   if(Math.abs(diff)>1)want*=.4;else if(Math.abs(diff)>.5)want*=.7;
   c.v0+=Math.max(-2200*dt,Math.min((five?1200:950)*dt,want-c.v0))}

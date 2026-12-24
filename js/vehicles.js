@@ -32,14 +32,14 @@ const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6)
 function stopsForYou(c,ahead){if(area!=='dharavi')return false;
  if(driving)return ahead(P.x,P.y,(c.l+driving.l)/2+160,(c.w+driving.w)/2+10);
  if(!ahead(P.x,P.y,c.l/2+R+170,c.w/2+R+10)){c.sawYou=0;return false}
- if(!c.sawYou&&!ahead(P.x,P.y,c.l/2+R+(c.v>350?110:60),c.w/2+R+10))c.sawYou=1;   // seen in time: brakes
+ if(!c.sawYou&&!ahead(P.x,P.y,c.l/2+R+((c.cur??c.v)>350?110:60),c.w/2+R+10))c.sawYou=1;   // seen in time: brakes
  return!!c.sawYou}
 let carHitAt=0;
 function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!carSolid(c)||!inCar(P.x,P.y,c,R-8))return;const now=performance.now();c.sawYou=1;if(now-carHitAt<900)return;carHitAt=now;
  const p=vPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang),dx=P.x-p.x,dy=P.y-p.y,sd=-dx*fy+dy*fx>=0?1:-1;   // thrown off to the side you were on, and forward
  for(const [k,f] of [[sd,60],[-sd,60],[0,c.l/2+R+70]]){const nx=p.x+(-fy)*k*(c.w/2+R+40)+fx*f,ny=p.y+fx*k*(c.w/2+R+40)+fy*f;
   if(!worldBlocked(nx,ny)){P.x=nx;P.y=ny;break}}
- hurtPlayer(c.v>350?30:20);shake=Math.max(shake,14);
+ hurtPlayer((c.cur??c.v)>350?30:20);shake=Math.max(shake,14);
  think(['Arre! Watch where you are driving!','Ow. He did not even slow down.','That was a car. Look both ways, idiot.'][Math.floor(Math.random()*3)],2600)}
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
@@ -126,6 +126,8 @@ function driveTick(dt){const c=driving,D=DRIVE[c.k],on=(...k)=>k.some(v=>held.ha
   hitPerson(p,q,Math.min(110,sp/6),false);if(p.pos){p.pos.x+=Math.cos(c.ang)*60;p.pos.y+=Math.sin(c.ang)*60}c.v0*=.85}
  P.x=c.x;P.y=c.y;dir=c.ang;if(Math.abs(c.v0)>1)movedAt=now;
  if(area==='garage')garageDoorCheck();else if(area==='locker')lockerDoorCheck();else if(area==='dharavi'&&COUNTRY)chopDoorCheck()}   // drive in and out of Salim's
+// the drivers who go where they like (the police: js/wanted.js, js/heist.js): the wheel comes round and goes back smoothly, and a car only turns while it rolls
+function steerTo(c,diff,rate,dt){const to=Math.max(-1,Math.min(1,diff*7/rate));c.wh=(c.wh||0)+(to-(c.wh||0))*Math.min(1,dt*15);c.ang+=c.wh*rate*dt*Math.max(-1,Math.min(1,(c.v0||0)/150))}
 function unstick(c){   // nudge the vehicle to the nearest spot where it is clear of walls and other vehicles
  for(let r=30;r<=420;r+=30)for(let k=0;k<16;k++)for(const da of [0,.25,-.25]){const a=k/16*Math.PI*2,x0=c.x+Math.cos(a)*r,y0=c.y+Math.sin(a)*r;
   if(!wallAt(x0,y0,c.ang+da,c)&&!carAt(x0,y0,c.ang+da,c)){c.x=x0;c.y=y0;c.ang+=da;c.v0=0;return true}}return false}

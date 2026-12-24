@@ -230,7 +230,7 @@ function drawGovLanes(){G.save();govPath();G.clip();   // the 20 ft lanes: concr
  G.restore()}
 function drawGovRoads(){   // all of Govandi's roads at once, so junctions are proper junctions
  const fp='#7d766a',tar=RN_TAR.gov;
- for(const q of GOV.roads){gr(q.x,q.y,q.w,q.h,tar);if(q.net)rnTar(q.net.pts[0],q.net.pts[1],q.net,q.x+q.y)}
+ for(const q of GOV.roads){gr(q.x,q.y,q.w,q.h,tar);if(q.net)rnTar(q.net,0,q.net.len,q.x+q.y)}
  for(const q of GOV.roads)if(q.kerb)rnFoot(q,fp,q.light?'mid':'gov');   // footpaths and painted kerbs
  for(const j of GOV.junctions){const kv=j.vr.kerb,kh=j.hr.kerb;gr(j.x,j.y,j.w,j.h,tar);   // open the crossing, then put back the footpath where a road does not carry on
   if(!j.west)gr(j.x,j.y,kv,j.h,fp);if(!j.east)gr(j.x+j.w-kv,j.y,kv,j.h,fp);if(!j.north)gr(j.x,j.y,j.w,kh,fp);if(!j.south)gr(j.x,j.y+j.h-kh,j.w,kh,fp);
@@ -240,12 +240,9 @@ function drawGovRoads(){   // all of Govandi's roads at once, so junctions are p
   for(let x=q.x+90;x<q.x+q.w;x+=180){gd(x,ey-200,34,'#1c1c1c');gd(x,ey-200,28,x%360<180?'#e8c22a':'#2a2a2a')}gr(q.x-40,ey-30,q.w+80,22,'#6f747a');for(let x=q.x-40;x<=q.x+q.w+40;x+=120)gr(x,ey-44,16,50,'#55595e')}
  const nearJ=(rc,m)=>GOV.junctions.some(j=>hit(rc,j,m));
  for(const q of GOV.roads){const k=q.kerb,cw=(q.v?q.w:q.h)-k*2;   // lane markings, stopping short of every junction
-  if(q.median){const m=q.v?{x:q.x+q.w/2-q.median/2,y:q.y,w:q.median,h:q.h}:{x:q.x,y:q.y+q.h/2-q.median/2,w:q.w,h:q.median};
-   for(let t=0;t<(q.v?q.h:q.w);t+=100){const seg=q.v?{...m,y:q.y+t,h:100}:{...m,x:q.x+t,w:100};if(!nearJ(seg,260))gr(seg.x,seg.y,seg.w,seg.h,'#8a8170')}}
-  if(q.net)rnMarkings(q.net,0,q.net.len);
+  if(q.net){rnMarkings(q.net,0,q.net.len);rnMedian(q.net)}
   for(let t=2000;t<(q.v?q.h:q.w);t+=4500){const cx=q.v?q.x+q.w/2:q.x+t,cy=q.v?q.y+t:q.y+q.h/2;if(nearJ({x:cx-1200,y:cy-1200,w:2400,h:2400},0)||!inGovandi(cx,cy))continue;
-   const lane=q.light||cw<800?cw*.25:0;   // a road with one centre line: the name goes in a lane, clear of the dashes
-   G.save();G.translate(cx,cy);if(q.v)G.rotate(-Math.PI/2);gt(q.name,0,lane+(q.light?20:30),q.light?54:80,'rgba(240,235,220,.22)');G.restore()}}
+   rnName(q,cx,cy)}}
  for(const l of GOV.lanes)for(const q of GOV.roads){   // dropped kerbs where each lane meets a road
   const k=q.kerb;if(!k)continue;
   if(q.v&&l.h<l.w&&l.y>q.y&&l.y+l.h<q.y+q.h){if(l.x<q.x&&l.x+l.w>q.x)gr(q.x,l.y,k,l.h,'#6e675c');if(l.x<q.x+q.w&&l.x+l.w>q.x+q.w)gr(q.x+q.w-k,l.y,k,l.h,'#6e675c')}

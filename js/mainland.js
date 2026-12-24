@@ -652,17 +652,6 @@ function drawMainChunk(ch){const M=MAIN;G.save();polyPath(M.edge);G.clip();
   G.restore()}
  G.lineJoin='round';gl(M.coast,'#bba878',620);gl(M.coast,'#9c8c62',180);   // the shore: a band of sand and mud
  G.restore()}
-function drawMRoad(rd,k,part){const [a,b]=rd.pts[k-1],[c,d]=rd.pts[k];
- if(rd.kind==='path'){const snow=b<-35000||d<-35000;if(part===0)gl([[a,b],[c,d]],snow?'#d9dfe2':'#6f6250',rd.w+70,'round');else if(part===1){gl([[a,b],[c,d]],snow?'#9c8f7a':'#8c7a5c',rd.w,'round');
-  const len=Math.hypot(c-a,d-b);for(let s=0;s<len;s+=37)for(const o of [-.25,.25]){const q=s/len;gr(a+(c-a)*q-(d-b)/len*rd.w*o-6,b+(d-b)*q+(c-a)/len*rd.w*o-6,12,12,'rgba(40,32,22,.2)')}}return}
- const R=rd.net,cw=rd.w-150,len=Math.hypot(c-a,d-b),ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
- if(part===0){gl([[a,b],[c,d]],'#857f72',rd.w,'round');gl([[a,b],[c,d]],'#a8a191',rd.w-26,'round');G.setLineDash([4,44]);gl([[a,b],[c,d]],'rgba(0,0,0,.13)',rd.w-34);G.setLineDash([]);   // paved footpaths
-  for(const o of [-cw/2-11,cw/2+11])rnKerb([a+nx*o-ux*12,b+ny*o-uy*12],[c+nx*o+ux*12,d+ny*o+uy*12],'main');return}   // and the kerb, under any road that crosses
- if(part===1){gl([[a,b],[c,d]],RN_TAR.main,cw,'round');rnTar([a,b],[c,d],R,a*3+b);
-return}
- let s0=0;for(let i=1;i<k;i++)s0+=Math.hypot(rd.pts[i][0]-rd.pts[i-1][0],rd.pts[i][1]-rd.pts[i-1][1]);
- rnMarkings(R,s0,s0+len);
- if(len>5000&&k===1){G.save();G.translate(a+(c-a)*.25,b+(d-b)*.25);let ang=Math.atan2(d-b,c-a);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;G.rotate(ang);gt(rd.name,0,-rd.w/4+30,80,'rgba(240,235,220,.22)');G.restore()}}
 const MROOFS=['#8e8a80','#a7a395','#6e675f','#9a8a6a','#7d8a8f','#b5ae9e','#8a7f70'];
 function drawMBld(b){const s=b.seed;gr(b.x+30+b.floors*12,b.y+30+b.floors*12,b.w,b.h,'rgba(0,0,0,.32)');
  if(b.kind==='tile'){gr(b.x,b.y,b.w,b.h,['#9a5a3e','#8a4a34','#a8643f'][s%3]);const h=b.w>b.h;
@@ -747,7 +736,7 @@ function drawTownLanes(T){T={...T,lanes:tileSel(T.lanes,60)};G.save();polyPath(T
  G.restore()}
 function drawTownRoads(T){T={...T,roads:tileSel(T.roads,400),junctions:tileSel(T.junctions,2600),lanes:tileSel(T.lanes,400)};G.save();polyPath(T.poly);G.clip();const lux=T.style==='lux',blr=T.style==='blr';   // a town's roads all at once, so junctions are proper junctions
  const fp=lux?'#b3ab9a':blr?'#837c70':'#7d766a',tar=RN_TAR[T.style]||RN_TAR.mid;
- for(const q of T.roads){gr(q.x,q.y,q.w,q.h,tar);if(q.net)rnTar(q.net.pts[0],q.net.pts[1],q.net,q.x+q.y)}
+ for(const q of T.roads){gr(q.x,q.y,q.w,q.h,tar);if(q.net)rnTar(q.net,0,q.net.len,q.x+q.y)}
  for(const q of T.roads)if(q.kerb)rnFoot(q,fp,T.style);
  for(const j of T.junctions){const kv=j.vr.kerb,kh=j.hr.kerb;gr(j.x,j.y,j.w,j.h,tar);
   if(!j.west)gr(j.x,j.y,kv,j.h,fp);if(!j.east)gr(j.x+j.w-kv,j.y,kv,j.h,fp);if(!j.north)gr(j.x,j.y,j.w,kh,fp);if(!j.south)gr(j.x,j.y+j.h-kh,j.w,kh,fp);
@@ -755,17 +744,14 @@ function drawTownRoads(T){T={...T,roads:tileSel(T.roads,400),junctions:tileSel(T
 }
  const nearJ=(rc,m)=>T.junctions.some(j=>hit(rc,j,m));
  for(const q of T.roads){const k=q.kerb,cw=(q.v?q.w:q.h)-k*2;
-  if(q.median){const m=q.v?{x:q.x+q.w/2-q.median/2,y:q.y,w:q.median,h:q.h}:{x:q.x,y:q.y+q.h/2-q.median/2,w:q.w,h:q.median};
-   for(let t=0;t<(q.v?q.h:q.w);t+=100){const seg=q.v?{...m,y:q.y+t,h:100}:{...m,x:q.x+t,w:100};if(!nearJ(seg,260)){gr(seg.x,seg.y,seg.w,seg.h,lux?'#c8c0ac':'#8a8170');if(lux)gr(seg.x+12,seg.y+12,seg.w-24,seg.h-24,'#5f8a46')}}}
-  if(q.net)rnMarkings(q.net,0,q.net.len);
+  if(q.net){rnMarkings(q.net,0,q.net.len);rnMedian(q.net)}
   for(let t=2000;t<(q.v?q.h:q.w);t+=4500){const cx=q.v?q.x+q.w/2:q.x+t,cy=q.v?q.y+t:q.y+q.h/2;if(nearJ({x:cx-1200,y:cy-1200,w:2400,h:2400},0)||!inPoly(T.poly,cx,cy))continue;
-   G.save();G.translate(cx,cy);if(q.v)G.rotate(-Math.PI/2);gt(q.name,0,q.light?20:30,q.light?54:80,'rgba(240,235,220,.22)');G.restore()}}
+   rnName(q,cx,cy)}}
  for(const l of T.lanes)for(const q of T.roads){const k=q.kerb;if(!k)continue;   // dropped kerbs where each lane meets a road
   if(q.v&&!l.v&&l.y>q.y&&l.y+l.h<q.y+q.h){if(l.x<q.x&&l.x+l.w>q.x)gr(q.x,l.y,k,l.h,'#6e675c');if(l.x<q.x+q.w&&l.x+l.w>q.x+q.w)gr(q.x+q.w-k,l.y,k,l.h,'#6e675c')}
   if(!q.v&&l.v&&l.x>q.x&&l.x+l.w<q.x+q.w){if(l.y<q.y&&l.y+l.h>q.y)gr(l.x,q.y,l.w,k,'#6e675c');if(l.y<q.y+q.h&&l.y+l.h>q.y+q.h)gr(l.x,q.y+q.h-k,l.w,k,'#6e675c')}}
  if(blr)for(const q of T.roads){const len=q.v?q.h:q.w,cw=(q.v?q.w:q.h)-q.kerb*2;   // potholes, half of them full of water, and rubbish heaped on the footpaths
-  for(let n=0;n<len/450;n++){const s=q.x*.7+q.y*1.3+n*7.7,t=rnd(s)*len,o=q.kerb+50+rnd(s+.5)*(cw-100),x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;if(nearJ({x:x-80,y:y-80,w:160,h:160},0))continue;
-   const r1=30+rnd(s+.2)*70;ge(x,y,r1,r1*.7,rnd(s+.3)*3,'#26231f');if(rnd(s+.4)<.5)ge(x-6,y-6,r1*.72,r1*.46,rnd(s+.3)*3,'rgba(120,140,150,.55)')}
+  for(let n=0;n<len/450;n++){const s=q.x*.7+q.y*1.3+n*7.7,t=rnd(s)*len,o=q.kerb+50+rnd(s+.5)*(cw-100),x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o,r1=26+rnd(s+.2)*58;if(nearJ({x:x-80,y:y-80,w:160,h:160},0)||q.median&&Math.abs(o-q.kerb-cw/2)<q.median/2+r1*1.3)continue;rnHole(x,y,r1,s,rnd(s+.4)<.5)}
   for(let n=0;n<len/800;n++){const s=q.x*1.3+q.y*.7+n*5.3,t=rnd(s)*len,o=rnd(s+.1)<.5?q.kerb*.5:(q.v?q.w:q.h)-q.kerb*.5,x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;if(nearJ({x:x-100,y:y-100,w:200,h:200},0))continue;
    ge(x,y,q.v?36:70,q.v?70:36,0,'#4a4236');for(let i=0;i<8;i++)gd(x+(rnd(s+i)-.5)*(q.v?60:120),y+(rnd(s+i+.5)-.5)*(q.v?120:60),10,['#e8e2d8','#2f6f8f','#c0392b','#1a1a1a'][i%4])}
   for(let n=0;n<len/2200;n++){const s=q.x*2.7+q.y*.9+n*6.1,t=rnd(s)*len,side=rnd(s+.1)<.5,o=side?q.kerb*.5:(q.v?q.w:q.h)-q.kerb*.5,x=q.v?q.x+o:q.x+t,y=q.v?q.y+t:q.y+o;if(nearJ({x:x-150,y:y-150,w:300,h:300},0))continue;   // a pushcart
@@ -1005,7 +991,7 @@ function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  for(const S of M.slums){for(const h of S.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');lanesMap(S.name,S.gullies);for(const m of S.market)gl(m,'#cdb98f',MARKET_W)}
  {const g=M.golf;gr(g.x,g.y,g.w,g.h,'#7fa35a');for(const h of g.holes){gl([h.tee,h.green],'#98c470',600,'round');gd(h.green[0],h.green[1],320,'#b0d888')}for(const [x,y,rx,ry] of g.bunkers)ge(x,y,rx,ry,.3,'#e3cf98');ge(g.pond.x,g.pond.y,g.pond.rx,g.pond.ry,0,'#5f9fbf')}   // the golf course
  for(const q of [...M.bungalows,...M.studios,...M.sheds,...M.malls,...M.clinics,...M.stations.map(s=>s.hall),M.club.house,M.golf.house,BANK.hall])gr(q.x,q.y,q.w,q.h,'#fff4d6');
- for(const rd of MROADS)gl(rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
+ for(const rd of MROADS)gl(rd.net?rd.net.pts:rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}   // the roundabouts
  G.restore()}
 function minimapTown(T){{polyPath(T.poly);G.fillStyle=T.style==='lux'?'#9cb47a':T.style==='blr'?'#8a8478':'#988c76';G.fill();for(const q of [...T.roads,...T.lanes])gr(q.x,q.y,q.w,q.h,'#d8d0b8');

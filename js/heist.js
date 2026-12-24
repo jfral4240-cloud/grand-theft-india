@@ -142,8 +142,8 @@ function copCarTick(c,dt,now){const ch=HR.chase,tr=ch.trail,dP=Math.hypot(P.x-c.
  let tx,ty;if(see){tx=P.x;ty=P.y;c.saw=1;c.route=null}
  else if(c.route){const r=c.route;while(c.ri<r.length-1&&Math.hypot(r[c.ri][0]-c.x,r[c.ri][1]-c.y)<260)c.ri++;tx=r[c.ri][0];ty=r[c.ri][1];if(c.ri>=r.length-1){c.route=null;c.ti=nearestTrail(c)}}
  else{if(c.saw){c.saw=0;c.ti=nearestTrail(c)}while(c.ti<tr.length-1&&Math.hypot(tr[c.ti].x-c.x,tr[c.ti].y-c.y)<300)c.ti++;tx=tr[c.ti].x;ty=tr[c.ti].y}
- if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);c.ang+=(c.revDir||1)*1.6*dt}
- else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));c.ang+=Math.max(-HEIST_CAR.turn*dt,Math.min(HEIST_CAR.turn*dt,diff));
+ if(c.rev>0){c.rev-=dt;c.v0=Math.max(-420,c.v0-1800*dt);steerTo(c,-(c.revDir||1)*9,1.8,dt)}
+ else{let diff=Math.atan2(ty-c.y,tx-c.x)-c.ang;diff=Math.atan2(Math.sin(diff),Math.cos(diff));steerTo(c,diff,HEIST_CAR.turn,dt);
   const you=driving?Math.abs(driving.v0):0;let want=dP>1800?HEIST_CAR.max:dP>650?1650:Math.max(520,you+360);
   if(Math.abs(diff)>1)want*=.4;else if(Math.abs(diff)>.5)want*=.7;
   c.v0+=Math.max(-2200*dt,Math.min(HEIST_CAR.acc*dt,want-c.v0))}

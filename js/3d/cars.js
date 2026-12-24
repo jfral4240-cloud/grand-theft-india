@@ -224,6 +224,7 @@ V.vehicle=(c,x,y,ang,o={})=>{const cam=V.cam.position,dx=x*U-cam.x,dz=y*U-cam.z,
  if(d>14){V.cam.getWorldDirection(v0);if((dx*v0.x+dz*v0.z)/d<-.15&&d>30)return w}   // well behind the camera
  const sx=(c.l||D.l*100)/(D.l*100),sz=(c.w||D.w*100)/(D.w*100),tuk=k==='tuk',kx=tuk?.80:sx,kz=tuk?.80:sz,ky=tuk?.88:Math.min(1.08,(kx+kz)/2),z=o.k||1,mo=w.v*w.v>.2?Math.sin(V.time*23+(c.i||0))*.0025*(k==='bike'?0:1):0;
  let h=o.h||0,pi=w.pi+(o.pitch||0),ro=w.ro+(o.roll||0);if(c.wrecked&&!D.bk){h-=.03;ro+=.035;pi+=.02}if(D.bk&&(c.empty||o.parked)&&Math.abs(w.v)<.3&&c!==driving)ro=-.16;   // left on its stand
+ if((c===driving||c.siren)&&area==='dharavi'&&!V.floorAt&&!o.h){const l=(c.l||390)*.32,F=V.onMedian(x+Math.cos(ang)*l,y+Math.sin(ang)*l),B=V.onMedian(x-Math.cos(ang)*l,y-Math.sin(ang)*l),e=1-Math.exp(-dt*16);w.s1=(w.s1||0)+(F-(w.s1||0))*e;w.s2=(w.s2||0)+(B-(w.s2||0))*e;h+=(w.s1+w.s2)/2;pi+=(w.s1-w.s2)/(2*l*U)}   // over a median (js/3d/roads3.js)
  if(o.lift){h+=o.lift;pi+=o.lift*.12;ro+=o.lift*.09}
  e0.set(ro,-ang,-pi,'YXZ');q0.setFromEuler(e0);M0.compose(v0.set(x*U,h+mo,y*U),q0,s0.set(kx*z,ky*z,kz*z));w.m=w.m||new T.Matrix4();w.m.copy(M0);w.h=h;
  const now=performance.now(),burnt=c.burnt||o.dead,live=(c===driving&&!paused||c.siren||c.police)&&!c.wrecked&&(c.cop!=null||c.police)&&!burnt,L=c.leg,bl=Math.floor(now/380)%2===0;let st=0;

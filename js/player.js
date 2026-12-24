@@ -49,7 +49,7 @@ c.style.touchAction='none';
 const JOY={x:170,y:H-170,r:90};
 let joy=null;   // {id, dx, dy} while a finger holds the stick (dx, dy from -1 to 1)
 // ---------- touch screen controls: every one is a setting (pause menu, TOUCH CONTROLS), all off by default ----------
-const TOUCH=[['joy','JOYSTICK'],['tap','TAP TO INTERACT'],['wheel','TAP YOURSELF: WEAPONS'],['map','TAP MINIMAP: MAP']];
+const TOUCH=[['joy','JOYSTICK AND BUTTONS'],['tap','TAP TO INTERACT'],['wheel','TAP YOURSELF: WEAPONS'],['map','TAP MINIMAP: MAP']];
 if(save.joystick){save.touch={...save.touch,joy:true}}delete save.joystick;   // the joystick setting from before this menu existed
 const touchOn=k=>!!(save.touch&&save.touch[k]);
 function toggleTouch(k){save.touch={...save.touch,[k]:!touchOn(k)};joy=null;writeSave()}
@@ -58,7 +58,19 @@ const joyHit=(px,py)=>joyOn()&&px<JOY.x+JOY.r+70&&py>JOY.y-JOY.r-70;
 function joyMove(px,py){const dx=px-JOY.x,dy=py-JOY.y,d=Math.hypot(dx,dy),k=d>JOY.r?JOY.r/d:1;joy.dx=dx*k/JOY.r;joy.dy=dy*k/JOY.r}
 function joyStart(e,px,py){joy={id:e.pointerId,dx:0,dy:0};joyMove(px,py)}
 const joyFull=()=>joy&&Math.hypot(joy.dx,joy.dy)>.95;
-function joyDraw(){if(!joyOn()||screen!=='game')return;x.save();x.globalAlpha=joy?.55:.3;
+// the round E button that comes with the joystick: whatever the E key would do here (steal, pickpocket, get in or out, talk, shop...).
+// It lights up while a prompt for E is on the screen (K('E') in js/gamepad.js notes when one was last drawn)
+const EBTN={get x(){return AQG||GF?920:1062},y:350,r:46};let promptAt=-1e9,ePressAt=-1e9;
+const eHit=(px,py)=>joyOn()&&!inChapter()&&Math.hypot(px-EBTN.x,py-EBTN.y)<EBTN.r+10;
+function ePress(){ePressAt=performance.now();advance()}
+function eDraw(){if(inChapter()||paused)return;const now=performance.now(),on=now-promptAt<150||call.phase==='talk',hit=now-ePressAt<160,b=EBTN;x.save();x.globalAlpha=hit?.9:on?.78:.46;
+ disc(b.x,b.y,b.r,on?'rgba(96,66,12,.9)':'rgba(0,0,0,.6)');x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.strokeStyle=on?'#ffe14d':'#e8dcc0';x.lineWidth=on?5:3;x.stroke();x.globalAlpha=on?1:.85;label('E',b.x,b.y+13,36,on?'#ffe14d':'#fff4d6');x.restore()}
+// a finger on the "E: STEAL" or "E: PICKPOCKET" label itself: what that does, or null
+function promptTapAt(px,py){if(!joyOn()&&!touchOn('tap'))return null;
+ const on=(a,b,h,up,w)=>{const q=V3.on?V3.onScreen(a,b,h+(V3.floorAt?V3.floorAt(a,b):0)):{x:a-camX,y:b-camY-up};if(V3.on){if(q.behind)return false;q.x=Math.max(90,Math.min(W-90,q.x));q.y=Math.max(54,Math.min(H-90,q.y))}return Math.abs(px-q.x)<w&&Math.abs(py-q.y)<34};
+ const mark=pickTarget();if(mark&&on(mark[1].x,mark[1].y,2.1,63,105))return()=>openPick(mark);
+ const car=vehicleTarget();if(car){const p=vPos(car);if(on(p.x,p.y,tagHeight(car),car.w/2+59,95))return()=>tryVehicle(car)}return null}
+function joyDraw(){if(!joyOn()||screen!=='game')return;eDraw();x.save();x.globalAlpha=joy?.55:.3;
  disc(JOY.x,JOY.y,JOY.r,'rgba(0,0,0,.6)');x.beginPath();x.arc(JOY.x,JOY.y,JOY.r,0,7);x.strokeStyle='#e8dcc0';x.lineWidth=3;x.stroke();
  disc(JOY.x+(joy?joy.dx:0)*JOY.r,JOY.y+(joy?joy.dy:0)*JOY.r,38,joyFull()?'#ffe14d':'#e8dcc0');x.restore()}
 c.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){const d=pxr();joyMove((e.clientX*d-ox)/S,(e.clientY*d-oy)/S)}});

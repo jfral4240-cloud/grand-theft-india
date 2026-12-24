@@ -22,6 +22,7 @@ function frame(now){perfWatch(now);
   x.lineWidth=7;x.strokeStyle='#150a2b';x.strokeText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);
   x.fillStyle='#fff4d6';x.fillText(music?'PRESS ENTER OR TAP TO START':'PRESS ENTER OR TAP FOR MUSIC',640,H-GAP);x.globalAlpha=1}
  if(debug)label('DEBUG MODE ON',GAP,t<5?75:GAP+17,17,'#7ff0ad','left');
+ else if(devN>1&&performance.now()-devAt<900)label(`DEBUG MODE: ${DEV_TAPS-devN} MORE`,GAP,t<5?75:GAP+17,17,'#e8dcc0','left');
  label(soundText(),W-GAP,t<5?H-75:H-GAP,17,'#e8dcc0','right');
  const fade=1-prog(t,0,1);if(fade){x.fillStyle=`rgba(11,6,24,${fade})`;x.fillRect(0,0,W,H)}
  if(leaving){const a=(performance.now()-leaving)/900;if(film)V3.wash(`rgba(0,0,0,${cl(a)})`);else shade(a);setVolume(1-a);   // fade picture and music out
@@ -95,17 +96,19 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='checkin')checkinTap(px,py);
   else if(paused&&page==='dealer')dealerTap(px,py);
   else if(paused&&page==='scam')scamTap(px,py);
-  else if(paused&&page==='pick')pickGo();
+  else if(paused&&page==='pick')pickTap(px,py);
   else if(paused&&page==='phone')phoneTap(px,py);
   else if(paused&&page==='stash')stashTap(px,py);
   else if(paused&&page==='courses')coursesTap(px,py);
-  else if(paused&&page==='steal')stealGo();
+  else if(paused&&page==='steal')stealTap(px,py);
   else if(paused&&page==='wheel'&&wheelArrowAt(px,py)){wheelFlip()}
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
   else if(paused){const i=itemAt(px,py);if(i>=0)pauseItems()[i][1]()}
   else if(px>W-GAP-46&&py<GAP+46)pauseGame();
   else if(cheatHit(px,py))cheatTap(px,py);
+  else if(eHit(px,py))ePress();
   else if(joyHit(px,py))joyStart(e,px,py);
+  else if(promptTapAt(px,py))promptTapAt(px,py)();
   else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
   else if(touchOn('tap')&&shopTapAt(px,py))useShop(shopTapAt(px,py));
   else if(touchOn('tap')&&call.phase==='talk')advance();
@@ -120,9 +123,15 @@ c.addEventListener('pointerdown',e=>{
  if(leaving)return;
  const labelY=elapsed()<5?H-75:H-GAP;
  if(px>940&&Math.abs(py-labelY+6)<26){if(!wasSilent)toggleMute();return}
- // the very first tap during the intro only turns the music on, from the beginning
- if(wasSilent&&elapsed()<=5.6){start=performance.now();return}
- press()});
+ if(px<DEVBOX.w&&py<DEVBOX.h&&!debug){devTap(wasSilent);return}
+ titleTap(wasSilent)});
+// the very first tap during the intro only turns the music on, from the beginning
+function titleTap(wasSilent){if(wasSilent&&elapsed()<=5.6){start=performance.now();return}press()}
+// debug mode without a keyboard: five quick taps in the top left corner of the title screen. One tap on its own there is just a tap
+const DEVBOX={w:300,h:170},DEV_TAPS=5;let devN=0,devAt=0,devWait=0;
+function devTap(wasSilent){const now=performance.now();devN=now-devAt<900?devN+1:1;devAt=now;clearTimeout(devWait);
+ if(devN>=DEV_TAPS){devN=0;debug=true;return}
+ if(devN===1)devWait=setTimeout(()=>{devN=0;if(screen==='intro'&&!leaving)titleTap(wasSilent)},450)}
 c.addEventListener('pointermove',e=>{if(screen==='game'&&paused&&page==='shop'){const d=pxr();shopHover((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);return}if(screen==='game'&&paused){const d=pxr(),i=(page==='wheel'?wheelAt:itemAt)((e.clientX*d-ox)/S,(e.clientY*d-oy)/S);if(i>=0)pick=i}});
 addEventListener('keydown',e=>{
  if(e.key==='Tab'&&screen==='game')e.preventDefault();

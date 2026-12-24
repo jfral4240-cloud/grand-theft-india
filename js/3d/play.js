@@ -127,12 +127,12 @@ addEventListener('blur',()=>{rmb=false;triggerHeld=false});
 V.pointerDown=(e,px,py)=>{lastE=e;if(usedTouch)return V.touchDown(e,px,py);
  if(V.lockd()){if(e.button===0){if(salimCut)salimNext();else if(call.phase==='talk')advance();else V.strike()}return true}
  if(e.button===2){if(denied>3)rmb=true;return true}
- if(px>W-GAP-46&&py<GAP+46||cheatHit(px,py)||joyHit(px,py)||touchOn('map')&&onMinimap(px,py)||cheatsOpen)return false;
+ if(px>W-GAP-46&&py<GAP+46||cheatHit(px,py)||eHit(px,py)||joyHit(px,py)||touchOn('map')&&onMinimap(px,py)||cheatsOpen)return false;
  if(denied>3){touch={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now(),px,py,mouse:1};return true}
  want0=true;grab();return true};
 // fingers: drag to look, tap to hit what you tap, hold still to keep firing; round buttons when the joystick is on
 const BT={fire:{x:1168,y:412,r:60},aim:{x:1052,y:462,r:38}};   // over the map in the corner
-V.touchDown=(e,px,py)=>{if(joyOn()&&!salimCut){for(const k in BT){const b=BT[k];if(Math.hypot(px-b.x,py-b.y)<b.r+8){touch={id:e.pointerId,b:k,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now()};if(k==='fire')V.strike();if(k==='aim')rmb=!rmb;return true}}}return false};
+V.touchDown=(e,px,py)=>{if(joyOn()&&!salimCut&&!cheatHit(px,py)){for(const k in BT){const b=BT[k];if(Math.hypot(px-b.x,py-b.y)<b.r+8){touch={id:e.pointerId,b:k,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,at:performance.now()};if(k==='fire')V.strike();if(k==='aim')rmb=!rmb;return true}}}return false};
 {const a0=attackAt;attackAt=function(px,py){if(!V.on)return a0(px,py);if(typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG&&AQG.phase==='play')return a0(px,py);if(lastE&&lastE.pointerType==='mouse'){V.strike();return}touch={id:lastE?lastE.pointerId:0,x:lastE?lastE.clientX:0,y:lastE?lastE.clientY:0,x0:lastE?lastE.clientX:0,y0:lastE?lastE.clientY:0,at:performance.now(),px,py}}}
 c.addEventListener('pointermove',e=>{if(!touch||touch.id!==e.pointerId||!V.on)return;const k=.0052*(gfx().sens||1);if(paused)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch.x=e.clientX;touch.y=e.clientY;if(Math.hypot(e.clientX-touch.x0,e.clientY-touch.y0)>9){touch.moved=1;dragged=true}if(touch.moved||touch.b)V.look(dx*k*(rmb?.6:1),dy*k*.8*(gfx().inv?-1:1))});
 const up=e=>{if(!touch||touch.id!==e.pointerId)return;const t=touch;touch=null;triggerHeld=false;if(!V.on||paused||t.b)return;if(!t.moved&&performance.now()-t.at<320){V.pointAt(t.px,t.py);V.strike();setTimeout(()=>triggerHeld=false,60)}};

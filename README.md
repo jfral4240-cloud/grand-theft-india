@@ -43,7 +43,7 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | --- | --- |
 | Walk | WASD (in the 3D view the ← and → keys turn the camera; in the view from above the arrow keys walk too) |
 | PS5 controller | Plug in or pair a DualSense (works best in Chrome or Edge). Left stick walk/steer, right stick aim, R2 shoot (hold for automatic) or gas, L2 brake, hold ✕ sprint, R1 handbrake, △ interact/get in or out, ▢ melee, L1 weapon wheel, D-pad ↑ phone, touchpad map, Options pause, Create skip. Menus: D-pad, ✕ select, ◯ back. The full list is in the pause menu under CONTROLLER |
-| Touch screens | Drag anywhere to look around, tap to shoot or hit. Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK (drag in the bottom-left corner, push all the way to sprint), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. The taps listed below only work once turned on |
+| Touch screens | Drag anywhere to look around, tap to shoot or hit. Pause menu → TOUCH CONTROLS. Every touch control is off by default: JOYSTICK AND BUTTONS (drag in the bottom-left corner to walk or drive, push all the way to sprint; round buttons on the right: **E** does whatever the E key does here, such as steal or get in and out of a vehicle, pickpocket, shop, talk and go through doors, and lights up when there is something to do; HIT and AIM in the 3D view), TAP TO INTERACT (phone, trunk, stalls, dialogue), TAP YOURSELF: WEAPONS, TAP MINIMAP: MAP. With either of those two on you can also tap an E: STEAL or E: PICKPOCKET label itself. In a skill check, tap to stop the marker, or tap LEAVE to back out. The taps listed below only work once turned on |
 | Sprint | Hold Shift |
 | Interact (phone, trunk) | E, Enter, or tap it |
 | Leave or enter the house | Walk through the front door (bottom wall of the house) |
@@ -102,7 +102,7 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen. Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back). It has five tabs (click one, or **[** and **]**); the number keys pick the first ten options in the open tab, and the mouse wheel or a drag scrolls a long one:
+Debug mode: type `//dev` on the title screen, or without a keyboard tap its top left corner five times quickly (it counts down, then says DEBUG MODE ON). Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back). It has five tabs (click one, or **[** and **]**); the number keys pick the first ten options in the open tab, and the mouse wheel or a drag scrolls a long one:
 
 Teleporting to WORLI DOCK before you have reached Bunty's boat skips the story up to the boat (the phone, his call, the ₹10,000 in savings, the machine pistol and his walk through Koliwada). He is waiting aboard, and when you get to Moti Tapu he calls you a dirty cheater.
 

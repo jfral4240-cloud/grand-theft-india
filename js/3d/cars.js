@@ -183,16 +183,18 @@ V.mkScooter=(B,col,seed=0)=>{const p=pal(B,{col});p.P();V.loft(B,[[-.72,.62,.72,
 V.mkTruck=(B,col,i=0)=>{truckModel({col,col2:['#3f78a8','#7f8f4a','#b85a4a','#3f88a8'][i%4]})(B);for(const w of MODEL.truck.wheels)wheelAt(B,w[0],w[2],w[1],w[2],.30)};
 V.mkTempo=(B,col)=>tempoModel({col})(B);V.mkAmbulance=B=>vanModel({})(B);
 // ---------- drawn many times over ----------
-const FL=V.fleet={};let mC=null,dC=null;const MAX=90;
+const FL=V.fleet={};let mC=null,dC=null;const MAX=90;   // the most of one model at a time. With more than that about, it is the ones furthest off that go without
 const NOP=new Float32Array(0);
 function fleet(k){let f=FL[k];if(f)return f;if(!mC){mC=V.cityMat({def:{CAR:1},side:T.DoubleSide});dC=V.cityDepth()}
  const g=new V.Geo(4096);if(k==='wh')wheelGeo(g,1,.62);else if(k==='wt')wheelGeo(g,1,.64,'#c0563a',6);else if(k==='wb')bikeWheel(g,1,.36);else MODEL[k].mk(g);
- const geo=g.geometry(),n=k==='wh'?MAX*4:k[0]==='w'?MAX*2:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k]={m,n:0,max:n,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:g.i/3};
+ const geo=g.geometry(),n=k==='wh'?MAX*6:k[0]==='w'?MAX*3:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k]={m,n:0,max:n,D:new Float32Array(n),lo:-1,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:g.i/3};
  for(const a of [f.P,f.Q,m.instanceMatrix])a.setUsage(T.DynamicDrawUsage);geo.setAttribute('iP',f.P);geo.setAttribute('iQ',f.Q);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.customDepthMaterial=dC;m.count=0;m.matrixAutoUpdate=false;V.scene.add(m);return f}
 V.fleetOf=fleet;
-const put=(k,M,c1,c2,st)=>{const f=fleet(k);if(f.n>=f.max)return;const i=f.n++;M.toArray(f.m.instanceMatrix.array,i*16);const a=V.hex(c1||'#888'),b=V.hex(c2||'#ddd'),p=f.P.array,q=f.Q.array;p[i*4]=a[0];p[i*4+1]=a[1];p[i*4+2]=a[2];q[i*4]=b[0]/255;q[i*4+1]=b[1]/255;q[i*4+2]=b[2]/255;q[i*4+3]=st||0};
+const put=(k,M,c1,c2,st)=>{const f=fleet(k),e=M.elements,c=V.cam.position,d=(e[12]-c.x)**2+(e[14]-c.z)**2;let i=f.n;
+ if(i>=f.max){if(f.lo<0){f.lo=0;for(let j=1;j<f.max;j++)if(f.D[j]>f.D[f.lo])f.lo=j}i=f.lo;if(d>=f.D[i])return;f.lo=-1}else f.n++;   // full: it takes the place of whichever is furthest away
+ f.D[i]=d;M.toArray(f.m.instanceMatrix.array,i*16);const a=V.hex(c1||'#888'),b=V.hex(c2||'#ddd'),p=f.P.array,q=f.Q.array;p[i*4]=a[0];p[i*4+1]=a[1];p[i*4+2]=a[2];q[i*4]=b[0]/255;q[i*4+1]=b[1]/255;q[i*4+2]=b[2]/255;q[i*4+3]=st||0};
 V.putModel=put;
-V.fleetBegin=()=>{for(const k in FL)FL[k].n=0};
+V.fleetBegin=()=>{for(const k in FL){FL[k].n=0;FL[k].lo=-1}};
 V.fleetEnd=()=>{for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}}};
 // which model a vehicle of the game is
 const TRUCKS=[['#e0782a','#2f5f8f'],['#2f6f8f','#6f7f3a'],['#c0392b','#a8402f'],['#d4b106','#2f6f8f']];

@@ -39,6 +39,7 @@ function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!carSolid(c)||!inCa
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
  for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||c.coming||c.locked||bigRide(c)&&!skill('hijack')||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
   if(!inCar(P.x,P.y,c,R+45))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=c}}return best}
+const tagHeight=c=>c.k==='bike'?1.7:c.k==='bus'?3.4:c.k==='truck'?3:1.95;   // how high its prompt floats in 3D, in metres
 function tryVehicle(c){
  if(c.free){if(c.wrecked){think("It's wrecked.",1800);return}getIn(c);return}   // parked: just get in
  pauseGame();page='steal';steal={c,t0:performance.now(),centre:.2+Math.random()*.6}}
@@ -54,11 +55,12 @@ function stealGo(){const d=Math.abs(stealPos()-steal.centre),{c}=steal;steal=nul
  if(zone==='red'){c.empty=1;PARKED.push(c);react(driver,at);witness(at.x,at.y,'hit',driver);think(driver.mode==='flee'?'He jumped out and ran.':'He jumped out swinging!',2600);return}
  getIn(c);if(zone==='green'){flee(driver,at);think('Pulled him out. He ran.',2400)}else{react(driver,at);witness(at.x,at.y,'hit',driver);think(driver.mode==='flee'?'Got it. He took one look at the weapon and ran.':'Got it... but he is coming for me!',2600)}}
 function stealKey(k){if([' ','enter','e','f'].includes(k))stealGo();else if(['escape','p','q'].includes(k)){steal=null;page='main';resumeGame()}}
+function stealTap(px,py){if(leaveAt(px,py))stealKey('escape');else stealGo()}
 function stealScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
- label('STEAL IT',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: the driver comes after you. Red: he fights you.',640,292,19,'#e8dcc0');
+ label('STEAL IT',640,255,40,'#d8c98f');label(checkHow()+' Yellow: the driver comes after you. Red: he fights you.',640,292,19,'#e8dcc0');
  const bx=240,bw=800,by=380,g=STEAL.green,y=STEAL.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(steal.centre-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(steal.centre-g/2)*bw,by-30,g*bw,60,'#3fae5a');
- rect(bx+stealPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE IT',640,465,16,'#e8dcc0')}
+ rect(bx+stealPos()*bw-5,by-46,10,92,'#fff4d6');leaveDraw('LEAVE IT')}
 // ---------- getting out ----------
 function exitVehicle(quiet){const c=driving;if(!c)return;driving=null;c.empty=1;c.v0=0;c.zone=area;PARKED.push(c);if(area==='locker')lockerSnap(c);   // kept in the crew's locker (js/locker.js)
  const tries=[[0,1],[0,-1],[-1,0],[1,0]].map(([f,s])=>{const side=c.k==='bike'?55:c.w/2+R+12,end=c.l/2+R+12;return{x:c.x+Math.cos(c.ang)*f*end-Math.sin(c.ang)*s*side,y:c.y+Math.sin(c.ang)*f*end+Math.cos(c.ang)*s*side}});

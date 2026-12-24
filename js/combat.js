@@ -179,11 +179,16 @@ function pickGo(){const d=Math.abs(pickPos()-pocket.c),{p,q}=pocket;pocket=null;
  else think('He caught my hand!',2600);
  if(zone!=='green')react(p,q)}
 function pickKey(k){if([' ','enter','e','f'].includes(k))pickGo();else if(['escape','p','q'].includes(k)){pocket=null;page='main';resumeGame()}}
+function pickTap(px,py){if(leaveAt(px,py))pickKey('escape');else pickGo()}
+// both skill checks: how to stop the marker, and a way out that a finger can use too
+const checkHow=()=>`${joyOn()&&!usingPad?'Tap':'Press '+(usingPad?'✕':'SPACE (or tap)')} in the green.`;
+const leaveAt=(px,py)=>Math.abs(px-640)<150&&py>428&&py<498;
+function leaveDraw(what){if(joyOn()&&!usingPad){rect(640-130,434,260,46,'#3a2c18');x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(640-130,434,260,46)}label(joyOn()&&!usingPad?what:(usingPad?'◯':'ESC')+': '+what,640,joyOn()&&!usingPad?464:465,joyOn()&&!usingPad?20:16,'#e8dcc0')}
 function pickScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,190,1120,300);
- label(PICK===PICK_TRAIN?'PICKPOCKET · PACKED TRAIN':'PICKPOCKET',640,255,40,'#d8c98f');label(`Press ${usingPad?'✕':'SPACE (or tap)'} in the green.`+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
+ label(PICK===PICK_TRAIN?'PICKPOCKET · PACKED TRAIN':'PICKPOCKET',640,255,40,'#d8c98f');label(checkHow()+' Yellow: he notices. Red: he catches you.',640,292,19,'#e8dcc0');
  const bx=240,bw=800,by=380,g=PICK.green,y=PICK.yellow;rect(bx,by-30,bw,60,'#a8281f');
  rect(bx+(pocket.c-g/2-y)*bw,by-30,(g+y*2)*bw,60,'#e8b820');rect(bx+(pocket.c-g/2)*bw,by-30,g*bw,60,'#3fae5a');
- rect(bx+pickPos()*bw-5,by-46,10,92,'#fff4d6');label('ESC: LEAVE HIM',640,465,16,'#e8dcc0')}
+ rect(bx+pickPos()*bw-5,by-46,10,92,'#fff4d6');leaveDraw('LEAVE HIM')}
 
 // ---------- getting your health back: slowly, once nobody is after you ----------
 // In combat means: someone here is fighting you, you were hit in the last 8 seconds, or you attacked in the last 5.

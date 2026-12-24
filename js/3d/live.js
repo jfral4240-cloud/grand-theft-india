@@ -103,7 +103,7 @@ const shots=now=>{for(const s of SHOTS){const e=now-s.at;
 L.vehicles=t=>{for(const c of PARKED)if(here(c))drawCar(c);if(driving)drawCar(driving);
  if(driving&&V.dt>0){const c=driving,sp=Math.abs(c.v0),slip=sp>220&&(held.has(' ')||c.braking&&sp>400||Math.abs(c.steer||0)>.6&&sp>DRIVE[c.k].max*.75);if(slip&&Math.random()<V.dt*50)for(const s of c.k==='bike'?[0]:[-1,1])V.fleck({x:c.x-Math.cos(c.ang)*c.l*.33-Math.sin(c.ang)*s*c.w*.36,y:c.y-Math.sin(c.ang)*c.l*.33+Math.cos(c.ang)*s*c.w*.36,h:.12,vh:.5,g:0,drag:1,life:1000,r:.22,grow:4,c:[.55,.54,.52],a:.32});
   else if(sp>300&&Math.random()<V.dt*9)V.fleck({x:c.x-Math.cos(c.ang)*c.l*.5,y:c.y-Math.sin(c.ang)*c.l*.5,h:.12,vh:.3,g:0,life:900,r:.2,grow:4,c:[.42,.36,.28],a:.16})}
- const vt=vehicleTarget();if(vt&&!paused){const p=vPos(vt),txt=vt.free?(vt.wrecked?'WRECKED':K('E')+': GET IN'):K('E')+': STEAL';V.tag(p.x,p.y,vt.k==='bike'?1.7:vt.k==='bus'?3.4:vt.k==='truck'?3:1.95,txt,{size:16,bg:'rgba(0,0,0,.7)'})}
+ const vt=vehicleTarget();if(vt&&!paused){const p=vPos(vt),txt=vt.free?(vt.wrecked?'WRECKED':K('E')+': GET IN'):K('E')+': STEAL';V.tag(p.x,p.y,tagHeight(vt),txt,{size:16,bg:'rgba(0,0,0,.7)'})}
  // the parked cars and bikes along the kerbs, and the showroom's
  if(area==='dharavi')for(const c of PROPCARS)if(!c.burnt&&near(c.x,c.y,V.q.far*.8))V.vehicle(c,c.x,c.y,c.ang,{parked:1});
  if(area==='dharavi'&&typeof DEAL_SHOW!=='undefined'){if(!L.show)L.show=DEAL_SHOW.map(dealShowCar);for(const c of L.show)if(near(c.x,c.y,V.q.far*.8))V.vehicle(c,c.x,c.y,c.ang,{parked:1})}};

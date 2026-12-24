@@ -178,7 +178,7 @@ const viewH=()=>Math.max(TOP+160,Math.min(600,H-8-win.y));   // the same size on
 const cheatMax=()=>Math.max(0,cheatLayout().h-(viewH()-TOP));
 function cheatScroll(d){win.scroll=Math.max(0,Math.min(cheatMax(),(win.scroll||0)+d))}
 const LIGHTS=[['close','#ff5f57','#e0443e'],['min','#febc2e','#dea123'],['home','#28c840','#1aab29']];
-const lightAt=i=>({x:22+i*24,y:CW.bar/2});
+const lightGap=()=>joyOn()?46:24,lightAt=i=>({x:22+i*lightGap(),y:CW.bar/2});   // further apart for fingers
 const tabRect=i=>{const w=(CW.w-CW.pad*2)/CTABS.length;return{x:CW.pad+i*w,y:CW.bar+6,w,h:CW.tabs-12}};
 function anim(kind){win.anim={kind,at:performance.now()}}
 function openCheats(){if(!debug)return;if(win.state==='open')return;anim(win.state==='min'?'restore':'open');win.state='open';cheatsOpen=true}
@@ -192,7 +192,7 @@ function cheatHit(px,py){if(!debug||screen!=='game')return false;
 function cheatTap(px,py){
  if(win.state==='min'){openCheats();return}
  const lx=px-win.x,ly=py-win.y;
- for(let i=0;i<3;i++){const l=lightAt(i);if(Math.hypot(lx-l.x,ly-l.y)<11){[closeCheats,minCheats,()=>{win.x=CW.home.x;win.y=CW.home.y}][i]();return}}
+ for(let i=0;i<3;i++){const l=lightAt(i);if(Math.hypot(lx-l.x,ly-l.y)<(joyOn()?22:11)){[closeCheats,minCheats,()=>{win.x=CW.home.x;win.y=CW.home.y}][i]();return}}
  if(ly<CW.bar){win.drag={dx:lx,dy:ly};return}   // grab the title bar
  if(ly<TOP){CTABS.forEach((_,i)=>{if(inR(lx,ly,tabRect(i)))setTab(i)});return}
  const cy=ly-TOP+(win.scroll||0);for(const r of cheatLayout().rects)if(r.it.k!=='head'&&inR(lx,cy,r)){useItem(r.it);return}}
@@ -209,8 +209,8 @@ function windowBody(){cheatScroll(0);const h=viewH(),sc=win.scroll||0,mx=cheatMo
  const g=x.createLinearGradient(0,0,0,TOP);g.addColorStop(0,'#3a3e43');g.addColorStop(1,'#2c3034');x.fillStyle=g;x.fillRect(0,0,CW.w,TOP);
  rect(0,TOP-1,CW.w,1,'#121416');x.restore();rr(.5,.5,CW.w-1,h-1,12,null,'rgba(255,255,255,.12)');
  const nearLights=over&&my0<CW.bar&&mx<90;
- LIGHTS.forEach(([id,col,edge],i)=>{const l=lightAt(i);x.beginPath();x.arc(l.x,l.y,7,0,7);x.fillStyle=col;x.fill();x.strokeStyle=edge;x.lineWidth=1;x.stroke();
-  if(nearLights)label(['×','−','+'][i],l.x,l.y+4.5,i===0?13:14,'rgba(60,20,10,.75)')});
+ LIGHTS.forEach(([id,col,edge],i)=>{const l=lightAt(i);x.beginPath();x.arc(l.x,l.y,joyOn()?13:7,0,7);x.fillStyle=col;x.fill();x.strokeStyle=edge;x.lineWidth=1;x.stroke();
+  if(nearLights||joyOn())label(['×','−','+'][i],l.x,l.y+(joyOn()?7:4.5),joyOn()?21:i===0?13:14,'rgba(60,20,10,.75)')});
  label('Cheats',CW.w/2,CW.bar/2+6,15,'#e6e8ea');label('[ ]  TABS',CW.w-CW.pad,CW.bar/2+5,10,'#8a9096','right');
  // the tabs: a segmented control
  const t0=tabRect(0);rr(t0.x,t0.y,CW.w-CW.pad*2,t0.h,8,'#1b1e21','rgba(255,255,255,.06)');

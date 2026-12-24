@@ -20,7 +20,7 @@ const DONE=9,jobOn=k=>(jobs()[k]||0)>0&&jobs()[k]<DONE,met=k=>jobOn(k)&&jobs()[k
 // keeps everything, and a save that lost its jobs gets them back from what it still remembers (js/heist.js loads later).
 if(save.jobs&&!save.jobs.v){const o=save.jobs,newer=['called','ring','queue','back','backCall'].some(k=>k in o)||['ramu','salim','don'].some(k=>o[k]===2||o[k]===9);
  if(newer)o.v=2;else{save.jobs={v:2};for(const k of ['ramu','salim','don'])if(o[k]===3)save.jobs[k]=DONE}writeSave()}
-{const paidBy=n=>(save.txns||[]).some(t=>t.from===n),past=!!(save.heist&&Object.keys(save.heist).length);   // the heist comes only after all three
+{const paidBy=n=>n==='SALIM'?(save.sms||[]).some(m=>m.from===n&&/Dubai client/.test(m.text)):(save.txns||[]).some(t=>t.from===n),past=!!(save.heist&&Object.keys(save.heist).length);   // the heist comes only after all three
  const j=save.jobs||{v:2},was=JSON.stringify(j);
  for(const [k,n] of [['ramu','RAMU'],['salim','SALIM'],['don','MACHHI BHAI']])if(j[k]!==DONE&&(past||paidBy(n)))j[k]=DONE;
  if(['ramu','salim','don'].some(k=>j[k])&&!j.called){j.called=1;for(const k of ['ramu','salim','don'])if(!j[k])j[k]=1}
@@ -109,7 +109,7 @@ function shettyOver(t){const p=shettyOf();if(!p||!ride||ride.L!=='WESTERN'||jobs
 function shettyTick(){if(area!=='station'||!ride||ride.L!=='WESTERN'||jobs().ramu!==2)return;const p=shettyOf();if(!p)return;
  const q=posOf(p,nowS());if(Math.hypot(q.x-P.x,q.y-P.y)<420){jobSet('ramu',3);think('Grey hair, white safari suit. That is Shetty.',3000);ringJob('ramu',3200)}}
 {const d0=derail;derail=function(id){const hit=jobs().ramu===3&&ride&&ride.L==='WESTERN'&&!!shettyOf();d0(id);
- if(hit){jobDone('ramu');setTimeout(()=>{paid('RAMU',JOB_PAY.ramu,`Shetty was on that train. Whole Dharavi is talking. ₹${JOB_PAY.ramu} sent. You need a key cut, it is free.`);think(`Ramu sent ₹${JOB_PAY.ramu}. Shetty won't squeeze anyone again.`,4000);ringJob('salim',12000)},7000)}}}
+ if(hit){jobDone('ramu');setTimeout(()=>{if(jobs().ramu!==DONE||jobs().back)return;paid('RAMU',JOB_PAY.ramu,`Shetty was on that train. Whole Dharavi is talking. ₹${JOB_PAY.ramu} sent. You need a key cut, it is free.`);think(`Ramu sent ₹${JOB_PAY.ramu}. Shetty won't squeeze anyone again.`,4000);ringJob('salim',12000)},7000)}}}
 // ---------- Salim: a clean modded bike ----------
 const cleanBike=c=>!!c&&!!c.mod&&!!c.mod.b&&!c.junker&&!c.wrecked;
 const hpOf=c=>Math.round(c.hp??100);

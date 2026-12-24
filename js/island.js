@@ -66,7 +66,7 @@ function choose(i){if(!copChoice||performance.now()-copChoice.at<300)return;copC
  else lines.push(['YOU','I do not have two thousand on me.'],['INSPECTOR','No money? Then you are coming to the station with us. Grab him!'],['BUNTY','Not today, saab! Fight them!']);
  salimCut={lines,i:0,at:performance.now()+200,end:()=>{if(!pay){startFight();return}
   save.money-=2000;save.copsDone=1;writeSave();think('-₹2,000. Bribed the police.',2600);cops.phase='leave';
-  for(const o of cops.list){o.path=[{x:o.x,y:o.y-1400}];o.i=0}setTimeout(()=>startVoyage('island'),2200)}}}
+  for(const o of cops.list){o.path=[{x:o.x,y:o.y-1400}];o.i=0}setTimeout(()=>{if(cops)startVoyage('island')},2200)}}}
 // ---------- the fight ----------
 const NAGS=['USE YOUR MACHINE PISTOL!','The machine pistol, yaar! What did Ramu sell it to you for?','Spray them! Use the machine pistol!','MACHINE PISTOL! NOW!'];
 const REACT={smg:"THAT'S MY BOY!",gun:'I guess that worked.',boom:"HOLY SHIT YOU'RE A MENACE!",melee:'Fists?! They have guns! Use the machine pistol!'};
@@ -80,7 +80,7 @@ function copHit(p){if(!cops||cops.phase!=='fight')return;const id=equipped(),k=b
 function endFight(won){const list=cops.list.map(o=>o.mob).filter(Boolean);
  if(!won){for(const p of list)MOB.delete(p);cops=null;return}   // knocked out: they leave you be; try again
  cops.phase='won';save.copsDone=1;save.copsFought=1;writeSave();
- setTimeout(()=>{if(area!=='dharavi')return;held.clear();salimCut={lines:[['BUNTY','Get in! Get in! Before the whole police station turns up!']],i:0,at:performance.now()+200,end:()=>startVoyage('island')}},1300)}
+ setTimeout(()=>{if(area!=='dharavi'||!cops)return;held.clear();salimCut={lines:[['BUNTY','Get in! Get in! Before the whole police station turns up!']],i:0,at:performance.now()+200,end:()=>startVoyage('island')}},1300)}
 function copsTick(dt){if(area!=='dharavi'||!cops)return;const now=performance.now();
  if(cops.phase==='come'||cops.phase==='talk'||cops.phase==='choice'||cops.phase==='search'){
   for(const o of cops.list){if(copStep(o,dt,190))o.ang=Math.atan2(P.y-o.y,P.x-o.x)}return}

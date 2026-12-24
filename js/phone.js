@@ -11,9 +11,10 @@ const unread=()=>(save.sms||[]).filter(m=>!m.read).length;
 function phoneArrived(){   // you just bought the phone
  if(phoneOn())phoneTurnsOn();else setTimeout(()=>think("It won't turn on. I need the 1-month prepaid plan.",3200),3400)}
 function phoneRecharged(){phoneTurnsOn()}
+function firstTexts(){sms(PH_NET,'Welcome! Your 1-month plan is active: unlimited calls and texts.');
+ sms('BUNTY','Heard you finally got a phone. Worli Dock. I will meet you outside the station. Crew is waiting. Do not be late.')}
 function phoneTurnsOn(){   // the first time it switches on: the network, then Bunty
- if(!(save.sms||[]).length){sms(PH_NET,'Welcome! Your 1-month plan is active: unlimited calls and texts.');
-  sms('BUNTY','Heard you finally got a phone. Worli Dock. I will meet you outside the station. Crew is waiting. Do not be late.')}
+ if(!(save.sms||[]).length)firstTexts();
  setTimeout(()=>think(keyOrTap('The phone is on. New messages: press M.','The phone is on. New messages: tap the phone button.'),3200),3400);ringFrom=performance.now()+7000}
 // ---------- Bunty's call: what you need before you leave for Worli Dock ----------
 // The first time the phone is on, Bunty rings (and keeps ringing until you answer with M). He wants ₹10,000 in your

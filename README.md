@@ -105,7 +105,7 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | Mute | M |
 | Pause | Esc, P, or the pause button |
 
-Debug mode: type `//dev` on the title screen, or without a keyboard tap its top left corner five times quickly (it counts down, then says DEBUG MODE ON). Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back). It has five tabs (click one, or **[** and **]**); the number keys pick the first ten options in the open tab, and the mouse wheel or a drag scrolls a long one:
+Debug mode: type `//dev` on the title screen, or without a keyboard tap its top left corner five times quickly (it counts down, then says DEBUG MODE ON). Then the **`** key (or **DEBUG → CHEATS** in the pause menu) opens the cheats window while you keep playing (drag it by its title bar; red closes, yellow minimises it to a tab, green puts it back). It has six tabs (click one, or **[** and **]**); the number keys pick the first ten options in the open tab, and the mouse wheel or a drag scrolls a long one:
 
 Teleporting to WORLI DOCK before you have reached Bunty's boat skips the story up to the boat (the phone, his call, the ₹10,000 in savings, the machine pistol and his walk through Koliwada). He is waiting aboard, and when you get to Moti Tapu he calls you a dirty cheater.
 
@@ -116,6 +116,7 @@ Teleporting to WORLI DOCK before you have reached Bunty's boat skips the story u
 | VEHICLES | Spawn any vehicle and get straight in: car, taxi, auto rickshaw, motorbike, tuk tuk, police car (five liveries: city patrol, highway patrol, interceptor, traffic, rural), BEST bus, truck, every modded car (KAALI CHEEL included) and every modded bike. In lanes too tight for it, it waits on the nearest road. An indestructible-ride switch, a repair, and get out. |
 | WORLD | Set the time (dawn, morning, noon, dusk, night, midnight), stop the clock. Police: a switch so the police ignore you (no stars ever), set the wanted level to one to five stars, or lose the police. Call off the police (on Moti Tapu that wins the raid), send the coast police to raid Moti Tapu (any time you're on the island), tow away burnt-out wrecks. |
 | TELEPORT | Dharavi (your house, outside home, the bazaar, Dharavi Metro, the gun shop, the masjid), stations (the Dharavi Metro and Govandi platforms), Govandi (the station, the phone shop, Afgahn Queen Park, the BEST depot, the BMC school, a housing society), the outskirts (Salim's yard, the coast road), the mainland (Juhu Beach, HOOPS PARK, Appa Heights, Filmi Nagar, Little Bengaluru, the Himshikhar lodge, Barfi Gaon, Jari Mari, Behrampada, Udyog Yard), the south (Worli Dock) and Moti Tapu (the Crime Academy). |
+| STORY | Skip to any part of the story, forwards or back: all 37, from the phone ringing in your house to the crew being ready for the turf war, with a green dot on the one you're at. Pick one and you're put where it happens, with everything before it done and everything after it still to come, and the story carries on from there by itself. **1** goes back a part, **2** skips the one you're on. Your cars, other guns, skills and money stay; money is only ever topped up, when a part needs more than you have. If a part sends you out for something you already own (the phone, the machine pistol, the AK-47, med kits), that one thing goes back. It ends whatever is going on, so it's also the way out if you're stuck, but not while the game is paused or during a boat trip or the train crash film. |
 
 ## Project layout
 
@@ -174,6 +175,7 @@ js/bank.js        THE GRAND APPA BANK on Sea View Road in Appa Heights: forecour
 js/heist.js       the big job: the crew's plan, getting in, the alarm, the sticky bomb on the vault, the gold, the police chase to Worli Dock (on the roads or by train), the payout
 js/raid.js        the raid on Moti Tapu: the police launch, the waves of coast police, the guards and crew fighting at your side
 js/chapter2.js    Chapter 2: the fake Bunty call, the lakh, the Naag Syndicate reveal, the Chapter 2 banner, the crew meeting, gearing up (the AK-47 and med kits)
+js/storyskip.js   the STORY tab of the cheats: the parts of the story in order, what the save is at each one, and where it puts you (a new part of the story needs a row here)
 js/wanted.js      the police and the wanted stars: crimes and witnesses, patrolmen, police cars, roadblocks and the stinger, the helicopter, the QRT, busted and lost them, the WANTED panel, sirens
 js/gamepad.js     PS5 / standard controller support
 js/golf.js        golf at the Appa Golf Course: the round, clubs, the swing meter, the ball's flight, wind, putting, the scorecard, fitness

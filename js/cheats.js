@@ -1,13 +1,14 @@
 // Cheats: a panel you can pull up while playing (the game keeps running). Needs debug mode (type //dev on the title screen).
 // It is a little desktop-style window: drag it by its title bar; the red light closes it, yellow minimises it to a tab
 // under the pause button (click the tab to bring it back), green puts it back where it started.
-// Open or close it with the ` key, or from DEBUG in the pause menu. Five tabs along the top (click one, or [ and ]):
+// Open or close it with the ` key, or from DEBUG in the pause menu. Six tabs along the top (click one, or [ and ]):
 //  PLAYER    god mode, stamina, free shopping, free roam, unlock the call centre; heal, money, fitness, every academy skill
 //  WEAPONS   any gun, melee weapon or explosive (explosives come as a full stack of 16), all of them at once, or none; five med kits
 //  VEHICLES  spawn any vehicle right where you stand and get in: every kind in traffic, a tuk tuk, a police car (five liveries), and every
 //            modded car and bike; an indestructible ride, and a repair
 //  WORLD     the time of day, stopping the clock, calling off the police
 //  TELEPORT  everywhere worth going, by district
+//  STORY     skip to any part of the story, forwards or back (js/storyskip.js)
 // Number keys pick the first ten options in the open tab; the mouse wheel or a drag scrolls a long one.
 const cheats={stamina:false,roam:false,god:false,tank:false,freeze:false,frozenAt:0,callc:false};
 let cheatsOpen=false;   // true while the window is open (not minimised or closed)
@@ -45,13 +46,15 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['UDYOG YARD',()=>({area:'dharavi',x:UDYOG.x+UDYOG.w/2,y:UDYOG.y+UDYOG.h-500}),'MAINLAND','Udyog Yard'],
  ['WORLI DOCK',()=>({area:'dharavi',...stationOutside('slWorli')}),'SOUTH','Worli Dock'],
  ['CRIME ACADEMY',()=>({area:'academy',...AC.spawn}),'MOTI TAPU','Crime Academy']];
-function teleport(i){if(doorFade||screen!=='game')return;if(driving)exitVehicle(true);const d=TELEPORTS[i][1]();auto=null;held.clear();
+function tpTo(d){if(driving)exitVehicle(true);auto=null;held.clear();   // d: {area, x, y, station?, dir?}
+ if(area==='locker'&&d.area!=='dharavi')lockerLeave();   // the cars stay in the locker (out to the street, enterArea sees to it)
+ if(area==='station'&&save.station==='train')save.station=save.trainFrom||'metro';ride=null;   // off the train
  if(d.area==='station')save.station=d.station;
  if(area!==d.area||d.area==='station')enterArea(d.area);
  const spot=d.area==='dharavi'?freeSpot(d.x,d.y,(a,b)=>worldBlocked(a,b)):d.area==='station'?freeSpot(d.x,d.y,(a,b)=>stationBlocked(a,b)):{x:d.x,y:d.y};
  P.x=spot.x;P.y=spot.y;gatePrevY=null;if(area==='dharavi'&&(inMainland(P.x,P.y)||inSouth(P.x,P.y)))tpFree=true;   // Bunty's leash does not drag a teleport back (js/phone.js)
- if(area==='dharavi')follow(true);else if(area==='station')followStation(true);
- savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
+ if(d.dir!=null)dir=d.dir;if(area==='dharavi')follow(true);else if(area==='station')followStation(true);else if(area==='island')followIsland(true)}
+function teleport(i){if(doorFade||screen!=='game')return;tpTo(TELEPORTS[i][1]());savePos();think('Teleported: '+TELEPORTS[i][0].toLowerCase()+'.',1800)}
 // Teleporting to Worli Dock before you have reached Bunty's boat skips the story up to the boat: the phone, his call, the
 // ₹10,000 in savings, the machine pistol and his walk through Koliwada. He is waiting aboard, and he knows (js/island.js).
 {const t0=teleport;teleport=function(i){const skip=TELEPORTS[i]&&TELEPORTS[i][0]==='WORLI DOCK'&&!save.atBoat&&!save.motiTapu;t0(i);if(skip&&area==='dharavi')worliSkip()}}
@@ -164,7 +167,7 @@ function useItem(it){it.go();win.flash={name:it.name,at:performance.now()}}
 // ---------- the window ----------
 const CW={w:560,bar:38,tabs:40,pad:16,home:{x:W-GAP-560,y:GAP+50}};
 const win={x:CW.home.x,y:CW.home.y,state:'closed',anim:null,drag:null,tab:0,scroll:0};
-try{const t=+localStorage.getItem('gti.cheatTab');if(t>=0&&t<5)win.tab=t}catch(e){}
+try{const t=+localStorage.getItem('gti.cheatTab');if(t>=0&&t<CTABS.length)win.tab=t}catch(e){}
 const TAB={w:132,h:34,x:W-GAP-132,y:GAP+48};   // where a minimised window waits
 const TOP=CW.bar+CW.tabs;   // where the contents start
 function cheatLayout(){const items=cheatItems(),out=[],inner=CW.w-CW.pad*2;let y=12,col=0,cols=0,rowH=0;

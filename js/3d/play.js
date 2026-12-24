@@ -204,7 +204,8 @@ let hold=null;
 // each place's own scene: js/3d/rooms.js and the files after it add theirs
 V.scenes={dharavi:t=>V.street(t)};V.play=t=>{const f=V.scenes[area];if(!f)return false;f(t);return true};
 V.holding=()=>!!hold;V.holdOn=()=>{if(!hold)hold={at:performance.now(),n:0,max:1}};
-V.loading=()=>{const L=V.settle(paused?20:46);hold.max=Math.max(hold.max,L);hold.k=Math.max(hold.k||0,1-L/hold.max);V.clear();V.wash('#0b0a08');if(performance.now()-hold.at>250){const w=360,a=640-w/2,y=402;label(placeName(),640,356,24,'#d8c98f');rect(a,y,w,6,'rgba(255,255,255,.14)');rect(a,y,w*hold.k,6,'#ffc21f')}x.restore();if(L<=0||performance.now()-hold.at>25000){hold=null;V.snap();return false}return true};
+V.loading=()=>{const L=V.settle(paused?20:46);hold.max=Math.max(hold.max,L);hold.k=Math.max(hold.k||0,1-L/hold.max);V.clear();V.wash('#0b0a08');if(performance.now()-hold.at>250){const w=360,a=640-w/2,y=402;label(placeName(),640,356,24,'#d8c98f');rect(a,y,w,6,'rgba(255,255,255,.14)');rect(a,y,w*hold.k,6,'#ffc21f')}x.restore();if(L<=0||performance.now()-hold.at>25000){filmsWait(hold.at);hold=null;V.snap();return false}return true};
+const filmsWait=t0=>{const now=performance.now(),late=q=>{if(q&&q.at<now)q.at+=now-Math.max(t0,q.at)};for(const q of [ch2Ban,chEnd,voyage])late(q);if(inChapter())late(call)};   // a film that began behind the loading screen plays from there, not from halfway
 V.street=t=>{V.frameIn();const now=performance.now(),dt=V.dt,wt=(paused||now)/1000;
  if(pv.a!==area||Math.hypot(P.x-pv.x,P.y-pv.y)>2500){pv.a=area;V.snap();V.cam.position.set(P.x*U,2,P.y*U);if(V.settle(0)>0)V.holdOn();C.yaw=dir;C.pitch=-.12}pv.x=P.x;pv.y=P.y;
  V.outdoors&&V.outdoors();V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;V.jolt=0;V.u.uIndoor.value=0;V.groundVisible(true);V.cityVisible(true);if(V.sky)V.sky.visible=true;

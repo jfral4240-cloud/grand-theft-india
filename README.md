@@ -178,6 +178,7 @@ js/3d/ground.js     the ground: the game's own street painters, laid out as squa
 js/3d/city.js       the map in blocks, each built when you come near it; what stands where, for the camera and for bullets
 js/3d/slum.js, towns.js, places.js, places2.js, bank.js   what the city is made of: shanties and the bazaar; societies, towers, shops and lamps; every named place
 js/3d/cars.js, people.js, props.js, fx.js   vehicles, people (and how they move), things in their hands, smoke and fire
+js/3d/walls3.js     where the walls are that you see, so the camera stays on your side of them
 js/3d/play.js       the camera, aiming, mouse, pad and touch, the GRAPHICS page, and the street scene
 js/3d/live.js       everything that moves outdoors: crowds, traffic, police, fights, animals
 js/3d/rooms.js      indoors: rooms, lamps, furniture, and your house in Dharavi

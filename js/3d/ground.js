@@ -14,12 +14,13 @@ V.leave=LEAVE;
 V.hush=()=>{for(const n of LEAVE){let f;try{f=eval(n)}catch(e){continue}if(typeof f!=='function'||f._v3)continue;const w=function(...a){if(V.painting)return;return f.apply(this,a)};w._v3=f;try{eval(n+'=w')}catch(e){}}};
 // ---------- the squares ----------
 const nodes=new Map(),queue=[];let mat=null,plane=null,job=null,budget=5;const pool=[];
-const GROUND_FS=`uniform sampler2D uMap;uniform float uLod;varying vec3 vW;varying vec2 vUv;
+const GROUND_FS=()=>`precision highp sampler2DArray;uniform sampler2DArray uTex;uniform sampler2D uMap;uniform float uLod;varying vec3 vW;varying vec2 vUv;
  void main(){vec4 t=texture2D(uMap,vUv);vec3 v=normalize(cameraPosition-vW);float d=length(cameraPosition-vW);vec3 n=vec3(0.,1.,0.);
   float wf=smoothstep(.97,.80,t.a);vec3 c;
   float a=texture2D(uNoise,vW.xz*.9).g,b=texture2D(uNoise,vW.xz*3.7).b,big=texture2D(uNoise,vW.xz*.013).r;float near=1.-smoothstep(5.,38.,d);
   vec3 alb=t.rgb/max(t.a,.02);float mx=max(alb.r,max(alb.g,alb.b)),ro=mix(.26,1.,smoothstep(.20,.55,(mx-min(alb.r,min(alb.g,alb.b)))/max(mx,.001)));   // grey is paved and smooth, brown is trodden earth
   {float sat=(mx-min(alb.r,min(alb.g,alb.b)))/max(mx,.001);alb*=mix(1.,1./(1.+max(0.,mx-.10)*2.6),(1.-smoothstep(.44,.58,sat))*smoothstep(-.012,.012,alb.r-alb.b));}   // concrete and paving slabs are paler on the map than they are in the sun
+  {float gk=smoothstep(.02,.07,alb.g-max(alb.r,alb.b))*step(alb.b,alb.r);alb*=1.-.20*gk;gk*=1.-smoothstep(9.,42.,d);if(gk>.01)alb*=mix(1.,clamp(dot(texture(uTex,vec3(vW.xz*.62,float(${V.L.lawn}))).rgb,vec3(.3,.6,.1))*7.1,.42,1.75),gk*.8);}   // what is painted green close by is grass, blade by blade
   alb*=.88+.24*big;alb*=1.+((a-.5)*.34*ro+(b-.5)*.40)*near;
   float e=.03;vec2 g=vec2(texture2D(uNoise,(vW.xz+vec2(e,0.))*2.3).g-texture2D(uNoise,vW.xz*2.3).g,texture2D(uNoise,(vW.xz+vec2(0.,e))*2.3).g-texture2D(uNoise,vW.xz*2.3).g);
   n=normalize(vec3(-g.x*.62*near*ro,1.,-g.y*.62*near*ro));
@@ -32,7 +33,7 @@ const GROUND_FS=`uniform sampler2D uMap;uniform float uLod;varying vec3 vW;varyi
    float sh=sunShadow(vW,vec3(0.,1.,0.));vec3 L=lampAt(vW);vec3 wc=deep*(uAmbSky*.9+uSunCol*.24*sh+L*.5)+sk*fr*mix(.62,.9,sea)+uSunCol*sp*fr*sh+L*.10*fr;
    float foam=smoothstep(.55,.95,t.a)*sea;c=mix(wf<.999?c:wc,mix(wc,alb*(uAmbSky+uSunCol*.5*sh),foam),wf);}
   gl_FragColor=vec4(fogIt(c,vW),1.);}`;
-function init(){mat=V.mat({u:{uMap:{value:null},uLod:{value:0}},vs:'varying vec3 vW;varying vec2 vUv;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fs:GROUND_FS});
+function init(){mat=V.mat({u:{uTex:V.u.uTex,uMap:{value:null},uLod:{value:0}},vs:'varying vec3 vW;varying vec2 vUv;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fs:GROUND_FS()});
  plane=new T.BufferGeometry();plane.setAttribute('position',new T.BufferAttribute(new Float32Array([0,0,1,1,0,1,1,0,0,0,0,0]),3));plane.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3));plane.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));plane.setIndex([0,1,2,0,2,3]);V.groundRoot=new T.Group();V.scene.add(V.groundRoot)}
 const sizeOf=l=>BASE*2**l;
 let clock=0;function node(l,i,j){const k=l+':'+i+':'+j;let n=nodes.get(k);if(!n){n={k,l,i,j,s:sizeOf(l),tex:null,mesh:null,seen:0,at:0,state:0};nodes.set(k,n)}n.seen=V.frame;n.at=clock;return n}
@@ -42,6 +43,7 @@ let stamp=0;
 function objectsIn(x,y,s){const out=[];stamp++;const a=Math.floor(x/TILE),b=Math.floor((x+s-1)/TILE),c=Math.floor(y/TILE),d=Math.floor((y+s-1)/TILE);
  for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const l=TILE_OBJ.get(i+','+j);if(!l)continue;for(const o of l)if(o._g!==stamp){o._g=stamp;if(o.no3)continue;if(s<TILE&&(o.x>x+s||o.x+o.w<x||o.y>y+s||o.y+o.h<y))continue;out.push(o)}}
  if(a!==b||c!==d)out.sort((p,q)=>p.layer-q.layer||p.i-q.i);return out}
+V.objectsIn=objectsIn;
 // paint one square, a few objects at a time so the game never waits for it
 function*paint(n){const px=V.q.ground,s=n.s,x=n.i*s,y=n.j*s,k=px/s,cv=pool.pop()||document.createElement('canvas');if(cv.width!==px||cv.height!==px){cv.width=px;cv.height=px}
  const g=cv.getContext('2d',{willReadFrequently:false});g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,px,px);if(!cv._wet){cv._wet=1;cullable(g);wetContext(g)}

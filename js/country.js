@@ -64,9 +64,9 @@ function countryOutline(){const pts=[[26400,4521],[26400,CTOP],[WORLD.w,CTOP],[W
 // ---------- painting ----------
 function shorePath(y0,y1,toX){G.beginPath();G.moveTo(toX,y0);for(let y=y0;y<=y1;y+=40)G.lineTo(shoreX(y),y);G.lineTo(shoreX(y1),y1);G.lineTo(toX,y1);G.closePath()}
 function drawCountryChunk(ch){const c=COUNTRY,y0=ch.y-40,y1=ch.y+ch.h+40;
- if(ch.y<5400){G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();   // dry scrub
-  gr(ch.x,ch.y,ch.w,ch.h,'#9a9466');for(let i=0;i<500;i++){const s=ch.x*7+ch.y*3+i*1.7;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,8+rnd(s+.6)*22,5,i%4?'rgba(70,64,40,.18)':'rgba(120,140,70,.35)')}
-  for(let i=0;i<22;i++){const s=ch.x+ch.y+i*9.1;ge(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.2)*ch.h,40+rnd(s+.4)*60,22+rnd(s+.5)*30,0,'rgba(110,128,62,.35)')}G.restore()}
+ if(ch.y<5400){G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();   // rough grass
+  grassFill(ch.x,ch.y,ch.w,ch.h);grassWorn(ch.x+rnd(ch.x)*ch.w,ch.y+rnd(ch.y)*ch.h,160,90);grassBushes(ch.x+60,ch.y+60,ch.w-120,ch.h-120,6,ch.x*.013+ch.y*.007);
+  for(let i=0;i<8;i++){const s=ch.x+ch.y+i*9.1;ge(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.2)*ch.h,40+rnd(s+.4)*60,22+rnd(s+.5)*30,0,'rgba(110,128,62,.35)')}G.restore()}
  if(ch.x+ch.w<40500)return;
  G.save();G.lineJoin='round';G.beginPath();for(let y=y0;y<=y1;y+=40)G[y===y0?'moveTo':'lineTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();G.restore();   // mud and sand
  shorePath(y0,y1,WORLD.w+100);G.fillStyle='#2c5566';G.fill();   // the harbour
@@ -117,7 +117,7 @@ function countryPlace(){const c=COUNTRY;if(inside(P.x,P.y,grow(DEVA.walls,150)))
  if(P.y>-5600&&P.y<-3200&&P.x>29500&&P.x<36600)return 'OUTSKIRTS · VILLAGE';return P.x>shoreX(P.y)-700?'OUTSKIRTS · MANGROVES':'OUTSKIRTS · OPEN COUNTRY'}
 // ---------- the minimap and big map ----------
 function countryMinimap(){const c=COUNTRY;if(!c)return;
- G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,CTOP,20000,5400-CTOP,'#a39d78');G.restore();   // scrub
+ G.save();G.beginPath();c.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath();G.clip();gr(26000,CTOP,20000,5400-CTOP,'#a3ad84');G.restore();   // rough grass
  for(const f of c.fields)gr(f.x,f.y,f.w,f.h,f.crop?'#7f9a4c':'#9a7d53');for(const p of c.pans)gr(p.x,p.y,p.w,p.h,'#c3d3d6');
  G.beginPath();for(let y=CTOP;y<=GOV_H;y+=200)G[y>CTOP?'lineTo':'moveTo'](shoreX(y)-60,y);G.strokeStyle='#bfae80';G.lineWidth=260;G.stroke();   // shore
  G.beginPath();G.moveTo(WORLD.w+100,CTOP);for(let y=CTOP;y<=GOV_H;y+=200)G.lineTo(shoreX(y),y);G.lineTo(WORLD.w+100,GOV_H);G.closePath();G.fillStyle='#2c5566';G.fill();   // the harbour

@@ -248,9 +248,10 @@ function southDraw(t,v){if(V3.recording)return V3.live.south(t);if(!SOUTH)return
   G.save();G.translate(cx,cy);G.rotate(k/60*Math.PI*2);gr(-4,-70,8,70,'#1a1a1a');G.restore()}}
 // ---------- painting ----------
 function drawSouthChunk(ch){const S=SOUTH;G.save();G.beginPath();for(const p of [S.edge]){p.forEach((q,i)=>G[i?'lineTo':'moveTo'](q[0],q[1]));G.closePath()}G.clip();
- gr(ch.x,ch.y,ch.w,ch.h,'#7a705f');
- for(let i=0;i<300;i++){const s=ch.x*7+ch.y*3+i*1.3;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,10+rnd(s+.6)*30,6+rnd(s+.2)*8,i%3?'rgba(40,34,26,.16)':'rgba(170,160,130,.16)')}
- const green=(poly,col)=>{G.save();polyPath(poly);G.clip();gr(ch.x,ch.y,ch.w,ch.h,col);for(let i=0;i<260;i++){const s=ch.x*3+ch.y+i*1.9;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.4)*ch.h,6,14+rnd(s+.2)*12,i%2?'rgba(40,70,25,.25)':'rgba(150,190,90,.22)')}G.restore()};
+ grassFill(ch.x,ch.y,ch.w,ch.h);   // open ground is grass (js/green.js)
+ for(let i=0;i<4;i++){const s=ch.x*7+ch.y*3+i*1.3;grassWorn(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,70+rnd(s+.6)*150,40+rnd(s+.2)*70)}
+ grassBushes(ch.x+60,ch.y+60,ch.w-120,ch.h-120,5,ch.x*.013+ch.y*.007);
+ const green=(poly,col)=>{G.save();polyPath(poly);G.clip();grassFill(ch.x,ch.y,ch.w,ch.h,col);G.restore()};
  for(const g of S.grounds)green(g.poly,g.col);
  G.lineJoin='round';for(const p of [S.coast]){gl(p,'#bba878',560);gl(p,'#9c8c62',170)}   // sand and rock at the water's edge
  G.restore()}
@@ -273,8 +274,9 @@ function drawPylon(){const p=SOUTH.pylon,L=SEA_LINK.pts;   // the cable-stayed t
  for(let i=-6;i<=6;i++){if(!i)continue;const q=along(L,p.s+i*420);gl([[p.x,p.y-80],[q.x,q.y]],'rgba(235,235,230,.85)',8)}
  gd(p.x+120,p.y+260,260,'rgba(0,0,0,.28)');gr(p.x-140,p.y-260,280,520,'#c9c4b8');gr(p.x-100,p.y-220,200,440,'#ddd8cc');gd(p.x,p.y,70,'#8e8a80');gt('SEA LINK',p.x,p.y+380,60,'rgba(255,255,255,.4)')}
 function drawAntopGround(){const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#5f5444');for(let i=0;i<1400;i++){const s=i*1.7;gr(A.x+rnd(s)*A.w,A.y+rnd(s+.4)*A.h,6+rnd(s+.6)*12,4,['#3f372d','#8a7a5a','#c0392b','#2f6f8f','#e8e2d8'][i%5])}}
-function drawShivajiPark(){const K=SOUTH.spark;gr(K.x,K.y,K.w,K.h,'#a99a6e');   // the maidan: more dust than grass by now, a path round the edge
- for(let i=0;i<900;i++){const q=i*1.9;ge(K.x+rnd(q)*K.w,K.y+rnd(q+.3)*K.h,40+rnd(q+.6)*90,20+rnd(q+.8)*50,rnd(q+.9)*3,rnd(q+.2)<.55?'rgba(110,140,70,.35)':'rgba(190,170,120,.25)')}
+function drawShivajiPark(){const K=SOUTH.spark;grassFill(K.x,K.y,K.w,K.h);   // the maidan: grass, worn thin where they play, a path round the edge
+ for(const p of K.pitches)grassWorn(p.x,p.y+p.h/2,p.w*.8+160,p.h*.62,.9);
+ for(let i=0;i<260;i++){const q=i*1.9;ge(K.x+rnd(q)*K.w,K.y+rnd(q+.3)*K.h,40+rnd(q+.6)*90,20+rnd(q+.8)*50,rnd(q+.9)*3,rnd(q+.2)<.55?'rgba(84,118,50,.22)':'rgba(190,170,120,.22)')}
  G.save();G.strokeStyle='#cbbf9e';G.lineWidth=140;G.strokeRect(K.x+90,K.y+90,K.w-180,K.h-180);G.restore();
  for(const p of K.pitches){G.save();G.translate(p.x,p.y+p.h/2);G.rotate(p.ang);gr(-p.w/2,-p.h/2,p.w,p.h,'#c8b48a');gr(-p.w/2-20,-p.h/2+40,p.w+40,6,'#f4f0e4');gr(-p.w/2-20,p.h/2-46,p.w+40,6,'#f4f0e4');
   for(const e of [-1,1])for(let k=-1;k<=1;k++)gr(k*14-3,e*(p.h/2-30)-10,6,20,'#e8d8b0');G.restore()}   // the pitch, the creases, the stumps
@@ -381,7 +383,7 @@ function drawCST(s){const h=s.hall,cx=h.x+h.w/2;gr(h.x+80,h.y+100,h.w,h.h,'rgba(
 // ---------- the minimap ----------
 function southMinimap(){const S=SOUTH;if(!S)return;const p=q=>{q.forEach((v,i)=>G[i?'lineTo':'moveTo'](v[0],v[1]));G.closePath()};
  G.save();G.beginPath();G.rect(GX0,4300,WORLD.w-GX0,WORLD.h-4300);G.clip();G.beginPath();G.rect(GX0,4300,WORLD.w-GX0,WORLD.h-4300);p(EDGE);p(GOV.edge);if(COUNTRY)p(countryOutline());p(MAIN.edge);for(const q of S.lands)p(q);G.fillStyle='#2c5566';G.fill('evenodd');G.restore();   // the sea
- G.save();G.beginPath();p(S.edge);G.clip();gr(GX0,4300,WORLD.w-GX0,WORLD.h-4300,'#a89c84');
+ G.save();G.beginPath();p(S.edge);G.clip();gr(GX0,4300,WORLD.w-GX0,WORLD.h-4300,'#a3ad84');
  for(const g of S.grounds){polyPath(g.poly);G.fillStyle='#86a86a';G.fill()}
  for(const T of MAIN.towns)if(T.under)minimapTown(T);
  const A=ANTOP;gr(A.x,A.y,A.w,A.h,'#8a7660');for(const Sl of MAIN.slums)if(Sl.name==='ANTOP HILL'){for(const h of Sl.houses)gr(h.x,h.y,h.w,h.h,'#5a4a3c');lanesMap('ANTOP HILL',Sl.gullies);for(const m of Sl.market)gl(m,'#cdb98f',MARKET_W)}

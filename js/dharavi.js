@@ -438,7 +438,7 @@ function drawHome(){const h=HOME;gr(h.x+30,h.y+30,h.w,h.h,'rgba(0,0,0,.35)');gr(
 function drawSigns(){   // painted straight onto walls, the way it is done here
  gt('METRO ◄',STATION_DOOR.x+160,STATION_DOOR.y-200,34,'rgba(240,230,200,.6)');gt('WORLI DOCK ↙',4200,17200,34,'rgba(240,230,200,.6)')}
 // ---------- moving things, drawn every frame ----------
-function person(px,py,ang,p,t,moving){if(V3.painting)return;if(V3.recording)return V3.live.person(px,py,ang,p,t,moving);const step=moving?Math.sin(t*p.v/12+p.ph):0,skin='#a96f48';
+function person(px,py,ang,p,t,moving){if(V3.painting)return;if(V3.recording)return V3.live.person(px,py,ang,p,t,moving);const step=moving?Math.sin(t*p.v/12+p.ph):0,skin=p.skin||'#a96f48';
  G.save();G.translate(px,py);G.rotate(ang);G.scale(SIZE*(p.kid?.7:1),SIZE*(p.kid?.7:1));
  ge(5,7,24,25,0,'rgba(0,0,0,.28)');
  for(const k of [-1,1]){const f=2+k*step*20;ge(f,k*12,12,6.5,0,'#3a2a1a');ge(f+7,k*12,4,4.5,0,skin)}
@@ -557,7 +557,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(byTouch()?(touchOn('map')?'TAP: MAP':''):K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224g';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224h';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -630,7 +630,7 @@ let MAP_NAMES=null;
 function mapNames(){if(MAP_NAMES)return MAP_NAMES;const out=[],M=MAIN,c=r=>[r.x+r.w/2,r.y+r.h/2];
  out.push(['DHARAVI',...c({x:0,y:0,w:DHW,h:DHH})]);if(GOV)out.push(['GOVANDI',...c(polyBox(GOV.edge))]);
  if(M){for(const T of M.towns)out.push([T.label||{filmi:'FILMI NAGAR',appa:'APPA HEIGHTS',blr:'LITTLE BENGALURU'}[T.key]||T.key.toUpperCase(),...(T.labelAt||c(polyBox(T.poly)))]);
-  for(const S of M.slums)out.push([S.name||'',...c(S.box)]);out.push(['JUHU BEACH',...c(polyBox(JUHU))],['UDYOG YARD',...c(UDYOG)],['HIMSHIKHAR RANGE',...c(polyBox(HIMSHIKHAR))],['BARFI GAON',BARFI.x,BARFI.y]);
+  for(const S of M.slums)out.push([S.name||'',...c(S.box)]);out.push(['JUHU BEACH',...c(polyBox(JUHU))],['UDYOG YARD',...c(UDYOG)],['HIMSHIKHAR RANGE',...c(polyBox(HIMSHIKHAR))],['BARFI GAON',BARFI.x,BARFI.y]);if(HOOPS.on)out.push([HOOPS.name,HOOPS.mid.x,HOOPS.mid.y]);
   const g={};for(const b of M.blds){const z=cornerZone(b.x,b.y);if(!z||z.T||['GOVANDI','OUTSKIRTS','BARFI'].includes(z.key))continue;(g[z.key]=g[z.key]||[]).push(b)}
   for(const [n,bs] of Object.entries(g))out.push([n,bs.reduce((s2,b)=>s2+b.x,0)/bs.length,bs.reduce((s2,b)=>s2+b.y,0)/bs.length])}
  if(COUNTRY)out.push(['OUTSKIRTS',...c(polyBox(COUNTRY.edge))]);

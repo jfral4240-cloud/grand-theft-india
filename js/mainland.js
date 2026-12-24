@@ -323,6 +323,7 @@ function mainlandBuild(){const r=prng(9191);
      for(let k=0;k<2;k++)if(r()<.5){const t={x:blk.x+(r()<.5?-LANE/2:blk.w+LANE/2),y:blk.y+r()*blk.h,r:170+r()*110,seed:Math.floor(r()*1e6)};if(inMainland(t.x,t.y)&&!onRoad(t.x,t.y,200))M.trees.push(t)}}
     continue}
    if(free(blk)){const s={...blk,seed:Math.floor(r()*1e6)};M.scrub.push(s);mark(blk,'scrub');resRect(blk);if(r()<.35){const t={x:blk.x+200+r()*(blk.w-400),y:blk.y+200+r()*(blk.h-400),r:180+r()*120,seed:Math.floor(r()*1e6)};M.trees.push(t)}}}}
+ hoopsBuild(M);   // the park with the basketball court (js/green.js)
  // trees: canopies drawn over everything (js/govandi.js draws GOV.trees), trunks solid
  for(const t of M.trees){if(!t.pine)GOV.trees.push(t);if(inMainland(t.x,t.y)&&!onRoad(t.x,t.y,60))fillCircle(t.x,t.y,t.pine?40:24,2)}
  for(const p of M.palms)fillCircle(p.x,p.y,22,2);
@@ -638,11 +639,12 @@ function mainlandPeople(){const r=prng(9393),M=MAIN;if(!M)return;
 }
 // ---------- painting (G is the tile canvas, in world coordinates) ----------
 function drawMainChunk(ch){const M=MAIN;G.save();polyPath(M.edge);G.clip();
- gr(ch.x,ch.y,ch.w,ch.h,'#7a705f');
- for(let i=0;i<360;i++){const s=ch.x*7+ch.y*3+i*1.3;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,10+rnd(s+.6)*30,6+rnd(s+.2)*8,i%3?'rgba(40,34,26,.16)':'rgba(170,160,130,.16)')}
+ grassFill(ch.x,ch.y,ch.w,ch.h);   // open ground is grass (js/green.js), with a few trodden patches
+ for(let i=0;i<4;i++){const s=ch.x*7+ch.y*3+i*1.3;grassWorn(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.3)*ch.h,70+rnd(s+.6)*150,40+rnd(s+.2)*70)}
+ grassBushes(ch.x+60,ch.y+60,ch.w-120,ch.h-120,5,ch.x*.013+ch.y*.007);
  for(const g of M.grounds){if(!hit(ch,g.box))continue;G.save();polyPath(g.poly);G.clip();gr(ch.x,ch.y,ch.w,ch.h,g.col);
   if(g.kind==='sand'){for(let i=0;i<260;i++){const s=ch.x+ch.y*5+i*2.1;ge(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.4)*ch.h,14+rnd(s+.7)*30,6+rnd(s+.1)*8,rnd(s+.9)*3,i%2?'rgba(160,130,80,.25)':'rgba(255,245,215,.3)')}}
-  else if(g.kind==='lawn'||g.kind==='grass'){for(let i=0;i<300;i++){const s=ch.x*3+ch.y+i*1.9;gr(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.4)*ch.h,6,14+rnd(s+.2)*12,i%2?'rgba(40,70,25,.25)':'rgba(150,190,90,.22)')}}
+  else if(g.kind==='lawn'||g.kind==='grass')grassFill(ch.x,ch.y,ch.w,ch.h,g.col);
   else if(g.kind==='rock'){for(let i=0;i<70;i++){const s=ch.x+ch.y*3+i*3.3;ge(ch.x+140+rnd(s)*(ch.w-280),ch.y+80+rnd(s+.4)*(ch.h-160),40+rnd(s+.7)*90,20+rnd(s+.1)*40,rnd(s+.9)*3,i%2?'rgba(40,38,35,.3)':'rgba(150,145,138,.25)')}
    for(let i=0;i<(ch.y<-50000?14:5);i++){const s=ch.x*5+ch.y+i*2.7;ge(ch.x+620+rnd(s)*(ch.w-1240),ch.y+620+rnd(s+.4)*(ch.h-1240),220+rnd(s+.7)*380,120+rnd(s+.1)*200,rnd(s+.9)*3,'rgba(235,240,245,.28)')}}
   else if(g.kind==='snow'){for(let i=0;i<160;i++){const s=ch.x+ch.y*7+i*1.1;ge(ch.x+rnd(s)*ch.w,ch.y+rnd(s+.4)*ch.h,30+rnd(s+.7)*60,10+rnd(s+.1)*16,0,i%2?'rgba(170,190,205,.3)':'rgba(255,255,255,.7)')}}
@@ -664,7 +666,7 @@ function drawMBld(b){const s=b.seed;gr(b.x+30+b.floors*12,b.y+30+b.floors*12,b.w
  if(rnd(s+4)<.35){gp([[b.x+60,b.y+60],[b.x+b.w*.55,b.y+90],[b.x+b.w*.5,b.y+b.h*.45],[b.x+80,b.y+b.h*.4]],['#2f5f8f','#a8402f','#3a6a4a'][s%3])}   // a tarp
  if(rnd(s+5)<.3)for(let k=0;k<3;k++)gr(b.x+b.w*.3+k*70,b.y+b.h-90,56,40,'#4a6a8a');   // solar panels
  if(rnd(s+6)<.3){const fy=rnd(s+7)<.5?b.y:b.y+b.h-24;gr(b.x+20,fy,b.w-40,24,FACADES[s%FACADES.length]);for(let k=b.x+50;k<b.x+b.w-60;k+=110)gr(k,fy+6,50,12,'#5a6a72')}}   // a painted front
-function drawMPark(p){gr(p.x,p.y,p.w,p.h,'#5f7f42');for(let i=0;i<p.w*p.h/12000;i++){const s=p.x+p.y+i;gr(p.x+rnd(s)*p.w,p.y+rnd(s+.4)*p.h,6,14,'rgba(150,190,90,.25)')}
+function drawMPark(p){grassFill(p.x,p.y,p.w,p.h,'lawn');
  G.strokeStyle='#c2b48a';G.lineWidth=90;G.beginPath();G.moveTo(p.x,p.y+p.h/2);G.quadraticCurveTo(p.x+p.w/2,p.y+p.h*.2,p.x+p.w,p.y+p.h/2);G.stroke();
  G.strokeStyle='#4a5a3a';G.lineWidth=20;G.strokeRect(p.x,p.y,p.w,p.h)}
 // fields, farmhouses and the scrub between them
@@ -686,8 +688,8 @@ function drawFarmhouse(h){const k=h.seed,y=h.yard;gr(y.x,y.y,y.w,y.h,'#8a7656');
  const hs=h.hay;gd(hs.x+20,hs.y+24,hs.r,'rgba(0,0,0,.25)');gd(hs.x,hs.y,hs.r,'#c9a94e');gd(hs.x,hs.y,hs.r*.62,'#d8bb62');gd(hs.x,hs.y,hs.r*.25,'#b8963e');   // haystack
  const w=h.well;gd(w.x,w.y,70,'#8a8278');gd(w.x,w.y,48,'#2a3a40');gl([[w.x-70,w.y],[w.x+70,w.y]],'#5a4a3a',10);   // the well
  gr(y.x+60,y.y+40,160,60,'#5a4a3a');for(let i=0;i<4;i++)gd(y.x+80+i*40,y.y+70,10,'#3a6a8a')}   // a cot and water pots
-function drawScrub(b){const k=b.seed;for(let i=0;i<b.w*b.h/60000;i++){const x=b.x+rnd(k+i)*b.w,y=b.y+rnd(k+i+.5)*b.h;ge(x,y,60+rnd(k+i+.2)*120,30+rnd(k+i+.3)*60,rnd(k+i)*3,i%3?'rgba(140,125,80,.35)':'rgba(90,100,55,.35)')}   // dry grass
- for(let i=0;i<b.w*b.h/250000;i++){const x=b.x+60+rnd(k+i*3)*(b.w-120),y=b.y+60+rnd(k+i*3+.5)*(b.h-120);gd(x+10,y+12,40,'rgba(0,0,0,.2)');gd(x,y,38,'#5a6a3a');gd(x-10,y-10,20,'#6e8048')}   // bushes
+function drawScrub(b){const k=b.seed;for(let i=0;i<b.w*b.h/60000;i++){const x=b.x+rnd(k+i)*b.w,y=b.y+rnd(k+i+.5)*b.h;ge(x,y,60+rnd(k+i+.2)*120,30+rnd(k+i+.3)*60,rnd(k+i)*3,i%3?'rgba(150,146,78,.20)':'rgba(70,98,44,.26)')}   // long grass
+ if(!V3.painting)for(let i=0;i<b.w*b.h/250000;i++){const x=b.x+60+rnd(k+i*3)*(b.w-120),y=b.y+60+rnd(k+i*3+.5)*(b.h-120);gd(x+10,y+12,40,'rgba(0,0,0,.2)');gd(x,y,38,'#4f6b34');gd(x-10,y-10,22,'#668544')}   // bushes (in 3D they stand up: js/3d/places2.js)
  for(let i=0;i<b.w*b.h/400000;i++){const x=b.x+rnd(k+i*7)*b.w,y=b.y+rnd(k+i*7+.5)*b.h;ge(x,y,30,20,0,'#8a8478');ge(x-6,y-6,14,9,0,'#a8a296')}}   // rocks
 function drawPeak(p){G.save();G.translate(p.x,p.y);const n=p.pts.length;
  gp(p.pts.map(([a,b])=>[a*1.06+60,b*1.06+80]),'rgba(0,0,0,.25)');
@@ -723,11 +725,11 @@ function drawBoat(b){G.save();G.translate(b.x,b.y);G.rotate(b.ang);const l=b.l,k
 function drawLifeguard(){const t=MAIN.tower;gr(t.x-80,t.y-80,180,180,'rgba(0,0,0,.25)');gr(t.x-90,t.y-90,180,180,'#c0392b');gr(t.x-70,t.y-70,140,140,'#f2f2e6');gt('+',t.x,t.y+30,90,'#c0392b')}
 // ---------- the towns ----------
 function drawTownGround(T){const A=TILE_AT;G.save();polyPath(T.poly);G.clip();
- if(T.style==='lux'){gr(A.x,A.y,TSZ,TSZ,'#6b8c4a');for(let x=Math.floor(A.x/300)*300;x<A.x+TSZ;x+=600)gr(x,A.y,300,TSZ,'rgba(255,255,255,.035)');   // mown lawn between everything
-  for(let i=0;i<40;i++){const s=A.x*3+A.y+i*1.7;gr(A.x+rnd(s)*TSZ,A.y+rnd(s+.4)*TSZ,6,14,i%2?'rgba(40,70,25,.25)':'rgba(150,190,90,.22)')}}
- else if(T.style==='blr'){gr(A.x,A.y,TSZ,TSZ,'#625c52');for(let i=0;i<90;i++){const s=A.x*7+A.y*3+i*1.3;gr(A.x+rnd(s)*TSZ,A.y+rnd(s+.4)*TSZ,6+rnd(s+.8)*14,4,i%4?'rgba(0,0,0,.14)':['#c0392b','#2f6f8f','#e8e2d8','#d4b106'][(i>>2)%4])}}   // dust and litter
- else{gr(A.x,A.y,TSZ,TSZ,'#5e594f');for(let i=0;i<60;i++){const s=A.x*7+A.y*3+i*1.3;gr(A.x+rnd(s)*TSZ,A.y+rnd(s+.4)*TSZ,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
-  if(rnd(A.x*.13+A.y*.07)<.25)ge(A.x+rnd(A.x+1)*TSZ,A.y+rnd(A.y+2)*TSZ,40+rnd(A.x)*60,24+rnd(A.y)*20,0,'rgba(30,28,24,.35)')}
+ if(T.style==='lux')grassFill(A.x,A.y,TSZ,TSZ,'lawn');   // mown lawn between everything
+ else if(T.style==='blr'){grassFill(A.x,A.y,TSZ,TSZ);for(let i=0;i<26;i++){const s=A.x*7+A.y*3+i*1.3;gr(A.x+rnd(s)*TSZ,A.y+rnd(s+.4)*TSZ,6+rnd(s+.8)*14,4,i%4?'rgba(0,0,0,.14)':['#c0392b','#2f6f8f','#e8e2d8','#d4b106'][(i>>2)%4])}}   // grass verges, and a little litter
+ else{grassFill(A.x,A.y,TSZ,TSZ);for(let i=0;i<20;i++){const s=A.x*7+A.y*3+i*1.3;gr(A.x+rnd(s)*TSZ,A.y+rnd(s+.4)*TSZ,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
+  if(rnd(A.x*.13+A.y*.07)<.35)grassWorn(A.x+rnd(A.x+1)*TSZ,A.y+rnd(A.y+2)*TSZ,60+rnd(A.x)*90,40+rnd(A.y)*40)}
+ if(T.style!=='lux')grassBushes(A.x+40,A.y+40,TSZ-80,TSZ-80,1,A.x*.017+A.y*.011);
  G.restore()}
 function drawTownLanes(T){T={...T,lanes:tileSel(T.lanes,60)};G.save();polyPath(T.poly);G.clip();
  for(const l of T.lanes){gr(l.x,l.y,l.w,l.h,'#86817a');const v=l.v;
@@ -967,6 +969,7 @@ function mainlandPlace(){const x=P.x,y=P.y,M=MAIN;
  if(((x-BARFI.x)/BARFI.rx)**2+((y-BARFI.y)/BARFI.ry)**2<1)return 'BARFI GAON';if(inPoly(HIMSHIKHAR,x,y))return 'HIMSHIKHAR RANGE';
  if(inPoly(JUHU,x,y))return 'JUHU BEACH';if(inside(x,y,JARI))return lanePlace(x,y,'JARI MARI','JARI MARI');if(inPoly(BEHRAM,x,y))return lanePlace(x,y,'BEHRAMPADA','BEHRAMPADA');if(inside(x,y,UDYOG))return 'UDYOG YARD';
  if(Math.hypot(x-CHECKPOINT.x,y-CHECKPOINT.y)<900||(MAIN.booth&&x>MAIN.booth.x-300&&x<MAIN.booth.x+MAIN.booth.w+300&&y>MAIN.booth.y-300&&y<MAIN.booth.y+MAIN.booth.h+300))return 'HIMSHIKHAR LODGE';
+ if(HOOPS.on&&inside(x,y,HOOPS,40))return HOOPS.name;   // js/green.js
  for(const m of M.malls)if(inside(x,y,m,500)||inside(x,y,m.lot,100))return m.name;
  for(const d of M.dhabas)if(inside(x,y,d,500))return d.name;
  const rd=MROADS.find(q=>pathDist(q.pts,x,y)<q.w/2+40);if(rd)return 'MUMBAI · '+rd.name;
@@ -978,12 +981,12 @@ function mainlandMinimap(){const M=MAIN;if(!M)return;
  G.save();G.beginPath();G.rect(GX0,GY0,WORLD.w-GX0,4300-GY0);G.clip();   // the sea round the mainland
  G.beginPath();G.rect(GX0,GY0,WORLD.w-GX0,WORLD.h-GY0);for(const p of [M.edge,EDGE,GOV.edge,COUNTRY?countryOutline():[]]){if(!p.length)continue;p.forEach((q,i)=>G[i?'lineTo':'moveTo'](q[0],q[1]));G.closePath()}
  G.fillStyle='#2c5566';G.fill('evenodd');G.restore();
- G.save();polyPath(M.edge);G.clip();gr(GX0,GY0,WORLD.w-GX0,4400-GY0,'#a89c84');
+ G.save();polyPath(M.edge);G.clip();gr(GX0,GY0,WORLD.w-GX0,4400-GY0,'#a3ad84');
  for(const g of M.grounds){polyPath(g.poly);G.fillStyle=g.kind==='rock'?'#8d8a84':g.kind==='snow'?'#eef2f4':g.kind==='sand'?'#e3cf98':g.kind==='lawn'||g.kind==='grass'?'#86a86a':g.kind==='dirt'?'#8a7660':g.col;G.fill()}
  for(const p of M.peaks)gd(p.x,p.y,p.r*.8,'#a3a09a');for(const p of M.peaks)gd(p.x,p.y,p.r*p.snow,'#f4f7f9');
  const fc={wheat:'#c8b46a',paddy:'#8fb46a',cane:'#7a9c5a',plough:'#a08a6a',fallow:'#b4a682',mustard:'#d8c85a',veg:'#86a86a'};for(const f of M.fields)gr(f.x,f.y,f.w,f.h,fc[f.crop]);
- for(const s of M.scrub)gr(s.x,s.y,s.w,s.h,'#b3a98c');
- for(const p of M.parks)gr(p.x,p.y,p.w,p.h,'#7a9c5a');for(const b of M.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');
+ for(const s of M.scrub)gr(s.x,s.y,s.w,s.h,'#98a678');
+ for(const p of [...M.parks,...(HOOPS.on?[HOOPS]:[])])gr(p.x,p.y,p.w,p.h,'#6f9a52');if(HOOPS.on){const c=HOOPS.court;gr(HOOPS.pad.x,HOOPS.pad.y,HOOPS.pad.w,HOOPS.pad.h,'#2f7a70');gr(c.x,c.y,c.w,c.h,'#c0623f');for(const w of HOOPS.walks)gr(w.x,w.y,w.w,w.h,'#c9b68e')}for(const b of M.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');
  for(const T of M.towns)if(!T.under)minimapTown(T);
  G.restore();mainlandMinimapRest()}
 function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
@@ -994,7 +997,7 @@ function mainlandMinimapRest(){const M=MAIN;G.save();polyPath(M.edge);G.clip();
  for(const rd of MROADS)gl(rd.net?rd.net.pts:rd.pts,rd.kind?'#c9b68e':'#d8d0b8',rd.kind?rd.w:rd.w*1.4,'round');
  if(typeof NET!=='undefined'&&NET)for(const n of NET.ctl)if(n.ctl==='round'){gd(n.x,n.y,RN_OUTER+120,'#d8d0b8');gd(n.x,n.y,RN_ISLAND,'#7fa35a')}   // the roundabouts
  G.restore()}
-function minimapTown(T){{polyPath(T.poly);G.fillStyle=T.style==='lux'?'#9cb47a':T.style==='blr'?'#8a8478':'#988c76';G.fill();for(const q of [...T.roads,...T.lanes])gr(q.x,q.y,q.w,q.h,'#d8d0b8');
+function minimapTown(T){{polyPath(T.poly);G.fillStyle=T.style==='lux'?'#9cb47a':T.style==='blr'?'#8f9a76':'#97a07a';G.fill();for(const q of [...T.roads,...T.lanes])gr(q.x,q.y,q.w,q.h,'#d8d0b8');
   for(const p of [...T.plots,...T.lux])gr(p.x,p.y,p.w,p.h,T.style==='lux'?'#7a9c5a':'#7d7262');for(const p of T.lux)for(const t of p.towers)gr(t.x,t.y,t.w,t.h,'#fff4d6');
   for(const p of T.plots)for(const b of p.wings)gr(b.x,b.y,b.w,b.h,'#e8dcc0');for(const c of [...T.chawls,...T.infill])gr(c.x,c.y,c.w,c.h,'#6e6252');for(const g of T.gardens)gr(g.x,g.y,g.w,g.h,'#7a9c5a');
   for(const b of T.blds)gr(b.x,b.y,b.w,b.h,'#6e6252');for(const p of T.techs){gr(p.x,p.y,p.w,p.h,'#b8b2a4');for(const b of p.blocks)gr(b.x,b.y,b.w,b.h,'#7fb0c8')}for(const p of T.sites)gr(p.x,p.y,p.w,p.h,'#b89a6a');for(const c of T.lots)gr(c.x,c.y,c.w,c.h,'#7a6e58')}}

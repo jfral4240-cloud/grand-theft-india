@@ -53,6 +53,7 @@ function lampsBuild(){if(LAMPS||typeof NET==='undefined'||!NET)return;LAMPS=[];
  if(typeof SEA_LINK!=='undefined'&&SOUTH){const L=SEA_LINK.pts;for(let k=1;k<L.length;k++){const [a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b);if(!len)continue;const ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
   for(let s=300;s<len;s+=900)for(const o of [-1,1]){const x=a+ux*s+nx*o*520,y=b+uy*s+ny*o*520;add(x,y,x-nx*o*40,y-ny*o*40,0)}}}
  if(SOUTH)for(const l of SOUTH.lamps)add(l.x,l.y,l.x,l.y,0);
+ if(typeof HOOPS!=='undefined'&&HOOPS.on)for(const [x,y] of HOOPS.lamps)add(x,y,x+(HOOPS.mid.x-x)*.22,y+(HOOPS.mid.y-y)*.22,0);   // the floodlights of the basketball court (js/green.js)
  for(const l of LANE_LAMPS){add(l.x,l.y,l.hx,l.hy,0);LAMPS[LAMPS.length-1].lane=1}}   // the slums' main lanes (js/lanes.js)
 function lampsIn(l,t,r,b){const out=[];for(let i=Math.floor(l/LAMP_CELL);i<=Math.floor(r/LAMP_CELL);i++)for(let j=Math.floor(t/LAMP_CELL);j<=Math.floor(b/LAMP_CELL);j++)for(const L of LAMP_GRID.get(i+','+j)||[])out.push(L);return out}
 function lampsDraw(){lampsBuild();if(!LAMPS)return;const lit=darkness()>.3;   // the posts and heads (G is the world, translated)

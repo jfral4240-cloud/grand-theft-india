@@ -32,6 +32,7 @@ const TELEPORTS=[   // [name, where, section, short name for the window]
  ['SALIM\'S YARD',()=>({area:'dharavi',...chopOutside()}),'OUTSKIRTS','Salim\'s yard'],
  ['COAST ROAD',()=>({area:'dharavi',x:33000,y:1780}),'OUTSKIRTS','Coast road'],
  ['JUHU BEACH',()=>({area:'dharavi',...stationOutside('mlJuhu')}),'MAINLAND','Juhu Beach'],
+ ['HOOPS PARK',()=>({area:'dharavi',x:HOOPS.mid.x,y:HOOPS.pad.y+HOOPS.pad.h+160}),'MAINLAND','Hoops Park'],
  ['APPA HEIGHTS',()=>({area:'dharavi',x:MAIN.appaGate.x-700,y:MAIN.appaGate.y}),'MAINLAND','Appa Heights'],
  ['GOLF CLUB',()=>({area:'dharavi',x:MAIN.golf.house.x+MAIN.golf.house.w/2,y:MAIN.golf.house.y+MAIN.golf.house.h+200}),'MAINLAND','Appa Golf Club'],
  ['FILMI NAGAR',()=>({area:'dharavi',...MAIN.tp.filmi}),'MAINLAND','Filmi Nagar'],

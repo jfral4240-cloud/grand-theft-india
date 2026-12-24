@@ -208,9 +208,10 @@ const carSolid=c=>!c.route||carShown(c,carPos(c));   // a car driving on past a 
 function govandiTraffic(dt){roadTraffic(dt)}   // all the traffic, on the whole road network (js/roads.js)
 // ---------- painting ----------
 const govPath=()=>{G.beginPath();GOV.edge.forEach((p,i)=>G[i?'lineTo':'moveTo'](p[0],p[1]));G.closePath()};
-function drawGovGround(){G.save();govPath();G.clip();gr(23000,2000,WORLD.w,GOV_H,'#5e594f');   // open ground: dust, patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed
- for(let i=0;i<9000;i++){const s=i*7.3;gr(23000+rnd(s)*13500,2000+rnd(s+.4)*18800,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.05)')}
- for(let i=0;i<160;i++)ge(23000+rnd(i+90)*13500,2000+rnd(i+91)*18800,40+rnd(i)*60,24+rnd(i+2)*20,0,'rgba(30,28,24,.35)');
+function drawGovGround(){G.save();govPath();G.clip();grassFill(23000,2000,WORLD.w-23000,GOV_H);   // open ground: grass (js/green.js), trodden patches, rubbish; the lanes and roads are paved on top   // paved lanes, patched and potholed
+ for(let i=0;i<1600;i++){const s=i*7.3;gr(23000+rnd(s)*13500,2000+rnd(s+.4)*18800,6+rnd(s+.8)*14,4,i%3?'rgba(0,0,0,.12)':'rgba(255,255,255,.08)')}
+ for(let i=0;i<160;i++)grassWorn(23000+rnd(i+90)*13500,2000+rnd(i+91)*18800,60+rnd(i)*120,40+rnd(i+2)*50);
+ grassBushes(23000,2000,20000,18800,420,5);
  if(GOV.green){G.lineCap='round';gl(GOV.green,'#7a766c',700)}   // the strip under the Harbour Line
  const [s0,s1]=[GOV.edge[6],GOV.edge[0]],mx=(s0[0]+s1[0])/2,my=(s0[1]+s1[1])/2,l=Math.hypot(s1[0]-s0[0],s1[1]-s0[1]),nx=(s1[1]-s0[1])/l*-1,ny=(s1[0]-s0[0])/l;
  const fade=G.createLinearGradient(mx,my,mx+nx*TRANS*1.2,my+ny*TRANS*1.2);fade.addColorStop(0,'#5f5444');fade.addColorStop(.35,'rgba(95,84,68,.75)');fade.addColorStop(1,'rgba(95,84,68,0)');
@@ -294,8 +295,8 @@ function drawGarage(c){const s=c.seed;gr(c.x+60,c.y+60,c.w,c.h,'rgba(0,0,0,.3)')
  G.beginPath();G.roundRect(c.x+c.w/2-195,c.y+c.h-260,390,165,30);G.fillStyle=['#c0392b','#e8e2d8','#2f4f6f'][s%3];G.fill();gr(c.x+c.w/2-120,c.y+c.h-245,200,135,'rgba(0,0,0,.4)');
  for(let i=0;i<4;i++){gd(c.x+60+i*70,c.y+c.h-60,27,'#171513');gd(c.x+60+i*70,c.y+c.h-60,11,'#5a5148')}
  gr(c.x+20,c.y+20,Math.min(c.w-40,420),56,'#2b3a52');gt('SHREE MOTOR GARAGE',c.x+20+Math.min(c.w-40,420)/2,c.y+58,30,'#f2ecd8','center',Math.min(c.w-60,400))}
-function drawSchool(){const sc=GOV.school,b=sc.bld,wall=24;gr(sc.x,sc.y,sc.w,sc.h,'#8a7a5a');   // dusty playground
- for(let i=0;i<300;i++)gr(sc.x+rnd(i+70)*sc.w,sc.y+rnd(i+71)*sc.h,6,4,i%2?'#7a6a4a':'#9a8a6a');
+function drawSchool(){const sc=GOV.school,b=sc.bld,wall=24;grassFill(sc.x,sc.y,sc.w,sc.h);grassWorn(sc.x+sc.w/2,sc.y+1000,640,440,1);grassWorn(b.x+b.w/2,b.y+b.h+60,b.w*.55,150,1);   // the playground: grass, worn bare where they play
+ for(let i=0;i<120;i++)gr(sc.x+rnd(i+70)*sc.w,sc.y+rnd(i+71)*sc.h,6,4,i%2?'#7a6a4a':'#9a8a6a');
  gr(sc.x+sc.w/2-380,sc.y+760,760,480,'rgba(255,255,255,.05)');G.strokeStyle='rgba(240,230,200,.45)';G.lineWidth=8;G.strokeRect(sc.x+sc.w/2-380,sc.y+760,760,480);   // kabaddi court
  gr(b.x+60,b.y+60,b.w,b.h,'rgba(0,0,0,.3)');gr(b.x,b.y,b.w,b.h,'#d8c89a');gr(b.x,b.y+b.h-50,b.w,50,'#c9955a');for(let k=b.x+60;k<b.x+b.w-60;k+=160)gr(k,b.y+b.h-40,90,30,'#5a6a72');
  gr(b.x+b.w/2-280,b.y+60,560,80,'#2b3a52');gt('BMC SCHOOL · SHIVAJI NAGAR',b.x+b.w/2,b.y+114,34,'#f2ecd8','center',540);
@@ -310,7 +311,7 @@ function drawParked(v){G.save();G.translate(v.x,v.y);G.rotate(v.ang);   // parke
  if(v.kind==='auto'){G.beginPath();G.roundRect(-127,-65,255,130,40);G.fillStyle='#17161f';G.fill();G.beginPath();G.roundRect(-117,-59,185,118,34);G.fillStyle='#ffc41f';G.fill();gr(71,-49,30,98,'#8fe0e8')}
  else{gr(-85,-30,170,60,v.col);gd(-65,0,22,'#17161f');gd(65,0,22,'#17161f');gr(-30,-18,50,36,'#2b2a27')}
  G.restore()}
-function drawPark(){const q=GOV.park;gr(q.x,q.y,q.w,q.h,'#5f7a4a');for(let i=0;i<500;i++)gr(q.x+rnd(i+3)*q.w,q.y+rnd(i+4)*q.h,8,5,i%2?'#4f6b3e':'#7a8a5a');
+function drawPark(){const q=GOV.park;grassFill(q.x,q.y,q.w,q.h,'lawn');
  G.strokeStyle='#b8a888';G.lineWidth=120;G.beginPath();G.ellipse(q.x+q.w/2,q.y+q.h/2,q.w/2-260,q.h/2-260,0,0,7);G.stroke();   // walking track
  for(const [bx,byy] of [[q.x+q.w/2-200,q.y+q.h/2],[q.x+q.w/2+80,q.y+q.h/2-60]]){gr(bx,byy,160,50,'#8a6a42')}
  G.strokeStyle='#3a3f44';G.lineWidth=14;G.strokeRect(q.x,q.y,q.w,q.h);gr(q.x+q.w/2-200,q.y+q.h-14,400,14,'#6f6b62');if(!V3.painting)for(const k of [-220,220])gr(q.x+q.w/2+k-25,q.y+q.h-25,50,50,'#d8ccb0');
@@ -333,7 +334,7 @@ function drawGovWall(){G.save();G.strokeStyle='#8c8172';G.lineWidth=60;G.beginPa
 // ---------- the minimap: Govandi drawn as a proper map (G is the minimap, scaled to world units) ----------
 function govandiMinimap(){
  G.save();govPath();G.clip();
- gr(22000,0,WORLD.w,GOV_H,'#8f8676');                                          // open ground
+ gr(22000,0,WORLD.w,GOV_H,'#97a07a');                                          // open ground
  gl(GOV.green,'#8a8272',700,'round');                                            // the strip under the Harbour Line
  for(const l of GOV.lanes)gr(l.x,l.y,l.w,l.h,'#b3aa98');                         // lanes
  const n=GOV.nala;gr(n.x,n.y,n.w,n.h,'#3d6a74');for(const [l,r2] of GOV.nalaBridges)gr(l,n.y,r2-l,n.h,'#b3aa98');

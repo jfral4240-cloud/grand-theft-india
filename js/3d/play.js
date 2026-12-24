@@ -17,7 +17,7 @@ V.look=(dx,dy)=>{C.yaw=wrap(C.yaw+dx);C.pitch=cl(C.pitch-dy,-1.25,.95);C.lookedA
 V.blockStreet=(x,y,h)=>V.cellAt(x,y)!==0&&h<V.heightAt(x,y)+.10;
 V.block=V.blockStreet;V.roof=null;V.floorAt=null;V.walls=null;   // walls: the large surfaces of a room (js/3d/walls3.js). roof: how high the ceiling is, inside a room. floorAt(x,y): how high the floor is, where it is not flat
 let near=[];const tall=c=>c.k==='bus'?3.15:c.k==='truck'?2.75:c.k==='bike'?0:1.5;
-const nearCars=()=>{near.length=0;for(const c of area==='dharavi'?[...PARKED.filter(here),...(GOV?GOV.cars:[]),...CARS]:PARKED.filter(here)){if(c===driving||c.k==='bike')continue;const p=c._q||vPos(c);if(Math.abs(p.x-P.x)<1300&&Math.abs(p.y-P.y)<1300)near.push({x:p.x,y:p.y,c:Math.cos(p.ang),s:Math.sin(p.ang),l:c.l/2+6,w:c.w/2+6,h:tall(c)})}};
+const nearCars=()=>{near.length=0;for(const c of area==='dharavi'?[...PARKED.filter(here),...carsBy(P.x,P.y)]:PARKED.filter(here)){if(c===driving||c.k==='bike')continue;const p=c._q||vPos(c);if(Math.abs(p.x-P.x)<1300&&Math.abs(p.y-P.y)<1300)near.push({x:p.x,y:p.y,c:Math.cos(p.ang),s:Math.sin(p.ang),l:c.l/2+6,w:c.w/2+6,h:tall(c)})}};
 V.blockCar=(x,y,h)=>{for(const o of near){const dx=x-o.x,dy=y-o.y;if(h<o.h&&Math.abs(dx*o.c+dy*o.s)<o.l&&Math.abs(dy*o.c-dx*o.s)<o.w)return true}return false};
 // ---------- the camera stays on your side of every wall ----------
 // Something solid counts as a wall unless it is only a post (a pole, a trunk, a pillar: no more than 40 cm across). Those the
@@ -158,19 +158,37 @@ V.clear=()=>{x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperat
 V.onScreen=(wx,wy,h=1.9)=>{if(!V.on)return{x:wx-camX,y:wy-camY};const p=V.project(wx,wy,h);if(p.behind)return{x:-999,y:-999,behind:1};return p};
 // ---------- one frame ----------
 let lastAt=0,drawn=0,sat=null,pv={x:0,y:0,a:null};V.clock=0;
-V.frameIn=()=>{const now=performance.now();V.dt=paused?0:Math.min(.05,(now-(lastAt||now))/1000)*(V.rate??1);V.real=Math.min(.1,(now-(lastAt||now))/1000);autoQ(now,now-(lastAt||now));lastAt=now;V.time+=V.dt};
+V.frameIn=()=>{const now=performance.now();opened();V.dt=paused?0:Math.min(.05,(now-(lastAt||now))/1000)*(V.rate??1);V.real=Math.min(.1,(now-(lastAt||now))/1000);autoQ(now,now-(lastAt||now));lastAt=now;V.time+=V.dt};
 // ---------- how much is drawn: your choice, or (AUTO) as much as this computer can keep up with ----------
 // Only the amount of detail changes, never how sharp the picture is.
-const LV=['low','medium','high','ultra'],aq={n:0,ms:0,slow:0,good:0,top:2,upAt:-1e9,was:0,from:0,off:false};
-const setLv=i=>{V.setQuality(LV[i]);gfx().auto=LV[i];aq.slow=aq.good=0;aq.from=performance.now()+1500;V.dirty=true};
-function autoQ(now,ms){if(aq.off||gfx().q||V.soft||paused||hold||doorFade||document.hidden||!document.hasFocus()||ms>220){aq.n=aq.ms=0;aq.from=Math.max(aq.from,now+(ms>220?800:2500));return}
- if(now<aq.from)return;aq.n++;aq.ms+=ms;if(aq.ms<2000)return;const a=aq.ms/aq.n,i=LV.indexOf(V.qk);aq.n=aq.ms=0;
- if(aq.was){const w=aq.was;aq.was=0;if(a>w*.94){setLv(Math.min(2,i+1));aq.off=true;return}}   // drawing less did not help: the screen itself is slow, so put it back
- if(a>25){aq.good=0;if(++aq.slow>=2&&i>0){if(now-aq.upAt<30000)aq.top=i-1;aq.was=a;setLv(i-1)}}else{aq.slow=0;if(a<17.6&&++aq.good>=15&&i<aq.top){aq.upAt=now;setLv(i+1)}}}
-V.options=()=>{const g=gfx(),r=[],L=['auto',...LV],q=g.q||'auto',sp=[.5,.75,1,1.25,1.5,2,2.5],s=g.sens||1,go=(n,l,fn)=>[n,()=>{fn();V.dirty=true;writeSave()}];if(!V.ok||V.lost)return r;
- r.push(go('QUALITY: '+(q==='auto'?'AUTO ('+V.q.name+')':V.q.name),0,()=>{const k=L[(L.indexOf(q)+1)%L.length];if(k==='auto'){delete g.q;delete g.auto;aq.off=false;aq.top=2;V.setQuality('high')}else{g.q=k;V.setQuality(k)}}));
+const LV=['lowest','low','medium','high','ultra'],aq={n:0,ms:0,slow:0,good:0,top:3,upAt:-1e9,was:0,from:0,off:false};
+const setLv=i=>{V.setQuality(LV[i]);gfx().lv=LV[i];if(noted)note();aq.slow=aq.good=0;aq.from=performance.now()+1500;V.dirty=true};
+// what to start with: by the graphics chip, the memory and the processor. A cheap laptop starts light and works its way up, rather than starting heavy and falling over
+const guess=()=>{const g=V.gpu||'',n=navigator,m=n.deviceMemory||8,k=n.hardwareConcurrency||4,cros=/CrOS/.test(n.userAgent||'');
+ if(V.small||m<=4||/uhd graphics 60\d|hd graphics( [2-5]\d\d\d?)?\b(?! 6[23]\d)|\((jsl|glk|apl|ehl|bsw|byt)|mali-(t|g3|g5[127]|g72|4)|adreno[^\d]*[1-5]\d\d|adreno[^\d]*61\d|powervr|videocore|tegra/i.test(g.replace(/uhd graphics 6[23]\d/i,''))||cros&&k<=4)return'low';
+ if(cros||k<=4||/intel|mali|adreno|radeon(\(tm\))? (graphics|r[2-7]\b|vega)/i.test(g)&&!/arc/i.test(g)||typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)return'medium';return'high'};
+V.start=()=>{const g=gfx(),w=guess(),k=g.q||g.lv||(w==='high'&&g.auto)||w;delete g.auto;aq.top=w==='low'?2:3;V.setQuality(k)};
+function autoQ(now,ms){if(aq.off||gfx().q||V.soft&&!V.tryAuto||paused||hold||doorFade||document.hidden||!document.hasFocus()||ms>1500){aq.n=aq.ms=0;aq.from=Math.max(aq.from,now+2500);return}
+ if(now<aq.from)return;aq.n++;aq.ms+=Math.min(ms,500);if(aq.ms<2000)return;const a=aq.ms/aq.n,i=LV.indexOf(V.qk);aq.n=aq.ms=0;
+ if(aq.was){const w=aq.was;aq.was=0;if(a>w*.94&&a<36){setLv(Math.min(3,i+1));aq.off=true;return}}   // drawing less did not help and it is not really slow: the screen itself only shows thirty pictures a second, so put it back
+ if(a>25){aq.good=0;if((++aq.slow>=2||a>45)&&i>0){if(now-aq.upAt<30000)aq.top=i-1;aq.was=a;setLv(i-(a>70&&i>1?2:1))}}else{aq.slow=0;if(a<17.6&&++aq.good>=15&&i<aq.top){aq.upAt=now;setLv(i+1)}}}
+// ---------- after a crash ----------
+// While the game is open in 3D it leaves a note in the browser, and takes it away when it is closed or put aside. A note still there
+// at the next start means the browser gave up in the middle: then the game comes back one step lighter and keeps less in memory.
+const OPEN='grandTheftIndia.open',note=()=>{try{localStorage.setItem(OPEN,V.qk)}catch(e){}},unnote=()=>{try{localStorage.removeItem(OPEN)}catch(e){}};let noted=false,fellAt=0,openAt=0;
+const lighter=from=>{const g=gfx(),i=Math.max(1,Math.min(3,LV.indexOf(from))-1),k=LV[g.lv?Math.min(i,Math.max(0,LV.indexOf(g.lv))):i];if(g.q){if(LV.indexOf(g.q)>LV.indexOf(k))g.q=k}else g.lv=k;g.tight=1};
+const tight=()=>{V.small=V.tight=true;V.room={ground:34e6,blocks:24e6}};
+V.comeback=()=>{let was=null;try{was=localStorage.getItem(OPEN)}catch(e){}unnote();if(was){lighter(was);fellAt=1}if(gfx().tight)tight();if(was)writeSave()};
+const opened=()=>{if(noted===false){noted=true;openAt=performance.now();note();addEventListener('pagehide',()=>{noted=null;unnote()});document.addEventListener('visibilitychange',()=>{if(noted===null&&!document.hidden)noted=true;if(noted)document.hidden?unnote():note()})}
+ else if(gfx().tight&&performance.now()-openAt>12e5&&!fellAt)delete gfx().tight};   // twenty minutes without trouble: back to normal next time
+// the graphics chip gave up, not the browser: save, and start again lighter once it is back. If that keeps happening, carry on in the flat view
+const LOST='grandTheftIndia.lost',lostTimes=()=>{try{return JSON.parse(sessionStorage.getItem(LOST)||'[]').filter(t=>Date.now()-t<6e5)}catch(e){return[]}};
+V.onLost=()=>{const a=[...lostTimes(),Date.now()];try{sessionStorage.setItem(LOST,JSON.stringify(a))}catch(e){}lighter(V.qk);unnote();noted=null;writeSave()};
+V.onBack=()=>lostTimes().length<3;
+V.options=()=>{const g=gfx(),r=[],L=['auto',...LV.slice(1)],q=g.q||'auto',sp=[.5,.75,1,1.25,1.5,2,2.5],s=g.sens||1,go=(n,l,fn)=>[n,()=>{fn();V.dirty=true;writeSave()}];if(!V.ok||V.lost)return r;
+ r.push(go('QUALITY: '+(q==='auto'?'AUTO ('+V.q.name+')':V.q.name),0,()=>{const k=L[(L.indexOf(q)+1)%L.length];if(k==='auto'){delete g.q;delete g.lv;aq.off=false;V.start()}else{g.q=k;V.setQuality(k)}}));
  r.push(go('LOOK SPEED: '+Math.round(s*100)+'%',0,()=>{g.sens=sp[(sp.findIndex(v=>v>=s)+1)%sp.length]}));r.push(go('LOOK UP AND DOWN: '+(g.inv?'FLIPPED':'NORMAL'),0,()=>{if(g.inv)delete g.inv;else g.inv=1}));return r};
-V.note=()=>!V.boot?'The 3D files did not load. Reload the page to try again.':V.lost?'The 3D picture was lost. Reload the page to get it back.':V.ok?'':V.slow?'No graphics card in use, so you see the flat view. Turn on hardware acceleration in your browser for 3D.':'This browser cannot draw in 3D, so you see the flat view.';
+V.note=()=>!V.boot?'The 3D files did not load. Reload the page to try again.':V.lost?'The graphics chip gave up, so you see the flat view. Reload the page to get the 3D picture back.':V.ok?'':V.slow?'No graphics card in use, so you see the flat view. Turn on hardware acceleration in your browser for 3D.':'This browser cannot draw in 3D, so you see the flat view.';
 V.flash=0;
 // draw the world: what: {live(t): puts down everything that moves, light, city: the open world is drawn}
 V.picture=(t,o)=>{const f=o.ahead??3000,c0=V.cam.position;V.lightsAt(c0.x*100+Math.cos(C.ry??C.yaw)*f,c0.z*100+Math.sin(C.ry??C.yaw)*f);V.fleetBegin();V.folkBegin();o.live(t);V.folkEnd();V.fleetEnd();V.fxOut();V.signUpload();V.draw()};
@@ -197,14 +215,15 @@ V.street=t=>{V.frameIn();const now=performance.now(),dt=V.dt,wt=(paused||now)/10
 V.hud=fn=>{const q=V.project(P.x,P.y,driving?1.6:1.25);camX=P.x-(q.behind?640:cl(q.x,120,W-120));camY=P.y-(q.behind?420:cl(q.y,120,H-90));V.clear();
  if(V.flash>.01){V.wash(`rgba(255,244,214,${V.flash})`);V.flash*=.6}
  if(!paused)V.cross();V.drawTags();fn();doorShade();pauseButton();if(paused)pauseScreen();saveIcon();if(!paused&&!V.lockd()&&!(usedTouch&&dragged)&&!usingPad&&!inChapter()&&!salimCut&&!cheatsOpen&&call.phase!=='talk'&&!C.shot)V.hint();x.restore()};
-let hintAt=0;V.hint=()=>{if(joyOn()||performance.now()-gotAt<3600)return;if(!hintAt)hintAt=performance.now();const a=cl((performance.now()-hintAt-500)/400);if(a<=0)return;x.save();x.globalAlpha=a*.92;const s=usedTouch||denied>3?'DRAG TO LOOK AROUND':'CLICK TO LOOK AROUND WITH THE MOUSE';x.font='bold 16px system-ui,sans-serif';const w=x.measureText(s).width+36,up=area==='station'&&save.station==='train'?82:typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG?150:0;rr(640-w/2,H-GAP-104-up,w,36,10,'rgba(0,0,0,.66)','rgba(241,213,138,.4)',1.2);label(s,640,H-GAP-80-up,16,'#f1d58a');x.restore()};
+let hintAt=0;V.fell=()=>{if(!fellAt)return false;if(fellAt===1)fellAt=performance.now();const e=performance.now()-fellAt;if(e>9000){fellAt=0;return false}x.save();x.globalAlpha=Math.min(1,e/300,(9000-e)/500)*.95;x.font='bold 16px system-ui,sans-serif';const s='THE GAME WAS CUT OFF LAST TIME, SO IT NOW RUNS A LITTLE LIGHTER (PAUSE > GRAPHICS)',w=x.measureText(s).width+36;rr(640-w/2,H-GAP-104,w,36,10,'rgba(0,0,0,.72)','rgba(241,213,138,.4)',1.2);label(s,640,H-GAP-80,16,'#f1d58a');x.restore();return true};
+V.hint=()=>{if(V.fell())return;if(joyOn()||performance.now()-gotAt<3600)return;if(!hintAt)hintAt=performance.now();const a=cl((performance.now()-hintAt-500)/400);if(a<=0)return;x.save();x.globalAlpha=a*.92;const s=usedTouch||denied>3?'DRAG TO LOOK AROUND':'CLICK TO LOOK AROUND WITH THE MOUSE';x.font='bold 16px system-ui,sans-serif';const w=x.measureText(s).width+36,up=area==='station'&&save.station==='train'?82:typeof GF!=='undefined'&&GF||typeof AQG!=='undefined'&&AQG?150:0;rr(640-w/2,H-GAP-104-up,w,36,10,'rgba(0,0,0,.66)','rgba(241,213,138,.4)',1.2);label(s,640,H-GAP-80-up,16,'#f1d58a');x.restore()};
 // your eyes get used to the shade: a narrow gully is drawn a little brighter than the open road
 let eye=1;V.eye=dt=>{let n=0,s=0;const px=P.x,py=P.y,d=V.u.uSunDir.value,l=Math.hypot(d.x,d.z)||1,sx=d.x/l,sz=d.z/l,e=d.y/l;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=px+i*130,b=py+j*130;n++;for(let r=40;r<900;r+=45){if(V.heightAt(a+sx*r,b+sz*r)>r*U*e+.3){s++;break}}}const day=1-V.u.uNight.value,to=1+.62*(s/n)*day;eye+=(to-eye)*(1-Math.exp(-dt*1.6));V.fx.exposure=eye};
 // ---------- starting ----------
 V.soft=false;
 V.begin=()=>{if(V.ok||V.tried)return V.ok;V.tried=true;if(!V.boot||!V.boot())return false;try{const g=V.R.getContext(),i=g.getExtension('WEBGL_debug_renderer_info'),n=String(i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):'');V.gpu=n;V.soft=/swiftshader|llvmpipe|software|basic render/i.test(n)}catch(e){}
  if(V.soft&&!gfx().force){V.ok=false;V.slow=true;return false}   // no graphics card: the flat view plays far better there
- V.gen=V.paintTextures(512);return true};
+ V.comeback();V.start();V.gen=V.paintTextures(512);return true};
 V.ready=false;
 // the rest of getting ready: the textures, then the lists of what stands where. A bit at a time behind the title, or all at once if the game cannot wait
 V.step=()=>{if(V.ready)return true;if(!V.gen.next().done)return false;V.hush();V.placeAll();V.mats();V.ready=true;return true};V.finish=()=>{while(!V.step());};

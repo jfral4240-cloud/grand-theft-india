@@ -34,8 +34,9 @@ The camera follows behind you. Click the picture once and the mouse looks around
 | Indoors | Every inside is a real room: your house, the shops, the stations and trains, the bank, Salim's garage, the car locker, the call centre, the dealership, the Crime Academy and your house on Moti Tapu |
 | Title screen | The drawn intro plays while the city gets ready. Then the real city takes its place behind the logo: Dharavi's roofs at sundown, the bazaar, a police chase through Govandi and the roofs at night. If you left off out in the open somewhere else, the camera circles that place instead |
 | Films | The boat to Moti Tapu, the train blowing up, the hail mary and the match-point finale are filmed in the real places |
-| GRAPHICS (pause menu) | QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
+| GRAPHICS (pause menu) | QUALITY: LOW, MEDIUM, HIGH, ULTRA or AUTO. AUTO starts with what your computer looks able to do and moves up or down from there. It only changes how much detail is drawn (shadows, distance, leaves), never the sharpness of the picture. LOOK SPEED, and LOOK UP AND DOWN: NORMAL or FLIPPED |
 | What it needs | Any phone or computer with a graphics card and a browser from the last few years. The game is always in 3D there; there is no switch to turn it off. Without a graphics card (or if the 3D files cannot load) the classic view from above steps in by itself, and GRAPHICS says why. The first visit downloads about half a megabyte more than before |
+| On a cheap laptop or Chromebook | Leave QUALITY on AUTO, or pick LOW: it looks nearly the same as HIGH, with the same sharpness, only the shadows are softer and the far distance is nearer. Only what stands near you is kept in memory, so the game does not grow as you travel. If the browser ever does cut the game off, or the graphics chip gives up, it comes back one step lighter by itself and says so |
 
 ## Controls
 
@@ -192,6 +193,14 @@ js/3d/fences.js     vaulting low fences, and knocking them down
 js/3d/title3.js     the city behind the title: its shots, and getting them ready
 js/main.js        main loop, music, input (must load last)
 ```
+
+**Keeping it light.** The game has to run on a laptop with 4 GB of memory and no real graphics card, so when adding to it:
+
+- Everything built for the 3D view must also be thrown away. City blocks and ground squares go four seconds after they were last wanted, or sooner when they add up to more than `V.room` (`js/3d/core.js`). Count in time, never in frames: a slow computer needs the room most.
+- Signs share a few big sheets on the graphics chip (`js/3d/geo.js`). A board's place is used again once nothing shows it, so anything drawn with `V.sign` needs `V.signHold` / `V.signFree` (blocks, rooms and props do this by themselves).
+- `V.sees(x, y, z, radius)` says which of the three drawings (the picture, the sharp shadows near you, the wide shadows) something shows up in. Vehicles, people and city blocks are only handed to those. Vehicles further off use a plainer copy of their model.
+- There are about a thousand cars. Never go through `GOV.cars` more than once a frame: ask `carsBy(x, y)` (`js/vehicles.js`) for the ones close by.
+- The walkable grid holds four cells in a byte: read and write it with `gridAt`, `gridSet` and `gridFill` (`js/dharavi.js`).
 
 All scripts share one global scope, so a function in one file can call a function in another. Keep the `<script>` order in `index.html` and keep `main.js` last.
 

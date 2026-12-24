@@ -229,7 +229,7 @@ function wSpot(c,cx,cy){   // a road near (cx, cy), out of sight, pointing that 
  return null}
 function roadNear(x,y){let b=null;if(typeof NET==='undefined'||!NET)return null;for(const e of NET.edges){const q=rnProj(e.pts,x,y);if(!b||q.d<b.d)b=q}return b&&b.d<1800?b:null}
 function dropCar(c){const i=PARKED.indexOf(c);if(i>=0)PARKED.splice(i,1);const j=WS.cars.indexOf(c);if(j>=0)WS.cars.splice(j,1);
- if(c.traffic&&GOV&&!c.wrecked){const sp=rnSpot(c,new Map(),[],1500);if(sp){const [leg,s0,road]=sp;for(const k of ['free','x','y','empty','locked','wcar','siren','crew','deployed','leave','traffic','route','ri','routeAt','v0','sees','lookAt','stuckT','rev','prog','taken','wander'])delete c[k];
+ if(c.traffic&&GOV&&!c.wrecked){const sp=rnSpot(c,new Map(),1500);if(sp){const [leg,s0,road]=sp;for(const k of ['free','x','y','empty','locked','wcar','siren','crew','deployed','leave','traffic','route','ri','routeAt','v0','sees','lookAt','stuckT','rev','prog','taken','wander'])delete c[k];
   rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;GOV.cars.push(c)}}}   // a patrol car out of the traffic goes back into it
 function patrolJoins(c){if(!WS.cars.includes(c)&&GOV.cars.includes(c)){const v=c.v||500;takeFromTraffic(c);Object.assign(c,{empty:0,locked:1,wcar:1,siren:1,zone:'dharavi',v0:v,crew:2,traffic:1,stuckT:0,shotAt:0,ramAt:0});PARKED.push(c);WS.cars.push(c)}}
 function deploy(c){c.deployed=1;c.v0=0;c.empty=1;c.locked=0;const n=c.crew;c.crew=0;   // the doors open and out they get

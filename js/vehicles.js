@@ -17,7 +17,13 @@ function outline(x0,y0,ang,c,shrink=0){const out=[],ca=Math.cos(ang),sa=Math.sin
  const nl=Math.max(2,Math.ceil(hl*2/35)),nw=Math.max(1,Math.ceil(hw*2/35)),add=(f,s)=>out.push([x0+f*ca-s*sa,y0+f*sa+s*ca]);
  for(let i=0;i<=nl;i++){const f=-hl+2*hl*i/nl;add(f,hw);add(f,-hw);if(hw>40)add(f,0)}for(let i=1;i<nw;i++){const s=-hw+2*hw*i/nw;add(hl,s);add(-hl,s)}return out}
 const zoneOf=c=>c.zone||'dharavi',here=c=>zoneOf(c)===area,roadArea=()=>area==='dharavi'||area==='garage'||area==='locker';   // which area a vehicle is in
-const trafficNear=(a,b)=>area!=='dharavi'?[]:[...CARS,...(GOV?GOV.cars:[])].filter(c=>{if(!carSolid(c))return false;const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500});
+// The traffic round a spot. Who is where is entered in a grid of 15 m squares every few ticks (roadTraffic, js/roads.js, sees to
+// it, and keeps x and y up to date as they drive), so whoever asks looks at the few vehicles in the squares round about and not at all thousand
+const TG={grid:new Map(),cars:null,n:-1,at:-1e9,CELL:1500,x:new Float32Array(0),y:new Float32Array(0)};
+function trafficGrid(cars){const G2=TG.grid,C2=TG.CELL;if(TG.x.length<cars.length){TG.x=new Float32Array(cars.length+200);TG.y=new Float32Array(cars.length+200)}for(const a of G2.values())a.length=0;for(let m=0;m<cars.length;m++){const q=carPos(cars[m]);TG.x[m]=q.x;TG.y[m]=q.y;const k=Math.floor(q.x/C2)*4096+Math.floor(q.y/C2),a=G2.get(k);if(a)a.push(m);else G2.set(k,[m])}TG.cars=cars;TG.n=cars.length;TG.at=performance.now();return G2}
+function carsBy(a,b){const cars=GOV?GOV.cars:[],out=CARS.length?CARS.filter(c=>{const p=carPos(c);return Math.abs(p.x-a)<1500&&Math.abs(p.y-b)<1500}):[],e=performance.now()-TG.at;if(TG.cars!==cars||TG.n!==cars.length||e>250||e<0)trafficGrid(cars);
+ const i=Math.floor(a/TG.CELL),j=Math.floor(b/TG.CELL);for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){const L=TG.grid.get(u*4096+v);if(L)for(const m of L)out.push(cars[m])}return out}
+const trafficNear=(a,b)=>area!=='dharavi'?[]:carsBy(a,b).filter(c=>{const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500&&carSolid(c)});
 const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
  trafficNear(a,b).some(c=>inCar(a,b,c,R-6)&&!inCar(P.x,P.y,c,R-6)));                  // and so is the traffic (you can always step out of one that has run into you)
 // ---------- on foot in the traffic ----------
@@ -37,7 +43,7 @@ function carHits(c){if(driving||area!=='dharavi'||c.wrecked||!carSolid(c)||!inCa
  think(['Arre! Watch where you are driving!','Ow. He did not even slow down.','That was a car. Look both ways, idiot.'][Math.floor(Math.random()*3)],2600)}
 // ---------- getting in ----------
 function vehicleTarget(){if(!roadArea()||driving||paused||call.phase!=='done'||inChapter()||auto)return null;let best=null,bd=1e9;
- for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?GOV.cars:[])]){if(!DRIVE[c.k]||c.burnt||c.coming||c.locked||bigRide(c)&&!skill('hijack')||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
+ for(const c of [...PARKED.filter(here),...(GOV&&area==='dharavi'?carsBy(P.x,P.y):[])]){if(!DRIVE[c.k]||c.burnt||c.coming||c.locked||bigRide(c)&&!skill('hijack')||!carSolid(c))continue;const p=vPos(c);if(Math.abs(p.x-P.x)>900||Math.abs(p.y-P.y)>900)continue;
   if(!inCar(P.x,P.y,c,R+45))continue;const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<bd){bd=d;best=c}}return best}
 const tagHeight=c=>c.k==='bike'?1.7:c.k==='bus'?3.4:c.k==='truck'?3:1.95;   // how high its prompt floats in 3D, in metres
 function tryVehicle(c){
@@ -78,8 +84,8 @@ const SKIDS=[];   // tyre marks: [x1,y1,x2,y2,at]
 const solidPt=(a,b)=>area==='garage'?garageBlocked(a,b,2):area==='locker'?lockerBlocked(a,b,2):worldBlocked(a,b,2);
 const wallHits=(x0,y0,ang,c)=>{let n=0;for(const [a,b] of outline(x0,y0,ang,c,4))if(solidPt(a,b))n++;return n};   // how much of the vehicle is in a wall
 function wallAt(x0,y0,ang,c){return wallHits(x0,y0,ang,c)>0}
-function carAt(x0,y0,ang,c){const me={...c,free:1,x:x0,y:y0,ang};   // another vehicle in the way, if any
- for(const o of [...(area==='dharavi'?GOV.cars:[]),...PARKED.filter(here)]){if(o===c||!carSolid(o))continue;const q=vPos(o);if(Math.abs(q.x-x0)>1300||Math.abs(q.y-y0)>1300)continue;
+function carAt(x0,y0,ang,c){const me={free:1,x:x0,y:y0,ang,l:c.l,w:c.w},far=Math.hypot(c.l,c.w)/2+8;   // another vehicle in the way, if any
+ for(const o of [...(area==='dharavi'?carsBy(x0,y0):[]),...PARKED.filter(here)]){if(o===c)continue;const q=vPos(o);if(Math.hypot(q.x-x0,q.y-y0)>far+Math.hypot(o.l,o.w)/2||!carSolid(o))continue;   // too far apart to touch, however they stand
   if(outline(x0,y0,ang,c,4).some(([a,b])=>inCar(a,b,o))||outline(q.x,q.y,q.ang,o,4).some(([a,b])=>inCar(a,b,me)))return o}return null}
 function crash(c,D,o,sp,x0,y0,now){if(sp>120&&now-crashAt>250){crashAt=now;rumble(220,Math.min(1,sp/700),.6);hurtVehicle(c,sp/D.tough);if(o)hurtVehicle(o,sp/4.5);SHOTS.push({x0,y0,at:now,kind:'pow'})}
  if(o&&o.free&&sp>120){const push=Math.min(60,sp*.05),px=Math.cos(c.ang)*push,py=Math.sin(c.ang)*push;   // shove a parked vehicle

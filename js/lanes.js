@@ -138,10 +138,10 @@ function clearStumps(houses){const SMALL=56,BK=80,boxes=[],near=new Map(),W=170,
  for(const h of houses){const i=Math.floor((h.x-GX0)/CELL),j=Math.floor((h.y-GY0)/CELL),B={i,j,w:Math.floor((h.x+h.w-GX0)/CELL)-i+1,n:Math.floor((h.y+h.h-GY0)/CELL)-j+1};if(B.w>W-2||B.n>W-2)continue;boxes.push(B);
   for(let a=Math.floor(i/BK);a<=Math.floor((i+B.w)/BK);a++)for(let b=Math.floor(j/BK);b<=Math.floor((j+B.n)/BK);b++){const k=a*4096+b;if(!near.has(k))near.set(k,[]);near.get(k).push(B)}}
  // the house's cells copied out with an empty border, then filled piece by piece: gives back how many there are of each
- const copy=B=>{let some=0;for(let j=0;j<B.n+2;j++)for(let i=0,k=j*W,g=(B.j+j-1)*GW+B.i-1;i<B.w+2;i++)some+=loc[k+i]=i&&j&&i<=B.w&&j<=B.n&&GRID[g+i]===1?1:0;return some};
+ const copy=B=>{let some=0;for(let j=0;j<B.n+2;j++)for(let i=0,k=j*W,g=(B.j+j-1)*GW+B.i-1;i<B.w+2;i++)some+=loc[k+i]=i&&j&&i<=B.w&&j<=B.n&&gridAt(g+i)===1?1:0;return some};
  const flood=k0=>{let n=1;st[0]=k0;loc[k0]=0;for(let q=0;q<n;q++){const k=st[q];if(loc[k-1]){loc[k-1]=0;st[n++]=k-1}if(loc[k+1]){loc[k+1]=0;st[n++]=k+1}if(loc[k-W]){loc[k-W]=0;st[n++]=k-W}if(loc[k+W]){loc[k+W]=0;st[n++]=k+W}}return n};
  const scraps=[];for(const B of boxes){let left=copy(B);if(!left||left===B.w*B.n)continue;
   for(let j=1;j<=B.n&&left;j++)for(let i=1;i<=B.w&&left;i++){if(!loc[j*W+i])continue;const n=flood(j*W+i);left-=n;if(n<SMALL)scraps.push({B,c:Array.from(st.subarray(0,n),k=>[B.i+k%W-1,B.j+Math.floor(k/W)-1])})}}
  for(const s of scraps)for(const [i,j] of s.c){let drawn=false;   // houses overlap a little: the next one may draw it
-  for(const b of near.get(Math.floor(i/BK)*4096+Math.floor(j/BK))||[]){if(b===s.B||i<b.i||j<b.j||i>=b.i+b.w||j>=b.j+b.n||GRID[j*GW+i]!==1)continue;copy(b);if(flood((j-b.j+1)*W+i-b.i+1)>=SMALL){drawn=true;break}}
-  if(!drawn)GRID[j*GW+i]=0}}
+  for(const b of near.get(Math.floor(i/BK)*4096+Math.floor(j/BK))||[]){if(b===s.B||i<b.i||j<b.j||i>=b.i+b.w||j>=b.j+b.n||gridAt(j*GW+i)!==1)continue;copy(b);if(flood((j-b.j+1)*W+i-b.i+1)>=SMALL){drawn=true;break}}
+  if(!drawn)gridSet(j*GW+i,0)}}

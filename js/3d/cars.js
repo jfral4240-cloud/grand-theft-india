@@ -185,17 +185,31 @@ V.mkTempo=(B,col)=>tempoModel({col})(B);V.mkAmbulance=B=>vanModel({})(B);
 // ---------- drawn many times over ----------
 const FL=V.fleet={};let mC=null,dC=null;const MAX=90;   // the most of one model at a time. With more than that about, it is the ones furthest off that go without
 const NOP=new Float32Array(0);
+// The same model for further off: points closer together than about a pixel seen from there become one, and whatever
+// has no size left goes. (cell: how close, in metres.) Colours, shine and the way each face looks stay as they are
+function plainer(g,cell){const p=g.attributes.position.array,ix=g.index.array,n=p.length/3,id=new Map(),of=new Int32Array(n),S=[];for(let i=0;i<n;i++){const k=(Math.round(p[i*3]/cell)+512)*1048576+(Math.round(p[i*3+1]/cell)+512)*1024+Math.round(p[i*3+2]/cell)+512;let q=id.get(k);if(q===undefined){id.set(k,q=S.length);S.push([0,0,0,0])}of[i]=q;const s=S[q];s[0]+=p[i*3];s[1]+=p[i*3+1];s[2]+=p[i*3+2];s[3]++}
+ const keep=new Int32Array(n).fill(-1),out=[],from=[];for(let i=0;i<ix.length;i+=3){const a=of[ix[i]],b=of[ix[i+1]],c=of[ix[i+2]];if(a===b||b===c||a===c)continue;for(let j=0;j<3;j++){const v=ix[i+j];if(keep[v]<0){keep[v]=from.length;from.push(v)}out.push(keep[v])}}
+ const h=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k];if(a.isInstancedBufferAttribute)continue;const z=a.itemSize,A=new a.array.constructor(from.length*z);from.forEach((v,i)=>{if(k==='position'){const s=S[of[v]];for(let j=0;j<3;j++)A[i*3+j]=s[j]/s[3]}else for(let j=0;j<z;j++)A[i*z+j]=a.array[v*z+j]});h.setAttribute(k,new T.BufferAttribute(A,z,a.normalized))}
+ h.setIndex(new T.BufferAttribute(from.length<65536?new Uint16Array(out):new Uint32Array(out),1));h.computeBoundingSphere();h.computeBoundingBox();return h}
+const FAR1=['','~1','~2'];
 function fleet(k){let f=FL[k];if(f)return f;if(!mC){mC=V.cityMat({def:{CAR:1},side:T.DoubleSide});dC=V.cityDepth()}
- const g=new V.Geo(4096);if(k==='wh')wheelGeo(g,1,.62);else if(k==='wt')wheelGeo(g,1,.64,'#c0563a',6);else if(k==='wb')bikeWheel(g,1,.36);else MODEL[k].mk(g);
- const geo=g.geometry(),n=k==='wh'?MAX*6:k[0]==='w'?MAX*3:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k]={m,n:0,max:n,D:new Float32Array(n),lo:-1,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:g.i/3};
- for(const a of [f.P,f.Q,m.instanceMatrix])a.setUsage(T.DynamicDrawUsage);geo.setAttribute('iP',f.P);geo.setAttribute('iQ',f.Q);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.customDepthMaterial=dC;m.count=0;m.matrixAutoUpdate=false;V.scene.add(m);return f}
+ const lv=k.indexOf('~'),k0=k,full=lv<0?null:fleet(k.slice(0,lv)).m.geometry;if(full)k=k.slice(0,lv);
+ const g=new V.Geo(4096);if(full);else if(k==='wh')wheelGeo(g,1,.62);else if(k==='wt')wheelGeo(g,1,.64,'#c0563a',6);else if(k==='wb')bikeWheel(g,1,.36);else MODEL[k].mk(g);
+ const geo=full?plainer(full,(k0.endsWith('1')?.08:.12)*(k[0]==='w'&&k.length===2?2.4:MODEL[k]&&MODEL[k].bk?.6:1)):g.geometry(),n=k==='wh'?MAX*6:k[0]==='w'?MAX*3:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k0]={m,n:0,max:n,D:new Float32Array(n),lo:-1,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:geo.index.count/3};
+ for(const a of [f.P,f.Q,m.instanceMatrix])a.setUsage(T.DynamicDrawUsage);geo.setAttribute('iP',f.P);geo.setAttribute('iQ',f.Q);m.frustumCulled=false;m.receiveShadow=true;m.count=0;m.matrixAutoUpdate=false;V.scene.add(m);
+ f.R=geo.boundingSphere.center.length()+geo.boundingSphere.radius;
+ // the same shape for the shadows, with lists of their own: 0 the sharp ones near you, 1 the wide ones (V.sees)
+ f.S=[1,2].map(l=>{const q=new T.InstancedMesh(geo,mC,n);q.instanceMatrix.setUsage(T.DynamicDrawUsage);q.customDepthMaterial=dC;q.castShadow=true;q.frustumCulled=false;q.count=0;q.matrixAutoUpdate=false;q.layers.set(l);V.scene.add(q);return q});f.sn=[0,0];return f}
 V.fleetOf=fleet;
-const put=(k,M,c1,c2,st)=>{const f=fleet(k),e=M.elements,c=V.cam.position,d=(e[12]-c.x)**2+(e[14]-c.z)**2;let i=f.n;
+const put=(k,M,c1,c2,st,lv=0)=>{const f=fleet(k+FAR1[lv]),e=M.elements,c=V.cam.position,z=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),see=V.sees(e[12],e[13],e[14],f.R*z);if(!see)return;
+ if(see&2&&f.sn[0]<f.max)M.toArray(f.S[0].instanceMatrix.array,f.sn[0]++*16);if(see&4){const q=lv?f:MODEL[k]||k==='wh'||k==='wt'||k==='wb'?fleet(k+'~1'):f;if(q.sn[1]<q.max)M.toArray(q.S[1].instanceMatrix.array,q.sn[1]++*16)}   // (the wide shadows are too coarse to tell the plainer model from the full one)
+ if(!(see&1))return;const d=(e[12]-c.x)**2+(e[14]-c.z)**2;let i=f.n;
  if(i>=f.max){if(f.lo<0){f.lo=0;for(let j=1;j<f.max;j++)if(f.D[j]>f.D[f.lo])f.lo=j}i=f.lo;if(d>=f.D[i])return;f.lo=-1}else f.n++;   // full: it takes the place of whichever is furthest away
  f.D[i]=d;M.toArray(f.m.instanceMatrix.array,i*16);const a=V.hex(c1||'#888'),b=V.hex(c2||'#ddd'),p=f.P.array,q=f.Q.array;p[i*4]=a[0];p[i*4+1]=a[1];p[i*4+2]=a[2];q[i*4]=b[0]/255;q[i*4+1]=b[1]/255;q[i*4+2]=b[2]/255;q[i*4+3]=st||0};
 V.putModel=put;
-V.fleetBegin=()=>{for(const k in FL){FL[k].n=0;FL[k].lo=-1}};
-V.fleetEnd=()=>{for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}}};
+let plainAt=42;   // from how far off (m) the plainer models will do: where their 8 cm are about a pixel. Zooming in moves it away
+V.fleetBegin=()=>{V.aim();plainAt=Math.max(34,.04/(V.u.uPix.value||.001));for(const k in FL){const f=FL[k];f.n=f.sn[0]=f.sn[1]=0;f.lo=-1}};
+V.fleetEnd=()=>{for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}f.S.forEach((q,i)=>{const n=q.count=f.sn[i];q.visible=n>0;if(n){q.instanceMatrix.clearUpdateRanges();q.instanceMatrix.addUpdateRange(0,n*16);q.instanceMatrix.needsUpdate=true}})}};
 // which model a vehicle of the game is
 const TRUCKS=[['#e0782a','#2f5f8f'],['#2f6f8f','#6f7f3a'],['#c0392b','#a8402f'],['#d4b106','#2f6f8f']];
 V.modelOf=c=>{const k=c.k;if(k==='auto')return'auto';if(k==='bike')return c.tuk?'tuk':c.mod&&!c.wrecked?'mbike'+c.mod.s:'bike';if(k==='bus')return c.livery&&c.livery[2]==='BMTC'?'busB':'bus';if(k==='truck')return'truck';if(k==='taxi')return'taxi';if(c.mod&&!c.mod.b)return'mod'+c.mod.s;if(c.police)return'cop0';if(c.cop!=null)return'cop'+c.cop%5;return'car'+(c.i|0)%3};
@@ -214,10 +228,10 @@ V.vehicle=(c,x,y,ang,o={})=>{const cam=V.cam.position,dx=x*U-cam.x,dz=y*U-cam.z,
  e0.set(ro,-ang,-pi,'YXZ');q0.setFromEuler(e0);M0.compose(v0.set(x*U,h+mo,y*U),q0,s0.set(kx*z,ky*z,kz*z));w.m=w.m||new T.Matrix4();w.m.copy(M0);w.h=h;
  const now=performance.now(),burnt=c.burnt||o.dead,live=(c===driving&&!paused||c.siren||c.police)&&!c.wrecked&&(c.cop!=null||c.police)&&!burnt,L=c.leg,bl=Math.floor(now/380)%2===0;let st=0;
  if(c.braking||c===driving&&(w.pi>.012))st|=1;if(L&&L.turn&&bl&&!c.wrecked&&c.s>L.stopS-900)st|=L.turn<0?2:4;if(c.wrecked&&!burnt&&bl)st|=6;if(live)st|=Math.floor(now/140)%2?8:16;if(burnt)st|=64;if(c.empty&&c!==driving&&V.u.uNight.value>.2&&!burnt)st|=128;
- const [p1,p2]=o.cols||colours(c,k);if(!o.wheelsOnly)put(k,M0,p1,p2,st);
+ const [p1,p2]=o.cols||colours(c,k);const lv=c===driving?0:d>plainAt*2?2:d>plainAt?1:0;if(!o.wheelsOnly)put(k,M0,p1,p2,st,lv);
  if(d<90&&!o.noWheels){const Wh=D.wheels||SHAPE[D.sh].ax.flatMap(a=>[[a,SHAPE_W(SHAPE[D.sh])-.125,SHAPE[D.sh].R],[a,-(SHAPE_W(SHAPE[D.sh])-.125),SHAPE[D.sh].R]]),wk=D.bk?'wb':k==='truck'||k==='bus'||k==='busB'?'wt':'wh',ww=D.ww||.21;
   M2.makeRotationFromEuler(e0.set(D.bk?ro:0,-ang,D.bk?-pi:0,'YXZ')).scale(s0.set(kx*z,ky*z,kz*z)).setPosition(x*U,h,y*U);
-  for(const [wx,wz,r] of Wh){const f=wx>0?w.st:0;e0.set(0,-f,-w.roll*(burnt?0:1),'YXZ');q0.setFromEuler(e0);M1.compose(v0.set(wx,r*(burnt?.8:1),wz),q0,s0.set(r,r,wk==='wb'?r:ww/(wk==='wt'?.64:.62)));M1.premultiply(M2);put(wk,M1,'#888','#888',burnt?64:0)}}
+  for(const [wx,wz,r] of Wh){const f=wx>0?w.st:0;e0.set(0,-f,-w.roll*(burnt?0:1),'YXZ');q0.setFromEuler(e0);M1.compose(v0.set(wx,r*(burnt?.8:1),wz),q0,s0.set(r,r,wk==='wb'?r:ww/(wk==='wt'?.64:.62)));M1.premultiply(M2);put(wk,M1,'#888','#888',burnt?64:0,lv)}}
  // the lights it throws on the road
  const nt=V.u.uNight.value;if(!burnt&&!c.wrecked&&d<75){if(nt>.12&&!(c.empty&&c!==driving)&&!o.dark){const cx=Math.cos(ang),sy=Math.sin(ang),f=(c.l||390)/2;V.light(x+cx*f,y+sy*f,D.bk?13:17,1.9*nt,1.6*nt,1.05*nt,ang);V.light(x-cx*(f+30),y-sy*(f+30),1.8,.9*nt,.06*nt,.03*nt)}
   if(live){const r=Math.floor(now/140)%2;V.light(x,y,8,r?3.4:.1,.12,r?.1:3.8)}if(c.mod){const g=modOf(c).glow.match(/\d+/g);V.light(x,y,c.mod.b?2.3:3.2,g[0]/255*(.10+2.4*nt),g[1]/255*(.10+2.4*nt),g[2]/255*(.10+2.4*nt))}}

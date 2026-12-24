@@ -65,23 +65,26 @@ const marketDist=(px,py)=>Math.min(...MARKET.slice(1).map((q,i)=>segDist(px,py,M
 const isOpen=(px,py)=>PLAZAS.some(r=>inside(px,py,r))||marketDist(px,py)<MARKET_W/2;
 const inBuilding=(px,py,m=60)=>BUILDINGS.some(r=>inside(px,py,r,m));
 // ---------- the walkable grid (0 = open, 1 = house, 2 = anything else solid), 10 px cells ----------
-const GRID=new Uint8Array(GW*GH);
+// Ninety million cells, so four of them share a byte. Cell k = j * GW + i
+const GRID=new Uint8Array(GW*GH+3>>2);
+const gridAt=k=>GRID[k>>2]>>((k&3)<<1)&3,gridSet=(k,v)=>{const b=k>>2,s=(k&3)<<1;GRID[b]=GRID[b]&~(3<<s)|v<<s},
+ gridFill=(v,a,b)=>{while(a<b&&a&3)gridSet(a++,v);while(b>a&&b&3)gridSet(--b,v);if(b>a)GRID.fill(v*85,a>>2,b>>2)};   // cells a up to b (b not included)
 function fillRect(r,v){const x0=Math.max(0,Math.floor((r.x-GX0)/CELL)),x1=Math.min(GW-1,Math.floor((r.x+r.w-GX0)/CELL)),y0=Math.max(0,Math.floor((r.y-GY0)/CELL)),y1=Math.min(GH-1,Math.floor((r.y+r.h-GY0)/CELL));
- for(let j=y0;j<=y1;j++)GRID.fill(v,j*GW+x0,j*GW+x1+1)}
+ for(let j=y0;j<=y1;j++)gridFill(v,j*GW+x0,j*GW+x1+1)}
 function fillCapsule(a,b,c,d,w,v){const r=w/2,x0=Math.max(0,Math.floor((Math.min(a,c)-r-GX0)/CELL)),x1=Math.min(GW-1,Math.ceil((Math.max(a,c)+r-GX0)/CELL)),y0=Math.max(0,Math.floor((Math.min(b,d)-r-GY0)/CELL)),y1=Math.min(GH-1,Math.ceil((Math.max(b,d)+r-GY0)/CELL));
  const dx=c-a,dy=d-b,l=dx*dx+dy*dy,rr=r*r;   // every cell whose middle is nearer the line than r (segDist, written out: this runs for millions of cells)
- for(let j=y0;j<=y1;j++){const v0=j*CELL+5+GY0-b;for(let i=x0,k=j*GW+x0;i<=x1;i++,k++){const u=i*CELL+5+GX0-a;let q=l?(u*dx+v0*dy)/l:0;q=q<0?0:q>1?1:q;const e=u-dx*q,f=v0-dy*q;if(e*e+f*f<rr)GRID[k]=v}}}
+ for(let j=y0;j<=y1;j++){const v0=j*CELL+5+GY0-b;for(let i=x0,k=j*GW+x0;i<=x1;i++,k++){const u=i*CELL+5+GX0-a;let q=l?(u*dx+v0*dy)/l:0;q=q<0?0:q>1?1:q;const e=u-dx*q,f=v0-dy*q;if(e*e+f*f<rr)gridSet(k,v)}}}
 function fillCircle(px,py,r,v){fillCapsule(px,py,px,py,r*2,v)}
 function fillOutside(){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];   // scanline fill of everything beyond Dharavi's edge
  for(let i=0,k=EDGE.length-1;i<EDGE.length;k=i++){const [a,b]=EDGE[i],[d,e]=EDGE[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
  let from=GX0;for(let n=0;n<xs.length;n+=2){fillRow(j,from,xs[n]);from=xs[n+1]}fillRow(j,from,WORLD.w)}}
-function fillRow(j,x0,x1){const a=Math.max(0,Math.ceil((x0-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((x1-5-GX0)/CELL));if(b>=a)GRID.fill(2,j*GW+a,j*GW+b+1)}
+function fillRow(j,x0,x1){const a=Math.max(0,Math.ceil((x0-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((x1-5-GX0)/CELL));if(b>=a)gridFill(2,j*GW+a,j*GW+b+1)}
 function worldBlocked(a,b,r=R){
  if(a<BOUNDS.l+r||a>BOUNDS.r-r||b<BOUNDS.t+r||b>BOUNDS.b-r)return true;
  if(typeof lodgeGateShut==='function'&&lodgeGateShut(a,b,r))return true;   // the gate on the Himshikhar Trail (js/lodge.js)
- if(GRID[Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)])return true;   // the cell the point is in (tiny radii would otherwise slip between cell centres)
+ if(gridAt(Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)))return true;   // the cell the point is in (tiny radii would otherwise slip between cell centres)
  const i0=Math.floor((a-r-GX0)/CELL),i1=Math.floor((a+r-GX0)/CELL),j0=Math.floor((b-r-GY0)/CELL),j1=Math.floor((b+r-GY0)/CELL);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(GRID[j*GW+i]&&Math.hypot(i*CELL+5+GX0-a,j*CELL+5+GY0-b)<r)return true;
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(gridAt(j*GW+i)&&Math.hypot(i*CELL+5+GX0-a,j*CELL+5+GY0-b)<r)return true;
  return false}
 // ---------- everything that gets painted ----------
 const OBJECTS=[],HOUSES=[],GULLIES=[];
@@ -213,7 +216,7 @@ const COWS=[];
 { // make sure nothing is walled off: dig a crooked gully from any cut-off pocket back to the rest, through houses only
  const C=20,CW=DHW/C,CH=DHH/C,ok=new Uint8Array(CW*CH),hard=new Uint8Array(CW*CH),comp=new Int32Array(CW*CH).fill(-1);
  for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const px=i*C+10,py=j*C+10;ok[j*CW+i]=worldBlocked(px,py,R+8)?0:1;   // a little wider than the player, so pinch points do not count
-  hard[j*CW+i]=GRID[Math.floor((py-GY0)/CELL)*GW+Math.floor((px-GX0)/CELL)]===2||(()=>{for(const d of [-60,0,60])for(const e of [-60,0,60]){const g=GRID[Math.floor((py+e-GY0)/CELL)*GW+Math.floor((px+d-GX0)/CELL)];if(g===2)return 1}return 0})()}
+  hard[j*CW+i]=gridAt(Math.floor((py-GY0)/CELL)*GW+Math.floor((px-GX0)/CELL))===2||(()=>{for(const d of [-60,0,60])for(const e of [-60,0,60]){const g=gridAt(Math.floor((py+e-GY0)/CELL)*GW+Math.floor((px+d-GX0)/CELL));if(g===2)return 1}return 0})()}
  const groups=[];
  for(let k=0;k<CW*CH;k++)if(ok[k]&&comp[k]<0){const id=groups.length,cells=[k];comp[k]=id;for(let n=0;n<cells.length;n++){const c=cells[n];for(const kk of [c+1,c-1,c+CW,c-CW])if(ok[kk]&&comp[kk]<0){comp[kk]=id;cells.push(kk)}}groups.push(cells)}
  const main=comp[Math.floor(OUTSIDE.y/C)*CW+Math.floor(OUTSIDE.x/C)];
@@ -248,7 +251,7 @@ for(const r of ROADS){const len=r.v?r.h:r.w,cw=(r.v?r.w:r.h)-r.kerb*2,sw=(cw-r.m
  for(const [off,dir] of lanes)for(let s=rand()*800;s<len;s+=1300+rand()*1800){const K=KINDS[Math.floor(rand()*KINDS.length)];
   CARS.push({r,off,dir,s,...K,v:K.v*(.85+rand()*.3),col:['#c0392b','#e8e2d8','#2f6f8f','#3a3a3a','#7a8a5a'][Math.floor(rand()*5)]})}}
 const CROSS=[];for(const a of ROADS)for(const b of ROADS)if(!a.v&&b.v&&hit(a,b)){const x0=Math.max(a.x,b.x),y0=Math.max(a.y,b.y);CROSS.push({x:x0,y:y0,w:Math.min(a.x+a.w,b.x+b.w)-x0,h:Math.min(a.y+a.h,b.y+b.h)-y0})}
-function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route){if(c._s!==c.s||c._r!==c.route){c._s=c.s;c._r=c.route;c._q=along(c.route,c.s)}const q=c._q;return{x:q.x,y:q.y,ang:q.ang,i:q.i}}   // Govandi's cars follow routes between gates (worked out once per move)
+function carPos(c){if(c.free)return{x:c.x,y:c.y,ang:c.ang};if(c.route){if(c._s!==c.s||c._r!==c.route){c._s=c.s;c._r=c.route;c._q=along(c.route,c.s)}return c._q}   // Govandi's cars follow routes between gates (worked out once per move; only to be read, never changed)
 const r=c.r;return r.v?{x:r.x+c.off,y:r.y+c.s,ang:c.dir>0?Math.PI/2:-Math.PI/2}:{x:r.x+c.s,y:r.y+c.off,ang:c.dir>0?0:Math.PI}}
 function moveCars(dt){
  for(const c of CARS){const r=c.r,len=r.v?r.h:r.w,p=carPos(c),fx=Math.cos(p.ang),fy=Math.sin(p.ang);
@@ -291,7 +294,10 @@ const BIG=1024,OVER_GRID=new Map(),PEOPLE_GRID=new Map();   // to find what is n
 const fileUnder=(m,px,py,o)=>{const k=Math.floor(px/BIG)+','+Math.floor(py/BIG);if(!m.has(k))m.set(k,[]);m.get(k).push(o)};
 for(const o of OVERHEAD)fileUnder(OVER_GRID,o.g.a.x+(o.g.b.x-o.g.a.x)*o.q,o.g.a.y+(o.g.b.y-o.g.a.y)*o.q,o);
 for(const p of PEOPLE)fileUnder(PEOPLE_GRID,(p.a.x+p.b.x)/2,(p.a.y+p.b.y)/2,p);
-function nearCam(m){const out=[];for(let i=Math.floor((camX-BIG)/BIG);i<=Math.floor((camX+W+BIG)/BIG);i++)for(let j=Math.floor((camY-BIG)/BIG);j<=Math.floor((camY+H+BIG)/BIG);j++)out.push(...(m.get(i+','+j)||[]));return out}
+const NEAR_AT=new Map(),nearCam=m=>nearBox(m,camX-BIG,camY-BIG,camX+W+BIG,camY+H+BIG);   // the last answer for each: the list only changes when the view moves on to other squares
+function nearBox(m,x0,y0,x1,y1){const i0=Math.floor(x0/BIG),i1=Math.floor(x1/BIG),j0=Math.floor(y0/BIG),j1=Math.floor(y1/BIG);let L=NEAR_AT.get(m);if(!L)NEAR_AT.set(m,L=[]);
+ for(const q of L)if(q.i0===i0&&q.i1===i1&&q.j0===j0&&q.j1===j1)return q.out;
+ const out=[];for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const a=m.get(i+','+j);if(a)for(const o of a)out.push(o)}L.unshift({i0,i1,j0,j1,out});L.length=Math.min(L.length,3);return out}
 // ---------- tiles ----------
 const tiles=new Map(),TILE_AT={x:0,y:0};let tileK=0,G=null;   // TILE_AT: the tile being painted
 function tileCanvas(i,j){
@@ -477,7 +483,7 @@ const MS=25,mini=document.createElement('canvas');   // 1 minimap pixel = 25 wor
 function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Math.round(rw*res)),ih=Math.max(1,Math.round(rh*res));
  const tmp=document.createElement('canvas');tmp.width=iw;tmp.height=ih;const tg=tmp.getContext('2d'),img=tg.createImageData(iw,ih),d=img.data;
  for(let j=0;j<ih;j++){const cj=Math.floor((ry+j/res-GY0)/CELL);for(let i=0;i<iw;i++){const ci=Math.floor((rx+i/res-GX0)/CELL),o=(j*iw+i)*4;
-  const v=cj<0||cj>=GH||ci<0||ci>=GW?1:GRID[cj*GW+ci]>0;d[o]=v?58:150;d[o+1]=v?48:136;d[o+2]=v?40:110;d[o+3]=255}}
+  const v=cj<0||cj>=GH||ci<0||ci>=GW?1:gridAt(cj*GW+ci)>0;d[o]=v?58:150;d[o+1]=v?48:136;d[o+2]=v?40:110;d[o+3]=255}}
  tg.putImageData(img,0,0);g.imageSmoothingEnabled=k<=res;g.drawImage(tmp,0,0,rw*k,rh*k);g.imageSmoothingEnabled=true;
  const g0=G;G=g;G.save();G.setTransform(k,0,0,k,-rx*k,-ry*k);G.beginPath();G.rect(rx,ry,rw,rh);G.clip();   // world coordinates from here on
  G.save();edgePath();G.clip();lanesMap('DHARAVI');gl(MARKET,'#cdb98f',MARKET_W);gr(NALA.x,NALA.y,NALA.w,NALA.h,'#3d6a74');for(const l of FOOTBRIDGES)gr(l,NALA.y,BRIDGE_W,NALA.h,'#c9bfa8');G.restore();   // Dharavi's own features stay inside Dharavi
@@ -490,7 +496,16 @@ function paintMap(g,rx,ry,rw,rh,k){const res=Math.min(k,1/CELL),iw=Math.max(1,Ma
  G.globalAlpha=.75;G.setLineDash([700,450]);for(const L of LINES)gl(L.path,L.col,300);G.setLineDash([]);G.globalAlpha=1;   // dashed: underground
  for(const r of [STATION,MOSQUE,TOILET,TANK])gr(r.x,r.y,r.w,r.h,'#fff4d6');   // home is just another roof: its blip marks it
  G.restore();G=g0}
-{mini.width=(WORLD.w-GX0)/MS;mini.height=(WORLD.h-GY0)/MS;paintMap(mini.getContext('2d'),GX0,GY0,WORLD.w-GX0,WORLD.h-GY0,1/MS)}
+// The whole city at full size would take 58 MB and a long pause to paint. So the minimap paints the squares round you as
+// you go (one at a time, ahead of when they are needed), and the whole map is kept at half that size, painted piece by
+// piece in the background; zooming in paints what you look at again anyway.
+const MW=MS*2,MP=80;mini.width=Math.ceil((WORLD.w-GX0)/MW);mini.height=Math.ceil((WORLD.h-GY0)/MW);let miniAt=0;
+function miniStep(){const nx=Math.ceil(mini.width/MP),ny=Math.ceil(mini.height/MP);if(miniAt>=nx*ny)return false;const i=miniAt%nx,j=Math.floor(miniAt/nx);miniAt++;const g=mini.getContext('2d');
+ g.save();g.beginPath();g.rect(i*MP,j*MP,MP,MP);g.clip();g.translate(i*MP,j*MP);miniPaint(g,GX0+i*MP*MW,GY0+j*MP*MW,MP*MW,1/MW);g.restore();return true}
+// one square of the map, on its own canvas first (paintMap sets its own scale)
+const miniTmp=document.createElement('canvas');function miniPaint(g,rx,ry,s,k){const n=Math.round(s*k);miniTmp.width=miniTmp.height=n;paintMap(miniTmp.getContext('2d',{willReadFrequently:true}),rx,ry,s,s,k);g.drawImage(miniTmp,0,0)}
+const MT=160,miniTiles=new Map();   // squares of the minimap, 160 pixels a side
+function miniTile(i,j){const id=i+','+j;let t=miniTiles.get(id);if(t){miniTiles.delete(id);miniTiles.set(id,t);return t}t=document.createElement('canvas');t.width=t.height=MT;miniPaint(t.getContext('2d',{willReadFrequently:true}),GX0+i*MT*MS,GY0+j*MT*MS,MT*MS,1/MS);miniTiles.set(id,t);if(miniTiles.size>48)miniTiles.delete(miniTiles.keys().next().value);return t}
 const MINI={w:260,h:180};
 const miniBox=()=>({a:W-GAP-MINI.w,b:H-GAP-MINI.h});
 const onMinimap=(px,py)=>{const m=miniBox();return area==='dharavi'&&px>m.a&&px<m.a+MINI.w&&py>m.b&&py<m.b+MINI.h};
@@ -525,12 +540,14 @@ function blip(px,py,r,kind){x.save();x.translate(px,py);
  x.restore()}
 // The full map is far too big to draw from every frame (slow GPUs cannot even hold it as one texture), so the
 // minimap draws from a small piece of it, cut out again only when you get near that piece's edge.
-const miniPiece=document.createElement('canvas'),PIECE={w:640,h:480,x:-1e9,y:-1e9};miniPiece.width=PIECE.w;miniPiece.height=PIECE.h;
+const miniPiece=document.createElement('canvas'),PIECE={w:480,h:400,x:-1e9,y:-1e9};let miniTurn=0;
+const pieceAt=(mx,my,mw,mh)=>[Math.max(0,Math.round(mx+mw/2-PIECE.w/2)),Math.max(0,Math.round(my+mh/2-PIECE.h/2))];miniPiece.width=PIECE.w;miniPiece.height=PIECE.h;
 function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w*MS*.9,vh=MINI.h*MS*.9;   // shows about 4 by 3 screens around you
  const sx=Math.max(GX0,Math.min(WORLD.w-vw,P.x-vw/2)),sy=Math.max(GY0,Math.min(WORLD.h-vh,P.y-vh/2));
  const mx=(sx-GX0)/MS,my=(sy-GY0)/MS,mw=vw/MS,mh=vh/MS;
- if(mx<PIECE.x||my<PIECE.y||mx+mw>PIECE.x+PIECE.w||my+mh>PIECE.y+PIECE.h){PIECE.x=Math.max(0,Math.round(mx+mw/2-PIECE.w/2));PIECE.y=Math.max(0,Math.round(my+mh/2-PIECE.h/2));
-  const g=miniPiece.getContext('2d');g.fillStyle='#2f3439';g.fillRect(0,0,PIECE.w,PIECE.h);g.drawImage(mini,PIECE.x,PIECE.y,PIECE.w,PIECE.h,0,0,PIECE.w,PIECE.h)}
+ if(mx<PIECE.x||my<PIECE.y||mx+mw>PIECE.x+PIECE.w||my+mh>PIECE.y+PIECE.h){[PIECE.x,PIECE.y]=pieceAt(mx,my,mw,mh);
+  const g=miniPiece.getContext('2d');g.fillStyle='#2f3439';g.fillRect(0,0,PIECE.w,PIECE.h);for(let j=Math.floor(PIECE.y/MT);j*MT<PIECE.y+PIECE.h;j++)for(let i=Math.floor(PIECE.x/MT);i*MT<PIECE.x+PIECE.w;i++)g.drawImage(miniTile(i,j),i*MT-PIECE.x,j*MT-PIECE.y)}
+ else if(!paused&&++miniTurn%(V3.real>.022?10:4)===0){const [qx,qy]=pieceAt(mx,my,mw,mh);let some=false;for(let j=Math.floor(qy/MT);j*MT<qy+PIECE.h&&!some;j++)for(let i=Math.floor(qx/MT);i*MT<qx+PIECE.w;i++)if(!miniTiles.has(i+','+j)){miniTile(i,j);some=true;break}if(!some)miniStep()}
  rect(a-4,b-4,MINI.w+8,MINI.h+8,'rgba(0,0,0,.75)');x.imageSmoothingEnabled=false;x.drawImage(miniPiece,mx-PIECE.x,my-PIECE.y,mw,mh,a,b,MINI.w,MINI.h);x.imageSmoothingEnabled=true;
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(a-1,b-1,MINI.w+2,MINI.h+2);
  const k=MINI.w/vw;
@@ -540,7 +557,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224c';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261224d';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -600,7 +617,7 @@ function mapTile(i,j,k){const id=k+':'+i+','+j;let t=MAPV.tiles.get(id);if(t)ret
  t=document.createElement('canvas');t.width=t.height=Math.ceil(TILE*k);const g0=G,c0=CULL;
  G=t.getContext('2d');cullable(G);G.scale(k,k);G.translate(-i*TILE,-j*TILE);TILE_AT.x=i*TILE;TILE_AT.y=j*TILE;G._mv=0;
  G.fillStyle='#5f5444';G.fillRect(i*TILE,j*TILE,TILE,TILE);CULL=TILE_AT;try{for(const o of TILE_OBJ.get(i+','+j)||[])o.draw()}catch(e){}
- CULL=c0;G=g0;MAPV.tiles.set(id,t);if(MAPV.tiles.size>400)MAPV.tiles.delete(MAPV.tiles.keys().next().value);return t}
+ CULL=c0;G=g0;MAPV.tiles.set(id,t);MAPV.bytes=(MAPV.bytes||0)+t.width*t.height*4;while(MAPV.bytes>6e7&&MAPV.tiles.size>60){const [q,o]=MAPV.tiles.entries().next().value;MAPV.bytes-=o.width*o.height*4;MAPV.tiles.delete(q)}return t}   // (60 MB of streets at most)
 function mapStreets(){const B=mapBox(),sc=mapFit()*MAPV.z,fade=cl((sc-.09)/.07);if(fade<=0)return;
  const k=sc*S>.36?.5:.25,[vx,vy]=mapToWorld(B.a,B.b),t0=performance.now();let budget=true;
  x.save();x.globalAlpha=fade;
@@ -631,7 +648,8 @@ const MAP_SHOP_COUNT=()=>CORNER_BLIPS.length+(GOV?GOV.shops.length-1:0);
 function streetMap(wx,wy,pin){const B=mapBox(),sc=mapFit()*MAPV.z;mapStep();mapEnhance();
  x.save();x.beginPath();x.rect(B.a,B.b,B.w,B.h);x.clip();rect(B.a,B.b,B.w,B.h,'#2f3439');
  {const [vx,vy]=mapToWorld(B.a,B.b),x0=Math.max(GX0,vx),y0=Math.max(GY0,vy),x1=Math.min(WORLD.w,vx+B.w/sc),y1=Math.min(WORLD.h,vy+B.h/sc),[px,py]=mapToScreen(x0,y0);
-  x.imageSmoothingEnabled=MAPV.z<6;x.drawImage(mini,(x0-GX0)/MS,(y0-GY0)/MS,(x1-x0)/MS,(y1-y0)/MS,px,py,(x1-x0)*sc,(y1-y0)*sc);x.imageSmoothingEnabled=true}
+  while(miniStep());
+  x.imageSmoothingEnabled=MAPV.z<6;x.drawImage(mini,(x0-GX0)/MW,(y0-GY0)/MW,(x1-x0)/MW,(y1-y0)/MW,px,py,(x1-x0)*sc,(y1-y0)*sc);x.imageSmoothingEnabled=true}
  const hi=MAPV.hi;if(hi&&MAPV.z>=1.25&&hi.z/MAPV.z<2.5&&MAPV.z/hi.z<2.5){const [px,py]=mapToScreen(hi.rx,hi.ry);x.drawImage(hi.c,px,py,hi.rw*sc,hi.rh*sc)}
  mapStreets();
  const N=mapNames(),aA=cl((MAPV.z-1.4)/.8)*cl((.16-sc)/.06),rA=cl((sc-.03)/.02);

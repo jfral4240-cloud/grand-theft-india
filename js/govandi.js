@@ -20,7 +20,7 @@ const FACADES=['#e8dcc0','#f0cfae','#cfe0c8','#d8d0e8','#f2e6a8','#e0c0b0','#c8d
 const SHOPFRONTS=[['MOBILE','NEW SAI MOBILE'],['MEDICAL','APNA MEDICAL'],['SWEETS','GUPTA SWEETS'],['XEROX','XEROX · PRINT'],['KIRANA','PATEL KIRANA'],['SALON','STYLE HAIR SALON']];
 function fillPoly(poly,v){for(let j=0;j<GH;j++){const py=j*CELL+5+GY0,xs=[];
  for(let i=0,k=poly.length-1;i<poly.length;k=i++){const [a,b]=poly[i],[d,e]=poly[k];if((b>py)!==(e>py))xs.push((d-a)*(py-b)/(e-b)+a)}xs.sort((p,q)=>p-q);
- for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5-GX0)/CELL));if(b>=a)GRID.fill(v,j*GW+a,j*GW+b+1)}}}
+ for(let n=0;n+1<xs.length;n+=2){const a=Math.max(0,Math.ceil((xs[n]-5-GX0)/CELL)),b=Math.min(GW-1,Math.floor((xs[n+1]-5-GX0)/CELL));if(b>=a)gridFill(v,j*GW+a,j*GW+b+1)}}}
 function govandiBuild(){
  const r=prng(4513);
  const edge=[[1325,745],[1385,780],[1630,777],[1635,960],[1580,1010],[1420,980],[1335,940]].map(([a,b])=>[MAPX(a),MAPY(b)]);
@@ -203,7 +203,7 @@ function govandiPeople(){   // people on the footpaths, in the lanes and in Baig
  for(const ly of GOV.transLanes){const x0=edgeXAt(ly)+40;if(r()<.6&&clear(x0,ly,x0+1400,ly,18))PEOPLE.push({a:{x:x0,y:ly},b:{x:x0+1400,y:ly},...look()})}
 }
 let trafficTick=0;
-const carShown=(c,p)=>{const k=Math.round(c.s/300);if(c._shk!==k||c._shr!==c.route){c._shk=k;c._shr=c.route;c._sh=inGovandi(p.x,p.y)||inMainland(p.x,p.y)||inCountry(p.x,p.y)||inSouth(p.x,p.y)}return c._sh};   // in Govandi, the outskirts or the mainland
+const carShown=(c,p)=>{if(!c.route)return inCity3(p);const k=Math.round(c.s/300),T=c.route._sh||(c.route._sh=[]);return T[k]??(T[k]=inCity3(p))},inCity3=p=>inGovandi(p.x,p.y)||inMainland(p.x,p.y)||inCountry(p.x,p.y)||inSouth(p.x,p.y);   // (worked out once for each 3 m of each lane)
 const carSolid=c=>!c.route||carShown(c,carPos(c));   // a car driving on past a gate is not drawn, so it must not hit or block you either
 function govandiTraffic(dt){roadTraffic(dt)}   // all the traffic, on the whole road network (js/roads.js)
 // ---------- painting ----------

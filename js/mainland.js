@@ -87,7 +87,7 @@ function mainlandSolids(){if(!MAIN)return;for(const [x,y] of MAIN.flyover.pillar
  // houses that ended up on a road go last of all, so that nothing else in the city moves because of them
  for(const T of MAIN.towns){for(const c of T.infill)if(c.gone){fillRect(c,0);const i=OBJECTS.findIndex(o=>o.of===c);if(i>=0)OBJECTS.splice(i,1)}T.infill=T.infill.filter(c=>!c.gone);
   // and no slum lane runs on through a house beside the slum: it ends at the wall
-  for(const [c,o] of [...[...T.infill,...T.chawls].map(c=>[c,c]),...T.plots.flatMap(p=>p.wings.map(b=>[b,p]))]){let open=0;for(let a=c.x+35;a<c.x+c.w-30;a+=30)for(let b=c.y+35;b<c.y+c.h-30;b+=30)if(!GRID[Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)])open++;
+  for(const [c,o] of [...[...T.infill,...T.chawls].map(c=>[c,c]),...T.plots.flatMap(p=>p.wings.map(b=>[b,p]))]){let open=0;for(let a=c.x+35;a<c.x+c.w-30;a+=30)for(let b=c.y+35;b<c.y+c.h-30;b+=30)if(!gridAt(Math.floor((b-GY0)/CELL)*GW+Math.floor((a-GX0)/CELL)))open++;
    if(open<10)continue;fillRect(c,2);for(const q of OBJECTS)if(q.of===o)q.layer=7.635;for(let i=PEOPLE.length-1;i>=0;i--){const {a,b}=PEOPLE[i];if(a&&b&&hit({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)},c,10)&&!clear(a.x,a.y,b.x,b.y,12))PEOPLE.splice(i,1)}}}}
 // the stone posts of the park's gate, of the club's two and of Govandi's town gates
 const gatePosts=()=>{const q=GOV.park,c=MAIN.club,X=q.x+q.w/2,Y=q.y+q.h,o=[[X-220,Y,30],[X+220,Y,30]];for(const y of [c.y,c.y+c.h])for(const s of [-150,150])o.push([c.x+1800+s,y,28]);

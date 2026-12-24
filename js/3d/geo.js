@@ -63,14 +63,30 @@ class Geo{
   const i=this.vert(a[0],a[1],a[2],nx,ny,nz,0,0,this.lo);this.vert(b[0],b[1],b[2],nx,ny,nz,w/this.mw,0,this.lo);this.vert(c[0],c[1],c[2],nx,ny,nz,w/2/this.mw,l/w/this.mh,this.hi);this.tri(i,i+1,i+2);return this}
  // a flat card with holes in it (leaves, grass, fences), seen from both sides; tilt leans it back
  card(x,y,z,w,h,a,u=1,v=1,tilt=0,up=.75){const c=Math.cos(a),s=Math.sin(a),dx=c*w/2,dz=s*w/2,tx=-s*tilt,tz=c*tilt,ny=up,nx=-s*(1-up),nz=c*(1-up),l=Math.hypot(nx,ny,nz);const i=this.vert(x-dx,y,z-dz,nx/l,ny/l,nz/l,0,0,this.lo);this.vert(x+dx,y,z+dz,nx/l,ny/l,nz/l,u,0,this.lo);this.vert(x+dx+tx,y+h,z+dz+tz,nx/l,ny/l,nz/l,u,v,this.hi);this.vert(x-dx+tx,y+h,z-dz+tz,nx/l,ny/l,nz/l,0,v,this.hi);this.tri(i,i+1,i+2);this.tri(i,i+2,i+3);return this}
- geometry(){const g=new T.BufferGeometry(),n=this.v;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('normal',new T.BufferAttribute(this.nn.slice(0,n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(this.t.slice(0,n*2),2));g.setAttribute('aC',new T.BufferAttribute(this.cc.slice(0,n*4),4,true));g.setAttribute('aM',new T.BufferAttribute(this.mm.slice(0,n*4),4,false));
-  g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(this.ix.subarray(0,this.i)):this.ix.slice(0,this.i),1));g.computeBoundingSphere();g.computeBoundingBox();return g}
+ // once: this shape is only drawn, never read again, so its numbers need not stay in the page's memory after they are handed over
+ geometry(once){const g=new T.BufferGeometry(),n=this.v;g.setAttribute('position',new T.BufferAttribute(this.p.slice(0,n*3),3));g.setAttribute('normal',new T.BufferAttribute(this.nn.slice(0,n*4),4,true));g.setAttribute('uv',new T.BufferAttribute(this.t.slice(0,n*2),2));g.setAttribute('aC',new T.BufferAttribute(this.cc.slice(0,n*4),4,true));g.setAttribute('aM',new T.BufferAttribute(this.mm.slice(0,n*4),4,false));
+  g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(this.ix.subarray(0,this.i)):this.ix.slice(0,this.i),1));g.computeBoundingSphere();g.computeBoundingBox();g.userData.b=n*28+this.i*(n<65536?2:4);if(once){for(const k in g.attributes)g.attributes[k].onUpload(letGo);g.index.onUpload(letGo)}return g}
  clear(){this.v=this.i=0;this.st.length=0;this.X=this.Y=this.Z=0;this.C=1;this.S=0;this.K=1;this.lo=this.hi=1;return this}
 }
+function letGo(){this.array=null}
 V.Geo=Geo;
 // ---------- signs: lettering painted once into shared sheets ----------
-const SH=2048,sheets=V.sheets=[],SIGNS=new Map();
-function sheet(){const cv=document.createElement('canvas');cv.width=cv.height=SH;const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;const s={cv,g:cv.getContext('2d'),t,x:0,y:0,h:0,dirty:true,mat:null};s.mat=signMat(t);sheets.push(s);return s}
+// A sheet lives on the graphics card only: each board is painted on a scratch canvas and copied to its place. A board counts
+// how many built things show it (hold, let go); when room runs out, the places of boards nobody shows any more are used
+// again, and a sheet with nothing left on it is thrown away. So however far you travel, only what stands near you is kept.
+const SH=2048,SV=1024,sheets=V.sheets=[],SIGNS=new Map();let pen=null,penT=null;
+function sheet(){const t=new T.DataTexture(null,SH,SV,T.RGBAFormat);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.source.dataReady=false;t.needsUpdate=true;V.R.initTexture(t);t.generateMipmaps=false;
+ const s={t,rows:[],y:0,n:0,dirty:false,mat:signMat(t)};let i=sheets.indexOf(null);if(i<0)i=sheets.length;sheets[i]=s;return i}
+const take=(r,w)=>{for(let k=0;k<r.free.length;k++){const f=r.free[k];if(f[1]-f[0]>=w){const x=f[0];f[0]+=w;if(f[0]>=f[1])r.free.splice(k,1);return x}}return -1};
+// a place w by h: in a row about as high as it, else in an empty row or a new one
+function placeOn(w,h){for(let i=0;i<sheets.length;i++){const s=sheets[i];if(!s)continue;for(const r of s.rows){if(r.h<h||r.h>h*1.22+6)continue;const x=take(r,w);if(x>=0)return{s:i,r,x}}}
+ for(let i=0;i<sheets.length;i++){const s=sheets[i];if(!s)continue;for(let k=0;k<s.rows.length;k++){const r=s.rows[k];if(r.h<h||r.n)continue;const H=Math.min(r.h,Math.ceil(h/8)*8);if(r.h-H>=24){s.rows.splice(k+1,0,{y:r.y+H,h:r.h-H,n:0,free:[[0,SH]]});r.h=H}return{s:i,r,x:take(r,w)}}
+  const H=Math.min(SV-s.y,Math.ceil(h/8)*8);if(H>=h){const r={y:s.y,h:H,n:0,free:[[0,SH]]};s.y+=H;s.rows.push(r);return{s:i,r,x:take(r,w)}}}
+ return null}
+function wipe(q){const s=sheets[q.s],r=q.r,f=[q.x,q.x+q.w];SIGNS.delete(q.key);r.n--;s.n--;r.free.push(f);r.free.sort((a,b)=>a[0]-b[0]);for(let k=r.free.length-1;k>0;k--)if(r.free[k-1][1]>=r.free[k][0]){r.free[k-1][1]=Math.max(r.free[k-1][1],r.free[k][1]);r.free.splice(k,1)}
+ if(!r.n){let k=s.rows.indexOf(r);const join=(i)=>{const a=s.rows[i],b=s.rows[i+1];if(a&&b&&!a.n&&!b.n){a.h+=b.h;s.rows.splice(i+1,1);return true}};join(k);if(k>0&&join(k-1))k--;const l=s.rows[s.rows.length-1];if(l&&!l.n){s.y=l.y;s.rows.pop()}}}
+const unused=age=>{const now=performance.now();let k=0;for(const q of [...SIGNS.values()])if(q.refs<=0&&now-q.at>age){wipe(q);k++}return k};
+V.signHold=q=>{q.refs++};V.signFree=q=>{q.refs--;q.at=performance.now()};
 const SIGN_VS=`attribute vec4 aC,aM;varying vec3 vW,vN;varying vec2 vUv;varying vec4 vC;flat varying vec4 vM;void main(){vec4 p=vec4(position,1.);vC=vec4(aC.rgb*(aC.rgb*(aC.rgb*.305306+.682171)+.012523),aC.a);vM=aM;vUv=uv;vec3 n=normal;
 #ifdef USE_INSTANCING
  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
@@ -78,13 +94,21 @@ const SIGN_VS=`attribute vec4 aC,aM;varying vec3 vW,vN;varying vec2 vUv;varying 
  vec4 w=modelMatrix*p;vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const signMat=t=>V.mat({u:{uS:{value:t}},vs:SIGN_VS,polygonOffset:-1,fs:`uniform sampler2D uS;varying vec3 vW,vN;varying vec2 vUv;varying vec4 vC;flat varying vec4 vM;void main(){vec4 t=texture2D(uS,vUv);if(t.a<.35)discard;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 a=t.rgb*vC.rgb;float e=vM.w/255.;vec3 c=lit(a,n,vW,normalize(cameraPosition-vW),vC.a,0.,.04,0.)+a*e*mix(.10,1.9,uNight);gl_FragColor=vec4(fogIt(c,vW),1.);}`});
 // a painted board: text, its shape (w : h), colours. Returns where it is: {s: sheet, u0,v0,u1,v1}
-V.sign=(text,ratio,o={})=>{const key=text+'|'+ratio.toFixed(2)+'|'+JSON.stringify(o);let q=SIGNS.get(key);if(q)return q;const h=o.px||(ratio>9?72:112),w=Math.min(SH,Math.max(24,Math.round(h*ratio)));let s=sheets[sheets.length-1]||sheet();
- if(s.x+w+4>SH){s.x=0;s.y+=s.h+4;s.h=0}if(s.y+h+4>SH){s=sheet()}const g=s.g,x=s.x+2,y=s.y+2;s.x+=w+4;s.h=Math.max(s.h,h);s.dirty=true;
- g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.clearRect(x,y,w,h);if(o.bg){g.fillStyle=o.bg;g.fillRect(x,y,w,h)}
+V.sign=(text,ratio,o={})=>{const key=text+'|'+ratio.toFixed(2)+'|'+JSON.stringify(o);let q=SIGNS.get(key);if(q)return q;const h=o.px||(ratio>9?72:112),w=Math.min(SH,Math.max(24,Math.round(h*ratio))),SK=V.tight?.8:1,W1=Math.min(SH-4,Math.ceil(w*SK)),H1=Math.ceil(h*SK);   // (a little smaller only where the browser has run out of memory before: V.comeback)
+
+ let at=placeOn(W1+4,H1+4);if(!at&&unused(0))at=placeOn(W1+4,H1+4);if(!at){sheet();at=placeOn(W1+4,H1+4)}const s=sheets[at.s];s.n++;at.r.n++;s.dirty=true;
+ if(!pen){pen=document.createElement('canvas');penT=new T.CanvasTexture(pen);penT.colorSpace=T.SRGBColorSpace}pen.width=W1+4;pen.height=H1+4;
+ const g=pen.getContext('2d',{willReadFrequently:true}),x=0,y=0;g.translate(2,2);g.scale(W1/w,H1/h);
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();if(o.bg){g.fillStyle=o.bg;g.fillRect(x,y,w,h)}
  if(o.paint)o.paint(g,x,y,w,h);else{if(o.bg&&!o.plain){const k=g.createLinearGradient(0,y,0,y+h);k.addColorStop(0,'rgba(255,255,255,.18)');k.addColorStop(.5,'rgba(255,255,255,0)');k.addColorStop(1,'rgba(0,0,0,.22)');g.fillStyle=k;g.fillRect(x,y,w,h);g.strokeStyle=o.edge||o.fg||'#fff';g.globalAlpha=.7;g.lineWidth=h*.035;g.strokeRect(x+h*.05,y+h*.05,w-h*.1,h-h*.1);g.globalAlpha=1}
   const lines=String(text).split('\n'),fs=Math.min(h*(o.size||.56)/lines.length*(lines.length>1?1.15:1),999);g.textAlign='center';g.textBaseline='middle';g.font=`${o.weight||'bold'} ${fs}px ${o.font||'system-ui'},"Noto Sans Devanagari",sans-serif`;
   lines.forEach((l,i)=>{const cy=y+h/2+(i-(lines.length-1)/2)*fs*1.12+fs*.04;if(o.shadow!==0&&o.bg){g.fillStyle='rgba(0,0,0,.35)';g.fillText(l,x+w/2+fs*.05,cy+fs*.06,w-h*.3)}g.fillStyle=o.fg||'#fff';g.fillText(l,x+w/2,cy,w-h*.3)})}
  if(o.worn){g.globalCompositeOperation='source-atop';for(let i=0;i<w*h/260;i++){g.fillStyle=i%2?'rgba(60,45,30,.16)':'rgba(255,255,255,.10)';g.fillRect(x+rnd(i+w)*w,y+rnd(i*1.7+h)*h,1+rnd(i)*5,1+rnd(i+.3)*3)}}
- g.restore();q={s:sheets.indexOf(s),u0:x/SH,v0:1-(y+h)/SH,u1:(x+w)/SH,v1:1-y/SH};SIGNS.set(key,q);return q};
-let signAt=0;V.signUpload=all=>{if(!all&&V.frame-signAt<20)return;for(const s of sheets)if(s.dirty){s.dirty=false;s.t.needsUpdate=true;signAt=V.frame;if(!all)break}};
+ g.restore();const X=at.x,Y=at.r.y;V.R.copyTextureToTexture(penT,s.t,null,new T.Vector2(X,Y));   // (the sheets are the right way up in memory: v runs downwards)
+ q={s:at.s,u0:(X+2)/SH,v0:(Y+2+H1)/SV,u1:(X+2+W1)/SH,v1:(Y+2)/SV,key,r:at.r,x:X,w:W1+4,refs:0,at:performance.now()};SIGNS.set(key,q);return q};
+// the smaller versions for far away are made again a few times a second at most, or at once if something is to be seen now
+let signAt=0,tidyAt=0;const mips=s=>{const g=V.R.getContext(),p=V.R.properties.get(s.t);V.R.state.bindTexture(g.TEXTURE_2D,p.__webglTexture);g.generateMipmap(g.TEXTURE_2D)};
+V.signUpload=all=>{const now=performance.now();if(!all&&now-signAt<330)return;for(const s of sheets)if(s&&s.dirty){s.dirty=false;mips(s);signAt=now;if(!all)break}
+ if(now-tidyAt>4000){tidyAt=now;unused(6000);let left=0;for(const s of sheets)if(s)left++;for(let i=0;i<sheets.length&&left>1;i++){const s=sheets[i];if(s&&!s.n){s.t.dispose();s.mat.dispose();sheets[i]=null;left--}}}};
+V.signStats=()=>({sheets:sheets.filter(Boolean).length,signs:SIGNS.size,shown:[...SIGNS.values()].filter(q=>q.refs>0).length});
 })();

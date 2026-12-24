@@ -35,7 +35,7 @@ const GROUND_FS=`uniform sampler2D uMap;uniform float uLod;varying vec3 vW;varyi
 function init(){mat=V.mat({u:{uMap:{value:null},uLod:{value:0}},vs:'varying vec3 vW;varying vec2 vUv;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fs:GROUND_FS});
  plane=new T.BufferGeometry();plane.setAttribute('position',new T.BufferAttribute(new Float32Array([0,0,1,1,0,1,1,0,0,0,0,0]),3));plane.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3));plane.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,1,0,1,1,0,1]),2));plane.setIndex([0,1,2,0,2,3]);V.groundRoot=new T.Group();V.scene.add(V.groundRoot)}
 const sizeOf=l=>BASE*2**l;
-function node(l,i,j){const k=l+':'+i+':'+j;let n=nodes.get(k);if(!n){n={k,l,i,j,s:sizeOf(l),tex:null,mesh:null,seen:0,state:0};nodes.set(k,n)}n.seen=V.frame;return n}
+let clock=0;function node(l,i,j){const k=l+':'+i+':'+j;let n=nodes.get(k);if(!n){n={k,l,i,j,s:sizeOf(l),tex:null,mesh:null,seen:0,at:0,state:0};nodes.set(k,n)}n.seen=V.frame;n.at=clock;return n}
 function meshOf(n){if(n.mesh)return n.mesh;const m=n.mesh=new T.Mesh(plane,mat),e=n.s*.0006;m.position.set((n.i*n.s-e)*U,-n.l*.0015,(n.j*n.s-e)*U);m.scale.set((n.s+e*2)*U,1,(n.s+e*2)*U);m.receiveShadow=true;m.onBeforeRender=()=>{mat.uniforms.uMap.value=n.tex;mat.uniforms.uLod.value=n.l;mat.uniformsNeedUpdate=true};m.visible=false;m.matrixAutoUpdate=false;m.updateMatrix();m.renderOrder=20+n.l;V.groundRoot.add(m);return m}
 function drop(n){if(n.tex)n.tex.dispose();if(n.mesh)V.groundRoot.remove(n.mesh);nodes.delete(n.k)}
 let stamp=0;
@@ -51,7 +51,7 @@ function*paint(n){const px=V.q.ground,s=n.s,x=n.i*s,y=n.j*s,k=px/s,cv=pool.pop()
  for(let q=0;q<list.length;q++){on();try{list[q].draw()}catch(e){V.paintErr=(V.paintErr||0)+1;V.lastErr=e}offf();if(performance.now()-t0>1.6){yield;t0=performance.now()}}
  g.restore();yield;
  const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=n.l<3?8:4;tx.premultiplyAlpha=true;tx.generateMipmaps=true;tx.minFilter=T.LinearMipmapLinearFilter;tx.wrapS=tx.wrapT=T.ClampToEdgeWrapping;tx.onUpdate=()=>{if(tx.image===cv){tx.source.data=null;pool.push(cv);tx.onUpdate=null}};tx.needsUpdate=true;
- V.R.initTexture(tx);if(n.tex)n.tex.dispose();n.tex=tx;n.state=2}
+ V.R.initTexture(tx);if(n.tex)n.tex.dispose();n.tex=tx;n.px=px;n.state=2}
 // which squares are wanted: split until each is small enough for how close it is
 function want(l,i,j,px,py,min,out){const s=sizeOf(l),x=i*s,y=j*s,dx=Math.max(x-px,0,px-x-s),dy=Math.max(y-py,0,py-y-s),d=Math.hypot(dx,dy);const n=node(l,i,j);n.d=d;
  if(!n.tex&&n.state===0){n.state=1;queue.push(n)}
@@ -59,12 +59,15 @@ function want(l,i,j,px,py,min,out){const s=sizeOf(l),x=i*s,y=j*s,dx=Math.max(x-p
   for(const [a,b] of kids){const c=node(l-1,a,b);const cx=a*s/2,cy=b*s/2;c.d=Math.hypot(Math.max(cx-px,0,px-cx-s/2),Math.max(cy-py,0,py-cy-s/2));if(!c.tex){all=false;if(c.state===0){c.state=1;queue.push(c)}}}
   if(all){for(const [a,b] of kids)want(l-1,a,b,px,py,min,out);return}}
  out.push(n)}
-V.ground=(px,py,speed=0)=>{if(!mat)init();const s=sizeOf(TOP),R=V.q.far*100,out=[],min=Math.max(V.q.gmin,speed>2600?3:speed>1400?2:speed>420?1:0);
+V.ground=(px,py,speed=0)=>{if(!mat)init();clock=performance.now();const s=sizeOf(TOP),R=V.q.far*100,out=[],min=Math.max(V.q.gmin,speed>2600?3:speed>1400?2:speed>420?1:0);
  for(let i=Math.floor((px-R)/s);i<=Math.floor((px+R)/s);i++)for(let j=Math.floor((py-R)/s);j<=Math.floor((py+R)/s);j++)want(TOP,i,j,px,py,min,out);
  for(const n of nodes.values())if(n.mesh)n.mesh.visible=false;for(const n of out)if(n.tex)meshOf(n).visible=true;
- if(V.frame%30===0)for(const n of [...nodes.values()])if(V.frame-n.seen>240&&n.state!==1)drop(n)};
+ if(clock-swept>500){swept=clock;sweep()}};
+// squares that have not been wanted for four seconds go, and sooner when they add up to more than there is room for (by the clock, not by frames: a slow computer needs the room most)
+let swept=0;const sweep=()=>{let b=0;const old=[];for(const n of [...nodes.values()]){if(n.state!==1&&clock-n.at>4000){drop(n);continue}if(n.tex){b+=n.px*n.px*5.4;if(n.state===2&&clock-n.at>600)old.push(n)}}
+ if(b>V.room.ground){old.sort((p,q)=>p.at-q.at);for(const n of old){if(b<=V.room.ground)break;b-=n.px*n.px*5.4;drop(n)}}};
 // paint what is still missing: coarse squares first, then the closest
-V.paintGround=(ms=budget)=>{const t=performance.now();while(performance.now()-t<ms){if(!job){for(let i=queue.length-1;i>=0;i--)if(V.frame-queue[i].seen>60&&V.frame>60){queue[i].state=0;queue.splice(i,1)}if(!queue.length)return true;
+V.paintGround=(ms=budget)=>{const t=performance.now();while(performance.now()-t<ms){if(!job){for(let i=queue.length-1;i>=0;i--)if(V.frame-queue[i].seen>8&&clock-queue[i].at>900){queue[i].state=queue[i].tex?2:0;queue.splice(i,1)}if(!queue.length)return true;
    let b=0,bs=1e18;queue.forEach((n,i)=>{const v=(n.d+n.s*.1)/n.s-n.l*.35;if(v<bs){bs=v;b=i}});const n=queue.splice(b,1)[0];job=paint(n);job.n=n}
   if(job.next().done)job=null}return false};
 V.groundBusy=()=>queue.length+(job?1:0);
@@ -72,5 +75,5 @@ V.groundNear=(x,y,r=2600)=>{let k=0;for(const n of queue)if(n.d<r&&n.s*V.U<=41)k
 // something changed on the ground (a stall smashed, a house boarded up): paint those squares again
 V.repaint=r=>{for(const n of nodes.values())if(n.tex&&n.i*n.s<r.x+r.w&&(n.i+1)*n.s>r.x&&n.j*n.s<r.y+r.h&&(n.j+1)*n.s>r.y&&n.state===2){n.state=1;queue.push(n)}};
 V.groundVisible=v=>{if(V.groundRoot)V.groundRoot.visible=v};
-V.groundStats=()=>({nodes:nodes.size,queue:queue.length,tex:[...nodes.values()].filter(n=>n.tex).length});
+V.groundStats=()=>({nodes:nodes.size,queue:queue.length,tex:[...nodes.values()].filter(n=>n.tex).length,pool:pool.length});
 })();

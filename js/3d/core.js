@@ -9,11 +9,14 @@ const T=THREE,U=.01;
 const V={T,U,on:false,ok:false,recording:false,painting:false,pre(){},begin(){return false},warm(){},scene:null,cam:null,frame:0,time:0,dt:0,area:null};
 // ---------- quality: what is drawn, never how sharp it is ----------
 const Q={
+ lowest:{name:'LOWEST',half:1,px:2.1e6,msaa:0,ao:0,refl:0,sh:1024,shFar:1024,far:130,near:17,people:32,ground:256,gk:.8,gmin:1,bloom:3},   // only AUTO goes this far down
  low:{name:'LOW',px:2.1e6,msaa:0,ao:0,refl:0,sh:1024,shFar:1024,far:170,near:22,people:45,ground:256,gk:.9,gmin:1,bloom:4},
  medium:{name:'MEDIUM',px:2.6e6,msaa:2,ao:0,refl:.4,sh:2048,shFar:1024,far:250,near:32,people:70,ground:384,gk:1,gmin:1,bloom:5},
  high:{name:'HIGH',px:3.7e6,msaa:4,ao:1,refl:.5,sh:2048,shFar:2048,far:360,near:44,people:95,ground:512,gk:1,gmin:0,bloom:5},
  ultra:{name:'ULTRA',px:8.4e6,msaa:4,ao:1,refl:.7,sh:4096,shFar:2048,far:520,near:70,people:130,ground:512,gk:1.2,gmin:0,bloom:6}};
 V.Q=Q;V.q=Q.high;
+// how much the city may take up (bytes), beyond what is in view: less on a computer with little memory. navigator.deviceMemory counts in GB and never says more than 8
+V.small=(navigator.deviceMemory||8)<=4;V.room={ground:V.small?56e6:110e6,blocks:V.small?40e6:90e6};
 // ---------- uniforms every material shares ----------
 const u=V.u={uTime:{value:0},uNight:{value:0},uSunDir:{value:new T.Vector3(.4,.8,.3)},uSunCol:{value:new T.Color(3,2.6,2.2)},
  uAmbSky:{value:new T.Color(.5,.6,.8)},uAmbGnd:{value:new T.Color(.3,.25,.2)},uZen:{value:new T.Color(.2,.4,.8)},uHor:{value:new T.Color(.9,.9,.9)},uGlow:{value:new T.Color(1,.8,.5)},
@@ -186,11 +189,11 @@ let R=null,rt=null,aoRT=null,aoRT2=null,bloomRT=[],lampRT=null,sunN=null,sunF=nu
 V.boot=()=>{if(V.ok)return true;const el=document.getElementById('gl');if(!el)return false;
  try{R=new T.WebGLRenderer({canvas:el,antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'})}catch(e){return false}
  V.R=R;R.autoClear=false;R.outputColorSpace=T.LinearSRGBColorSpace;R.toneMapping=T.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.setPixelRatio(1);R.info.autoReset=false;
- el.addEventListener('webglcontextlost',e=>{e.preventDefault();V.lost=true});el.addEventListener('webglcontextrestored',()=>location.reload());
+ el.addEventListener('webglcontextlost',e=>{e.preventDefault();V.lost=true;if(V.onLost)V.onLost()});el.addEventListener('webglcontextrestored',()=>{if(!V.onBack||V.onBack())location.reload()});
  V.scene=new T.Scene();V.scene.matrixWorldAutoUpdate=true;V.cam=new T.PerspectiveCamera(60,16/9,.12,1400);V.cam.matrixAutoUpdate=true;
  sunN=V.sunN=new T.DirectionalLight(0xffffff,1);sunF=V.sunF=new T.DirectionalLight(0xffffff,1);
  for(const [L,r] of [[sunN,1.8],[sunF,1.5]]){L.castShadow=true;L.shadow.radius=r;L.shadow.camera.near=1;L.shadow.camera.far=400;V.scene.add(L,L.target)}
- u.uNoise.value=noiseTex();lampsInit();skyInit();postInit();{const g=save.gfx||{};V.setQuality(g.q||g.auto||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'medium':'high'))}V.ok=true;return true};
+ u.uNoise.value=noiseTex();lampsInit();skyInit();postInit();V.setQuality('low');V.ok=true;return true};
 V.setQuality=k=>{const q=V.q=Q[k]||Q.high;V.qk=Q[k]?k:'high';u.uSoft.value=q.msaa>1?1:0;if(!R)return;
  for(const [L,s] of [[sunN,q.sh],[sunF,q.shFar]]){L.shadow.mapSize.set(s,s);if(L.shadow.map){L.shadow.map.dispose();L.shadow.map=null}}
  W0=0;if(V.onQuality)V.onQuality(q)};
@@ -287,10 +290,16 @@ function postInit(){pScene=new T.Scene();pCam=new T.Camera();const g=new T.Buffe
    for(int i=0;i<10;i++){float t=(float(i)+.6)/10.;float g=float(i)*2.39996+ph;vec2 q=v+vec2(cos(g)*P.y/P.x,sin(g))*sr*t;vec3 s=pos(q)-p;float e=length(s);o+=max(dot(s,n)/max(e,.001)-.06-.004*dz,0.)*smoothstep(R*1.6,R*.15,e);}
    float k=clamp(1.-o/10.*2.5,0.,1.);k=mix(k,1.,smoothstep(45.,88.,dz));gl_FragColor=vec4(k,dz,0.,1.);}`);
  mBlur=M({t:{value:null},px:{value:new T.Vector2()}},`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec2 c=texture2D(t,v).rg;float a=c.r*.03,w=.03;for(int x=-2;x<2;x++)for(int y=-2;y<2;y++){vec2 s=texture2D(t,v+(vec2(float(x),float(y))+.5)*px).rg;float k=exp(-abs(s.g-c.g)*(6./(1.+c.g*.15)));a+=s.r*k;w+=k;}gl_FragColor=vec4(a/max(w,.0001),c.g,0.,1.);}`);
- mComp=M({t:{value:null},b:{value:null},ao:{value:null},uE:{value:1},uAO:{value:0},uB:{value:.1},uT:{value:0},uNight:u.uNight,uFx:{value:new T.Vector4(0,0,0,0)},uSh:{value:0},px:{value:new T.Vector2()},uTint:{value:new T.Vector4(0,0,0,0)}},`varying vec2 v;uniform sampler2D t,b,ao;uniform float uE,uAO,uB,uT,uNight,uSh;uniform vec2 px;uniform vec4 uFx,uTint;
+ mComp=M({t:{value:null},b:{value:null},ao:{value:null},uE:{value:1},uAO:{value:0},uB:{value:.1},uT:{value:0},uNight:u.uNight,uFx:{value:new T.Vector4(0,0,0,0)},uSh:{value:0},uAA:{value:0},px:{value:new T.Vector2()},uTint:{value:new T.Vector4(0,0,0,0)}},`varying vec2 v;uniform sampler2D t,b,ao;uniform float uE,uAO,uB,uT,uNight,uSh,uAA;uniform vec2 px;uniform vec4 uFx,uTint;
   vec3 aces(vec3 c){c=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
+  // smooth edges where the picture is drawn without extra samples (LOW): find which way an edge runs, and mix along it. Everything else stays as sharp as it was
+  vec3 tk(vec2 o){vec3 c=texture2D(t,v+o).rgb*uE;return c/(1.+max(c.r,max(c.g,c.b)));}
+  float lu(vec3 c){return sqrt(dot(c,vec3(.299,.587,.114)));}
+  bool edge(inout vec3 c){vec3 M=c*uE;M/=1.+max(M.r,max(M.g,M.b));float m=lu(M),nw=lu(tk(-px)),se=lu(tk(px)),ne=lu(tk(vec2(px.x,-px.y))),sw=lu(tk(vec2(-px.x,px.y))),lo=min(m,min(min(nw,ne),min(sw,se))),hi=max(m,max(max(nw,ne),max(sw,se)));if(hi-lo<max(.035,hi*.11))return false;
+   vec2 d=vec2((sw+se)-(nw+ne),(nw+sw)-(ne+se));float k=1./(min(abs(d.x),abs(d.y))+max((nw+ne+sw+se)*.03125,.0078));d=clamp(d*k,-8.,8.)*px;
+   vec3 A=.5*(tk(d*-.16667)+tk(d*.16667)),B=A*.5+.25*(tk(d*-.5)+tk(d*.5));float b=lu(B);if(b<lo||b>hi)B=A;c=B/max(1.-max(B.r,max(B.g,B.b)),.02)/uE;return true;}
   void main(){vec3 c=texture2D(t,v).rgb;
-   if(uSh>0.){vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;vec3 lo=min(c,n)*.75,hi=max(c,n)*1.35;c=clamp(c+(c-n)*uSh,lo,hi);}
+   bool aa=uAA>0.&&edge(c);if(uSh>0.&&!aa){vec3 n=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;vec3 lo=min(c,n)*.75,hi=max(c,n)*1.35;c=clamp(c+(c-n)*uSh,lo,hi);}
    if(uAO>0.){float a=texture2D(ao,v).r;c*=mix(vec3(1.),mix(vec3(a),vec3(a*a*.35+a*.65,a*a*.2+a*.8,a),.4),uAO);}
    c+=texture2D(b,v).rgb*uB;c*=uE;
    vec2 q=v-.5;float vg=1.-dot(q,q)*.62;c*=vg*mix(1.,.98,uNight);
@@ -332,13 +341,29 @@ function mirrorPass(cam){const k=V.q.refl,I=V.indoor;u.uReflK.value=0;if(!k||!I|
  const cw=u.uCut.value.w,sv=sky.visible,q=u.uHor.value;u.uCut.value.w=0;sky.visible=false;u.uRefl.value=null;R.setRenderTarget(rfRT);R.setClearColor(new T.Color(q.r*.9,q.g*.9,q.b*.9),1);R.clear(true,true,false);R.render(V.scene,rfCam);
  u.uCut.value.w=cw;sky.visible=sv;u.uRefl.value=rfRT.texture;u.uReflK.value=1;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=false}
 let farAt=0;const farC=new T.Vector3(1e9,0,0),farD=new T.Vector3();
-V.draw=()=>{targets();const cam=V.cam,q=V.q;R.info.reset();cam.updateMatrixWorld();u.uPix.value=1.1*Math.tan(cam.fov*Math.PI/360)/H0;
+// ---------- what each of the three drawings can see: the picture, the sharp shadows round you, the wide shadows ----------
+// Vehicles, people and pieces of the city are only handed to the ones they show up in. Those behind you or round no corner
+// you can look into used to be drawn as well, three times over. V.sees gives 1 (picture) + 2 (near shadows) + 4 (wide shadows)
+const NEAR=34,WIDE=230,fru=new T.Frustum(),fm=new T.Matrix4(),sx=new T.Vector3(),sy=new T.Vector3(),nc=new T.Vector3(),wc=new T.Vector3(),box=new T.Box3(),bc=new T.Vector3();let all=true,wide=true,sg=[0,0,0,0,0,0];
+const wideDue=()=>V.frame-farAt>=6||farD.distanceTo(u.uSunDir.value)>.01||Math.hypot(farC.x-wc.x,farC.z-wc.z)>14;
+V.aim=()=>{const cam=V.cam,f=V.focus,d=u.uSunDir.value;cam.updateMatrixWorld();cam.getWorldDirection(tmp2);all=!!V.indoor||V.showAll===true;fru.setFromProjectionMatrix(fm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ sx.set(0,1,0).cross(d).normalize();sy.copy(d).cross(sx).normalize();nc.set(f.x+tmp2.x*9,f.y,f.z+tmp2.z*9);wc.set(f.x+tmp2.x*70,0,f.z+tmp2.z*70);wide=all||wideDue();
+ sg[0]=nc.dot(sx);sg[1]=nc.dot(sy);sg[2]=wc.dot(sx);sg[3]=wc.dot(sy)};
+V.sees=(x,y,z,r)=>{if(all)return 7;let k=1;for(const p of fru.planes){const n=p.normal;if(n.x*x+n.y*y+n.z*z+p.constant<-r){k=0;break}}const a=sx.x*x+sx.y*y+sx.z*z,b=sy.x*x+sy.y*y+sy.z*z;
+ if(Math.abs(a-sg[0])<NEAR/2+r+.5&&Math.abs(b-sg[1])<NEAR/2+r+.5)k|=2;if(wide&&Math.abs(a-sg[2])<WIDE/2+r+1&&Math.abs(b-sg[3])<WIDE/2+r+1)k|=4;return k};
+// the same for the blocks of the city, by the box round each piece. (three.js layers: 0 everywhere, 1 near shadows, 2 wide shadows, 3 the picture alone)
+const blocksSee=()=>{if(!V.root||!V.root.visible)return;for(const g of V.root.children){if(!g.visible)continue;for(const m of g.children){if(!m.visible)continue;if(all){m.layers.mask=1;continue}const b=m.geometry.boundingBox;let k=fru.intersectsBox(b)?8:0;if(m.castShadow){b.getCenter(bc);const hx=b.max.x-bc.x,hy=b.max.y-bc.y,hz=b.max.z-bc.z,a=sx.dot(bc),e=sy.dot(bc),p=Math.abs(sx.x)*hx+Math.abs(sx.y)*hy+Math.abs(sx.z)*hz,q=Math.abs(sy.x)*hx+Math.abs(sy.y)*hy+Math.abs(sy.z)*hz;
+  if(Math.abs(a-sg[0])<NEAR/2+p+.5&&Math.abs(e-sg[1])<NEAR/2+q+.5)k|=2;if(wide&&Math.abs(a-sg[2])<WIDE/2+p+1&&Math.abs(e-sg[3])<WIDE/2+q+1)k|=4}m.layers.mask=k}}};
+// the shadow maps only need their depth: the colours that come with them are kept as small as can be
+const slimMap=L=>{const s=L.shadow,z=s.mapSize.x;if(!V.frame||s.map&&s.map.texture.format===T.RedFormat&&s.map.width===z)return;if(s.map){if(s.map.depthTexture)s.map.depthTexture.dispose();s.map.dispose()}
+ const m=s.map=new T.WebGLRenderTarget(z,z,{format:T.RedFormat,type:T.UnsignedByteType,generateMipmaps:false}),d=m.depthTexture=new T.DepthTexture(z,z,T.UnsignedIntType);d.format=T.DepthFormat;d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;s.camera.updateProjectionMatrix();s.needsUpdate=true;farAt=-99};
+let drawnOnce=false;V.draw=()=>{targets();const cam=V.cam,q=V.q;R.info.reset();cam.updateMatrixWorld();u.uPix.value=1.1*Math.tan(cam.fov*Math.PI/360)/H0;
  u.uTime.value=V.time;if(sky.visible){sky.material.uniforms.uInv.value.multiplyMatrices(new T.Matrix4().extractRotation(cam.matrixWorld),cam.projectionMatrixInverse);sky.material.uniforms.uMoon.value=V.moon?1:0;{const f=V.focus,sm=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};sky.material.uniforms.uMtn.value=typeof area!=='undefined'&&area==='dharavi'?sm((-f.z-255)/100)*sm((f.x-110)/70):0}}
  lampPass();
- const f=V.focus;cam.getWorldDirection(tmp2);R.shadowMap.enabled=true;
+ if(drawnOnce){slimMap(sunN);slimMap(sunF)}drawnOnce=true;const f=V.focus;V.aim();blocksSee();cam.layers.mask=9;sunN.shadow.camera.layers.mask=3;sunF.shadow.camera.layers.mask=5;R.shadowMap.enabled=true;
  if(V.indoor)roomSun(V.indoor,V.moon);else{u.uKey.value=0;if(farCam&&sunF.shadow.camera!==farCam){sunF.shadow.camera=farCam;farAt=-99}sunF.shadow.radius=1.5;
- aimSun(sunN,f.x+tmp2.x*9,f.y,f.z+tmp2.z*9,34,60);
- const fx=f.x+tmp2.x*70,fz=f.z+tmp2.z*70;if(V.frame-farAt>=6||farD.distanceTo(u.uSunDir.value)>.01||Math.hypot(farC.x-fx,farC.z-fz)>14){farAt=V.frame;farC.set(fx,0,fz);farD.copy(u.uSunDir.value);aimSun(sunF,fx,0,fz,230,170);sunF.shadow.needsUpdate=true}
+ sunN.shadow.autoUpdate=!(q.half&&V.frame%2&&!V.indoor);if(sunN.shadow.autoUpdate||sunN.shadow.needsUpdate)aimSun(sunN,f.x+tmp2.x*9,f.y,f.z+tmp2.z*9,NEAR,60);
+ const fx=f.x+tmp2.x*70,fz=f.z+tmp2.z*70;if(wide){farAt=V.frame;farC.set(fx,0,fz);farD.copy(u.uSunDir.value);aimSun(sunF,fx,0,fz,WIDE,170);sunF.shadow.needsUpdate=true}
  sunF.shadow.autoUpdate=false;sunN.shadow.autoUpdate=true}
  mirrorPass(cam);R.setRenderTarget(rt);R.setClearColor(0x000000,1);R.clear(true,true,false);R.render(V.scene,cam);R.shadowMap.autoUpdate=true;
  if(q.ao&&!V.noAO){mAO.uniforms.d.value=rt.depthTexture;mAO.uniforms.px.value.set(2/W0,2/H0);const e=Math.tan(cam.fov*Math.PI/360);mAO.uniforms.P.value.set(e*cam.aspect,e,0,0);mAO.uniforms.nf.value.set(cam.near,cam.far);pass(mAO,aoRT);
@@ -346,7 +371,7 @@ V.draw=()=>{targets();const cam=V.cam,q=V.q;R.info.reset();cam.updateMatrixWorld
  let src=rt.texture;bloomRT.forEach((b,i)=>{mDown.uniforms.t.value=src;mDown.uniforms.px.value.set(1/(W0>>i),1/(H0>>i));mDown.uniforms.th.value=i?0:.9;pass(mDown,b);src=b.texture});
  for(let i=bloomRT.length-1;i>0;i--){const a=bloomRT[i],b=bloomRT[i-1];if(!b.up){b.up=new T.WebGLRenderTarget(b.width,b.height,{type:T.HalfFloatType,magFilter:T.LinearFilter,minFilter:T.LinearFilter,depthBuffer:false});const d=b.dispose.bind(b);b.dispose=()=>{b.up.dispose();d()}}
   mUp.uniforms.t.value=(a.up&&i<bloomRT.length-1?a.up:a).texture;mUp.uniforms.b.value=b.texture;mUp.uniforms.px.value.set(1/a.width,1/a.height);mUp.uniforms.k.value=.85;pass(mUp,b.up)}
- const c=mComp.uniforms;c.t.value=rt.texture;c.b.value=(bloomRT[0].up||bloomRT[0]).texture;c.ao.value=aoRT2.texture;c.uAO.value=q.ao&&!V.noAO?.85:0;c.uE.value=V.exposure*(V.fx.exposure||1);c.uB.value=.16+.10*u.uNight.value;c.uT.value=V.frame%64;c.px.value.set(1/W0,1/H0);c.uSh.value=.22;c.uTint.value.set(...V.fx.tint);
+ const c=mComp.uniforms;c.t.value=rt.texture;c.b.value=(bloomRT[0].up||bloomRT[0]).texture;c.ao.value=aoRT2.texture;c.uAO.value=q.ao&&!V.noAO?.85:0;c.uE.value=V.exposure*(V.fx.exposure||1);c.uB.value=.16+.10*u.uNight.value;c.uT.value=V.frame%64;c.px.value.set(1/W0,1/H0);c.uSh.value=.22;c.uAA.value=q.msaa>1?0:1;c.uTint.value.set(...V.fx.tint);
  pass(mComp,null);V.frame++};
 // ---------- from the world to the screen (in the game's 1280 by 720 units) ----------
 const pv=new T.Vector3();

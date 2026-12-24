@@ -147,16 +147,16 @@ function rnFresh(c,p,r=Math.random){const kinds=rnKinds(p),K=kinds[Math.floor(r(
 // off screen for a while is lifted out and put down somewhere clear on another road, so jams never set solid.
 const RECYCLE={swapped:0,unjammed:0};
 const rnOffView=(p,m=700)=>V3.on?!V3.inView(p.x,p.y):Math.abs(p.x-camX-W/2)>W/2+m||Math.abs(p.y-camY-H/2)>H/2+m;
-function rnSpot(c,grid,pos,CELL2){   // somewhere clear on a random lane, out of sight: [leg, s] or null
+function rnSpot(c,grid,CELL2){   // somewhere clear on a random lane, out of sight: [leg, s] or null
  for(let t=0;t<12;t++){const e=NET.edges[Math.floor(Math.random()*NET.edges.length)],dir=Math.random()<.5?1:-1,ln=rnLane(e,dir),L=lenOf(ln);if(L<600)continue;
   const N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);if(ain<0)continue;
   const leg=rnLeg(N,ain,rnChoose(c,N,ain)),s0=200+Math.random()*(L-500),q=along(leg.pts,s0);if(!rnOffView(q,1200))continue;
   const ci=Math.floor(q.x/CELL2),cj=Math.floor(q.y/CELL2);let clear=true;
-  for(let i=ci-1;i<=ci+1&&clear;i++)for(let j=cj-1;j<=cj+1&&clear;j++)for(const m of grid.get(i+','+j)||[])if(Math.hypot(pos[m].x-q.x,pos[m].y-q.y)<700){clear=false;break}
+  for(let i=ci-1;i<=ci+1&&clear;i++)for(let j=cj-1;j<=cj+1&&clear;j++)for(const m of grid.get(i*4096+j)||[])if(Math.hypot(TG.x[m]-q.x,TG.y[m]-q.y)<700){clear=false;break}
   if(clear)return[leg,s0,e.road]}return null}
-function rnRecycle(c,dt,p,grid,pos,CELL2){if(c.fuse||c.coming||c.free)return;
+function rnRecycle(c,dt,p,grid,CELL2){if(c.fuse||c.coming||c.free)return;
  if(!rnOffView(p)){c.offT=0;return}c.offT=(c.offT||0)+dt;c.life??=30+Math.random()*60;
- if((c.stuck||0)>10&&c.offT>8){const sp=rnSpot(c,grid,pos,CELL2);if(sp){const [leg,s0,road]=sp;rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;RECYCLE.unjammed++}return}   // stuck in a jam: lifted out
+ if((c.stuck||0)>10&&c.offT>8){const sp=rnSpot(c,grid,CELL2);if(sp){const [leg,s0,road]=sp;rnFresh(c,road);c.leg=leg;c.route=leg.pts;c.len=leg.len;c.s=s0;RECYCLE.unjammed++}return}   // stuck in a jam: lifted out
  if(c.offT>c.life){const road=c.road||(c.leg&&c.leg.node.arms[c.leg.ain].road);if(!road)return;rnFresh(c,road);RECYCLE.swapped++}}   // turned off; a new one in its place
 function rnLane(e,dir){let ln=e.lanes[dir];if(ln)return ln;   // one direction's lane along an edge, from stop line to stop line
  const from=dir>0?e.a:e.b,to=dir>0?e.b:e.a,af=from.arms.find(a=>a.edge===e&&a.dir===dir),at=to.arms.find(a=>a.edge===e&&a.dir===-dir);
@@ -192,23 +192,23 @@ function rnMayGo(c,L,dS){const N=L.node,A=N.arms[L.ain];   // may this driver go
  const clear=N.ctl==='round'?!N.ins.some(q=>Math.hypot(q.x-L.entry[0],q.y-L.entry[1])<950):N.busy===0&&N.near===0;
  if((clear&&ROADT-(N.lastGo||-9)>.8)||w>7){c.goLeg=L;N.lastGo=ROADT;c.waitAt=0;return true}return false}
 function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
- const pos=cars.map(c=>carPos(c)),CELL2=1500,grid=new Map();   // a grid of who is where, so each car only looks at the cars near it
- pos.forEach((q,m)=>{const k=Math.floor(q.x/CELL2)+','+Math.floor(q.y/CELL2);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(m)});
- for(const N of NET.ctl){N.busy=0;N.near=0;N.ins=[]}
- cars.forEach((c,m)=>{const L=c.leg;if(!L||!L.node.ctl)return;const dS=L.stopS-c.s;   // who is in each junction, and who is coming along the main road
-  if(dS<0){L.node.busy++;L.node.ins.push(pos[m])}else if(dS<800&&!L.node.arms[L.ain].stop&&!c.wrecked)L.node.near++});
- trafficTick++;const cx=camX+W/2,cy=camY+H/2;
- cars.forEach((c,n)=>{const p=pos[n];let dt1=dt;
-  rnRecycle(c,dt,p,grid,pos,CELL2);
-  const fx0=Math.abs(p.x-cx),fy0=Math.abs(p.y-cy);
-  const wide=V3.on;if(fx0>(wide?26000:9000)||fy0>(wide?26000:8000)){if((n+trafficTick)%16)return;dt1=dt*16}else if(fx0>(wide?14000:3500)||fy0>(wide?14000:3000)){if((n+trafficTick)%4)return;dt1=dt*4}   // off screen: less often, in bigger steps
+ const CELL2=TG.CELL,due=trafficTick%3===0||TG.cars!==cars||TG.n!==cars.length||performance.now()-TG.at>200,grid=due?trafficGrid(cars):TG.grid,X=TG.x,Y=TG.y;   // who is where (js/vehicles.js), so each car only looks at the cars near it
+ if(due){for(const N of NET.ctl){N.busy=0;N.near=0;N.ins=[]}
+  for(const c of cars){const L=c.leg;if(!L||!L.node.ctl)continue;const dS=L.stopS-c.s;   // who is in each junction, and who is coming along the main road
+   if(dS<0){L.node.busy++;L.node.ins.push(carPos(c))}else if(dS<800&&!L.node.arms[L.ain].stop&&!c.wrecked)L.node.near++}}
+ trafficTick++;const cx=camX+W/2,cy=camY+H/2,wide=V3.on,x2=wide?26000:9000,y2=wide?26000:8000,x1=wide?14000:3500,y1=wide?14000:3000,count=cars.length;
+ for(let n=0;n<count;n++){let dt1=dt;
+  const fx0=Math.abs(X[n]-cx),fy0=Math.abs(Y[n]-cy);
+  if(fx0>x2||fy0>y2){if((n+trafficTick)%16)continue;dt1=dt*16}else if(fx0>x1||fy0>y1){if((n+trafficTick)%4)continue;dt1=dt*4}   // off screen: less often, in bigger steps
+  const c=cars[n];if(!c)break;const p=carPos(c);   // (someone may have been taken out of the traffic meanwhile)
+  rnRecycle(c,dt1,p,grid,CELL2);
   const fx=Math.cos(p.ang),fy=Math.sin(p.ang);
   const ahead=(qx,qy,gap,half)=>{const dx=qx-p.x,dy=qy-p.y,f=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);return f>0&&f<gap&&side<half};
   const forMe=stopsForYou(c,ahead);   // stop for you, if he sees you in time (js/vehicles.js)
   let stop=forMe||PARKED.some(o=>{const q=vPos(o);return ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20)});   // and for anything parked in the road
   if(!stop){const ci=Math.floor(p.x/CELL2),cj=Math.floor(p.y/CELL2);
-   for(let i=ci-1;i<=ci+1&&!stop;i++)for(let j=cj-1;j<=cj+1&&!stop;j++)for(const m of grid.get(i+','+j)||[]){if(m===n)continue;const o=cars[m],q=pos[m];
-    if(Math.abs(q.x-p.x)>1500||Math.abs(q.y-p.y)>1500||!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
+   for(let i=ci-1;i<=ci+1&&!stop;i++)for(let j=cj-1;j<=cj+1&&!stop;j++)for(const m of grid.get(i*4096+j)||[]){if(m===n||Math.abs(X[m]-p.x)>1500||Math.abs(Y[m]-p.y)>1500)continue;const o=cars[m],q=carPos(o);
+    if(!ahead(q.x,q.y,(c.l+o.l)/2+90,(c.w+o.w)/2+20))continue;
     const turn=Math.abs(rnWrap(q.ang-p.ang));
     if((c.stuck||0)>4&&c.i<o.i&&(o.stuck||0)>4)continue;   // two drivers nose to nose, each waiting for the other: the first one goes
     if(turn<.8||c.i>o.i){stop=true;break}}}   // queue behind cars going your way; at a crossing the later car gives way
@@ -220,7 +220,8 @@ function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
   c.kf=(c.kf||1)+(kt-(c.kf||1))*Math.min(1,dt1*2.5);c.gf=gf<(c.gf??1)?gf:(c.gf??1)+(gf-(c.gf??1))*Math.min(1,dt1*1.4);
   c.braking=!c.wrecked&&(stop||c.gf<.9||kt<c.kf-.08);
   if(!stop&&!c.wrecked){c.s=Math.max(c.s,Math.min(hold,c.s+c.v*(L?L.sf:1)*c.kf*c.gf*dt1));if(Math.abs(p.x-P.x)<1500&&Math.abs(p.y-P.y)<1500)carHits(c)}
-  for(let g=0;c.s>c.len&&g<6;g++){if(!c.leg){c.s=0;break}c.s-=c.len;c.leg=rnNext(c);c.route=c.leg.pts;c.len=c.leg.len;c.goLeg=null;c.waitAt=0}})}
+  for(let g=0;c.s>c.len&&g<6;g++){if(!c.leg){c.s=0;break}c.s-=c.len;c.leg=rnNext(c);c.route=c.leg.pts;c.len=c.leg.len;c.goLeg=null;c.waitAt=0}
+  const q=carPos(c);X[n]=q.x;Y[n]=q.y}}
 
 // ---------- painting the roads (G is the tile canvas, in world coordinates) ----------
 const RN_TAR={main:'#3b3a37',mid:'#42403c',lux:'#363533',blr:'#3e3b37',gov:'#42403c'};

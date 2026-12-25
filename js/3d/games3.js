@@ -154,7 +154,7 @@ const F0={s:null,x:0,y:0,a:0,k:1};
 const vx3=(p,q,i)=>i?p.y-q[1]:p.x-q[0],clearest=(p,list,who)=>{let best=list[0],bs=-1;for(const q of list){let m=1e9;for(let i=0;i<AQG.pl.length;i++){if(i===who)continue;const o=aqPos(i),vx=p.x-q[0],vy=p.y-q[1],l=vx*vx+vy*vy||1,t=cl(((o.x-q[0])*vx+(o.y-q[1])*vy)/l,0,.85);m=Math.min(m,Math.hypot(o.x-q[0]-vx*t,o.y-q[1]-vy*t))}for(let i=1;i<=6;i++)if(V.block(p.x+(q[0]-p.x)*i/6,p.y+(q[1]-p.y)*i/6,q[2]||1))m=0;for(let i=0;i<4;i++)if(worldBlocked(q[0]+vx3(p,q,0)*i/10,q[1]+vx3(p,q,1)*i/10,14))m=Math.min(m,30);{const c=aqC(),be=(X,Y)=>X>c.x-255&&X<c.x+15&&Y>c.y-55&&Y<c.y+105||X>c.x+25&&X<c.x+295&&Y>c.y-115&&Y<c.y+45;if(aqV().key==='queen')for(let i=0;i<5;i++)if(be(q[0]+vx3(p,q,0)*i/10,q[1]+vx3(p,q,1)*i/10))m=Math.min(m,40-i*4)}   // nor behind the park's two benches
   if(m>62)return q;if(m>bs){bs=m;best=q}}return best};
 const parkShot=()=>{const G2=AQG,ci=G2.cine;if(!ci)return;const now=performance.now(),e=Math.min(6,(now-ci.at)/1000),ce=aqC(),b=G2.ball,k=ci.kind,st=ci.st,id=k+st+ci.at;let x,y,h,tx,ty,th,f=48,roll=0;const first=F0.s!==id;if(first){F0.s=id;F0.n=(F0.n||0)+1}
- const sh=G2.shake;let j=0;if(sh&&now-sh.at<sh.ms)j=sh.amp*(1-(now-sh.at)/sh.ms)*.35;
+ if(first){if(st==='flight'||['title','buzz','fight','truce'].includes(k))travelFrom(st==='flight'?(k==='hail'?460:320):0,k==='buzz'&&!G2.loser);else GL=null}
  const D=ci.data,da=D?Math.atan2(D.ty-D.y0,D.tx-D.x0):0,ux=Math.cos(da),uy=Math.sin(da),sx=-uy,sy=ux;
  const face=(i,r,fv,off=.32)=>{const p=aqPos(i),a=(i?p.ang:dir)+off,lie=i&&V.actState(AQG.pl[i].k).tip>.4;x=p.x+Math.cos(a)*(r-22*e);y=p.y+Math.sin(a)*(r-22*e);h=1.46;tx=p.x;ty=p.y;th=lie?.4:i?1.36:1.46;f=fv-2*e};
  if(st==='flight'){const B=bq;if(k==='final'){const u=cl((G2.clk-b.t0)/b.T),a=da+mix(2.75,.72,sm(0,1,u)),r=mix(105,72,u);x=B.x+Math.cos(a)*r;y=B.y+Math.sin(a)*r;h=B.h+mix(.16,.02,u);tx=B.x+ux*18*u;ty=B.y+uy*18*u;th=B.h;f=52;roll=mix(-.10,.06,u)}
@@ -169,7 +169,49 @@ const parkShot=()=>{const G2=AQG,ci=G2.cine;if(!ci)return;const now=performance.
  else{const a=.7+e*.30+(k==='truce'?2:0),r=780-50*e;x=ce.x+Math.cos(a)*r;y=ce.y+Math.sin(a)*r;h=3.1-.45*e;tx=ce.x;ty=ce.y;th=.85;f=46}
  // stay on this side of whatever is in the way
  for(let i=6;i<=20;i++){const s=i/20,X=tx+(x-tx)*s,Y=ty+(y-ty)*s;if(V.block(X,Y,th+(h-th)*s)){x=tx+(x-tx)*(s-.08);y=ty+(y-ty)*(s-.08);break}}
- V.lookFrom(x+(Math.random()-.5)*j,y+(Math.random()-.5)*j,h+(Math.random()-.5)*j*U,tx,ty,th,f,roll+(Math.random()-.5)*j*.002)};
+ V.lookFrom(x,y,h,tx,ty,th,f,roll);travel();rattle(.35)};
+// From one view to the next the camera travels, it does not jump: travelFrom(ms) remembers where it is now, and travel() (called
+// once the new view has been worked out) puts it somewhere between the two. It slips past your shoulder if you stand in the way,
+// (ms 0: as long as so far a way deserves), or swings round you (round) when it is you it is going to look at from the front
+let GL=null;const travelFrom=(ms,round)=>{const c=V.cam;GL={at:performance.now(),ms,round,p:c.position.clone(),q:c.quaternion.clone(),f:c.fov,ox:0,oz:0,s:0}},gq=new T.Quaternion(),gd3=new T.Vector3(),gm=new T.Matrix4(),UP3=new T.Vector3(0,1,0);
+const travel=()=>{if(!GL)return;const c=V.cam;if(!GL.ms)GL.ms=cl(380+c.position.distanceTo(GL.p)*62+c.quaternion.angleTo(GL.q)*240,520,1400);const u=(performance.now()-GL.at)/GL.ms;if(u>=1||u<0){GL=null;return}const k=u*u*(3-2*u),A=GL.p,B=c.position,X=P.x*U,Z=P.y*U;
+ if(GL.round){const a0=Math.atan2(A.z-Z,A.x-X),a=a0+wrap(Math.atan2(B.z-Z,B.x-X)-a0)*k,r=mix(Math.hypot(A.x-X,A.z-Z),Math.hypot(B.x-X,B.z-Z),k),h=mix(A.y,B.y,k);B.set(X+Math.cos(a)*r,h,Z+Math.sin(a)*r);
+  gm.lookAt(B,gd3.set(X,mix(1.6,1.46,k),Z),UP3);gq.setFromRotationMatrix(gm);const w=sm(0,.45,u),e=sm(.75,1,u);gq.slerp(c.quaternion,e);c.quaternion.copy(GL.q).slerp(gq,w)}
+ else{if(!GL.s){GL.s=1;const dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1e-6,q=((X-A.x)*dx+(Z-A.z)*dz)/l2;if(q>.02&&q<1.6){let mx=A.x+dx*q-X,mz=A.z+dz*q-Z,m=Math.hypot(mx,mz);if(m<.12){mx=-dz;mz=dx;m=0}const n=Math.hypot(mx,mz)||1,o=Math.max(0,.95-m)/Math.max(.45,4*Math.min(q,.6)*(1-Math.min(q,.6)));GL.ox=mx/n*o;GL.oz=mz/n*o}}
+  const b=4*k*(1-k);B.lerpVectors(A,B,k);B.x+=GL.ox*b;B.z+=GL.oz*b;c.quaternion.copy(gq.copy(GL.q).slerp(c.quaternion,k))}
+ c.fov=mix(GL.f,c.fov,k);c.updateProjectionMatrix();c.getWorldDirection(gd3);C.x=B.x*100;C.y=B.z*100;C.h=B.y;C.ry=Math.atan2(gd3.z,gd3.x);C.rp=Math.asin(cl(gd3.y,-1,1))};
+// and where the two look opposite ways, so that no way there is a good one: the picture blinks. A blink is dark for a moment, and the cut is in the dark
+let blink=null;const BLINK=130,holdStill=()=>{},veil=()=>{if(!blink)return;const e=performance.now()-blink;if(e<0||e>BLINK+280){blink=null;return}const a=e<BLINK?sm(0,BLINK,e):1-sm(BLINK+20,BLINK+280,e);x.fillStyle=`rgba(6,5,8,${a*.96})`;x.fillRect(0,0,W,H)};
+{const f0=V.drawTags;V.drawTags=()=>{f0();if(parkOn())veil();else blink=null}}
+// a knock sets the camera swinging, and it settles: not a jitter that is somewhere else in every picture
+const rattle=m=>{const sh=AQG&&AQG.shake;if(!sh)return;const e=(performance.now()-sh.at)/1000,n=sh.ms/1000;if(e<0||e>n)return;const a=sh.amp*(1-e/n)**2*m,c=V.cam;c.position.x+=Math.sin(e*57)*a*.004;c.position.y+=Math.sin(e*71+1)*a*.005;c.rotation.x+=Math.sin(e*63+.6)*a*.0032;c.rotation.z+=Math.sin(e*49)*a*.0036};
+// ---------- the camera while you play ----------
+// It stands behind you and a little above, so that the circle opens up in front of you, and keeps looking towards Bibi: round to
+// whoever has him, across with him as he flies, at the one about to throw him at you, after him when you have to go and fetch
+// him. It moves off gently, and stops gently. Look round yourself (mouse, finger or stick) and it leaves you to it until you let go.
+// With Bibi in your hands it comes in over your shoulder, and closer still while the power meter runs
+const PC={on:0,fx:0,fy:0,yv:0,pv:0,z:1.22,lift:0,wide:0,over:0,kick:0,was:'',mine:0};
+const parkCam=dt=>{const G2=AQG,b=G2.ball,ce=aqC(),now=performance.now();if(!PC.on){Object.assign(PC,{on:1,fx:ce.x,fy:ce.y,yv:0,pv:0,z:C.zoom||1.22,lift:0,wide:0,over:0,kick:0,was:''})}
+ const held=b.state==='held',mine=held&&b.by===0,me=b.state==='air'&&b.tgt===0,fetch=b.state==='loose'&&b.fetch===0,e=r=>1-Math.exp(-dt*r),far=Math.hypot(P.x-ce.x,P.y-ce.y)>aqV().spot*.55;
+ let x=ce.x,y=ce.y,k=.5,q=null,turn=20,dead=.07,free=1;   // where to look, how much of the way there from the middle of the circle, how briskly
+ if(G2.phase==='brawl'&&G2.brawl){const L2=G2.brawl.gang.map(i=>G2.pl[i]).filter(o=>!o.beaten);if(L2.length){x=y=0;let w=0;for(const o of L2){const v=1/(60+Math.hypot(o.x-P.x,o.y-P.y));x+=o.x*v;y+=o.y*v;w+=v}x/=w;y/=w}k=0;turn=30;dead=.12}
+ else if(G2.phase==='over')k=0;
+ else if(mine){k=0;turn=9;dead=.16;const j=aqPick();if(!b.hail&&j!=null){q=G2.pl[j];const a=wrap(Math.atan2(q.y-P.y,q.x-P.x)-C.yaw);if(Math.abs(a)<.5){k=1;dead=.02}else q=null}free=now-movedAt>250?1:.35}   // it settles on the one you are about to throw to
+ else if(me){q={x:b.x0,y:b.y0};k=1;turn=48;dead=.03}
+ else if(fetch){q=b;k=1;turn=30;dead=.05}
+ else if(held){q=aqPos(b.by);k=far?.62:1}
+ else if(b.state==='air'){const u=cl((G2.clk-b.t0)/b.T);q={x:mix(b.x,b.tx,.35+u*.3),y:mix(b.y,b.ty,.35+u*.3)};k=far?.7:1;turn=26}
+ else if(b.x!=null){q=b;k=far?.7:1}
+ if(q){x=mix(x,q.x,k);y=mix(y,q.y,k)}const s=e(me||fetch?14:7);PC.fx+=(x-PC.fx)*s;PC.fy+=(y-PC.fy)*s;
+ const dx=PC.fx-P.x,dy=PC.fy-P.y,d=Math.hypot(dx,dy),own=now-(C.lookedAt||-1e9),w=sm(650,1500,own)*sm(35,130,d)*free*(C.aim>.3?0:1);   // (own: how long ago you turned the view yourself)
+ const er=wrap(Math.atan2(dy,dx)-(mine?0:.07)-C.yaw),off=Math.sign(er)*Math.max(0,Math.abs(er)-dead);
+ PC.yv+=(off*turn-PC.yv*2*Math.sqrt(turn))*Math.min(.05,dt);PC.yv=cl(PC.yv,-3.6,3.6);if(own<650)PC.yv=0;C.yaw=wrap(C.yaw+PC.yv*w*dt);
+ const up=b.state==='air'?cl(ballUp(b)-1.6,0,4)*.03:0,tp=(mine?-.11:-.185)+up;PC.pv+=((tp-C.pitch)*14-PC.pv*7.5)*Math.min(.05,dt);if(own<650)PC.pv=0;C.pitch+=PC.pv*w*dt;
+ const pm=mine&&(b.pm||b.meter);if(PC.mine&&b.state==='air'&&b.from===0)PC.kick=b.rocket?11:3+5*(b.pw||.5);if(me&&PC.was!=='me')PC.kick=-3;if(mine&&PC.was==='me')PC.kick=-7;PC.kick*=Math.exp(-dt*5);PC.mine=mine;PC.was=me?'me':'';   // thrown: the picture opens; caught: it closes in for a moment
+ PC.z+=((pm?.92:mine?1.10:G2.phase==='brawl'?1.22:1.42)-PC.z)*e(pm?3.2:4);PC.lift+=((mine?.10:.46)-PC.lift)*e(4);PC.wide+=((pm?-11:mine?-4:3)-PC.wide)*e(pm?2.6:4);
+ PC.over+=((mine?.14:.48)-PC.over)*e(3.5);   // far enough over the shoulder to see past your own head
+ C.over=PC.over;C.zoom=PC.z;C.lift=PC.lift;C.wide=PC.wide+PC.kick;C.still=true};
+{const f0=V.follow;V.follow=dt=>{f0(dt);if(PC.on&&parkOn()){travel();rattle(.8)}}}
 const parkWants=()=>parkOn()&&AQG.cine&&AQG.cine.st!=='out'&&AQG.phase!=='over'&&!salimCut?parkShot:null;
 // ================================================================ talking in the street
 // whoever is being talked to: by name, wherever they stand
@@ -177,9 +219,14 @@ const WHO={SALIM:()=>{const y=typeof yardSalim!=='undefined'&&yardSalim;if(!y||y
  BUNTY:()=>typeof bt!=='undefined'&&bt?{x:bt.x,y:bt.y,h:bt.mode==='aboard'?.27:0}:null,INSPECTOR:()=>{const o=typeof cops!=='undefined'&&cops&&cops.list[0];return o?{x:o.x,y:o.y}:null},DEVA:()=>typeof DEVA!=='undefined'?DEVA.boss:null,'MACHHI BHAI':()=>typeof DON!=='undefined'?DON:null};
 const speaker=()=>{const q=salimCut;if(!q||area!=='dharavi')return null;const L2=q.lines;let n=null;for(let i=q.i;i>=0&&!n;i--)if(L2[i][0]!=='YOU')n=L2[i][0];for(let i=q.i;i<L2.length&&!n;i++)if(L2[i][0]!=='YOU')n=L2[i][0];const w=WHO[n]&&WHO[n]();return w&&Math.hypot(w.x-P.x,w.y-P.y)<1500?w:null};
 // ================================================================ who has the camera
-let mine=null;
-V.direct=()=>{const s=golfWants()||parkWants();V.rate=parkOn()?rate():1;C.zoom=parkOn()?1.22:undefined;
- if(s){if(C.shot!==s){C.shot=s;G0.cut=true}mine=s}else if(mine){if(C.shot===mine)C.shot=null;if(mine===golfShot&&GF&&GF.ball){const h=GF.ball.holed&&gCourse().holes[Math.min(2,GF.hole+1)],to=h?{x:h.tee[0],y:h.tee[1]}:GF.ball;C.yaw=Math.atan2(to.y-P.y,to.x-P.x);C.pitch=-.14}else if(mine===parkShot){const ce=aqC(),o=AQG&&AQG.ball?AQG.ball:ce;C.yaw=Math.atan2((o.y+ce.y)/2-P.y,(o.x+ce.x)/2-P.x);C.pitch=-.12}mine=null;V.snap()}
+let mine=null,held3=false;
+V.direct=()=>{const s=golfWants()||parkWants();V.rate=parkOn()?rate():1;if(!parkOn()&&PC.on){PC.on=0;GL=blink=null;C.zoom=C.lift=C.wide=C.over=undefined;C.still=false}
+ if(s){if(C.shot!==s){C.shot=s;G0.cut=true}mine=s;held3=false}else if(mine){if(C.shot===mine||C.shot===holdStill)C.shot=null;if(!parkOn())held3=false;if(mine===golfShot&&GF&&GF.ball){const h=GF.ball.holed&&gCourse().holes[Math.min(2,GF.hole+1)],to=h?{x:h.tee[0],y:h.tee[1]}:GF.ball;C.yaw=Math.atan2(to.y-P.y,to.x-P.x);C.pitch=-.14}else if(mine===parkShot&&parkOn()){const ce=aqC(),b=AQG.ball,o=b&&b.x!=null?b:ce,now=performance.now(),px=(o.x+ce.x)/2,py=(o.y+ce.y)/2,near=Math.hypot(px-P.x,py-P.y)<60,fx=near?ce.x:px,fy=near?ce.y:py,ya=Math.atan2(fy-P.y,fx-P.x),c=V.cam;
+  c.getWorldDirection(gd3);const far=Math.abs(wrap(Math.atan2(gd3.z,gd3.x)-ya))>1.05;
+  if(far&&!blink)blink=now;if(far&&now-blink<BLINK){C.shot=holdStill;held3=true}   // still looking at the last of the film while it goes dark
+  else{held3=false;PC.on=0;parkCam(0);PC.fx=fx;PC.fy=fy;PC.z=1.42;PC.lift=.46;PC.wide=3;PC.over=.48;C.yaw=ya;C.pitch=-.185;if(far)GL=null;else travelFrom(0);C.shot=null}}
+  if(!held3){mine=null;V.snap()}}   // out of a film the camera comes back to you, it does not cut
+ if(parkOn()&&!s&&!held3&&!paused)parkCam(Math.min(.05,V.dt/Math.max(.05,V.rate||1)));
  V.talkTo('street',speaker);
  // you look where you throw, and when the ball is coming your way you turn to it
  if(parkOn()&&AQG.ball.state==='air'&&AQG.ball.from===0&&AQG.clk-AQG.ball.t0<500)dir=Math.atan2(AQG.ball.ty-P.y,AQG.ball.tx-P.x);

@@ -306,15 +306,17 @@ const aqWatching=()=>AQG&&AQG.cine&&AQG.cine.st!=='out'&&AQG.phase!=='over';
 {const a0=attack;attack=function(){if(AQG&&AQG.phase!=='over'&&area==='dharavi'&&!driving){const G2=AQG;if(G2.cine)aqSkip();else if(G2.phase==='brawl')aqPunch();else if(G2.phase==='play'&&G2.ball.state==='held'&&G2.ball.by===0)aqE();return}a0()}}   // F (R2): the meter, or your fists in a fight
 {const w0=walk;walk=function(){if(!aqWatching()){w0();return}target=null;const px=P.x,py=P.y;w0();P.x=px;P.y=py}}   // you stand and watch the cutscene
 {const k0=knockedOut;knockedOut=function(){if(AQG&&AQG.phase==='brawl'){const m=AQG.v.koed;setTimeout(()=>think(m,4000),2600)}AQG=null;k0()}}
-{const f0=follow;follow=function(snap){const c=aqC();if(!AQG||area!=='dharavi'||driving||!c||Math.hypot(P.x-c.x,P.y-c.y)>aqV().out+150&&!aqWatching()){f0(snap);return}   // the camera keeps the whole circle in view
- const G2=AQG,ci=G2.cine,now=performance.now();let fx=c.x*.85+P.x*.15,fy=c.y*.85+P.y*.15-15,k=.1;
+{const f0=follow,F={x:0,y:0,vx:0,vy:0,at:0,sx:null,sy:null};follow=function(snap){const c=aqC();if(!AQG||area!=='dharavi'||driving||!c||Math.hypot(P.x-c.x,P.y-c.y)>aqV().out+150&&!aqWatching()){f0(snap);return}   // the camera keeps the whole circle in view
+ const G2=AQG,ci=G2.cine,now=performance.now();const bl=G2.ball&&G2.ball.x!=null&&!aqOut(G2.ball.x,G2.ball.y)?G2.ball:c;let fx=c.x*.70+P.x*.15+bl.x*.15,fy=c.y*.70+P.y*.15+bl.y*.15-15,k=5;   // and leans a little towards Bibi
  if(ci&&ci.st!=='out'&&ci.focus){const b=G2.ball;let f=null;if(ci.focus==='ball')f={x:b.x,y:b.y};else if(ci.focus==='circle')f=c;else if(typeof ci.focus==='function')f=ci.focus();
-  if(f){fx=f.x;fy=f.y;k=ci.st==='flight'||ci.st==='after'||ci.st==='launch'?.2:.1}}
- if(G2.phase==='brawl'&&!ci){fx=(P.x+c.x)/2;fy=(P.y+c.y)/2;k=.12}
+  if(f){fx=f.x;fy=f.y;k=ci.st==='flight'||ci.st==='after'||ci.st==='launch'?15:7}}
+ if(G2.phase==='brawl'&&!ci){fx=(P.x+c.x)/2;fy=(P.y+c.y)/2;k=7}
  const tx=Math.max(GX0,Math.min(WORLD.w-W,fx-W/2)),ty=Math.max(GY0,Math.min(WORLD.h-H,fy-H/2));
- if(snap){camX=tx;camY=ty}else{camX+=(tx-camX)*k;camY+=(ty-camY)*k}
- const sh=G2.shake;let ox=0,oy=0;if(sh&&now-sh.at<sh.ms){const a=sh.amp*(1-(now-sh.at)/sh.ms);ox=(Math.random()-.5)*2*a;oy=(Math.random()-.5)*2*a}   // the screen shakes
- camX=Math.round((camX+ox)*S)/S;camY=Math.round((camY+oy)*S)/S}}
+ if(camX!==F.sx||camY!==F.sy){F.x=camX;F.y=camY;F.vx=F.vy=0}   // it moves off gently and stops gently, however fast the pictures come
+ let dt=Math.min(.1,Math.max(0,(now-F.at)/1000));F.at=now;if(snap){F.x=tx;F.y=ty;F.vx=F.vy=0}else for(;dt>1e-4;dt-=.01){const h=Math.min(.01,dt);F.vx+=(k*k*(tx-F.x)-2*k*F.vx)*h;F.vy+=(k*k*(ty-F.y)-2*k*F.vy)*h;F.x+=F.vx*h;F.y+=F.vy*h}
+ camX=F.x;camY=F.y
+ const sh=G2.shake;let ox=0,oy=0;if(sh&&now-sh.at<sh.ms){const e=(now-sh.at)/1000,a=sh.amp*(1-(now-sh.at)/sh.ms)**2;ox=Math.sin(e*61)*a;oy=Math.sin(e*77+1)*a}   // a knock: the picture swings, and settles
+ F.sx=camX=Math.round((camX+ox)*S)/S;F.sy=camY=Math.round((camY+oy)*S)/S}}
 // ---------- sounds ----------
 function aqSound(kind){try{if(typeof audio==='undefined'||!audio||audio.state!=='running'||muted)return;
  const n=audio.currentTime,sr=audio.sampleRate,len={buzz:.7,cheer:.9,whoosh:.3,rocket:.45,bonk:.35,charge:.42,beat:.35,boom:1.6,pop:.6}[kind]||.15,buf=audio.createBuffer(1,Math.floor(sr*len),sr),ch=buf.getChannelData(0);

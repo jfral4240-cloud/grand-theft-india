@@ -59,7 +59,7 @@ V.follow=dt=>{const now=performance.now(),D=driving,k=r=>C.jump?1:1-Math.exp(-dt
  const aim=C.aim+=((V.aiming()&&!D?1:0)-C.aim)*k(14);
  if(D){const len=(D.l||390)*U,v=D.v0||0,q=Math.min(1,Math.abs(v)/900);ph=bigV(D.k);dist=(D.k==='bike'?2.9:1.9+len*1.06)*(1+q*.10)*(C.zoom||1);side=0;fov=60+q*13;px=D.x;py=D.y;
   if(now-C.lookedAt>(V.lockd()?1100:700)&&Math.abs(v)>30){const to=D.ang+(D.steer||0)*.10*Math.sign(v||1);C.yaw=wrap(C.yaw+wrap(to-C.yaw)*k(1.4+3.2*Math.min(1,Math.abs(v)/350)));C.pitch+=((D.k==='bus'||D.k==='truck'?-.17:-.135)-C.pitch)*k(2)}}
- else{ph=F+mix(1.50,1.56,aim);dist=mix(3.05*(C.zoom||1),1.42,aim);side=mix(.40,.50,aim);fov=mix(60,44,aim)+(V.running?3.5:0);
+ else{ph=F+mix(1.50+(C.lift||0),1.56,aim);dist=mix(3.05*(C.zoom||1),1.42,aim);side=mix(.40+(C.over||0),.50,aim);fov=mix(60+(C.wide||0),44,aim)+(V.running?3.5:0);
   // nobody is steering the view: drift round behind the way you are walking
   if(now-C.lookedAt>1600&&now-movedAt<120&&!V.facing()&&!C.still){const d=wrap(dir-C.yaw);if(Math.abs(d)<2.2)C.yaw=wrap(C.yaw+d*k(V.lockd()?.5:1.5))}}
  if(C.jump){C.px=px;C.py=py;C.ph=ph;C.d=dist;C.side=side;C.fov=fov}C.px=px;C.py=py;C.ph+=(ph-C.ph)*k(9);C.side+=(side-C.side)*k(10);nearCars();drawnToo=true;if(V.walls&&!room(px,py,C.ph,.04))drawnToo=false;   // (you are right up against something: only the room's own walls count then)

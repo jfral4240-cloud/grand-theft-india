@@ -11,8 +11,10 @@ const talking=()=>call.phase==='talk'||inChapter()||!!salimCut;
 const armed=()=>wheelAll().length>1;   // something besides your fists
 const canCancel=()=>!!(GF&&(GF.phase==='aim'||GF.phase==='swing')||AQG&&AQG.phase==='play'&&!AQG.cine&&AQG.ball.state==='held'&&AQG.ball.by===0&&(AQG.ball.meter||AQG.ball.pm));
 const TBTN=[
- {k:'phone',x:944,y:488,r:36,on:()=>save.phone&&!GF&&!AQG&&!workout,go:()=>openPhone()},
- {k:'wheel',x:944,y:584,r:36,on:()=>!driving&&!GF&&!AQG&&!workout&&armed(),go:()=>openWheel()},
+ {k:'shoot',x:1158,y:566,r:74,on:()=>bbPlaying(),go:()=>bbPress()},   // basketball (js/basketboard.js): held down, and let go in the green
+ {k:'pass',x:1000,y:628,r:56,on:()=>bbPlaying()&&BBG.phase!=='over',go:()=>bbAlt()},
+ {k:'phone',x:944,y:488,r:36,on:()=>save.phone&&!GF&&!AQG&&!BBG&&!workout,go:()=>openPhone()},
+ {k:'wheel',x:944,y:584,r:36,on:()=>!driving&&!GF&&!AQG&&!BBG&&!workout&&armed(),go:()=>openWheel()},
  {k:'brake',x:1168,y:412,r:60,on:()=>!!driving,go:()=>{held.add(' ')},end:()=>{held.delete(' ')}},
  {k:'cancel',x:806,y:350,r:36,on:()=>canCancel(),go:()=>skipCall()}];
 const tShown=()=>joyOn()&&screen==='game'&&!paused&&!talking()&&!voyage&&!derailCut&&!doorFade?TBTN.filter(b=>b.on()):[];
@@ -29,6 +31,7 @@ function touchTap(e,px,py){if(V3.on&&V3.lockd&&V3.lockd())return false;   // the
 function touchDraw(){const now=performance.now();for(const b of tShown()){const down=tDown&&tDown.b===b,call=b.k==='phone'&&ringing(),lit=down||call,p=call?.5+.5*Math.sin(now/120):0;x.save();x.globalAlpha=down?.8:call?.75+.25*p:.42;
  disc(b.x,b.y,b.r,call?`rgba(24,110,52,${.7+.3*p})`:'rgba(0,0,0,.6)');x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.strokeStyle=call?'#7ff0ad':down?'#ffe14d':'#e8dcc0';x.lineWidth=lit?5:3;x.stroke();x.globalAlpha=lit?1:.88;
  if(b.k==='brake')label('BRAKE',b.x,b.y+7,20,down?'#ffe14d':'#fff4d6');
+ else if(b.k==='shoot'||b.k==='pass')label(bbWord(b.k),b.x,b.y+9,b.k==='shoot'?27:22,down?'#ffe14d':'#fff4d6');
  else if(b.k==='cancel')label('✕',b.x,b.y+11,30,'#fff4d6');
  else if(b.k==='wheel')WEAPONS[equipped()].icon(b.x,b.y-1,.62);
  else{rr(b.x-11,b.y-19,22,38,5,'#fff4d6');rr(b.x-8,b.y-14,16,25,2,call?'#1a6e34':'#26221c');disc(b.x,b.y+15,1.8,'#26221c');const n=unread();if(n&&!call){disc(b.x+13,b.y-19,9,'#e8432e');label(n>9?'9+':''+n,b.x+13,b.y-15,12,'#fff')}}
@@ -40,7 +43,7 @@ function skipDraw(){if(!byTouch()||paused)return;rr(SKIPB.x,SKIPB.y,SKIPB.w,SKIP
 // the panel of a chase sits bottom left, where the stick is: with the stick on it moves up under the goal
 const hudY=(h,train)=>joyOn()&&!usingPad?GAP+84:H-GAP-h-(train?120:0);
 // ---------- leaving a page: ✕ in the corner where the pause button was ----------
-const PAGE_KEYS={map:()=>mapKey,shop:()=>shopKey,fare:()=>fareKey,checkin:()=>checkinKey,dealer:()=>dealerKey,scam:()=>scamKey,pick:()=>pickKey,phone:()=>phoneKey,stash:()=>stashKey,courses:()=>coursesKey,steal:()=>stealKey,wheel:()=>wheelKey};
+const PAGE_KEYS={map:()=>mapKey,shop:()=>shopKey,fare:()=>fareKey,checkin:()=>checkinKey,dealer:()=>dealerKey,scam:()=>scamKey,pick:()=>pickKey,phone:()=>phoneKey,stash:()=>stashKey,courses:()=>coursesKey,lineup:()=>lineupKey,steal:()=>stealKey,wheel:()=>wheelKey};
 const canLeave=()=>byTouch()&&paused&&!(page==='fare'&&fare&&fare.stage==='evade')&&!(page==='scam'&&SC&&SC.phase==='result')&&!(page==='courses'&&ac.exam)&&!(page==='phone'&&ph&&ph.view==='call');
 const leaveHit=(px,py)=>canLeave()&&px>W-GAP-64&&py<GAP+64;
 function leavePage(){tDown=null;const f=PAGE_KEYS[page];if(f)f()('escape');else if(page==='main')resumeGame();else pauseItems().at(-1)[1]()}
@@ -49,7 +52,7 @@ function leaveX(){if(!canLeave())return;const a=W-GAP-22,b=GAP+22;disc(a,b,24,'#
 // ---------- the CONTROLS page, for fingers ----------
 const TOUCH_HELP=()=>[['Buttons on or off','TOUCH CONTROLS in this menu'],['Walk · sprint','Push the stick · all the way out'],...(V3.on?[['Look around','Drag anywhere else'],['Hit, shoot or throw','HIT, or tap your target · hold: automatic'],['Aim','AIM once, and once more to stop']]:[['Hit, shoot or throw','Tap where to aim']]),
  ['Answer, open, shop, get in or out','E, or tap what you want'],['Pickpocket or steal','E, or tap the label'],['Drive','Stick: gas and steer · BRAKE: handbrake'],['Weapons','The weapon button, or tap yourself'],['Your phone','The phone button, or tap ANSWER'],
- ['City map','Tap the minimap · pinch to zoom'],['Next line · skip a scene','Tap · SKIP'],['Step away from the ball, or cancel','The ✕ button'],['Leave a page','✕ in the corner'],['Picture quality · look speed','GRAPHICS in this menu']];
+ ['City map','Tap the minimap · pinch to zoom'],['Next line · skip a scene','Tap · SKIP'],['Step away from the ball, or cancel','The ✕ button'],['Basketball','SHOOT: hold, let go in the green · PASS'],['Leave a page','✕ in the corner'],['Picture quality · look speed','GRAPHICS in this menu']];
 // ---------- the first time you play with your fingers: do you want the buttons? (they stay off until you say so) ----------
 function askTouch(yes){save.touchAsked=1;if(yes)save.touch=Object.fromEntries(TOUCH.map(([k])=>[k,true]));joy=null;page='main';resumeGame();writeSave()}
 {const p0=pauseItems;pauseItems=function(){return page==='asktouch'?[['TURN ON TOUCH CONTROLS',()=>askTouch(true)],['NOT NOW',()=>askTouch(false)]]:p0()}}

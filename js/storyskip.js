@@ -65,7 +65,7 @@ function storyStop(){const now=performance.now();
  chEnd=null;ch2Ban=null;chEndWait=0;voyage=null;copChoice=null;bShout=null;
  if(cops){for(const o of cops.list)if(o.mob)MOB.delete(o.mob);cops=null}   // the police on the jetty
  raidClear();raidWait=raidRetry=0;if(HR||BANK.open)heistReset();calmDown();clearWanted();SC_RAID=0;   // the raid, the bank job, the wanted level, the raid on the call centre
- GF=null;AQG=null;   // golf, and the game in the parks
+ GF=null;AQG=null;BBG=null;   // golf, and the games in the parks
  bt=null;isl.b=null;isl.mode=null;isl.toldDoor=0;yardSalim=null;salimAt=null;salimWalk=null;bikeGreeted=false;   // Bunty and Salim go back to where they belong
  for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].pinto||PARKED[i].story&&!PARKED[i].reg)PARKED.splice(i,1);   // Pinto's truck, and the bike from the last skip
  call={phase:'done',line:0,at:-1e9,tries:0};ph=null;

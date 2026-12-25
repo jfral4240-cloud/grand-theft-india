@@ -61,9 +61,9 @@ const joyFull=()=>joy&&Math.hypot(joy.dx,joy.dy)>.95;
 // the round E button that comes with the joystick: whatever the E key would do here (steal, pickpocket, get in or out, talk, shop...).
 // It lights up while a prompt for E is on the screen (K('E') in js/gamepad.js notes when one was last drawn)
 const EBTN={get x(){return AQG||GF?920:1062},y:350,r:46};let promptAt=-1e9,ePressAt=-1e9;
-const eHit=(px,py)=>joyOn()&&!inChapter()&&Math.hypot(px-EBTN.x,py-EBTN.y)<EBTN.r+10;
+const eHit=(px,py)=>joyOn()&&!inChapter()&&!(bbPlaying()&&call.phase!=='talk')&&Math.hypot(px-EBTN.x,py-EBTN.y)<EBTN.r+10;
 function ePress(){ePressAt=performance.now();advance()}
-function eDraw(){if(inChapter()||paused)return;const now=performance.now(),on=now-promptAt<150||call.phase==='talk',hit=now-ePressAt<160,b=EBTN;x.save();x.globalAlpha=hit?.9:on?.78:.46;
+function eDraw(){if(inChapter()||paused||bbPlaying()&&call.phase!=='talk')return;const now=performance.now(),on=now-promptAt<150||call.phase==='talk',hit=now-ePressAt<160,b=EBTN;x.save();x.globalAlpha=hit?.9:on?.78:.46;
  disc(b.x,b.y,b.r,on?'rgba(96,66,12,.9)':'rgba(0,0,0,.6)');x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.strokeStyle=on?'#ffe14d':'#e8dcc0';x.lineWidth=on?5:3;x.stroke();x.globalAlpha=on?1:.85;label('E',b.x,b.y+13,36,on?'#ffe14d':'#fff4d6');x.restore()}
 // a finger on the "E: STEAL" or "E: PICKPOCKET" label itself: what that does, or null
 function promptTapAt(px,py){if(!joyOn()&&!touchOn('tap'))return null;

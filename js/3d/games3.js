@@ -81,6 +81,7 @@ const locked=()=>golfing()&&!paused&&['aim','swing','flight','holed','end'].incl
 const SKIN=['#a96f48','#8f5c3b','#b57c54','#7c4e32','#9a6440','#a06a44'],LOOK=new Map(AQ_CREW.map((k,i)=>[k,{shirt:k.look.shirt,hair:k.look.hair,skin:SKIN[i],seed:i*13.7+4,size:.93,pat:[0,3,1,0,2,0][i],col2:['#f0ece0','#1d2a4a','#2a1d14','#e8e4da','#f2c218','#c0392b'][i],pants:['#2c3550','#3a3f4a','#5a4a3a','#26282c','#38424e','#6a6458'][i],wear:{hair:1,longhair:0,shirt:1,sleeveS:1,longsleeve:0,kurta:0,trousers:i%3===1?0:1,shorts:i%3===1?1:0,lungi:0,sandals:i%2,shoes:i%2?0:1,tache:0,beard:0,topi:0,cap:0}}]));
 const tan=h=>'#'+V.hex(h).slice(0,3).map((c,j)=>Math.round(c*[.88,.80,.72][j]).toString(16).padStart(2,'0')).join('');   // the sun in 3D is strong: a light skin has to start a little darker to come out right
 AQ_VENUES[1].crew.concat(AQ_GUESTS).forEach((k,i)=>{const q=k.look;LOOK.set(k,{shirt:q.shirt,hair:q.hair,skin:tan(q.skin),seed:i*9.1+61,size:.97+rnd(i*3.1)*.06,pat:q.pat||0,col2:q.col2,pants:q.pants,shoes:['#e8e6e0','#24262c','#c0392b'][i%3],wear:{hair:1,longhair:0,shirt:1,sleeveS:1,longsleeve:0,kurta:0,trousers:q.shorts?0:1,shorts:q.shorts?1:0,lungi:0,sandals:0,shoes:1,tache:0,beard:0,topi:0,cap:0}})});   // the crew on the basketball court (js/queef.js)
+V.parkLooks=LOOK;V.sunTan=tan;
 const parkOn=()=>typeof AQG!=='undefined'&&!!AQG&&area==='dharavi'&&!driving;
 // the ball, with the face the flat view paints on it
 let bibi=null;const bibiMesh=()=>{if(bibi)return bibi;const n=256,cv=document.createElement('canvas');cv.width=cv.height=n;const q=cv.getContext('2d');q.fillStyle='#e6bd96';q.fillRect(0,0,n,n);aqFace(q,n/2,n/2,n*.50,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
@@ -98,7 +99,7 @@ const readyPose=(t,k=1)=>{spine(-.16*k,0,-.05);reach(3,.40,1.22+Math.sin(t*7)*.0
 const rate=()=>{const c=AQG&&AQG.cine;return c&&['rocket','hail','final'].includes(c.kind)?Math.max(c.scale,0):1};
 let gameOf=null,hot=false;
 const pal=[[1.6,.25,.15],[1.7,1.35,.25],[.3,1.5,.7],[.3,.8,1.8],[1.7,.5,1.3]];
-L.park=t=>{const v=aqV(),c=aqC(v);if(!c)return;if(bibi)bibi.visible=false;if(!near(c.x,c.y,V.q.far*.45)||V.filming)return;const now=performance.now(),G2=area==='dharavi'?AQG:null,R=v.out;
+L.park=t=>{const v=aqV(),c=aqC(v);if(!c)return;if(bibi)bibi.visible=false;if(BBG&&v.key==='hoops'||!near(c.x,c.y,V.q.far*.45)||V.filming)return;const now=performance.now(),G2=area==='dharavi'?AQG:null,R=v.out;
  for(let i=0;i<60;i++){const a=i/60*P2,b=(i+.56)/60*P2;gl([[c.x+Math.cos(a)*R,c.y+Math.sin(a)*R],[c.x+Math.cos(b)*R,c.y+Math.sin(b)*R]],v.key==='hoops'?'rgba(255,255,255,.7)':'rgba(255,255,255,.42)',7)}   // the chalk line
  if(!G2){gameOf=null;aqCrew(v).forEach((k,i)=>{const h=aqHome(i+1,v);V.man(k,h.x,h.y,Math.atan2(c.y-h.y,c.x-h.x)+Math.sin(t*.7+i)*.3,LOOK.get(k),i===0?{plain:1,act:()=>inHands(1.0,.28)}:{})});const h=aqHome(1,v),a=Math.atan2(c.y-h.y,c.x-h.x)+Math.sin(t*.7)*.3;putBall(h.x+Math.cos(a)*31,h.y+Math.sin(a)*31,.99,a);return}
  const b=G2.ball,ci=G2.cine,gc=G2.clk,br2=G2.brawl,cheer=ci&&ci.kind==='final'&&ci.st==='final',buzz=ci&&ci.kind==='buzz',clean=G2.lb<.3,dt=V.dt;

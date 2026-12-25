@@ -103,6 +103,7 @@ c.addEventListener('pointerdown',e=>{
   else if(paused&&page==='phone')phoneTap(px,py);
   else if(paused&&page==='stash')stashTap(px,py);
   else if(paused&&page==='courses')coursesTap(px,py);
+  else if(paused&&page==='lineup')lineupTap(px,py);
   else if(paused&&page==='steal')stealTap(px,py);
   else if(paused&&page==='wheel'&&wheelArrowAt(px,py)){wheelFlip()}
   else if(paused&&page==='wheel'){const i=wheelAt(px,py);if(i<0)closeWheel();else if(wheelSlots()[i])closeWheel(i)}
@@ -112,12 +113,12 @@ c.addEventListener('pointerdown',e=>{
   else if(eHit(px,py))ePress();
   else if(joyHit(px,py))joyStart(e,px,py);
   else if(promptTapAt(px,py))promptTapAt(px,py)();
-  else if(touchOn('map')&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
+  else if(touchOn('map')&&!BBG&&onMinimap(px,py))openMap(true);   // tap shortcuts: each one is a TOUCH CONTROLS setting, all off by default
   else if(touchOn('tap')&&shopTapAt(px,py))useShop(shopTapAt(px,py));
   else if((touchOn('tap')||joyOn())&&call.phase==='talk')advance();
   else if((touchOn('tap')||joyOn())&&inChapter())skipChapter();
   else if(touchOn('tap')&&call.phase==='ring'&&nearPhone()&&tapOn(px,py,PHONE.x,PHONE.y,1.1,75))advance();
-  else if(touchOn('wheel')&&save.glock19&&call.phase!=='talk'&&!inChapter()&&tapOn(px,py,P.x,P.y,1.1,40))openWheel();
+  else if(touchOn('wheel')&&!BBG&&save.glock19&&call.phase!=='talk'&&!inChapter()&&tapOn(px,py,P.x,P.y,1.1,40))openWheel();
   else if(touchOn('tap')&&canOpenTrunk()&&area==='house'&&tapOn(px,py,TRUNK.x+TRUNK.w/2,TRUNK.y+TRUNK.h/2,.4,75))openTrunk();
   else if(touchOn('tap')&&area==='motihome'&&canOpenTrunk()&&tapOn(px,py,PAD.rack.x+PAD.rack.w/2,PAD.rack.y+PAD.rack.h/2,1.2,120))openTrunk();   // tap the gun locker
   else if(salimCut)salimNext();
@@ -157,6 +158,7 @@ addEventListener('keydown',e=>{
   else if(paused&&page==='phone')phoneKey(k);
   else if(paused&&page==='stash')stashKey(k);
   else if(paused&&page==='courses')coursesKey(k);
+  else if(paused&&page==='lineup')lineupKey(k);
   else if(paused&&page==='steal')stealKey(k);
   else if(paused&&page==='wheel')wheelKey(k);
   else if(paused){const n=pauseItems().length;

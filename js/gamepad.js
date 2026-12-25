@@ -39,9 +39,10 @@ function pollPad(){requestAnimationFrame(pollPad);
   if(driving){padDrive={gas:val(B.r2)-val(B.l2),steer:Math.abs(lx)>.15?lx:0};sendKey(' ',btn(B.r1));padAim=null;triggerHeld=false}
   else{padDrive=null;sendKey(' ',false);
    padAim=!V3.on&&Math.hypot(rx,ry)>.4?Math.atan2(ry,rx):null;if(padAim!=null)dir=padAim;   // aim where the right stick points
-   if(pressed(B.r2))attack();triggerHeld=btn(B.r2)}                                    // hold R2: automatic guns keep firing
+   if(bbPlaying())triggerHeld=false;else{if(pressed(B.r2))attack();triggerHeld=btn(B.r2)}}                                    // hold R2: automatic guns keep firing
   sendKey('Shift',btn(B.cross)&&!driving);
-  if(pressed(B.triangle))tap('e');if(pressed(B.square))tap('f');if(pressed(B.l1))tap('q');if(pressed(B.up))tap('m');
+  if(bbPlaying()){sendKey('e',btn(B.r2)||btn(B.triangle));if(pressed(B.square)||pressed(B.circle)||pressed(B.l1))tap('f')}   // basketball: hold to shoot, let go in the green; pass or steal
+  else{sendKey('e',false);if(pressed(B.triangle))tap('e');if(pressed(B.square))tap('f');if(pressed(B.l1))tap('q')}if(pressed(B.up))tap('m');
   if(pressed(B.pad))tap('n');if(pressed(B.options))tap('Escape');if(pressed(B.create))tap('x')}
  g.buttons.forEach((_,i)=>padWas[i]=btn(i))}
 requestAnimationFrame(pollPad);

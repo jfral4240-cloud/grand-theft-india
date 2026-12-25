@@ -156,7 +156,7 @@ let workout=null,gymResult=null,coolerAt=-1e9;
 const gymNear=()=>area==='academy'&&!workout&&!salimCut?AC.gym.find(g=>Math.hypot(P.x-g.spot.x,P.y-g.spot.y)<100):null;
 const coachNear=()=>area==='academy'&&!workout&&!salimCut&&Math.hypot(P.x-AC.coach.x,P.y-AC.coach.y)<120;
 const coolerNear=()=>area==='academy'&&!workout&&!salimCut&&Math.hypot(P.x-AC.coolerSpot.x,P.y-AC.coolerSpot.y)<90;
-const gymBusy=()=>!!workout;
+const gymBusy=()=>!!workout||bbPlaying();   // working out, or playing basketball (js/basketboard.js moves you then)
 const VAL={PERFECT:1,GOOD:.75,OK:.45,MISS:0},GCOL={PERFECT:'#7ff0ad',GOOD:'#ffe7a8',OK:'#f1b26a',MISS:'#ff8a80'};
 function startWorkout(g){const now=performance.now();
  workout={g,k:g.k,t0:now,last:0,reps:0,grades:[],pop:null,ph:0};P.x=g.pose.x;P.y=g.pose.y;dir=g.face;held.clear();target=null;gymResult=null;

@@ -43,7 +43,7 @@ const aqHome=(i,v=aqV())=>{const c=aqMid(v),n=AQG&&AQG.v===v?AQG.pl.length:aqCre
  do{px=c.x+Math.cos(a)*r;py=c.y+Math.sin(a)*r;r+=15}while(bench(px,py)&&r<400);return{x:px,y:py}};
 const aqPos=i=>i===0?P:AQG.pl[i];
 const aqName=i=>i===0?'YOU':AQG.pl[i].name;
-const aqNear=()=>{if(area!=='dharavi'||driving)return false;const v=aqV(),c=aqC(v);return!!c&&Math.hypot(P.x-c.x,P.y-c.y)<v.spot+195};
+const aqNear=()=>{if(area!=='dharavi'||driving||BBG)return false;const v=aqV(),c=aqC(v);return!!c&&Math.hypot(P.x-c.x,P.y-c.y)<v.spot+195};
 const aqRand=()=>(Math.random()+Math.random()+Math.random()-1.5)/.5;   // roughly normal, -3..3
 const aqSave=()=>save.aq||(save.aq={wins:0,losses:0});
 const aqFK=()=>typeof usingPad!=='undefined'&&usingPad?'R2':keyOrTap('F','HIT');
@@ -119,7 +119,7 @@ function aqRound(i){const G2=AQG,p=aqPos(i);G2.round++;G2.phase='play';G2.t0=G2.
 let aqRollAt=0;function aqRoll(now){if(AQG||now<aqRollAt)return;aqRollAt=now+400;for(const v of AQ_VENUES){if(!v.guests.length)continue;const c=aqMid(v);if(!c)continue;const d=area==='dharavi'?Math.hypot(P.x-c.x,P.y-c.y):1e9;
   if(d>9000)v.rolled=0;else if(!v.rolled){v.rolled=1;v.here=v.guests.filter(()=>Math.random()<.33)}}}
 function aqJoin(){const G2=AQG,v=G2.v,free=v.guests.filter(g=>!G2.pl.some(q=>q.k===g));if(G2.round<3||!free.length||Math.random()>.2)return;
- const k=aqAny(free),g=v.park().gates[0],i=G2.pl.length;v.here.push(k);G2.joined=k.name;G2.pl.push({name:k.name,k,look:k.look,x:g.x+(Math.random()-.5)*120,y:g.y+60,ang:Math.PI/2,letters:0,moving:true,rockets:0,coming:1});
+ const k=aqAny(free),hb=BB_BOYS.find(b=>b.k===k),g=hb?(q=>({x:q.x,y:q.y-60}))(bbHome(hb,bbFree())):v.park().gates[0],i=G2.pl.length;v.here.push(k);G2.joined=k.name;G2.pl.push({name:k.name,k,look:k.look,x:g.x+(Math.random()-.5)*120,y:g.y+60,ang:Math.PI/2,letters:0,moving:true,rockets:0,coming:1});
  aqPop(`${k.name} JOINS IN!`,'#7ff0ad',`THAT MAKES ${G2.pl.length} OF YOU`,2200);aqSound('cheer');setTimeout(()=>{if(AQG===G2)aqSay('join',i,1)},300);setTimeout(()=>{if(AQG===G2)aqSay('joined',1+Math.floor(Math.random()*v.crew.length),1)},2600)}
 function aqBuzz(){const G2=AQG,i=G2.last,q=G2.pl[i];q.letters++;G2.phase='buzz';G2.loser=i;
  const b=G2.ball;if(b.state==='air'){b.state='dead';b.z=0}else if(b.state==='loose'){b.vx=b.vy=0}
@@ -342,7 +342,7 @@ function aqFace(c,px,py,r,rot){c.save();c.translate(px,py);c.rotate(rot||0);
  c.lineCap='butt';c.beginPath();c.arc(0,0,r,0,7);c.strokeStyle='#3a2a20';c.lineWidth=Math.max(1.2,r*.08);c.stroke();c.restore()}
 // ---------- drawing in the world ----------
 function aqVisible(v=aqV()){const c=aqC(v);return!!c&&area==='dharavi'&&Math.abs(c.x-(camX+W/2))<W/2+900&&Math.abs(c.y-(camY+H/2))<H/2+900}
-function aqGround(){if(V3.recording)return V3.live.park(performance.now()/1000);const v=aqV();if(!aqVisible(v))return;const t=performance.now()/1000,c=aqC(v);
+function aqGround(){if(V3.recording)return V3.live.park(performance.now()/1000);const v=aqV();if(!aqVisible(v)||BBG&&v.key==='hoops')return;const t=performance.now()/1000,c=aqC(v);
  G.strokeStyle=v.key==='hoops'?'rgba(255,255,255,.5)':'rgba(255,255,255,.18)';G.lineWidth=6;G.setLineDash([24,22]);G.beginPath();G.arc(c.x,c.y,v.out,0,7);G.stroke();G.setLineDash([]);   // the line chalked round the circle: past it is OUT
  if(!AQG){aqCrew(v).forEach((k,i)=>{const h=aqHome(i+1,v);person(h.x,h.y,Math.atan2(c.y-h.y,c.x-h.x)+Math.sin(t*.7+i)*.3,k.look,t,false)});
   const h=aqHome(1);aqFace(G,h.x+30,h.y+28,17,.4);return}   // the crew, waiting for one more, Bibi at the first one's feet

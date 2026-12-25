@@ -109,7 +109,7 @@ let chEndWait=0;
 function chEndCheck(now){
  if(chEnd||!save.ch1Finished||save.ch1Done){chEndWait=0;return}
  const won=RAID&&(RAID.phase==='won'||RAID.phase==='done');
- const ok=!doorFade&&!salimCut&&!voyage&&!driving&&call.phase==='done'&&koAt<now-4000&&!(typeof HR!=='undefined'&&HR&&HR.on)&&!GF&&!AQG&&!(typeof WS!=='undefined'&&WS.stars)&&
+ const ok=!doorFade&&!salimCut&&!voyage&&!driving&&call.phase==='done'&&koAt<now-4000&&!(typeof HR!=='undefined'&&HR&&HR.on)&&!GF&&!AQG&&!BBG&&!(typeof WS!=='undefined'&&WS.stars)&&
   (won?area==='island'&&now-RAID.wonAt>5200:!RAID&&['island','motihome','dharavi'].includes(area));
  if(!ok){chEndWait=0;return}if(!won){if(!chEndWait){chEndWait=now+3000;return}if(now<chEndWait)return}
  chEnd={at:now};chEndWait=0;held.clear();target=null}

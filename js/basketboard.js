@@ -66,17 +66,17 @@ const bbView=()=>V3.on&&V3.bbYaw?V3.bbYaw():-Math.PI/2;   // which way is up on 
 function bbStick(){const on=(...k)=>k.some(v=>held.has(v))?1:0;let dx=on('d','arrowright')-on('a','arrowleft'),dy=on('s','arrowdown')-on('w','arrowup'),run=on('shift')||joyFull();
  if(!dx&&!dy&&joy&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}if(!dx&&!dy&&padMove){dx=padMove.dx;dy=padMove.dy}
  const l=Math.hypot(dx,dy);if(!l)return null;const a=bbView(),c=Math.cos(a),n=Math.sin(a),k=Math.min(1,l)/l;return{x:(-dy*c-dx*n)*k,y:(-dy*n+dx*c)*k,run}}
-function bbHands(q){const G2=BBG,s=bbStick(),b=G2.ball,has=bbHas(0);q.wx=q.wy=0;if(G2.phase==='intro'||G2.phase==='over'||q.act&&['shot','lay','dunk','stumble'].includes(q.act.k))return;
+function bbHands(q){const G2=BBG,s=bbStick(),b=G2.ball,has=bbHas(0);q.wx=q.wy=0;if(G2.phase==='intro'||G2.phase==='over'||has&&G2.phase==='dead'||q.act&&['shot','lay','dunk','stumble'].includes(q.act.k))return;
  if(s){const v=has?(s.run?472:290):s.run?505:315;q.wx=s.x*v;q.wy=s.y*v;q.aim=Math.atan2(s.y,s.x);return}
  if(b.st==='pass'&&b.to===0){const d=Math.hypot(b.x1-q.x,b.y1-q.y);if(d>20)bbGo(q,b.x1,b.y1,300)}}   // a pass is coming: you step to it yourself
 // the words on the two round buttons of the touch screen (js/touch.js)
-function bbWord(k){const b=BBG.ball,on=bbHas(0),us=b.st==='held'&&BBG.pl[b.by].team===0||b.st==='pass'&&BBG.pl[b.to].team===0;return k==='shoot'?BBG.phase==='over'?'DONE':on?'SHOOT':'JUMP':on?'PASS':us?'CALL':'STEAL'}
+function bbWord(k){const b=BBG.ball,on=bbHas(0),us=b.st==='held'&&BBG.pl[b.by].team===0||b.st==='pass'&&BBG.pl[b.to].team===0;if(BBG.phase==='dead')return on?'CHECK':k==='pass'&&BBG.mode===5&&BBG.next.team===0?'CALL':'';return k==='shoot'?BBG.phase==='over'?'DONE':on?'SHOOT':'JUMP':on?'PASS':us?'CALL':'STEAL'}
 const bbPlaying=()=>!!BBG&&area==='dharavi'&&!driving;
 // who the pass would go to: whoever you point at with the stick, or face
 function bbPick(){const q=bbMe(),s=bbStick(),a=s?Math.atan2(s.y,s.x):q.ang;let best=null,bs=-9;for(const t of bbMates(q)){if(bbOut(t))continue;const g=Math.atan2(t.y-q.y,t.x-q.x),v=Math.cos(g-a)-bbD(t,q)/4200+(s?0:bbCl(1-bbContest(t,1))*.35);if(v>bs){bs=v;best=t}}return best}
 const bbClock=()=>BBG.clk+Math.min(60,performance.now()-BBG.frameAt)*BBG.scale;   // the exact moment, between two pictures
 function bbPress(){const G2=BBG;if(paused||salimCut||call.phase==='talk'||inChapter())return;const q=bbMe(),now=performance.now();
- if(G2.phase==='over'){if(now-G2.overAt>350)bbClose();return}if(G2.phase!=='live'||G2.auto)return;G2.pressAt=now;
+ if(G2.phase==='over'){if(now-G2.overAt>350)bbClose();return}if(G2.phase==='dead'){bbCheckNow();return}if(G2.phase!=='live'||G2.auto)return;G2.pressAt=now;
  if(!bbHas(0)){if(!q.act||q.act.k==='reach')bbJump(q,392);return}
  if(G2.meter){bbLift(1);return}if(q.act&&q.act.k!=='pass'&&q.act.k!=='cheer'||q.z>0)return;q.act=null;
  if(G2.clear){bbPop('CLEAR IT FIRST','#ffe7a8','OUT PAST THE THREE-POINT LINE, THEN COME BACK',1300);return}
@@ -85,7 +85,8 @@ function bbPress(){const G2=BBG;if(paused||salimCut||call.phase==='talk'||inChap
 // let go. A short press only starts the meter: then the next press lets go
 function bbLift(again){const G2=BBG;if(!G2||!G2.meter||paused)return;const m=G2.meter,q=bbMe();if(!again&&performance.now()-m.at<170){m.tap=1;return}if(!again&&m.tap)return;const a=q.act;if(!a||a.k!=='shot'||a.done||!bbHas(0)){G2.meter=null;return}
  if(!a.up){a.up=1;a.x=q.x;a.y=q.y;q.vz=300;q.z=.1}bbFire(q,bbClock()-a.t0-BB_GREEN)}
-function bbAlt(){const G2=BBG;if(paused||salimCut||call.phase==='talk'||inChapter())return;const q=bbMe(),b=G2.ball;if(G2.phase==='over'){bbPress();return}if(G2.phase!=='live'||G2.auto)return;
+function bbAlt(){const G2=BBG;if(paused||salimCut||call.phase==='talk'||inChapter())return;const q=bbMe(),b=G2.ball;if(G2.phase==='over'){bbPress();return}if(G2.auto)return;
+ if(G2.phase==='dead'){if(!bbCheckNow()&&G2.mode===5&&G2.next.team===0){G2.callAt=G2.clk;q.say=null;G2.callPop=performance.now();bbSound('call')}return}if(G2.phase!=='live')return;
  if(bbHas(0)){if(q.act&&['lay','dunk'].includes(q.act.k)||q.act&&q.act.done)return;const t=bbPick();if(!t)return;q.act=null;q.z=Math.max(0,q.z);const r=bbRim(0),e=bbD(t,r),in2=t.vx*(r.x-t.x)+t.vy*(r.y-t.y)>140*e;bbPass(q,t.i,!t.act&&!G2.clear&&e<360&&e>70&&in2&&bbContest(t)<.6);return}
  if(b.st==='held'&&G2.pl[b.by].team===0||b.st==='pass'&&G2.pl[b.to].team===0){G2.callAt=G2.clk;q.say=null;G2.callPop=performance.now();bbSound('call');return}
  bbReach(q)}
@@ -120,9 +121,12 @@ function bbGround(){if(V3.recording){if(V3.live.ball5)V3.live.ball5(performance.
  bbMarks();bbDark(G2.ball);
  for(const q of G2.pl){if(!q.i)continue;const k=1+q.z/260,st=bbOut(q);G.save();G.translate(q.x,q.y);G.scale(k,k);person(0,0,q.ang+(st?Math.sin(t*14)*.4:0),bbShirt(q),t,q.moving);G.restore()}}
 // rings on the ground, in both views: who you guard, who the pass goes to, where a rebound comes down
+// where you are wanted for a check, as long as you are not there
+function bbSpot(){const G2=BBG,R=G2.re;if(!R||G2.phase!=='dead'||R.kind!=='check'||G2.auto)return null;const s=R.top===0?q0(bbRim(0)):R.def===0?bbMeet():null,q=G2.pl[0];return s&&!bbHas(0)&&!(G2.ball.st==='pass'&&G2.ball.to===0)&&(R.top===0?!bbTopped(q):bbD(q,s)>(R.step==='ready'?140:200))?s:null}
 function bbMarks(){const G2=BBG,b=G2.ball,t=performance.now()/1000;if(G2.phase!=='live'&&G2.phase!=='dead')return;const ring=(q,r,col,w,d)=>{G.strokeStyle=col;G.lineWidth=w;if(d)G.setLineDash(d);G.beginPath();G.arc(q.x,q.y,r,0,7);G.stroke();if(d)G.setLineDash([])};
  if(G2.off===1&&G2.man[0]!=null){const m=G2.pl[G2.man[0]];ring(m,40+Math.sin(t*5)*3,'rgba(255,225,77,.9)',5,[14,10])}
  if(bbHas(0)&&G2.phase==='live'){const p=bbPick();if(p)ring(p,40+Math.sin(t*6)*3,'rgba(127,240,173,.95)',6,[14,10])}
+ {const s=bbSpot();if(s){ring(s,62+Math.sin(t*6)*6,'rgba(255,225,77,.95)',8);ring(s,34,'rgba(255,225,77,.6)',5)}}
  if(b.st==='loose'&&b.reb!=null&&G2.phase==='live'){const L=bbLand(b);ring(L,34,'rgba(255,255,255,.75)',5)}
  if(G2.clear&&G2.off===0){const r=bbRim(0);G.strokeStyle=`rgba(255,225,77,${.55+.35*Math.sin(t*7)})`;G.lineWidth=14;G.beginPath();G.arc(r.x,r.y,BB_ARC,Math.PI-1.35,Math.PI+1.35);G.stroke()}}
 function bbOver(){if(V3.recording||!bbInView())return;const now=performance.now(),t=now/1000,rim=(r,e)=>{G.strokeStyle='#ff7a2a';G.lineWidth=8;G.beginPath();G.arc(r.x,r.y,24+(e||0),0,7);G.stroke()};
@@ -157,7 +161,8 @@ function bbHud(){if(screen!=='game'||paused)return;const now=performance.now();
  if((!bars||G2.lb<.3)&&(G2.phase==='live'||G2.phase==='dead'))bbHints(q,b);
  const p=G2.pop;if(p){const t=(now-p.at)/p.ms;if(t<1){x.save();x.globalAlpha=cl(t*9)*cl((1-t)*5);const y=H*.30,sc=1+.35*(1-cl((now-p.at)/150)),sz=p.big?56:38;x.translate(640,y);x.scale(sc,sc);x.font=`900 ${sz}px system-ui,sans-serif`;x.textAlign='center';x.lineWidth=10;x.lineJoin='round';x.strokeStyle='rgba(16,9,4,.9)';x.strokeText(p.txt,0,0);x.fillStyle=p.col;x.fillText(p.txt,0,0);if(p.sub){x.font='bold 17px system-ui,sans-serif';x.lineWidth=5;x.strokeText(p.sub,0,30);x.fillStyle='#fff4d6';x.fillText(p.sub,0,30)}x.restore()}}}
 function bbHints(q,b){const G2=BBG,f=byTouch()&&joyOn();let t='',big='';const F=usingPad?'▢':'F',mine=b.st==='held'&&G2.pl[b.by].team===0||b.st==='pass'&&G2.pl[b.to].team===0;
- if(G2.phase==='dead'){if(G2.mode===3&&G2.next.team===0&&bbD(q,bbRim(0))<640)big='GO OUT TO THE TOP: YOUR BALL';else if(G2.next.team===1&&G2.mode===5)t='GET BACK ON DEFENCE'}
+ if(G2.phase==='dead'){const R=G2.re;if(G2.mode===3){if(bbHas(0)){big='CHECK';t=`${F} OR ${K('E')}: ${R&&R.top===0?'BOUNCE HIM THE BALL TO CHECK IT':'BOUNCE IT BACK, AND PLAY'}`}else if(R&&R.top===0&&bbSpot())big='YOUR BALL: CHECK IT UP AT THE TOP OF THE KEY';else if(R&&R.def===0&&bbSpot())big=`THEIR BALL: MEET ${G2.pl[R.top].name} AT THE TOP OF THE KEY`}
+  else t=G2.next.team===0?`GET OPEN FOR THE INBOUND PASS · ${F}: CALL FOR IT`:'GET BACK ON DEFENCE, OR JUMP IN FRONT OF THE INBOUND PASS'}
  else if(bbHas(0)){const p=bbPick();if(G2.clear)big='TAKE IT PAST THE THREE-POINT LINE';t=G2.meter?`LET GO OF ${K('E')} IN THE GREEN`:`${K('E')}: HOLD, LET GO IN THE GREEN · ${F}: PASS${p?' TO '+p.name:''} · ${usingPad?'✕':'SHIFT'}: RUN, AND RUN AT THE RIM TO DUNK`}
  else if(mine)t=`${F}: CALL FOR THE BALL · RUN INTO SPACE`;
  else if(b.st==='shot'||b.st==='loose')t=`${K('E')}: JUMP FOR IT`;

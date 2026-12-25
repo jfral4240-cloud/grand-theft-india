@@ -4,6 +4,7 @@
 // 21 as well, and there four of them have to be kicked out. Rahul cannot be: it is his ball.
 // This file is the game itself: the boys, the ball, the rules and how everybody thinks. js/basketboard.js has the menu, the
 // buttons, the flat view and the score board, js/3d/basketball3.js the bodies and the cameras.
+// After a basket the other team has the ball: a check at the top of the key in 3 ON 3, an inbound pass in 5 ON 5 (bbRestart).
 // Everything runs on the game's own clock (BBG.clk, milliseconds) in game pixels (100 = 1 m), heights too: the rim is at 305.
 // With the ball: E (hold, let go in the green) shoots, sprinting at the rim it dunks; F passes to whoever you face.
 // Without it: E jumps (a block, a rebound), F reaches for a steal, or calls for the ball when a team-mate has it.
@@ -48,6 +49,7 @@ const BB_TALK={start3:['Half court. First to twenty-one. No crying.','Ball is in
  mine:['Too easy.','Cash.','Write that one down.','Somebody guard me. Please.','That is what I do.','Every. Single. Time.'],three:['From DEEP!','Nothing but net!','That is three, my friend.','Do not leave me open!'],dunk:['GET OFF ME!','Too small!','DID YOU SEE THAT?!','Somebody check the rim!'],
  yours:['OHHH! New guy can PLAY!','Okay, somebody guard them!','Lucky. Lucky!','Who left them open?!','Nah, that was clean.'],yourDunk:['WHAT?! WHAT WAS THAT?!','Call an ambulance, but not for them!','I felt that from here!'],brick:['BRICK!','Build a house with that one!','The rim says no.','What was that, a pass?'],air:['AIR BALL!','That one is still going.','The hoop is over THERE!'],
  block:['GET THAT OUT OF HERE!','Not in my park!','Return to sender!'],steal:['I will take that. Thank you.','Yoink!','Too slow!'],open:['OPEN! OPEN! OPEN!','Ball! Ball! BALL!','I am so open right now!','Here! HERE!'],nice:['Great pass!','I see you!','That is a dime!','Good look!'],ankles:['Bro... my ankles.','I slipped! I SLIPPED!','Pick him up off the floor!'],
+ check:['Check.','Check up.','Ball in.','Check. Let us go.','You ready? Check.'],
  win:['GOOD GAME! Same team tomorrow!','We are UNSTOPPABLE!','Drinks are on them!'],lose:['Good game. For us.','Run it back whenever you want.','You buy the lassi. That was the deal.'],
  rahul:['My ball, my rules!','Remember who brought the ball!','You wanted to kick me out? ME?','This is MY court!']};
 function bbSay(kind,who,force){const G2=BBG;if(!G2)return;const now=performance.now();if(!force&&now-(G2.talkAt||0)<1300)return;const q=who||bbAny(G2.pl.slice(1));if(!q||q.i===0)return;
@@ -61,7 +63,7 @@ const bbSlow=(k,ms)=>{if(BBG)BBG.slow={k,till:performance.now()+ms}};   // slow 
 function bbStart(mode,teams,outs){const m=BB_MODES[mode],mk=(b,team,i)=>({i,k:b.k,b,name:b.name,look:b.look,r:b.r,size:b.size,team});
  const pl=[{i:0,me:1,name:'YOU',r:BB_ME,size:1.03,team:0},...teams[0].map((b,j)=>mk(b,0,j+1)),...teams[1].map((b,j)=>mk(b,1,teams[0].length+1+j))];
  for(const q of pl)Object.assign(q,{x:0,y:0,z:0,vx:0,vy:0,vz:0,ang:0,act:null,side:1,sideTo:1,got:0,next:0,sx:0,sy:0,st:{pts:0,reb:0,ast:0,stl:0,blk:0,fgm:0,fga:0,tpm:0}});
- BBG={mode,to:m.to,pl,outs:outs.map(b=>({k:b.k,name:b.name,look:b.look,out:1})),clk:0,score:[0,0],phase:'intro',off:0,shotT:0,clear:false,flip:1,man:[],ball:null,pop:null,meter:null,lb:0,startAt:performance.now(),hot:0,cold:0,lead:0,frameAt:performance.now(),scale:1};
+ BBG={mode,to:m.to,pl,outs:outs.map(b=>({k:b.k,name:b.name,look:b.look,out:1})),clk:0,score:[0,0],phase:'intro',re:null,off:0,shotT:0,clear:false,flip:1,man:[],ball:null,pop:null,meter:null,lb:0,startAt:performance.now(),hot:0,cold:0,lead:0,frameAt:performance.now(),scale:1};
  const G2=BBG,r=bbRim(0),S=BB_SLOTS[mode];held.clear();target=null;
  pl.filter(q=>q.team===0).forEach((q,j)=>{const p=bbAt(r,S[j]);q.x=p.x;q.y=p.y;q.ang=Math.atan2(r.y-q.y,r.x-q.x)});
  pl.filter(q=>q.team===1).forEach((q,j)=>{const p=bbAt(r,S[j]),d=bbD(p,r)||1,g=j?150:110;q.x=p.x+(r.x-p.x)/d*g;q.y=p.y+(r.y-p.y)/d*g;q.ang=Math.atan2(p.y-q.y,p.x-q.x)});
@@ -126,14 +128,14 @@ function bbScore(q,b,kind){const G2=BBG,you2=q.i===0,t=q.team;G2.score[t]+=b.pts
  if(Math.random()<.75||kind==='dunk'){if(you2){Math.random()<.6?bbSay(kind==='dunk'?'yourDunk':'yours',null,kind==='dunk'):0}else if(as&&as.i===0&&Math.random()<.7)bbSay('nice',q);else bbSay(kind==='dunk'?'dunk':b.pts===3?'three':'mine',q)}
  q.st.run=(q.st.run||0)+1;if(kind!=='dunk')q.act={k:'cheer',t0:G2.clk,ms:700};
  if(G2.score[t]>=G2.to){bbWon(t,q);return}
- G2.phase='dead';G2.deadAt=G2.clk;G2.next={team:1-t,why:'score'};G2.fetch=null}
+ G2.phase='dead';G2.deadAt=G2.clk;G2.next={team:1-t,why:'score'};G2.re=null}
 function bbWon(t,q){const G2=BBG,s=bbSave(),me=G2.pl[0].st,now=performance.now();G2.phase='won';G2.wonAt=now;G2.winner=t;G2.hero=q.i;G2.meter=null;const m=BB_MODES[G2.mode];s.pts+=me.pts;s.hi=Math.max(s.hi||0,me.pts);
  if(t===0){s.w++;s['w'+G2.mode]=(s['w'+G2.mode]||0)+1;save.money=(save.money||0)+m.prize;save.txns=save.txns||[];save.txns.push({from:'HOOPS PARK',amt:m.prize,at:Date.now()})}else s.l++;
  if(typeof gymFit==='function'){const f=gymFit();f.pts+=G2.mode===5?.5:.3;f.idle=0;f.cardio=Math.min(100,(f.cardio||0)+(G2.mode===5?3:2))}   // nothing makes you fitter than running up and down a court
  writeSave();bbPop(t===0?'GAME!':'GAME OVER',t===0?'#ffe14d':'#ff8a70',`${q.i?q.name+' WINS IT':'YOU WIN IT'}  ·  ${G2.score[0]} - ${G2.score[1]}`,3200,1);bbSound(t===0?'cheer':'buzz');if(t===0){setTimeout(()=>bbSound('cheer'),900);bbShake(8,500)}
  for(const o of G2.pl){o.act=o.team===t?{k:'cheer',t0:G2.clk,ms:1e9}:null;o.drive=0}setTimeout(()=>{if(BBG===G2)bbSay(t===0?'win':'lose',bbAny(G2.pl.filter(o=>o.i&&o.team===t)),1)},700)}
 // the ball is out, or the shot clock is: the other team's ball
-function bbDead(team,why,sub){const G2=BBG;G2.phase='dead';G2.deadAt=G2.clk;G2.next={team,why};G2.fetch=null;G2.meter=null;for(const q of G2.pl){q.drive=0;q.react=null}bbPop(why,'#f1b26a',sub||(team===0?'YOUR BALL':'THEIR BALL'),1300);bbSound('buzz')}
+function bbDead(team,why,sub){const G2=BBG;G2.phase='dead';G2.deadAt=G2.clk;G2.next={team,why,x:G2.ball.x,y:G2.ball.y};G2.re=null;G2.meter=null;for(const q of G2.pl){q.drive=0;q.react=null}bbPop(why,'#f1b26a',sub||(team===0?'YOUR BALL':'THEIR BALL'),1300);bbSound('buzz')}
 // the reach for a steal
 function bbReach(q){const G2=BBG,b=G2.ball;if(q.act||q.z>0||G2.clk-(q.reachAt||-1e9)<700)return false;q.reachAt=G2.clk;q.act={k:'reach',t0:G2.clk};if(b.st!=='held')return false;const h=G2.pl[b.by];if(h.team===q.team||h.act&&h.act.k!=='pass'||G2.phase!=='live')return false;
  const d=bbD(q,{x:b.x,y:b.y});if(d>96)return false;q.ang=Math.atan2(b.y-q.y,b.x-q.x);const fast=Math.hypot(h.vx,h.vy)>330,mine=q.i===0&&!G2.auto,p=mine?(d<70?.42:.24)*(G2.clk-h.got<400?1.3:1)*(fast?.8:1):.17*(.7+(q.r.def-80)/20*.6)*(h.i===0&&!fast&&G2.clk-h.got>2500?1.35:1);
@@ -166,8 +168,8 @@ function bbDrive(q){const G2=BBG,r=bbRim(q.team),d=bbD(q,r),sp=Math.hypot(q.vx,q
  if(wall>1&&d>180&&G2.clk>(q.thinkAt||0)){q.thinkAt=G2.clk+450;q.drive=0;q.next=G2.clk}}
 // on offence without the ball: keep the floor spread, and cut to the rim when nobody is looking
 function bbSpread(){const G2=BBG,r=bbRim(G2.off),S=BB_SLOTS[G2.mode].map(s=>bbAt(r,[s[0],s[1]*G2.flip])),free=S.slice(),team=G2.pl.filter(q=>q.team===G2.off),h=G2.ball.st==='held'?G2.ball.by:G2.ball.st==='pass'?G2.ball.to:-1;
- team.sort((a,b)=>(a.i===h?-2:a.i===0&&!G2.auto?-1:0)-(b.i===h?-2:b.i===0&&!G2.auto?-1:0));
- for(const q of team){let b=0,bd=1e9;free.forEach((s,i)=>{const e=bbD(q,s)-(q.slot&&Math.hypot(q.slot.x-s.x,q.slot.y-s.y)<5?180:0);if(e<bd){bd=e;b=i}});q.slot=free.splice(b,1)[0]}
+ const T=G2.re&&G2.re.kind==='check'?G2.re.top:-1,o1=q=>q.i===T?-3:q.i===h?-2:q.i===0&&!G2.auto?-1:0;team.sort((a,b)=>o1(a)-o1(b));
+ for(const q of team){if(q.i===T){q.slot=free.shift();continue}let b=0,bd=1e9;free.forEach((s,i)=>{const e=bbD(q,s)-(q.slot&&Math.hypot(q.slot.x-s.x,q.slot.y-s.y)<5?180:0);if(e<bd){bd=e;b=i}});q.slot=free.splice(b,1)[0]}
  if(G2.phase==='live'&&!G2.clear&&h>=0&&G2.clk>(G2.cutAt||0)){G2.cutAt=G2.clk+bbR(1300,2800);const c=team.filter(q=>bbBrainy(q)&&q.i!==h&&!q.cut&&!q.act&&bbD(q,r)>380&&bbD(q,r)<1000);if(c.length){const q=bbAny(c);q.cut=G2.clk+1500}}}
 function bbOffball(q){const G2=BBG,r=bbRim(q.team),b=G2.ball;
  if(b.st==='pass'&&b.to===q.i&&!b.oop){bbGo(q,b.x1,b.y1,500);return}
@@ -195,7 +197,12 @@ function bbCrash(q){const G2=BBG,b=G2.ball;   // the ball is up, or loose
 // ---------- one step of the game ----------
 function bbThink(q,s){const G2=BBG,b=G2.ball;q.wx=q.wy=0;if(q.act&&['shot','lay','dunk','stumble'].includes(q.act.k)||q.act&&q.act.k==='cheer'&&G2.phase==='won')return;
  if(q.react&&G2.clk>=q.react.at){const o=G2.pl[q.react.who];q.react=null;const d=bbD(q,o);if(d<235&&o.act&&!o.act.done){bbJump(q,365);const a=Math.atan2(o.y-q.y,o.x-q.x),v=Math.min(170,Math.max(0,d-70)*1.8);q.vx=Math.cos(a)*v;q.vy=Math.sin(a)*v}}
- if(G2.phase==='dead'){const n=G2.next,f=G2.fetch;if(f===q.i){if(b.st==='held')return;const L=b.vz?bbLand(b):b;bbGo(q,L.x,L.y,460);return}
+ if(G2.phase==='dead'){const n=G2.next,R=G2.re;if(R){
+   if(R.step==='fetch'&&R.f===q.i){const L=b.vz?bbLand(b):b;bbGo(q,L.x,L.y,480);return}
+   if(R.kind==='in'){if(q.i===R.f){bbGo(q,R.x,R.y,430);return}if(q.i===R.to){bbGo(q,R.rx,R.ry,bbFast(q)*.9);return}}
+   else if(b.st==='pass'&&b.to===q.i){bbGo(q,b.x1,b.y1,330);return}
+   else if(q.i===R.top){const T=q0(bbRim(n.team));if(!bbHas(q.i)||bbD(q,T)>60)bbGo(q,T.x,T.y,bbFast(q)*.9);return}
+   else if(q.i===R.def){const D=bbMeet();bbGo(q,D.x,D.y,bbD(q,D)>200?bbFast(q)*.9:330);return}}
   if(q.team===n.team){if(q.slot)bbGo(q,q.slot.x,q.slot.y,G2.mode===5?bbFast(q)*.9:420)}else bbGuard(q,s);return}
  if(b.st==='held'&&b.by===q.i){if(q.act&&q.act.k==='pass')q.act=null;
   if(q.drive>G2.clk){bbDrive(q);if(G2.ball===b&&!q.act&&G2.clk>=q.next&&bbD(q,bbRim(q.team))>190){const w=q.drive;bbBrain(q);if(G2.ball===b&&!q.act&&!(q.drive>w))q.drive=w}return}
@@ -226,6 +233,7 @@ function bbBodies(s){const G2=BBG,B=bbBox(),pl=G2.pl;for(const q of pl){const a=
   for(const p of HOOPS.hoops){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<40&&d>0){q.x=p.x+(q.x-p.x)/d*40;q.y=p.y+(q.y-p.y)/d*40}}}
  // which way they face
  for(const q of pl){const v=Math.hypot(q.vx,q.vy),b=G2.ball,has=bbHas(q.i),a=q.act&&q.act.k;q.moving=v>30&&q.z<=0;let t=null;const r=bbRim(q.team);if(a==='shot'||a==='lay'||a==='dunk')t=Math.atan2(r.y-q.y,r.x-q.x);else if(a==='pass')t=q.act.a;
+  else if(has&&G2.phase==='dead'&&G2.re&&G2.re.look!=null){const o=G2.pl[G2.re.look];t=Math.atan2(o.y-q.y,o.x-q.x)}
   else if(has)t=v>210||q.i===0&&v>40&&!bbBrainy(q)?Math.atan2(q.vy,q.vx):Math.atan2(r.y-q.y,r.x-q.x);
   else if(q.team!==G2.off&&G2.phase==='live'&&v<440&&b.st==='held'){const m=G2.pl[b.by];t=Math.atan2(m.y-q.y,m.x-q.x);if(v>300&&Math.abs(bbWrap(Math.atan2(q.vy,q.vx)-t))>1.9)t=Math.atan2(q.vy,q.vx)}
   else if(v>150)t=Math.atan2(q.vy,q.vx);else if(b.x!=null)t=Math.atan2(b.y-q.y,b.x-q.x);
@@ -247,10 +255,10 @@ function bbBall(s){const G2=BBG,b=G2.ball,B=bbBox();
   const vz=b.vz-BB_GR*b.T/1000;if(b.how==='air'){bbLoose(r.x+Math.cos(b.off)*70,r.y+Math.sin(b.off)*70,BB_RIM,b.vx,b.vy,vz,q.i,{reb:b.team});if(q.i===0||Math.random()<.5)bbSay('air',bbAny(bbOpp(q).filter(o=>o.i)));bbPop('AIR BALL','#ff8a70','',1000)}
   else{const a=b.off+bbR(-.55,.55),v=bbR(70,170)+b.d*.13;bbLoose(r.x+Math.cos(b.off)*24,r.y+Math.sin(b.off)*24,BB_RIM+13,Math.cos(a)*v,Math.sin(a)*v,bbR(130,340),q.i,{reb:b.team});G2.ball.rimAt=G2.clk;G2.net={at:performance.now(),r,rim:1};bbSound('rim');if(q.i===0&&Math.random()<.35)bbSay('brick',bbAny(bbOpp(q).filter(o=>o.i)))}return}
  if(b.st==='pass'){const u=Math.min(1,(G2.clk-b.t0)/b.T),t=G2.pl[b.to];if(!b.oop){const dx=t.x-b.x1,dy=t.y-b.y1,d=Math.hypot(dx,dy),m=Math.min(d,300*s);if(d>1){b.x1+=dx/d*m;b.y1+=dy/d*m}}
-  b.x=b.x0+(b.x1-b.x0)*u;b.y=b.y0+(b.y1-b.y0)*u;b.z=b.z0+(b.z1-b.z0)*u+4*b.h*u*(1-u);b.spin=(b.spin||0)+s*14;
-  if(!b.free&&u>.08&&u<.97)for(const o of G2.pl){if(o.team===G2.pl[b.from].team||b.tried[o.i]||bbOut(o))continue;const d=bbD(o,b),mine=o.i===0&&!G2.auto;if(d>(mine?62:44)||b.z>208*o.size+o.z)continue;b.tried[o.i]=1;if(Math.random()<(mine?.85:.20+(o.r.def-80)*.013)){o.st.stl++;bbGain(o.i,'steal');bbPop('INTERCEPTED!',o.team?'#ff8a70':'#7ff0ad',o.i?o.name:'YOU READ IT ALL THE WAY',1200);bbSay('steal',o.i?o:bbAny(bbMates(o)));return}}
+  b.x=b.x0+(b.x1-b.x0)*u;b.y=b.y0+(b.y1-b.y0)*u;b.z=b.bnc?(u<.55?b.z0+(BB_R-b.z0)*(u/.55)**1.4:BB_R+(b.z1-BB_R)*(1-(1-(u-.55)/.45)**1.4)):b.z0+(b.z1-b.z0)*u+4*b.h*u*(1-u);b.spin=(b.spin||0)+s*14;if(b.bnc&&u>=.55&&!b.hit){b.hit=1;bbSound('bounce',b)}
+  if(!b.free&&u>.08&&u<.97)for(const o of G2.pl){if(o.team===G2.pl[b.from].team||b.tried[o.i]||bbOut(o))continue;const d=bbD(o,b),mine=o.i===0&&!G2.auto;if(d>(mine?62:44)||b.z>208*o.size+o.z)continue;b.tried[o.i]=1;if(Math.random()<(mine?.85:(.20+(o.r.def-80)*.013)*(b.inb?.35:1))){o.st.stl++;bbGain(o.i,'steal');bbPop('INTERCEPTED!',o.team?'#ff8a70':'#7ff0ad',o.i?o.name:'YOU READ IT ALL THE WAY',1200);bbSay('steal',o.i?o:bbAny(bbMates(o)));return}}
   if(u>=1){if(b.oop){bbLoose(b.x,b.y,b.z,(b.x1-b.x0)/b.T*300,(b.y1-b.y0)/b.T*300,60,b.from);return}
-   if(bbD(t,b)<82&&!bbOut(t)){const chk=b.free;bbGain(b.to,chk?'check':'pass');if(chk){G2.phase='live';G2.off=t.team;G2.shotT=G2.clk;G2.clear=false;bbMatch()}}else{const k=1000/b.T;bbLoose(b.x,b.y,b.z,(b.x1-b.x0)*k*.5,(b.y1-b.y0)*k*.5,-40,b.from);if(b.free){G2.ball.freeLost=1}}}return}
+   if(bbD(t,b)<82&&!bbOut(t)){if(b.free)bbChecked(t);else{const inb=b.inb;bbGain(b.to,'pass');if(inb)G2.shotT=G2.clk}}else{const k=1000/b.T;bbLoose(b.x,b.y,b.z,(b.x1-b.x0)*k*.5,(b.y1-b.y0)*k*.5,-40,b.from);if(b.free){G2.ball.freeLost=1}}}return}
  // in the net, or loose: it falls and bounces
  if(b.st==='net'){b.z+=b.vz*s;b.vz-=BB_GR*.55*s;b.spin=(b.spin||0)+s*4;if(b.z<235){bbLoose(b.x,b.y,b.z,bbR(-40,40)-bbRim(b.team).s*-30,bbR(-50,50),b.vz,b.from);}return}
  const dead=G2.phase!=='live';b.vz-=BB_GR*s;b.x+=b.vx*s;b.y+=b.vy*s;b.z+=b.vz*s;b.spin=(b.spin||0)+s*Math.hypot(b.vx,b.vy)/30;
@@ -260,15 +268,60 @@ function bbBall(s){const G2=BBG,b=G2.ball,B=bbBox();
  if(dead)return;   // hands on it?
  let best=null,bd=1e9;for(const q of G2.pl){if(bbOut(q)||b.no===q.i&&G2.clk-b.at<450||G2.clk-b.at<70||q.act&&!['jump','reach','pass','cheer'].includes(q.act.k))continue;const me=q.i===0&&!G2.auto,d=bbD(q,b);if(d>(me?60:q.z>0?52:46)||b.z>(212*q.size+q.z+(me&&q.z>0?14:0)))continue;const e=d-(q.r.reb-88)*1.4-(q.z>0?16:0)-(me?8:0);if(e<bd){bd=e;best=q}}
  if(best)bbGain(best.i,'loose')}
-// the ball is dead: one of the boys gets it, and it comes back in
-function bbRestart(){const G2=BBG,n=G2.next,b=G2.ball,e=G2.clk-G2.deadAt,team=G2.pl.filter(q=>q.team===n.team);
- if(G2.off!==n.team){G2.off=n.team;G2.flip=Math.random()<.5?1:-1;bbMatch();bbSpread()}G2.shotT=G2.clk;G2.clear=false;
- if(G2.fetch==null&&e>250&&b.st!=='net'){const c=team.filter(bbBrainy);G2.fetch=c.reduce((m,q)=>bbD(q,b)<bbD(m,b)?q:m).i}
- if(G2.fetch==null)return;const f=G2.pl[G2.fetch];
- if(b.st==='loose'&&(bbD(f,b)<56&&b.z<190||e>4500)){if(G2.mode===5){f.x=bbCl(f.x,HOOPS.court.x+20,HOOPS.court.x+HOOPS.court.w-20);bbGain(f.i,'check');G2.phase='live';return}G2.ball={st:'held',by:f.i,x:b.x,y:b.y,z:112,ph:0};f.got=G2.clk;G2.askAt=G2.clk}
- else if(b.st==='held'&&G2.mode===3){const r=bbRim(n.team),w=G2.clk-G2.askAt;let to=null;if(n.team===0&&!G2.auto&&w<3200){if(bbD(P,r)>640&&bbD(P,r)<1050)to=G2.pl[0]}else{const c=team.filter(q=>bbBrainy(q)&&q!==f&&bbD(q,r)>620);to=c.sort((a,b)=>bbD(a,q0(r))-bbD(b,q0(r)))[0]||null}
-  if(to&&w>350){bbPass(f,to.i);G2.ball.free=1}else if(w>4200){bbGain(f.i,'check');G2.phase='live'}}
- else if(b.st==='loose'&&b.freeLost){b.freeLost=0;G2.fetch=null}}
+// ---------- the ball is dead: how it comes back in ----------
+// Whoever was scored on gets it (no make it, take it). G2.re is the restart: kind, step, who fetches the ball (f) and whom the
+// one holding it looks at (look).
+// 3 ON 3, a check at the top of the key. fetch: somebody gets the ball and throws it out to the one at the top (top). ready: he
+// bounces it to the one who guards him (def). given: def bounces it back, and as it is caught they play.
+// 5 ON 5, an inbound pass. fetch: a team-mate gets the ball, out: he steps over the line with it (the baseline after a basket,
+// otherwise the line it crossed), in: he passes it to whoever is open (to: the one who comes for it). It can be stolen, and the shot clock starts when it is caught.
+const bbMeet=()=>{const G2=BBG,q=G2.pl[G2.re.top],T=q0(bbRim(q.team)),c=bbD(q,T)<330?q:T,r=bbRim(q.team),d=bbD(c,r)||1;return{x:c.x+(r.x-c.x)/d*150,y:c.y+(r.y-c.y)/d*150}};   // where he stands who guards the top: an arm's length off
+const bbTake=q=>{const G2=BBG,b=G2.ball;G2.ball={st:'held',by:q.i,x:b.x,y:b.y,z:112,ph:0};q.got=G2.clk;q.drive=0;if(q.act&&q.act.k!=='jump')q.act=null;bbSound('catch')};
+function bbToss(q,t,bnc){const G2=BBG,b=G2.ball,d=bbD(q,t);G2.ball={st:'pass',from:q.i,to:t.i,x0:b.x,y0:b.y,z0:112,z1:115,x1:t.x,y1:t.y,x:b.x,y:b.y,z:112,t0:G2.clk,T:bnc?330:(d/1250+.12)*1000,h:14+d*.03,free:1,bnc,tried:{}};q.act={k:'pass',t0:G2.clk,a:Math.atan2(t.y-q.y,t.x-q.x)};bbSound('pass')}
+function bbPlan(){const G2=BBG,n=G2.next,b=G2.ball,free=q=>bbBrainy(q)&&!bbOut(q)&&!(q.act&&q.act.k==='dunk'),near=(L,p)=>L.reduce((m,q)=>!m||bbD(q,p)<bbD(m,p)?q:m,null),mates=G2.pl.filter(q=>q.team===n.team);
+ if(G2.mode===3){const T=q0(bbRim(n.team)),top=n.team===0&&!G2.auto?0:near(mates.filter(bbBrainy),T).i;G2.re={kind:'check',step:'fetch',top,def:G2.man[top],at:G2.clk,look:top};
+  const R=G2.re,f=near(G2.pl.filter(q=>free(q)&&q.i!==top&&q.i!==R.def),b);R.f=f?f.i:G2.pl.find(q=>bbBrainy(q)&&q.i!==top&&q.i!==R.def).i;return}
+ const c=HOOPS.court,own=bbRim(1-n.team),m=HOOPS.mid,f=near(mates.filter(free),b)||mates.find(bbBrainy),bx=n.x??b.x,by=n.y??b.y;let x,y,ix=0,iy=0;
+ const base=(e,y0)=>{x=e<0?c.x-58:c.x+c.w+58;ix=-e;const k=y0-m.y;y=m.y+(Math.abs(k)<240?(k<0?-240:240):bbCl(k,-560,560))};
+ if(n.why==='score')base(-own.s,f.y);
+ else{const L=[[c.x-bx,-1,0],[bx-c.x-c.w,1,0],[c.y-by,0,-1],[by-c.y-c.h,0,1]],o=L.reduce((a,b)=>b[0]>a[0]?b:a);if(o[0]>-20&&o[1])base(o[1],by);else{const e=o[0]>-20?o[2]:by<m.y?-1:1;x=bbCl(bx,c.x+190,c.x+c.w-190);y=e<0?c.y-55:c.y+c.h+55;iy=-e}}
+ const r=bbRim(n.team),back=Math.sign(m.x-r.x),rx=ix?x+ix*430:bbCl(x+back*130,c.x+80,c.x+c.w-80),ry=ix?m.y+(y-m.y)*.35:y+iy*380;
+ const to=mates.filter(q=>free(q)&&q!==f).sort((a,b)=>bbD(a,{x:rx,y:ry})-a.r.pas*14-(bbD(b,{x:rx,y:ry})-b.r.pas*14))[0]||mates.find(q=>bbBrainy(q)&&q!==f);
+ G2.re={kind:'in',step:'fetch',f:f.i,x,y,rx,ry,to:to.i,at:G2.clk,look:to.i}}
+// a check has been caught
+function bbChecked(t){const G2=BBG,R=G2.re;bbTake(t);if(!R)return;R.at=G2.clk;
+ if(R.step==='given'&&t.i===R.top){G2.re=null;G2.phase='live';G2.off=t.team;G2.shotT=G2.clk;G2.clear=false;t.next=G2.clk+260;const d=G2.pl[R.def];if(G2.man[t.i]!==d.i)bbMatch();G2.turnAt=G2.clk;return}
+ R.step=t.i===R.top?'ready':'given';R.look=t.i===R.top?R.def:R.top}
+// you: F or E sends the check on its way (it goes by itself after a moment)
+function bbCheckNow(){const G2=BBG,R=G2&&G2.re;if(!R||R.kind!=='check'||!bbHas(0)||G2.phase!=='dead')return false;const o=G2.pl[0===R.top?R.def:R.top];if(!bbSet())return true;if(0===R.top&&R.step==='ready'){R.step='check';bbToss(G2.pl[0],o,1)}else if(0===R.def&&R.step==='given')bbToss(G2.pl[0],o,1);return true}
+const bbTopped=q=>{const r=bbRim(q.team);return bbD(q,q0(r))<(q.i===0&&!BBG.auto?330:190)&&bbDeep(q,r)};   // out there, and past the line
+const bbSet=()=>{const G2=BBG,R=G2.re,a=G2.pl[R.top],d=G2.pl[R.def],e=bbD(a,d);return!bbOut(a)&&!bbOut(d)&&e<(d.i===0&&!G2.auto?300:215)&&d.z<=0&&a.z<=0};   // face to face
+function bbRestart(){const G2=BBG,n=G2.next,b=G2.ball,e=G2.clk-G2.deadAt,you2=q=>q.i===0&&!G2.auto;
+ if(G2.off!==n.team){G2.off=n.team;G2.flip=Math.random()<.5?1:-1;bbMatch()}G2.shotT=G2.clk;G2.clear=false;
+ if(!G2.re){if(e<200||b.st==='net')return;bbPlan();bbSpread()}
+ const R=G2.re,w=G2.clk-R.at,f=G2.pl[R.f];
+ if(R.step==='fetch'){if(b.st!=='held'){if(b.st==='loose'&&b.freeLost){b.freeLost=0;R.at=G2.clk;R.f=G2.pl.filter(q=>bbBrainy(q)&&q.i!==R.top&&q.i!==R.def).reduce((m,q)=>bbD(q,b)<bbD(m,b)?q:m).i;return}
+   if(b.st==='loose'&&(bbD(f,b)<58&&b.z<190&&!bbOut(f)||w>4500)){bbTake(f);R.got=G2.clk;if(R.kind==='in'){R.step='out';R.at=G2.clk}}return}
+  // 3 on 3: out to the top, as soon as there is somebody
+  let t=G2.pl[R.top];const h=G2.clk-R.got;
+  if(you2(t)&&!bbTopped(t)&&h>3800){t=G2.pl.filter(q=>q.team===n.team&&bbBrainy(q)&&q!==f).concat(f)[0];R.top=t.i;R.look=t.i;R.def=G2.man[t.i];if(R.def===f.i){R.def=G2.pl.find(q=>q.team!==n.team&&q!==f).i}bbSpread();if(t===f){bbChecked(t);return}}   // you do not want to? Then somebody else does
+  if(h>260&&bbTopped(t)&&!bbOut(t)&&t.z<=0)bbToss(f,t);return}
+ if(R.kind==='check'){const a=G2.pl[R.top],d=G2.pl[R.def];
+  if(b.st==='loose'){R.step='fetch';R.at=G2.clk;const c=G2.pl.filter(q=>bbBrainy(q)&&q.i!==R.top&&q.i!==R.def);R.f=c.reduce((m,q)=>bbD(q,b)<bbD(m,b)?q:m).i;R.look=R.top;return}   // dropped it: once more
+  if(b.st!=='held')return;
+  if(you2(d)&&R.step==='ready'&&w>3600&&!bbSet()){const o=G2.pl.filter(q=>q.team===d.team&&q!==d).sort((p,q)=>bbD(p,a)-bbD(q,a))[0],m=G2.man[o.i];G2.man[o.i]=a.i;G2.man[a.i]=o.i;G2.man[d.i]=m;G2.man[m]=d.i;R.def=o.i;R.look=o.i;R.at=G2.clk-600;return}   // you are not coming: a team-mate takes him
+  if(!bbSet())return;
+  if(R.step==='ready'&&b.by===a.i&&w>(you2(a)?1500:300)){R.step='check';bbToss(a,d,1);if(!you2(a)&&Math.random()<.5)bbSay('check',a)}
+  else if(R.step==='given'&&b.by===d.i&&w>(you2(d)?1500:330)){bbToss(d,a,1);if(!you2(d)&&Math.random()<.5)bbSay('check',d)}
+  return}
+ // 5 on 5: over the line with it, and in
+ if(b.st!=='held'){R.step='fetch';R.at=G2.clk;return}
+ if(R.step==='out'){if(bbD(f,R)<26||w>2600){f.x=bbD(f,R)<60?f.x:R.x;f.y=bbD(f,R)<60?f.y:R.y;R.step='in';R.at=G2.clk}return}
+ const opp=G2.pl.filter(q=>q.team!==n.team),me=G2.pl[0],called=G2.callAt!=null&&G2.clk-G2.callAt<2600,open=(q,k=48)=>!bbOut(q)&&q.z<=0&&bbD(q,f)>110&&bbLane(f,q,opp)>k&&bbContest(q,1)<.55&&q.x>HOOPS.court.x&&q.x<HOOPS.court.x+HOOPS.court.w&&q.y>HOOPS.court.y&&q.y<HOOPS.court.y+HOOPS.court.h;let t=null;
+ if(n.team===0&&!G2.auto&&w>220&&open(me,called?30:48)&&bbD(me,f)<(called?1700:950))t=me;
+ const c=G2.pl[R.to];if(!t&&w>(n.team===0&&!G2.auto?1100:280)&&open(c)&&bbD(c,f)<760)t=c;
+ if(!t&&w>1700){const L=G2.pl.filter(q=>q.team===n.team&&q!==f&&!bbOut(q)&&bbD(q,f)<1700).sort((p,q)=>(bbLane(f,q,opp)>50?0:900)+bbD(f,q)-(bbLane(f,p,opp)>50?0:900)-bbD(f,p)).reverse();t=L.find(q=>open(q))||(w>3200?L[0]||c:null)}
+ if(t){G2.phase='live';G2.re=null;G2.clear=false;bbPass(f,t.i);G2.ball.inb=1;G2.shotT=G2.clk;G2.turnAt=G2.clk}}
 const q0=r=>bbAt(r,[790,0]);
 // the whole thing, s seconds on (s small)
 function bbStep(s){const G2=BBG;G2.clk+=s*1000;const b0=G2.ball;

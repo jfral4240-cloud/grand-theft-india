@@ -291,13 +291,20 @@ function bbPlan(){const G2=BBG,n=G2.next,b=G2.ball,free=q=>bbBrainy(q)&&!bbOut(q
 // a check has been caught
 function bbChecked(t){const G2=BBG,R=G2.re;bbTake(t);if(!R)return;R.at=G2.clk;
  if(R.step==='given'&&t.i===R.top){G2.re=null;G2.phase='live';G2.off=t.team;G2.shotT=G2.clk;G2.clear=false;t.next=G2.clk+260;const d=G2.pl[R.def];if(G2.man[t.i]!==d.i)bbMatch();G2.turnAt=G2.clk;return}
- R.step=t.i===R.top?'ready':'given';R.look=t.i===R.top?R.def:R.top}
+ R.want=0;R.step=t.i===R.top?'ready':'given';R.look=t.i===R.top?R.def:R.top}
+// caught it on the run, away from where the check is? Then you walk there with it (js/basketboard.js moves you). null: you are fine where you are
+function bbWalkTo(){const G2=BBG,R=G2.re;if(G2.phase!=='dead'||!R||R.kind!=='check'||!bbHas(0)||G2.auto)return null;return R.top===0?bbTopped(G2.pl[0])?null:q0(bbRim(0)):R.def===0&&!bbSet()?bbMeet():null}
+// somebody else takes the place of the one at the top (his man goes to the other one)
+function bbNewTop(){const G2=BBG,R=G2.re,a=G2.pl[R.top],T=q0(bbRim(a.team)),o=G2.pl.filter(q=>q.team===a.team&&q!==a&&bbBrainy(q)).reduce((m,q)=>bbD(q,T)<bbD(m,T)?q:m),d=R.def,m=G2.man[o.i];if(m!==d){G2.man[o.i]=d;G2.man[d]=o.i;G2.man[a.i]=m;G2.man[m]=a.i}R.top=o.i;R.look=R.step==='given'?o.i:d;R.at=G2.clk;R.want=0}
+// whatever goes wrong: nobody ever stands there waiting for ever. The team whose ball it is gets it, and they play
+function bbForce(){const G2=BBG,n=G2.next,r=bbRim(n.team),T=q0(r),t=G2.pl.filter(q=>q.team===n.team&&bbBrainy(q)).reduce((m,q)=>bbD(q,T)<bbD(m,T)?q:m);bbTake(t);G2.re=null;G2.phase='live';G2.off=n.team;G2.shotT=G2.clk;G2.clear=G2.mode===3&&!bbDeep(t,r);t.next=G2.clk+260;bbMatch();G2.turnAt=G2.clk}
 // you: F or E sends the check on its way (it goes by itself after a moment)
-function bbCheckNow(){const G2=BBG,R=G2&&G2.re;if(!R||R.kind!=='check'||!bbHas(0)||G2.phase!=='dead')return false;const o=G2.pl[0===R.top?R.def:R.top];if(!bbSet())return true;if(0===R.top&&R.step==='ready'){R.step='check';bbToss(G2.pl[0],o,1)}else if(0===R.def&&R.step==='given')bbToss(G2.pl[0],o,1);return true}
+function bbCheckNow(){const G2=BBG,R=G2&&G2.re;if(!R||R.kind!=='check'||!bbHas(0)||G2.phase!=='dead')return false;const o=G2.pl[0===R.top?R.def:R.top];if(!bbSet()){R.want=1;return true}if(0===R.top&&R.step==='ready'){R.step='check';bbToss(G2.pl[0],o,1)}else if(0===R.def&&R.step==='given')bbToss(G2.pl[0],o,1);return true}
 const bbTopped=q=>{const r=bbRim(q.team);return bbD(q,q0(r))<(q.i===0&&!BBG.auto?330:190)&&bbDeep(q,r)};   // out there, and past the line
 const bbSet=()=>{const G2=BBG,R=G2.re,a=G2.pl[R.top],d=G2.pl[R.def],e=bbD(a,d);return!bbOut(a)&&!bbOut(d)&&e<(d.i===0&&!G2.auto?300:215)&&d.z<=0&&a.z<=0};   // face to face
 function bbRestart(){const G2=BBG,n=G2.next,b=G2.ball,e=G2.clk-G2.deadAt,you2=q=>q.i===0&&!G2.auto;
  if(G2.off!==n.team){G2.off=n.team;G2.flip=Math.random()<.5?1:-1;bbMatch()}G2.shotT=G2.clk;G2.clear=false;
+ if(e>16000){bbForce();return}
  if(!G2.re){if(e<200||b.st==='net')return;bbPlan();bbSpread()}
  const R=G2.re,w=G2.clk-R.at,f=G2.pl[R.f];
  if(R.step==='fetch'){if(b.st!=='held'){if(b.st==='loose'&&b.freeLost){b.freeLost=0;R.at=G2.clk;R.f=G2.pl.filter(q=>bbBrainy(q)&&q.i!==R.top&&q.i!==R.def).reduce((m,q)=>bbD(q,b)<bbD(m,b)?q:m).i;return}
@@ -310,9 +317,13 @@ function bbRestart(){const G2=BBG,n=G2.next,b=G2.ball,e=G2.clk-G2.deadAt,you2=q=
   if(b.st==='loose'){R.step='fetch';R.at=G2.clk;const c=G2.pl.filter(q=>bbBrainy(q)&&q.i!==R.top&&q.i!==R.def);R.f=c.reduce((m,q)=>bbD(q,b)<bbD(m,b)?q:m).i;R.look=R.top;return}   // dropped it: once more
   if(b.st!=='held')return;
   if(you2(d)&&R.step==='ready'&&w>3600&&!bbSet()){const o=G2.pl.filter(q=>q.team===d.team&&q!==d).sort((p,q)=>bbD(p,a)-bbD(q,a))[0],m=G2.man[o.i];G2.man[o.i]=a.i;G2.man[a.i]=o.i;G2.man[d.i]=m;G2.man[m]=d.i;R.def=o.i;R.look=o.i;R.at=G2.clk-600;return}   // you are not coming: a team-mate takes him
-  if(!bbSet())return;
-  if(R.step==='ready'&&b.by===a.i&&w>(you2(a)?1500:300)){R.step='check';bbToss(a,d,1);if(!you2(a)&&Math.random()<.5)bbSay('check',a)}
-  else if(R.step==='given'&&b.by===d.i&&w>(you2(d)?1500:330)){bbToss(d,a,1);if(!you2(d)&&Math.random()<.5)bbSay('check',d)}
+  if(!bbSet()){
+   if(R.step==='given'&&you2(a)&&w>3600){bbNewTop();return}   // you ran off while he had it: a team-mate takes it
+   if(w<4500)return;   // still walking there
+   if(you2(a)&&b.by===a.i){bbNewTop();R.step='fetch';R.f=0;R.look=R.top;R.got=G2.clk;return}   // you cannot get there: you throw it out to a team-mate
+   if(R.step==='given'){bbToss(d,a);return}}   // too far apart to bounce it: he throws it back
+  if(R.step==='ready'&&b.by===a.i&&w>(you2(a)&&!R.want?1500:300)){R.step='check';bbToss(a,d,1);if(!you2(a)&&Math.random()<.5)bbSay('check',a)}
+  else if(R.step==='given'&&b.by===d.i&&w>(you2(d)&&!R.want?1500:330)){bbToss(d,a,1);if(!you2(d)&&Math.random()<.5)bbSay('check',d)}
   return}
  // 5 on 5: over the line with it, and in
  if(b.st!=='held'){R.step='fetch';R.at=G2.clk;return}

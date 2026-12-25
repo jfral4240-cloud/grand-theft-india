@@ -66,7 +66,8 @@ const bbView=()=>V3.on&&V3.bbYaw?V3.bbYaw():-Math.PI/2;   // which way is up on 
 function bbStick(){const on=(...k)=>k.some(v=>held.has(v))?1:0;let dx=on('d','arrowright')-on('a','arrowleft'),dy=on('s','arrowdown')-on('w','arrowup'),run=on('shift')||joyFull();
  if(!dx&&!dy&&joy&&Math.hypot(joy.dx,joy.dy)>.15){dx=joy.dx;dy=joy.dy}if(!dx&&!dy&&padMove){dx=padMove.dx;dy=padMove.dy}
  const l=Math.hypot(dx,dy);if(!l)return null;const a=bbView(),c=Math.cos(a),n=Math.sin(a),k=Math.min(1,l)/l;return{x:(-dy*c-dx*n)*k,y:(-dy*n+dx*c)*k,run}}
-function bbHands(q){const G2=BBG,s=bbStick(),b=G2.ball,has=bbHas(0);q.wx=q.wy=0;if(G2.phase==='intro'||G2.phase==='over'||has&&G2.phase==='dead'||q.act&&['shot','lay','dunk','stumble'].includes(q.act.k))return;
+function bbHands(q){const G2=BBG,s=bbStick(),b=G2.ball,has=bbHas(0);q.wx=q.wy=0;if(has&&G2.phase==='dead'){const w=bbWalkTo();if(w)bbGo(q,w.x,w.y,400);return}   // you stand still with a dead ball, once you are where it is checked
+ if(G2.phase==='intro'||G2.phase==='over'||q.act&&['shot','lay','dunk','stumble'].includes(q.act.k))return;
  if(s){const v=has?(s.run?472:290):s.run?505:315;q.wx=s.x*v;q.wy=s.y*v;q.aim=Math.atan2(s.y,s.x);return}
  if(b.st==='pass'&&b.to===0){const d=Math.hypot(b.x1-q.x,b.y1-q.y);if(d>20)bbGo(q,b.x1,b.y1,300)}}   // a pass is coming: you step to it yourself
 // the words on the two round buttons of the touch screen (js/touch.js)
@@ -161,7 +162,7 @@ function bbHud(){if(screen!=='game'||paused)return;const now=performance.now();
  if((!bars||G2.lb<.3)&&(G2.phase==='live'||G2.phase==='dead'))bbHints(q,b);
  const p=G2.pop;if(p){const t=(now-p.at)/p.ms;if(t<1){x.save();x.globalAlpha=cl(t*9)*cl((1-t)*5);const y=H*.30,sc=1+.35*(1-cl((now-p.at)/150)),sz=p.big?56:38;x.translate(640,y);x.scale(sc,sc);x.font=`900 ${sz}px system-ui,sans-serif`;x.textAlign='center';x.lineWidth=10;x.lineJoin='round';x.strokeStyle='rgba(16,9,4,.9)';x.strokeText(p.txt,0,0);x.fillStyle=p.col;x.fillText(p.txt,0,0);if(p.sub){x.font='bold 17px system-ui,sans-serif';x.lineWidth=5;x.strokeText(p.sub,0,30);x.fillStyle='#fff4d6';x.fillText(p.sub,0,30)}x.restore()}}}
 function bbHints(q,b){const G2=BBG,f=byTouch()&&joyOn();let t='',big='';const F=usingPad?'▢':'F',mine=b.st==='held'&&G2.pl[b.by].team===0||b.st==='pass'&&G2.pl[b.to].team===0;
- if(G2.phase==='dead'){const R=G2.re;if(G2.mode===3){if(bbHas(0)){big='CHECK';t=`${F} OR ${K('E')}: ${R&&R.top===0?'BOUNCE HIM THE BALL TO CHECK IT':'BOUNCE IT BACK, AND PLAY'}`}else if(R&&R.top===0&&bbSpot())big='YOUR BALL: CHECK IT UP AT THE TOP OF THE KEY';else if(R&&R.def===0&&bbSpot())big=`THEIR BALL: MEET ${G2.pl[R.top].name} AT THE TOP OF THE KEY`}
+ if(G2.phase==='dead'){const R=G2.re;if(G2.mode===3){if(bbHas(0)&&bbWalkTo())big=R.top===0?'BACK TO THE TOP OF THE KEY WITH IT':`STEP UP TO ${G2.pl[R.top].name} TO GIVE IT BACK`;else if(bbHas(0)&&R&&R.step==='fetch')big=`${G2.pl[R.top].name} CHECKS IT: YOU THROW IT TO HIM`;else if(bbHas(0)){big='CHECK';t=`${F} OR ${K('E')}: ${R&&R.top===0?'BOUNCE HIM THE BALL TO CHECK IT':'BOUNCE IT BACK, AND PLAY'}`}else if(R&&R.top===0&&bbSpot())big='YOUR BALL: CHECK IT UP AT THE TOP OF THE KEY';else if(R&&R.def===0&&bbSpot())big=`THEIR BALL: MEET ${G2.pl[R.top].name} AT THE TOP OF THE KEY`}
   else t=G2.next.team===0?`GET OPEN FOR THE INBOUND PASS · ${F}: CALL FOR IT`:'GET BACK ON DEFENCE, OR JUMP IN FRONT OF THE INBOUND PASS'}
  else if(bbHas(0)){const p=bbPick();if(G2.clear)big='TAKE IT PAST THE THREE-POINT LINE';t=G2.meter?`LET GO OF ${K('E')} IN THE GREEN`:`${K('E')}: HOLD, LET GO IN THE GREEN · ${F}: PASS${p?' TO '+p.name:''} · ${usingPad?'✕':'SHIFT'}: RUN, AND RUN AT THE RIM TO DUNK`}
  else if(mine)t=`${F}: CALL FOR THE BALL · RUN INTO SPACE`;

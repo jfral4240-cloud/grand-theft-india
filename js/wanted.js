@@ -74,7 +74,7 @@ const WS={stars:0,heat:0,sawAt:-1e9,last:null,lastZone:'dharavi',cool:0,reports:
  desc:null,hitrun:0,crashAt:0,mPrev:1,seenPrev:false,nadeAt:0};   // desc: what they're looking for (the ride and the weapon they last saw you with); hitrun: a car crime, so a bigger search
 const wSeen=(now=performance.now())=>now-WS.sawAt<450;
 const wUnits=()=>[...MOB].filter(p=>p.wunit&&p.zone===zoneKey()&&p.mode!=='down'&&p.mode!=='back'&&!p.leave);
-function wantedOff(){return !!(cheats.noWanted||typeof HR!=='undefined'&&HR&&HR.on||typeof cops!=='undefined'&&cops||voyage||typeof derailCut!=='undefined'&&derailCut||inChapter()||area!=='dharavi'&&area!=='station')}
+function wantedOff(){return !!(cheats.noWanted||typeof HR!=='undefined'&&HR&&HR.on||typeof cops!=='undefined'&&cops||voyage||typeof derailCut!=='undefined'&&derailCut||ngCut||ngTurf()||inChapter()||area!=='dharavi'&&area!=='station')}   // ngTurf: the Naag pay the police to stay away while you take their guard posts (js/naag.js)
 function wThink(t,ms=2600,key=t){const now=performance.now();if(now-(WS.said[key]||-1e9)<9000||now-(WS.said._any||-1e9)<1800)return;WS.said[key]=now;WS.said._any=now;think(t,ms)}
 const wZone=()=>(WANT.zone[WS.stars]||1300)*(WS.hitrun?2:1);   // the search circle: twice as wide after a hit and run (a car gets further)
 
@@ -359,7 +359,7 @@ function stationTick(now){if(!WS.stars)return;const s=stationOf(),z=zoneKey();
 
 // ---------- every frame ----------
 function wantedTick(dt,now){sirenTick(now);if(!dt)return;
- if(call.phase==='talk'||inChapter()||doorFade||salimCut||voyage||typeof derailCut!=='undefined'&&derailCut)return;
+ if(call.phase==='talk'||inChapter()||doorFade||salimCut||voyage||ngCut||typeof derailCut!=='undefined'&&derailCut)return;
  if(WS.stars&&(typeof HR!=='undefined'&&HR&&HR.on||area==='island'||cheats.noWanted))clearWanted();   // the bank job has its own police; Moti Tapu is the syndicate's
  if(WS.scam&&area==='dharavi'){WS.scam=null;rallyCops(P.x,P.y);raise('scam',P.x,P.y,true);if(WS.stars)setTimeout(()=>think('The Cyber Crime Cell is right outside! Three stars!',3000),200)}   // out of the raided call centre, straight into the Cyber Crime Cell (js/scam.js)
  if(WS.derail&&area==='dharavi'){const d=WS.derail;WS.derail=null;rallyCops(P.x,P.y);raise('derail',d.x,d.y,true)}   // thrown out of the derailed train, right in front of everyone

@@ -17,7 +17,7 @@ const TBTN=[
  {k:'wheel',x:944,y:584,r:36,on:()=>!driving&&!GF&&!AQG&&!BBG&&!workout&&armed(),go:()=>openWheel()},
  {k:'brake',x:1168,y:412,r:60,on:()=>!!driving,go:()=>{held.add(' ')},end:()=>{held.delete(' ')}},
  {k:'cancel',x:806,y:350,r:36,on:()=>canCancel(),go:()=>skipCall()}];
-const tShown=()=>joyOn()&&screen==='game'&&!paused&&!talking()&&!voyage&&!derailCut&&!doorFade?TBTN.filter(b=>b.on()):[];
+const tShown=()=>joyOn()&&screen==='game'&&!paused&&!talking()&&!voyage&&!derailCut&&!ngCut&&!doorFade?TBTN.filter(b=>b.on()):[];
 let tDown=null;   // {id, b}: the finger that holds one of them down
 const tEnd=e=>{if(tDown&&(!e||e.pointerId===tDown.id)){if(tDown.b.end)tDown.b.end();tDown=null}};
 for(const k of ['pointerup','pointercancel'])c.addEventListener(k,tEnd);addEventListener('blur',()=>tEnd());
@@ -56,7 +56,7 @@ const TOUCH_HELP=()=>[['Buttons on or off','TOUCH CONTROLS in this menu'],['Walk
 // ---------- the first time you play with your fingers: do you want the buttons? (they stay off until you say so) ----------
 function askTouch(yes){save.touchAsked=1;if(yes)save.touch=Object.fromEntries(TOUCH.map(([k])=>[k,true]));joy=null;page='main';resumeGame();writeSave()}
 {const p0=pauseItems;pauseItems=function(){return page==='asktouch'?[['TURN ON TOUCH CONTROLS',()=>askTouch(true)],['NOT NOW',()=>askTouch(false)]]:p0()}}
-setInterval(()=>{if(screen!=='game'||paused||!byTouch()||save.touchAsked||TOUCH.some(([k])=>touchOn(k))||talking()||voyage||derailCut||doorFade||copChoice||V3.holding&&V3.on&&V3.holding())return;pauseGame();page='asktouch';pick=0},300);
+setInterval(()=>{if(screen!=='game'||paused||!byTouch()||save.touchAsked||TOUCH.some(([k])=>touchOn(k))||talking()||voyage||derailCut||ngCut||doorFade||copChoice||V3.holding&&V3.on&&V3.holding())return;pauseGame();page='asktouch';pick=0},300);
 // ---------- a phone held upright: the game is wide, so everything on it gets tiny ----------
 const upright=()=>byTouch()&&innerHeight>innerWidth&&innerWidth<600;
 function uprightNote(){if(!upright())return;const d=pxr(),w=c.width,k=w/390,y=Math.min(c.height-86*k,oy+H*S+34*k),t=performance.now()/1000,q=cl((t%3-.6)*1.6),bw=330*k,a=(w-bw)/2;x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;

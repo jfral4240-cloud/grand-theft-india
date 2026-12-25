@@ -7,7 +7,7 @@ const gfx=()=>save.gfx||(save.gfx={});V.gfx=gfx;
 {const g=gfx();if(!g.def){delete g.q;g.def=1}}   // AUTO is the level to start with: one picked before that was so is put back to AUTO, once. What you pick from now on stays
 if(save.gfx)delete save.gfx.flat;   // there used to be a switch: nobody stays behind in the flat view because of it
 const KINDS3={dharavi:1};V.kinds=KINDS3;   // the places that have a 3D scene (js/3d/rooms.js adds the insides)
-V.can=()=>V.ok&&!V.lost&&(derailCut||voyage?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));
+V.can=()=>V.ok&&!V.lost&&(derailCut||voyage||ngCut?!!V.film&&!V.noFilm:!!KINDS3[area]&&(typeof KINDS3[area]!=='function'||KINDS3[area]()));
 let shown=null;V.show=on=>{if(shown===on)return;shown=on;const g=document.getElementById('gl');if(g)g.style.visibility=on?'visible':'hidden'};
 V.pre=()=>{V.played=1;if(V.ok&&!V.ready)V.finish();V.on=V.can();V.show(V.on)};   // called at the start of every game frame
 // ---------- the camera ----------

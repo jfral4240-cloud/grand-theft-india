@@ -119,18 +119,19 @@ function scamInside(m,t){const wl=m.wall,c=m.counter,raid=scamRaided(),now=perfo
     if(r0<.3){G.save();G.translate(a+64,q.y+40);G.rotate(r0*2-.3);gr(-14,-18,28,36,'#f6f6f2');for(let l=0;l<4;l++)gr(-10,-12+l*7,20,1.5,'#9a9a9a');G.restore()}   // a page of the script
     else if(r0>.8){gr(a+56,q.y+30,14,26,'#1d1d1f');gr(a+58,q.y+32,10,18,'#3a6a9a')}})}   // a burner phone
   else if(q.kind==='chairs'){const desk=m.props.find(o=>o.kind==='scamdesk'&&o.x===q.x&&o.y===q.y-92);desk.seats.forEach((a,k)=>{const i=k+q.y,py=q.y+22,look={shirt:SC_LOOKS[Math.floor(rnd(i*3.1)*SC_LOOKS.length)],hair:'#1a120c',v:70,ph:k};
+    if(ngCut){scamChair(a+16*(rnd(i)-.5),py+22,rnd(i*3)*2-1);return}   // the fire alarm: everybody is out (js/naag.js)
     if(!raid){scamWorker(a,py,look,t,i);return}
     scamChair(a+16,py+20,.5);   // the chair, pushed back
     if(rnd(i*1.9)<.35){person(a,py-20,Math.PI/2,look,t,false);gd(a-7,py-14,5,'#a96f48');gd(a+7,py-14,5,'#a96f48');return}   // down by the desk, hands on head
     const pr=cl(ra*(.28+rnd(i)*.22)-rnd(i*2.7)*.3);if(pr>=1)return;const ex=SC_EXIT.x+60,ey=SC_EXIT.y-20,mx=a<1400?a:1400,my=1400;   // running for the fire exit
     const seg=pr<.5?[[a,py],[mx,my],pr*2]:[[mx,my],[ex,ey],pr*2-1],[[x0,y0],[x1,y1],u]=seg;person(x0+(x1-x0)*u,y0+(y1-y0)*u,Math.atan2(y1-y0,x1-x0),look,t,true)})}}
- if(!raid){gd(1400,232,30,'#3a2418');ge(1400,206,30,10,0,'#2a1a10');drawKeeper(m,t)}   // Vicky's big leather chair (and Vicky): in a raid, he is long gone
+ if(!raid){gd(1400,232,30,'#3a2418');ge(1400,206,30,10,0,'#2a1a10');if(!ngCut)drawKeeper(m,t)}   // Vicky's big leather chair (and Vicky): in a raid, he is long gone
  else gd(1400,240,30,'#3a2418');
  gr(c.x+10,c.y+12,c.w,c.h,'rgba(0,0,0,.25)');gr(c.x,c.y,c.w,c.h,'#5a3a22');gr(c.x,c.y,c.w,8,'rgba(255,255,255,.15)');gr(c.x+c.w-90,c.y-120,90,120,'#5a3a22');   // Vicky's desk, an L of it
  for(const [ox,w] of [[30,110],[150,110]]){gr(c.x+ox,c.y+12,w,48,'#1d1d1f');gr(c.x+ox+6,c.y+17,w-12,36,raid?'#050505':'#5aa0d0')}   // two monitors
  gr(c.x+280,c.y+58,110,24,'#f4f0e6');gt('VICKY SIR · TEAM LEAD',c.x+335,c.y+75,9,'#1d3a5a');
  gd(c.x+c.w-45,c.y-80,14,'#d4a020');gr(c.x+c.w-52,c.y-64,14,14,'#8a6a10');   // a trophy: BEST TEAM LEAD 2023
- if(!raid){gr(c.x+290,c.y+10,90,40,'#6a6e76');gr(c.x+300,c.y+16,70,6,'#3a3e46');for(let k=0;k<4;k++)gr(c.x+400+k*5,c.y+14+k*6,80,40,'#4a8a4a');gd(c.x+470,c.y+68,12,'#c9955a')}   // the cash box, a stack of cash, a glass of chai
+ if(!raid){gr(c.x+290,c.y+10,90,40,'#6a6e76');gr(c.x+300,c.y+16,70,6,'#3a3e46');if(ngArmed()||ngCut){G.save();G.translate(NG_C4.x,NG_C4.y);G.scale(1.5,1.5);bombShape('remote',G,t);G.restore();if(Math.floor(t*(ngCut?5:2))%2)gd(NG_C4.x,NG_C4.y,26,'rgba(90,255,130,.22)')}else for(let k=0;k<4;k++)gr(c.x+400+k*5,c.y+14+k*6,80,40,'#4a8a4a');gd(c.x+470,c.y+68,12,'#c9955a')}   // the cash box, a stack of cash (or the C4 that took its place: js/naag.js), a glass of chai
  else{gr(c.x+300,c.y+14,70,40,'#e8c84a');gt('EVIDENCE',c.x+335,c.y+38,10,'#3a2a00')}   // bagged and tagged
  for(const [fx,fy] of [[1400,830],[1400,1110]]){const a=t*(raid?2:5);gd(fx,fy,14,'#e8e8e4');for(let k=0;k<3;k++){const b=a+k*Math.PI*2/3;gl([[fx,fy],[fx+Math.cos(b)*70,fy+Math.sin(b)*70]],'rgba(240,240,236,.85)',12)}}   // ceiling fans over the runner
  for(const y of [520,830,1110,1390])for(const x0 of [450,950,1850,2350]){ge(x0,y,170,46,0,raid?'rgba(255,255,255,.02)':'rgba(255,255,230,.07)');gr(x0-110,y-7,220,14,'#c8ccd0');gr(x0-104,y-4,208,8,raid&&Math.floor(t*7+x0)%3===0?'#7a7a74':'#fdfdf6')}   // tube lights, one flickering in a raid
@@ -146,10 +147,10 @@ function scamInside(m,t){const wl=m.wall,c=m.counter,raid=scamRaided(),now=perfo
  gr(0,1400,wl,140,raid?'#0d0d0d':'#2a6a3a');   // the fire exit, through the wall (open in a raid)
  const desks=m.props.filter(o=>o.kind==='scamdesk'),seats=desks.flatMap(d=>d.seats.map(a=>[a,d.y+114]));   // the chatter, one desk at a time
  const per=raid?700:2300,n=Math.floor(now/per),age=now%per,[sx,sy]=seats[Math.floor(rnd(n*1.7)*seats.length)],L=raid?SC_PANIC:SC_CHATTER,txt=L[Math.floor(rnd(n*2.3)*L.length)];
- if(age<per-300){G.font='bold 20px system-ui,sans-serif';const tw=G.measureText(txt).width+24;gr(sx-tw/2,sy-108,tw,38,'rgba(18,13,8,.86)');gp([[sx-8,sy-70],[sx+8,sy-70],[sx,sy-58]],'rgba(18,13,8,.86)');gt(txt,sx,sy-82,20,raid?'#ff8a80':'#fff4d6')}
+ if(age<per-300&&!ngCut){G.font='bold 20px system-ui,sans-serif';const tw=G.measureText(txt).width+24;gr(sx-tw/2,sy-108,tw,38,'rgba(18,13,8,.86)');gp([[sx-8,sy-70],[sx+8,sy-70],[sx,sy-58]],'rgba(18,13,8,.86)');gt(txt,sx,sy-82,20,raid?'#ff8a80':'#fff4d6')}
  if(raid){const f=Math.floor(t*4)%2;G.fillStyle=f?'rgba(255,30,20,.12)':'rgba(30,80,255,.12)';G.fillRect(0,0,m.w,m.h);   // the raid
   const g=G.createRadialGradient((m.door.l+m.door.r)/2,m.h,0,(m.door.l+m.door.r)/2,m.h,900);g.addColorStop(0,f?'rgba(255,40,30,.35)':'rgba(40,90,255,.35)');g.addColorStop(1,'rgba(0,0,0,0)');G.fillStyle=g;G.fillRect(0,m.h-900,m.w,900)}   // the lights on the jeeps, through the glass doors
- if(atCounter()&&!paused){gr(c.x+c.w/2-190,c.y+c.h+30,380,40,'rgba(0,0,0,.78)');gt(raid?'VICKY HAS RUN FOR IT':`${K('E')}: TALK TO VICKY SIR`,c.x+c.w/2,c.y+c.h+58,20,'#ffe7a8')}}
+ if(atCounter()&&!paused){gr(c.x+c.w/2-190,c.y+c.h+30,380,40,'rgba(0,0,0,.78)');gt(raid?'VICKY HAS RUN FOR IT':ngDeskText(),c.x+c.w/2,c.y+c.h+58,20,'#ffe7a8')}}
 // ---------- the calls ----------
 const scSave=()=>save.scam||(save.scam={shifts:0,best:0,total:0,calls:0});
 const scamOpen=()=>(save.chapter||1)>=2||!!(typeof cheats!=='undefined'&&cheats.callc);   // locked until Chapter 2 (save.chapter=2, once there is one), or the cheat

@@ -88,7 +88,7 @@ c.addEventListener('pointerdown',e=>{
  const wasSilent=silent();wake();
  if(screen==='game'){
   if(leaveHit(px,py)){leavePage();return}   // ✕ in the corner of a page (js/touch.js)
-  if(derailCut){skipDerail();return}
+  if(derailCut){skipDerail();return}if(ngCut){ngSkip();return}
   if(voyage){skipVoyage();return}
   if(copChoice&&!paused){choiceTap(px,py);return}
   if(touchTap(e,px,py))return;   // the phone, weapons, brake and cancel buttons (js/touch.js)
@@ -145,6 +145,7 @@ addEventListener('keydown',e=>{
  if(k==='m'){if(screen==='game'&&save.phone&&(!paused||page==='phone')){page==='phone'&&paused?closePhone():openPhone();return}   // M: your phone, once you have one
   if(!wasSilent&&!leaving)toggleMute();return}
  if(screen==='game'){
+  if(ngCut){ngKey(k);return}   // the call centre blowing up (js/naag.js)
   if(derailCut){derailKey(k);return}   // the train blowing up (js/derail.js)
   if(voyage){voyageKey(k);return}   // the boat trip (js/island.js)
   if(copChoice&&!paused&&choiceKey(k))return;

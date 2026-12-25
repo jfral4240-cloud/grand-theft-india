@@ -1,5 +1,5 @@
 // Skipping to any part of the story: the STORY tab of the cheats window (js/cheats.js). Loaded after js/chapter2.js.
-// STORY lists every part in order, from the phone ringing in your house to the crew being ready for the turf war. Pick one
+// STORY lists every part in order, from the phone ringing in your house to SAFE-NET GLOBAL blowing up. Pick one
 // and storyGo(n) does three things:
 //  storyStop    ends whatever is going on: calls, talks, films, fights, the raid, a bank robbery, a game in the park
 //  storyState   makes the save what it is when you play up to that part: everything before it is done, it and everything
@@ -56,7 +56,13 @@ const STORY=[   // [id, what it is called, a few words more, where you stand]; a
  ['shift','After your first shift','Bunty rings',()=>tpSpot('SAFE-NET GLOBAL')],
  ['report','Tell the crew','How SAFE-NET works',crewSpot],
  ['gear','Gear up','An AK-47 and med kits',()=>shopSpot('CHOR BAZAAR ARMS')],
- ['ready','Ready for the turf war','The story so far ends here',padSpot]];
+ ['ready','Ready for the turf war','Bunty rings with a plan',padSpot],
+ ['plan2','The plan','The crew at the table',crewSpot],
+ ['posts','The four guard posts','Round SAFE-NET GLOBAL',()=>tpSpot('SAFE-NET GLOBAL')],
+ ['last','One more shift','In like any other day',()=>tpSpot('SAFE-NET GLOBAL')],
+ ['swap','Money for C4','On Vicky Sir\'s desk',()=>tpSpot('SAFE-NET GLOBAL')],
+ ['boom','Blow it up','Tell the crew at the table',crewSpot],
+ ['taken','The Naag lose it','The story so far ends here',crewSpot]];
 const SPARTS=STORY.filter(q=>q.length>1),SIX=Object.fromEntries(SPARTS.map((q,i)=>[q[0],i]));   // the parts without the headings, and each one's number
 // ---------- ending whatever is going on ----------
 function storyStop(){const now=performance.now();
@@ -65,6 +71,7 @@ function storyStop(){const now=performance.now();
  chEnd=null;ch2Ban=null;chEndWait=0;voyage=null;copChoice=null;bShout=null;
  if(cops){for(const o of cops.list)if(o.mob)MOB.delete(o.mob);cops=null}   // the police on the jetty
  raidClear();raidWait=raidRetry=0;if(HR||BANK.open)heistReset();calmDown();clearWanted();SC_RAID=0;   // the raid, the bank job, the wanted level, the raid on the call centre
+ ngReset();ngCut=null;ngDueAt=0;   // the guard posts and the film (js/naag.js)
  GF=null;AQG=null;BBG=null;   // golf, and the games in the parks
  bt=null;isl.b=null;isl.mode=null;isl.toldDoor=0;yardSalim=null;salimAt=null;salimWalk=null;bikeGreeted=false;   // Bunty and Salim go back to where they belong
  for(let i=PARKED.length-1;i>=0;i--)if(PARKED[i].pinto||PARKED[i].story&&!PARKED[i].reg)PARKED.splice(i,1);   // Pinto's truck, and the bike from the last skip
@@ -73,7 +80,7 @@ function storyStop(){const now=performance.now();
  koAt=attackedAt=-1e9;hp=maxHp();save.hp=Math.round(hp)}
 // ---------- the save, as it is when you get to part n ----------
 const LATER=[['save',/^BUNTY: Saw it\. Ten|^to SAVINGS/],['shetty',/^(RAMU:|from RAMU)/],['bike',/Dubai client/],['pinto',/MACHHI BHAI/],['gold',/^(KAKA:|from KAKA)/],   // the messages and payments that belong to a part: gone again when you go back to it
- ['lakh',/^BUNTY: (Received\. Good|.*ONE LAKH)|^to BUNTY 100000/],['gear',/^BUNTY: Tiger says/]];
+ ['lakh',/^BUNTY: (Received\. Good|.*ONE LAKH)|^to BUNTY 100000/],['gear',/^BUNTY: Tiger says/],['swap',/^from VICKY SIR/],['boom',/^NAAG: One floor/]];
 function storyState(n){const past=id=>n>SIX[id],at=id=>n===SIX[id],took=[];   // past: that part is over
  const flag=(on,...ks)=>{for(const k of ks){if(on)save[k]=save[k]||1;else delete save[k]}};
  const drop=id=>{const had=ownsGun(id);if(id==='glock19')delete save.glock19;save.guns=(save.guns||[]).filter(g=>g!==id);save.stash=(save.stash||[]).filter(g=>g!==id);if(save.equipped===id)save.equipped='fists';return had};
@@ -104,12 +111,13 @@ function storyState(n){const past=id=>n>SIX[id],at=id=>n===SIX[id],took=[];   //
  else save.heist=!past('chase')?{stage:1}:at('gold')?{stage:1,pay:bars}:{stage:2,pay:0,bars,total:bars*HEIST.bar,...(past('raid')?{raid:1}:{})};
  flag(past('raid'),'ch1Finished');flag(past('end1'),'ch1Done');
  // Chapter 2
- const s=['fake','lakh','naag','ch2','meet','job','shift','report','gear','ready'].findIndex(at);
- if(s<0)delete save.ch2;else save.ch2={s:['call','ask','sent','banner','meet','met','shift','report','gear','plan'][s],paid:past('lakh')?CH2_ASK:0,...(at('ready')?{gun:1,kits:1,geared:1}:{})};
+ const s=['fake','lakh','naag','ch2','meet','job','shift','report','gear','ready','plan2','posts','last','swap','boom','taken'].findIndex(at);
+ if(s<0)delete save.ch2;else save.ch2={s:['call','ask','sent','banner','meet','met','shift','report','gear','plan','brief','posts','inside','swap','away','taken'][s],paid:past('lakh')?CH2_ASK:0,...(past('gear')?{gun:1,kits:1,geared:1}:{}),...(past('plan2')?{posts:past('posts')?[1,1,1,1]:[0,0,0,0]}:{}),...(past('swap')?{rang:1}:{})};
  if(past('ch2'))save.chapter=2;else delete save.chapter;
  if(!past('job'))delete save.scam;else if(!scSave().shifts)Object.assign(scSave(),{shifts:1,best:900,total:Math.round(900*SC_RATE*SC_CUT),calls:3});
+ if(at('last'))save.ch2.from=scSave().shifts;   // the shift that counts is the next one
  if(at('gear')){if(drop('ak47'))took.push('The AK-47 is back under the counter.');if(medkits()){delete save.medkits;if(save.equipped==='medkit')save.equipped='fists';took.push('The med kits are gone too.')}}
- if(at('ready')){arm1('ak47');save.medkits=Math.max(medkits(),GEAR_KITS)}
+ if(past('gear')){arm1('ak47');save.medkits=Math.max(medkits(),GEAR_KITS)}
  // what a part needs you to have
  atLeast(at('plan')?500:at('ramu')?NEED_CASH+5000:at('save')?NEED_CASH:at('boat')?2000:at('fake')||at('lakh')?CH2_ASK:at('gear')?30000:0);
  if(at('shetty')){needBombs('gelatin',2);if(save.closed)delete save.closed.WESTERN}if(at('bank'))needBombs('sticky',2);
@@ -141,7 +149,7 @@ function storyGo(n){if(screen!=='game'||paused||n<0||n>=SPARTS.length)return;con
  save.area=area;save.pos=herePos();saveGame();storyLast={n,was:storyWhere()}}
 // ---------- which part you are at ----------
 function storyWhere(){const j=save.jobs||{},h=save.heist||{},c=save.ch2,id=
- c?{call:'fake',ask:'lakh',sent:'naag',banner:'ch2',meet:'meet',met:'job',shift:'shift',report:'report',gearcall:'gear',gear:'gear',plan:'ready'}[c.s]:
+ c?{call:'fake',ask:'lakh',sent:'naag',banner:'ch2',meet:'meet',met:'job',shift:'shift',report:'report',gearcall:'gear',gear:'gear',plan:'ready',plancall:'ready',brief:'plan2',posts:'posts',inside:'last',swap:'swap',away:'boom',boom:'boom',taken:'taken'}[c.s]:
  save.ch1Done?'fake':save.ch1Finished?'end1':h.stage>=2?'raid':h.pay?'gold':HR&&HR.chase?'chase':h.stage?'bank':
  save.motiTapu?(!save.padTour?'house':!j.called?'jobs':j.ramu===1?'jramu':j.ramu!==DONE?'shetty':j.salim===1?'jsalim':j.salim!==DONE?'bike':j.don===1?'jdon':j.don!==DONE?'pinto':j.back?'table':'back'):
  save.copsDone?'cross':save.atBoat?'boat':save.buntyMet||bt?'bunty':saved()?'train':

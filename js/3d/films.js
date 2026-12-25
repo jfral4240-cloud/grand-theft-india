@@ -122,5 +122,6 @@ const crash=now=>{const d=derailCut,w=WRECKS[WRECKS.length-1],len=dcLen();let T0
  let left=0;if(w&&s<3){V.filming=true;left=there(w.x,w.y,()=>V.settle(s===2&&!d.go?50:7));V.filming=false}   // the street gets built while the first two shots play
  if(s===2&&!d.go){if(left>0&&performance.now()-(d.held=d.held||performance.now())<9000){d.at=performance.now()-(a+.001)*1000;V.frameIn();V.clear();V.wash('#000');x.restore();return true}d.go=1;d.at=performance.now()-a*1000;V.frameIn();V.clear();V.wash('#000');x.restore();return true}
  V.filming=true;try{if(s===0)aisle(d,tt,u,now);else if(s===1)tunnel(d,tt,u,now);else if(s===2){V.frameIn();burst(d,tt,u,t,V.dt)}else{V.frameIn();card(d,tt)}}finally{V.filming=false}return true};
-V.film=now=>{try{return derailCut?crash(now):voyage?trip(now):false}catch(e){V.filming=false;V.lastErr=e;console.error(e);V.noFilm=1;C.shot=null;return false}};
+Object.assign(V.filmKit,{look,skip,blast,sparks,sea,onSea,lite});   // and the call centre's film (js/3d/naag3.js)
+V.film=now=>{try{return derailCut?crash(now):voyage?trip(now):ngCut&&V.ngFilm?V.ngFilm(now):false}catch(e){V.filming=false;V.lastErr=e;console.error(e);V.noFilm=1;C.shot=null;return false}};
 })();

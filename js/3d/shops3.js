@@ -196,5 +196,5 @@ V.scenes.shop=t=>{const now=performance.now();moveKeeper(paused?0:Math.min(.05,(
  let d,key;if(own){key=own.key?own.key(m):m.word;d=REC.get(m);if(!d||d.k!==key){d=own.make(m);d.k=key;REC.set(m,d)}}else{key='shop'+m.word+(m.prem?'*':'')+(inShop.name||'');d=REC.get(m);if(!d||d.k!==key){d=shop3(m);d.k=key;REC.set(m,d)}}
  V.roomScene(key,d,{tick:()=>{walk();V.faceTick()},live:q=>{if(own)own.live(m,d,q);else shopLive(m,d,q);drawPlayer()},
   hud:q=>{if(salimCut)salimCutHud();else{thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();combatHud();joyDraw();V.buttons()}cheatsDraw();story(q);scamRaidHud()}},t)};
-V.kinds.shop=1;V.keeper3=keeper3;V.shopBits={street,grid,caseTop,poster,cross,man,talkHands,lean};
+V.kinds.shop=1;V.keeper3=keeper3;V.keeperLook=keeperLook;V.shopBits={street,grid,caseTop,poster,cross,man,talkHands,lean};
 })();

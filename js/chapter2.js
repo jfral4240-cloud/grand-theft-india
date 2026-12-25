@@ -13,6 +13,7 @@
 //   -> shift (first shift done: Bunty's call is due) -> report (go and tell the crew) -> gear (buy the AK-47 under the counter
 //   at Chor Bazaar Arms in Parel, and three med kits at any hospital: js/medkit.js) -> plan. A save that reached plan before
 //   the gear talk existed goes to gearcall: Bunty rings and says the same on the phone. c.gun and c.kits tick off the two.
+// What comes after plan (the four guard posts, the C4 on Vicky's desk, SAFE-NET blown up) is in js/naag.js.
 // save.chapter becomes 2 at the banner, which also unlocks the call centre's doors.
 const CH2_ASK=100000;
 const ch2=()=>save.ch2||null;
@@ -72,7 +73,7 @@ const GEAR_CALL=[['BUNTY','Kevin. One more thing before we start anything with t
  ['BUNTY','And Pappu says med kits. Proper ones, from a hospital. Three at least. Keep them on you and patch up in the middle of a fight.'],
  ['YOU','An AK from Chor Bazaar, three med kits from a hospital. Got it.']];
 const GEAR_KITS=3;
-const akForSale=()=>{const c=ch2();return !!c&&['gearcall','gear','plan'].includes(c.s)};   // Chor Bazaar Arms brings out the AK (js/shops.js)
+const akForSale=()=>{const c=ch2();return !!c&&['gearcall','gear','plan','plancall','brief',...NG_STEPS].includes(c.s)};   // Chor Bazaar Arms brings out the AK (js/shops.js)
 const CREW_MEET=[['YOU','Bunty. Did you call me this morning?'],
  ['BUNTY','Call you? I have been asleep since the police boat left. Why?'],
  ['YOU','Someone on your number said the inspector\'s boss wanted a lakh. I sent it. Then he called back laughing. Naag Syndicate.'],
@@ -176,7 +177,7 @@ const CH2_STAY=['Bunty: Nobody leaves this island until we have talked. The tabl
  if(c.s==='report')return area==='island'||area==='motihome'||area==='academy'?'CHAPTER 2: TELL THE CREW AT THE TABLE HOW SAFE-NET WORKS':'CHAPTER 2: BACK TO MOTI TAPU · THE CREW IS WAITING';
  if(c.s==='gearcall')return area==='shop'?'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE':"CHAPTER 2: BUNTY'S CALLING";
  if(c.s==='gear')return 'CHAPTER 2: GEAR UP · '+gearLeft().join(' · ');
- return 'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE · COMING SOON'}}
+ return 'CHAPTER 2: THE TURF WAR WITH THE NAAG SYNDICATE'}}
 {const j0=jobBlips;jobBlips=function(){const out=j0(),c=ch2();if(c&&c.s==='met'&&!scSave().shifts)out.push([CALLC.door,'job','CHAPTER 2: SAFE-NET GLOBAL']);
  if(c&&c.s==='gear'&&MAIN){if(!c.gun){const g=MAIN.shops.find(s=>s.name==='CHOR BAZAAR ARMS');if(g)out.push([g,'job','CHAPTER 2: THE AK-47'])}   // the gun shop, and the nearest hospital
   if(!c.kits){const h=MAIN.clinics.map(q=>q.shop).filter(Boolean).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(h&&area==='dharavi')out.push([h,'job','CHAPTER 2: MED KITS'])

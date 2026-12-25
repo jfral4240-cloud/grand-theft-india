@@ -181,7 +181,7 @@ function shopScreen(){
  if(age<2.6){x.save();x.globalAlpha=cl((2.6-age)/.4);label(shop.said,640,foot-14,19,shop.ok?'#7ff0ad':'#ff6a4a');label(shop.tried,640,foot+12,14,'#e8dcc0');x.restore()}
  else label(keyOrTap('ENTER OR TAP: BUY   ·   ESC: LEAVE','TAP: BUY   ·   ✕: LEAVE'),640,foot,15,'#e8dcc0')}
 function shopPrompt(){                 // "E: SHOP" over the stall you are standing at
- const s=nearShop();if(!s||paused)return;const name=s.name||STOCK[stallWord(s)][0],txt=stallWord(s)==='CARS'&&!dealerOpen()?name+' · OPENING SOON':stallWord(s)==='CALLS'&&!scamOpen()?name+' · LOCKED UNTIL CHAPTER 2':K('E')+(hasInside(s)?': GO IN · ':': SHOP · ')+name,q=V3.onScreen(s.x,s.y,2.1),px=V3.on?Math.max(200,Math.min(W-200,q.behind?640:q.x)):q.x,py=V3.on?Math.max(150,Math.min(H-220,q.behind?300:q.y)):q.y-80;
+ const s=nearShop();if(!s||paused)return;const name=s.name||STOCK[stallWord(s)][0],txt=stallWord(s)==='CARS'&&!dealerOpen()?name+' · OPENING SOON':stallWord(s)==='CALLS'&&scamOpen()&&ngShut()?name+' · '+ngShut()[0]:stallWord(s)==='CALLS'&&!scamOpen()?name+' · LOCKED UNTIL CHAPTER 2':K('E')+(hasInside(s)?': GO IN · ':': SHOP · ')+name,q=V3.onScreen(s.x,s.y,2.1),px=V3.on?Math.max(200,Math.min(W-200,q.behind?640:q.x)):q.x,py=V3.on?Math.max(150,Math.min(H-220,q.behind?300:q.y)):q.y-80;
  x.font='bold 16px system-ui,sans-serif';const w=x.measureText(txt).width+GAP*1.5;rect(px-w/2,py-16,w,32,'rgba(0,0,0,.78)');
  x.strokeStyle='#b8903f';x.lineWidth=2;x.strokeRect(px-w/2,py-16,w,32);label(txt,px,py+6,16,'#ffe7a8')}
 const shopTapAt=(px,py)=>{if(area==='shop')return atCounter()?inShop:null;const s=nearShop();if(!s)return null;const q=V3.onScreen(s.x,s.y,1.5);return Math.hypot(px-q.x,py-q.y)<(V3.on?170:110)?s:null};

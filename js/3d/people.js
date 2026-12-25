@@ -206,8 +206,8 @@ function one(q,row){const {key,x,y,ang,look,o}=q,t=V.time,D=dress(look);let S=st
  return D}
 const pm=new T.Matrix4();
 V.folkEnd=()=>{if(!meshes)init();Q.sort((a,b)=>a.d-b.d);const n=Math.min(Q.length,V.q.people,MAXP),near=V.q.people>90?24:V.q.people>60?17:11;const N=[0,0,0,0,0],add=(k,r)=>{meshes[k].userData.r.array[N[k]++]=r};V.cam.getWorldDirection(v0);let r=0,used=0,last=0;
- for(let i=0;i<Q.length&&used<n;i++){const q=Q[i];last=q.d;if(q.d>9){const dx=q.x*U-V.cam.position.x,dz=q.y*U-V.cam.position.z;if((dx*v0.x+dz*v0.z)/q.d<-.1)continue}used++;const e=q.o.root,see=q.o.first||q.d<4?7:e?V.sees(e[12],e[13]+1,e[14],2.2):V.sees(q.x*U,(q.o.h||0)+(V.floorAt&&!q.o.abs?V.floorAt(q.x,q.y):0)+1,q.y*U,1.9);if(!see)continue;
-  one(q,r);const hi=q.d<near||q.o.fine;if(see&1)add(hi?0:1,r);if(see&2)add(q.d<5?2:3,r);if(see&4)add(4,r);r++}
+ for(let i=0;i<Q.length&&used<n;i++){const q=Q[i];last=q.d;if(q.d>9){const dx=q.x*U-V.cam.position.x,dz=q.y*U-V.cam.position.z;if((dx*v0.x+dz*v0.z)/q.d<-.1)continue}used++;const e=q.o.root,see=q.o.first||q.d<4?7:e?V.sees(e[12],e[13]+1,e[14],2.2):V.sees(q.x*U,(q.o.h||0)+(V.floorAt&&!q.o.abs?V.floorAt(q.x,q.y):0)+1,q.y*U,1.9);if(!see||q.o.under&&q.d>5&&!(see&1))continue;
+  one(q,r);const sh=!q.o.under||q.d<5,hi=q.d<(q.o.under?Math.min(near,9):near)||q.o.fine;if(see&1)add(hi?0:1,r);if(sh&&see&2)add(q.d<5?2:3,r);if(sh&&see&4)add(4,r);r++}   // (under: somebody under a roof, whose shadow nobody sees)
  crowdR=used>=Math.min(V.q.people,MAXP)?last*1.25+6:Math.max(30,crowdR*1.6);if(crowdR>400)crowdR=1e9;
  N.forEach((k,i)=>{const o=meshes[i];o.geometry.instanceCount=k;o.visible=k>0;if(k)o.userData.r.needsUpdate=true});if(r)tex.needsUpdate=true;V.folk=r};
 // ---------- on a motorbike, or at the bars of an auto ----------

@@ -557,7 +557,7 @@ function minimap(){if(call.phase==='talk')return;const {a,b}=miniBox(),vw=MINI.w
  for(const [s,kind] of CORNER_BLIPS){const gx=a+(s.x-sx)*k,gy=b+(s.y-sy)*k;if(gx>a+8&&gx<a+MINI.w-8&&gy>b+8&&gy<b+MINI.h-8)blip(gx,gy,7,kind)}   // the corner shops, only when they are close
  x.save();x.translate(a+(P.x-sx)*k,b+(P.y-sy)*k);x.rotate(dir);poly([[9,0],[-6,-6],[-6,6]],'#7ff0ad');x.restore();
  label(byTouch()?(touchOn('map')?'TAP: MAP':''):K('N')+': MAP',a+MINI.w-6,b+MINI.h-6,11,'rgba(255,244,214,.85)','right')}
-const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261225a';
+const CITY=new Image();CITY.src='assets/mumbai-map.webp?v=20261225b';
 let mapFromHud=false,mapView='dharavi';
 // ---------- the full map: the street map zooms (wheel, pinch, + and -, R2/L2) and pans (drag, arrows, left stick) ----------
 // As you zoom in it gets sharper: the part in view is painted again at screen resolution once you stop (paintMap), and
@@ -788,9 +788,10 @@ function dharavi(t){
  if(typeof drawLodgeLive==='function')drawLodgeLive(wt);
  drawBlasts(wt);
  if(Math.hypot(P.x-OUTSIDE.x,P.y-OUTSIDE.y)<260&&!save.homeMoved)gt('HOME',(HOME_DOOR.l+HOME_DOOR.r)/2,HOME.y+HOME.h-60,26,'#f1d58a');
+ if(typeof rlDraw==='function')rlDraw();
  x.restore();
  drawPlayer();
- x.save();x.translate(-camX,-camY);G=x;roadFurniture(wt);drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
+ x.save();x.translate(-camX,-camY);G=x;if(typeof rlOver==='function')rlOver();roadFurniture(wt);drawOverhead(wt);govandiOverhead();drawMetro(wt);mainlandStations();x.restore();G=null;
  {const sun=x.createLinearGradient(0,0,W,H),k=1-darkness();sun.addColorStop(0,`rgba(255,215,140,${.12*k})`);sun.addColorStop(1,`rgba(40,20,10,${.18*k})`);x.fillStyle=sun;x.fillRect(0,0,W,H)}skyLight('street');   // the time of day (js/daynight.js)
  if(salimCut)salimCutHud();else{shopPrompt();lodgePrompt();thoughtBubble();statusBox();fxHud();staminaBar();pickupCard();minimap();vehicleHud();combatHud();joyDraw();valetHud()}worliHud();cheatsDraw();   // salimCut: a cutscene talk (Bunty at Worli Dock: js/bunty.js)
  buntyLeashHud();story(t);

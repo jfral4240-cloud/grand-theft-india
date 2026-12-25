@@ -74,15 +74,15 @@ function rnElbow(n){const [a,b]=n.arms,qa=a.road,qb=b.road;if([qa,qb].some(q=>q.
 function rnTurns(x,y){const out=[];for(const n of NET.nodes)if(n.elb&&Math.hypot(n.x-x,n.y-y)<n.elb.T+600){const q=rnProj(n.elb.c,x,y),r=n.arms.reduce((b,a)=>a.road.cw>b.cw?a.road:b,n.arms[0].road);if(q.s>5&&q.s<lenOf(n.elb.c)-5)out.push({...q,h:r.cw/2,k:r.kerb})}
  for(const p of NET.roads)if(p.mroad&&p.mroad.pts.length<p.pts.length){const q=rnProj(p.pts,x,y);if(q.d<p.w)out.push({...q,h:p.cw/2,k:p.kerb})}return out}
 const RN_ISLAND=330,RN_RING=520,RN_OUTER=700;   // a roundabout: the island, the middle of the lane round it, the outside of the tarmac
-function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
+function roadNetBuild(){if(!MAIN||!GOV)return;railPrep();const r=prng(6060),R=[];   // (railPrep: js/railroads.js makes room for the street railway)
  const rectLine=q=>q.v?[[q.x+q.w/2,q.y],[q.x+q.w/2,q.y+q.h]]:[[q.x,q.y+q.h/2],[q.x+q.w,q.y+q.h/2]];
  const clipTo=(pts,poly)=>{const [a,b]=pts,L=Math.hypot(b[0]-a[0],b[1]-a[1]),at=s=>[a[0]+(b[0]-a[0])*s/L,a[1]+(b[1]-a[1])*s/L];let s0=-1,s1=-1;
   for(let s=0;s<=L;s+=40){const p=at(s);if(inPoly(poly,p[0],p[1])){if(s0<0)s0=s;s1=s}}return s0<0||s1-s0<500?null:[at(s0),at(s1)]};
  const lane=(cw,med)=>(med||0)/2+(cw-(med||0))/4;   // the middle of the left-hand half of the carriageway
- for(const rd of [...MROADS,...(SOUTH?SROADS:[])]){if(rd.kind)continue;const cw=rd.w-150;R.push({pts:rd.pts.map(p=>p.slice()),w:rd.w,cw,kerb:75,median:0,lane:lane(cw,0),zone:'main',style:'main',name:rd.name,mroad:rd,sobo:rd.sobo?1:0})}
+ for(const rd of [...MROADS,...(SOUTH?SROADS:[])]){if(rd.kind)continue;const cw=rd.w-150;const med=rd.rail?RL.A*2:0;R.push({pts:rd.pts.map(p=>p.slice()),w:rd.w,cw,kerb:75,median:med,rail:rd.rail,lawn:rd.rail,lane:lane(cw,med),zone:'main',style:'main',name:rd.name,mroad:rd,sobo:rd.sobo?1:0})}
  for(const T of MAIN.towns)for(const q of T.roads){const pts=clipTo(rectLine(q),T.poly);if(!pts)continue;const w=q.v?q.w:q.h,cw=w-q.kerb*2;
-  R.push({pts,w,cw,kerb:q.kerb,median:q.median,light:q.light?1:0,jam:q.jam?1:0,lane:lane(cw,q.median),zone:T.key,style:T.style,name:q.name,q,town:T})}
- for(const q of GOV.roads){const w=q.v?q.w:q.h,cw=w-q.kerb*2;R.push({pts:rectLine(q),w,cw,kerb:q.kerb,median:q.median,light:q.light?1:0,lane:lane(cw,q.median),zone:'gov',style:'gov',name:q.name,q})}
+  R.push({pts,w,cw,kerb:q.kerb,median:q.median,rail:q.rail,lawn:q.rail,light:q.light?1:0,jam:q.jam?1:0,lane:lane(cw,q.median),zone:T.key,style:T.style,name:q.name,q,town:T})}
+ for(const q of GOV.roads){const w=q.v?q.w:q.h,cw=w-q.kerb*2;R.push({pts:rectLine(q),w,cw,kerb:q.kerb,median:q.median,rail:q.rail,lawn:q.rail,light:q.light?1:0,lane:lane(cw,q.median),zone:'gov',style:'gov',name:q.name,q})}
  R.forEach((p,i)=>{p.id=i;p.len=lenOf(p.pts)});
  // 1. where roads meet: crossings, a road ending on another, a bend two roads share
  const cand=[];
@@ -118,6 +118,7 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
  const major=q=>!q.light&&q.cw>=640;
  const towns=MAIN.towns.map(T=>T.poly);
  const roomFor=n=>{   // a roundabout needs open ground round the junction: no buildings, no other junction close by
+  if(n.arms.some(a=>a.road.rail))return false;   // (a tram cannot go round an island)
   if(NET.nodes.some(o=>o!==n&&o.arms.length>1&&Math.hypot(o.x-n.x,o.y-n.y)<3200))return false;
   if(towns.some(P=>inPoly(P,n.x,n.y)||P.some(p=>Math.hypot(p[0]-n.x,p[1]-n.y)<2500))||inGovandi(n.x,n.y))return false;
   if(MAIN.flyover&&Math.abs(n.y-MAIN.flyover.y)<1500&&n.x>MAIN.flyover.x0-1500&&n.x<MAIN.flyover.x1+1500)return false;
@@ -179,8 +180,9 @@ function roadNetBuild(){if(!MAIN||!GOV)return;const r=prng(6060),R=[];
   else{a.kp=a.km=q.kerb;(E.run=[]).push([rnArmPt(n,a,q.kerb,-q.cw/2),rnArmPt(n,a,q.kerb,q.cw/2)])}
   if(room){fillCircle(cx,cy,R,0);if(E.ext)fillCapsule(n.x,n.y,cx,cy,q.w/2,0)}
   const m=R+60;add({x:cx-m,y:cy-m,w:m*2,h:m*2,layer:7.385,road:1,draw:()=>rnDrawEnd(E)})}
+ railPlan(R);   // the tracks, their stops and the level crossings (js/railroads.js)
  // 6c. a median stops short of junctions, of the end of its road and of where the road runs into another one
- for(const q of R)if(q.median){const e=[[-1e3,130],[q.len-130,q.len+1e3]];for(const n of NET.nodes)if(n.arms.length===1&&n.arms[0].road===q){const s=rnProj(q.pts,n.x,n.y).s;e.push([s-700,s+700])}q.med=rnPieces(0,q.len,[...q.gaps.map(([u,v])=>[u-q.median/2-15,v+q.median/2+15]),...e]).filter(([u,v])=>v-u>240)}
+ for(const q of R)if(q.median){const e=[[-1e3,130],[q.len-130,q.len+1e3]];for(const n of NET.nodes)if(n.arms.length===1&&n.arms[0].road===q){const s=rnProj(q.pts,n.x,n.y).s;e.push([s-700,s+700])}q.med=rnPieces(0,q.len,[...[...q.gaps,...(q.rail?q.rail.cuts:[])].map(([u,v])=>[u-q.median/2-15,v+q.median/2+15]),...e]).filter(([u,v])=>v-u>240)}
  // 6d. nobody strolls down the middle of a bend: those who were on the footpath there step back onto it
  for(const p of PEOPLE)if(p.a&&p.b)for(const k of ['a','b'])for(const q of rnTurns(p[k].x,p[k].y)){const e=p[k];const o=q.d<q.h+12&&q.d>q.h-300?q.h+Math.min(45,q.k*.5):0;if(!o)continue;const f=q.d>1?o/q.d:0,x=q.x+(e.x-q.x)*f,y=q.y+(e.y-q.y)*f;if(f&&!worldBlocked(x,y,18))p[k]={...e,x,y}}
  // 7. the vehicles, spread along every lane
@@ -223,7 +225,8 @@ function rnRecycle(c,dt,p,grid,CELL2){if(c.fuse||c.coming||c.free)return;
 function rnLane(e,dir){let ln=e.lanes[dir];if(ln)return ln;   // one direction's lane along an edge, from stop line to stop line
  const from=dir>0?e.a:e.b,to=dir>0?e.b:e.a,af=from.arms.find(a=>a.edge===e&&a.dir===dir),at=to.arms.find(a=>a.edge===e&&a.dir===-dir);
  const pts=dir>0?e.pts:e.pts.slice().reverse();let r0=af?af.rd||af.r:0,r1=at?at.rd||at.r:0;if(r0+r1>e.len-60){const k=(e.len-60)/(r0+r1);r0*=k;r1*=k}
- ln=rnOffset(rnSub(pts,r0,e.len-r1),e.road.lane);let sharp=0;for(let i=1;i<ln.length-1;i++)sharp=Math.max(sharp,Math.abs(rnWrap(Math.atan2(ln[i+1][1]-ln[i][1],ln[i+1][0]-ln[i][0])-Math.atan2(ln[i][1]-ln[i-1][1],ln[i][0]-ln[i-1][0]))));
+ if(e.road.rail&&e.road.rail.spans.length){const q=e.road,a=rnProj(q.pts,...e.pts[0]).s,b=rnProj(q.pts,...e.pts[e.pts.length-1]).s;ln=dir>0?railOffset(q,q.lane,a+r0,b-r1):railOffset(q,-q.lane,a+r1,b-r0).reverse()}   // round the stops of the street railway
+ else ln=rnOffset(rnSub(pts,r0,e.len-r1),e.road.lane);let sharp=0;for(let i=1;i<ln.length-1;i++)sharp=Math.max(sharp,Math.abs(rnWrap(Math.atan2(ln[i+1][1]-ln[i][1],ln[i+1][0]-ln[i][0])-Math.atan2(ln[i][1]-ln[i-1][1],ln[i][0]-ln[i-1][0]))));
  if(sharp>.2)ln=roundRoute(ln,700);return e.lanes[dir]=ln}
 function rnChoose(c,N,ain,rand=Math.random){   // which way to go at a junction: mostly straight on, never back the way it came unless it has to
  const lightK=c.k==='auto'||c.k==='bike',inA=N.arms[ain];let opts=[];
@@ -246,6 +249,7 @@ function rnLeg(N,ain,aout){const key=N.id+':'+ain+':'+aout;let L=NET.legs.get(ke
  const pts=rnSpeeds([...inL,...turn.slice(1)]);
  const dh=ain===aout?1:rnWrap(B.ang-A.ang-Math.PI);
  Object.assign(L,{pts,inL,outL,len:lenOf(pts),stopS:lenOf(inL),node:N,ain,aout,turn:dh<-.45?-1:dh>.45?1:0,sf:A.edge.road.style==='blr'?.6:A.edge.road.light&&A.edge.road.zone==='gov'?.8:1});
+ if(N.rx||A.edge.road.mid)railLeg(L);   // does it cross the tracks?
  NET.legs.set(key,L);return L}
 function rnNext(c){const L=c.leg,B=L.node.arms[L.aout],e=B.edge,dir=B.dir,N=dir>0?e.b:e.a,ain=N.arms.findIndex(a=>a.edge===e&&a.dir===-dir);return rnLeg(N,ain,rnChoose(c,N,ain))}
 function rnLight(N,g){const T=N.green+N.amber+N.red,tt=(ROADT+N.off)%(T*N.groups),slot=Math.floor(tt/T),w=tt-slot*T;return slot!==g?'r':w<N.green?'g':w<N.green+N.amber?'a':'r'}
@@ -305,6 +309,7 @@ function roadTraffic(dt){if(!GOV||!NET)return;ROADT+=dt;const cars=GOV.cars;
     slow(g-70,mine(o,q.ang,o.wrecked?0:o.cur||0))}}
   let hold=1e9;
   if(L&&L.node.ctl&&!c.wrecked){const dS=L.stopS-c.s;if(dS>0&&dS<1400&&!rnMayGo(c,L,dS)){hold=L.stopS-c.l/2-30;slow(hold-c.s,0)}}   // easing up to the stop line, and never past it
+  if(L&&L.rx&&L.rx.length&&!c.wrecked)hold=railHold(c,L,hold,slow,room,want);   // a level crossing: wait for the train, and never stop on the track
   let cur=was;if(want<was)cur=Math.max(want,was-Math.max(480,Math.min(RN_HARD,need*1.25))*dt1);else cur=Math.min(want,was+(RN_PULL[c.k]||280)*(1-.5*Math.min(1,was/top))*dt1);
   if(want<14&&cur<14)cur=0;c.cur=cur;
   c.stuck=blocked&&!forMe&&cur<30?(c.stuck||0)+dt1:0;c.honk=forMe&&!c.wrecked&&cur<60;

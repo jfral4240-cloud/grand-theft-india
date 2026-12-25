@@ -48,7 +48,7 @@ function lampsBuild(){if(LAMPS||typeof NET==='undefined'||!NET)return;LAMPS=[];
  for(const e of NET.edges){const q=e.road;if(q.mroad&&q.mroad.bridge)continue;const half=q.w/2,end=Math.max(q.w/2+350,500);let i=0;
   for(let s=end;s<e.len-end;s+=1100,i++){const p=along(e.pts,s),o=i%2?1:-1,nx=-Math.sin(p.ang)*o,ny=Math.cos(p.ang)*o;
    if(Math.hypot(p.x-e.a.x,p.y-e.a.y)<end||Math.hypot(p.x-e.b.x,p.y-e.b.y)<end)continue;
-   const bx=p.x+nx*(half-(q.kerb||75)*.4),by=p.y+ny*(half-(q.kerb||75)*.4),hx=p.x+nx*(q.cw/2-40),hy=p.y+ny*(q.cw/2-40);
+   const wide=d=>q.rail?railShift(q,rnProj(q.pts,p.x,p.y).s,d):d,f=wide(half)-(q.kerb||75)*.4,h=wide(q.cw/2)-40,bx=p.x+nx*f,by=p.y+ny*f,hx=p.x+nx*h,hy=p.y+ny*h;   // (wide: round the stops of the street railway, js/railroads.js)
    if(near(hx,hy,500)||worldBlocked(bx,by,8))continue;add(bx,by,hx,hy,1)}}
  if(typeof SEA_LINK!=='undefined'&&SOUTH){const L=SEA_LINK.pts;for(let k=1;k<L.length;k++){const [a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b);if(!len)continue;const ux=(c-a)/len,uy=(d-b)/len,nx=-uy,ny=ux;
   for(let s=300;s<len;s+=900)for(const o of [-1,1]){const x=a+ux*s+nx*o*520,y=b+uy*s+ny*o*520;add(x,y,x-nx*o*40,y-ny*o*40,0)}}}

@@ -9,7 +9,8 @@ const DIRS={WESTERN:{col:'#e8452c',n:'VIRAR',s:'CHURCHGATE'},CENTRAL:{col:'#2f7b
 const RIDE_LINES={WESTERN:['slWorli','slDhobi','metro','mlJuhu','mlAppa'],CENTRAL:['slCST','slCrawford','slAntop','metro','mlAirport','mlFilmi'],HARBOUR:['slCST','slAntop','govandi','mlBehram','mlJari'],NORTHERN:['mlAppa','mlFilmi','mlJari'],COASTAL:['slCST','slMarine','slDhobi']};   // sl*: the south (js/south.js)
 const PLAT_H=480,ISLE_H=860,TRK_H=290,SUB_D=2.95;   // how deep a platform is, one with a track on both sides, a track; metres down to the subway
 const wellLevel=(w,y)=>{const a=w.up&&w.down?w.y+w.h/2:w.up?w.y+w.h-60:w.y+60,u=w.up?(a-60-y)/(a-60-w.y):0,d=w.down?(y-a-60)/(w.y+w.h-a-60):0;return Math.max(0,Math.min(1,Math.max(u,d)))};   // how far down the stairs this is: 0 on the platform (and the landing), 1 at the bottom
-const stationLevel=(s,a,b)=>{const q=s.bridges&&s.bridges[0];if(!q||a<q.x||a>q.x+q.w)return 0;for(const w of s.wells)if(b>=w.y&&b<=w.y+w.h)return -SUB_D*wellLevel(w,b);return b>q.y&&b<q.y+q.h?-SUB_D:0};   // the height of the floor, in metres
+const stationLevel=(s,a,b)=>{const up=upLevel(s,a,b);if(up)return up;const q=s.bridges&&s.bridges[0];if(!q||a<q.x||a>q.x+q.w)return 0;for(const w of s.wells)if(b>=w.y&&b<=w.y+w.h)return -SUB_D*wellLevel(w,b);return b>q.y&&b<q.y+q.h?-SUB_D:0};
+const UP_H=2.1,upLevel=(s,a,b)=>{const q=s.up;return q&&a>q.x-2&&a<q.x+q.w+2&&b<s.wallY+300&&b>q.y-60?UP_H*Math.max(0,Math.min(1,(s.wallY+300-b)/(s.wallY+250-q.y))):0};   // the stairs up to the street line: how high you are on them   // the height of the floor, in metres
 function newStation(o){return{solids:[],tracks:[],platforms:[],faces:[],hanging:[],zones:[],areas:[],people:[],walkers:[],bridges:[],wells:[],escalators:[],...o}}
 const STATIONS={
  metro:newStation({name:'DHARAVI METRO',hub:'DHARAVI',w:3000,exit:{l:1350,r:1650}}),
@@ -47,8 +48,9 @@ function buildStation(s,c){s.cfg=c;s.sign=c.sign;s.key=c.key;
  tr.slice().reverse().forEach((t,i)=>{t.num=i+1;   // number the faces from the booking-hall end, as the platforms are numbered
   const p=t.side==='up'?s.platforms.find(q=>q.below===t):s.platforms.find(q=>q.above===t);t.plat=p;s.faces.push(t)});
  s.solids.push({x:0,y:0,w:s.w,h:60});
- solidsOutside(s,{x:ST_WALL,y:wallY,w:s.w-ST_WALL*2,h:300},[{x:1350,w:300}]);   // the wall between the platforms and the booking hall, with a passage
- addGates(s,gatesY,ST_WALL,s.w-ST_WALL,[[1260,1350],[1420,1510],[1580,1740]]);
+ const rl=typeof RL!=='undefined'&&RL.stops.find(t=>t.old===c.key);if(rl)s.up={x:2060,y:wallY+40,w:250,h:260,stop:rl};   // the street line (js/streetrail.js) stops outside: a second set of gates, and stairs up
+ solidsOutside(s,{x:ST_WALL,y:wallY,w:s.w-ST_WALL*2,h:300},[{x:1350,w:300},...(rl?[{x:s.up.x,w:s.up.w}]:[])]);if(rl)s.solids.push({x:s.up.x,y:wallY,w:s.up.w,h:40},{x:1890,y:wallY+300,w:20,h:100});   // the wall between the platforms and the booking hall, with a passage
+ addGates(s,gatesY,ST_WALL,s.w-ST_WALL,[[1260,1350],[1420,1510],[1580,1740],...(rl?[[2060,2150],[2220,2310]]:[])]);
  s.office={x:ST_WALL,y:gatesY+80,w:360,h:380};s.machines={x:s.w-ST_WALL-260,y:gatesY+100,w:260,h:340};s.solids.push(s.office,s.machines);
  s.benches=[];s.lamps=[];
  for(const p of s.platforms){const cy=p.y+p.h/2;
@@ -61,7 +63,7 @@ function buildStation(s,c){s.cfg=c;s.sign=c.sign;s.key=c.key;
   const two=p.above&&p.below&&p.above.plat===p&&p.below.plat===p,half=two?(up?{x:0,y:p.y+p.h/2,w:s.w,h:p.h/2}:{x:0,y:p.y,w:s.w,h:p.h/2}):{x:0,y:p.y,w:s.w,h:p.h};t.area=[half,'PLATFORM '+t.num];s.areas.push(t.area)}
  s.hallBoard=[1500,gatesY-60,760,[['TRAINS','#ffb020'],['','#40e070']]];s.hanging.push(s.hallBoard);
  s.zones.push([grow(s.office,90),'Booking clerk: "₹100 at the gates."'],[grow(s.machines,90),'The ATVM is working, for once.'],[grow(s.teaStall,80),'Shutters down. The chaiwala is out on the platforms, selling from a kettle.']);
- s.areas.push([{x:2300,y:tr[0].y,w:220,h:tr[tr.length-1].y+TRK_H-tr[0].y},'SUBWAY'],[{x:0,y:wallY,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:gatesY,w:s.w,h:s.h-gatesY},'BOOKING HALL']);
+ s.areas.push([{x:2300,y:tr[0].y,w:220,h:tr[tr.length-1].y+TRK_H-tr[0].y},'SUBWAY'],...(rl?[[{x:1900,y:wallY,w:s.w,h:400},'UP TO THE STREET LINE']]:[]),[{x:0,y:wallY,w:s.w,h:400},'TO PLATFORMS'],[{x:0,y:gatesY,w:s.w,h:s.h-gatesY},'BOOKING HALL']);
  for(const p of s.platforms){s.people.push({x:400+((p.y*7)%1800),y:p.y+p.h/2+70,ang:Math.PI/2,shirt:c.shirts[(p.y/10)%4|0],saree:p.y%3===0});
   s.walkers.push({a:{x:600,y:p.y+p.h/2-80},b:{x:2150,y:p.y+p.h/2-80},shirt:c.shirts[((p.y/10)+1)%4|0],v:35+(p.y%20)})}
  s.people.push({x:1500,y:gatesY+80,ang:Math.PI/2,shirt:'#3a4a6a'});s.walkers.push({a:{x:400,y:gatesY+300},b:{x:2500,y:gatesY+300},shirt:c.shirts[2],v:45});
@@ -86,6 +88,7 @@ function stationOutside(key){   // where you come out on the street
  const st=STATIONS[key],d=st&&st.out?st.out:key==='govandi'?{x:GOV.stationDoor.x,y:GOV.stationDoor.y+260,dir:Math.PI/2}:{x:STATION_DOOR.x+120,y:STATION_DOOR.y,dir:0};   // just outside Dharavi Metro, clear of the pillar
  for(let r=0;r<600;r+=20)for(let g=0;g<6.28;g+=.4){const px=d.x+Math.cos(g)*r,py=d.y+Math.sin(g)*r;if(!worldBlocked(px,py))return{x:px,y:py,dir:d.dir}}return d}
 function stationDoorCheck(){const s=stationOf();if(s.isTrain){cabCheck();return}if(gateCheck(s))return;if(boardCheck(s))return;
+ if(s.up&&P.x>s.up.x&&P.x<s.up.x+s.up.w&&P.y<s.up.y+75){rlUpstairs(s);return}   // out on the street line's platform
  if(P.y>s.h-ST_WALL-R+6&&P.x>s.exit.l&&P.x<s.exit.r){goThrough('dharavi');return}
  const z=s.zones.find(([q])=>inside(P.x,P.y,q));if(z&&!thought)think(z[1],3200)}
 function stationPlace(){const s=stationOf();if(s.isTrain)return trainPlace();const a=s.areas.find(([q])=>inside(P.x,P.y,q));return s.name+' · '+(a?a[1]:'STATION')}
@@ -140,8 +143,10 @@ function drawStation(s){const c=s.cfg;
  for(const q of s.solids.filter(q=>q.y===s.wallY))gr(q.x,q.y,q.w,q.h,'#5d5952');
  gr(1350,s.wallY,300,400,'#a8a296');dirSign(1360,s.wallY+20,280,'↑ PLATFORMS '+(s.faces.length>2?'1–'+s.faces.length:'1 & 2'),'#1c2f6a');
  gr(ST_WALL,s.wallY+300,s.w-ST_WALL*2,s.h-s.wallY-300-ST_WALL,'#9c968a');for(let i=0;i<160;i++){const q=i*3.3;gr(ST_WALL+rnd(q)*(s.w-80),s.wallY+320+rnd(q+.4)*600,10,6,'rgba(110,52,20,.22)')}
- drawGatesLine(s);drawOffice(s.office,'BOOKING OFFICE · तिकीट घर');drawMachines(s.machines,'ATVM');
+ if(s.up)drawUp(s);drawGatesLine(s);drawOffice(s.office,'BOOKING OFFICE · तिकीट घर');drawMachines(s.machines,'ATVM');
  stationWalls(s);gt('WAY OUT ↓',(s.exit.l+s.exit.r)/2,s.h-80,34,'#ffd030')}
+function drawUp(s){const u=s.up,c=u.stop.L.col;gr(u.x,s.wallY+40,u.w,260,'#a8a296');for(let i=0;i<13;i++){const v=150+i*8;gr(u.x,s.wallY+280-i*20,u.w,20,`rgb(${v},${v-4},${v-14})`);gr(u.x,s.wallY+298-i*20,u.w,3,'rgba(0,0,0,.35)')}   // the stairs up into the daylight
+ for(const o of [0,u.w-10])gr(u.x+o,s.wallY+40,10,260,'#6a6e72');gr(1890,s.wallY+300,20,100,'#5a5e64');dirSign(u.x-70,s.wallY-10,u.w+140,'STREET LINE ↑',c);gt(u.stop.L.id+' LINE · '+u.stop.L.stops.map(q=>q.name).filter(n=>n!==u.stop.name).join(' · '),u.x+u.w/2,s.wallY+338,20,'#3a342a','center',620)}
 function stationWalls(s){gr(0,0,ST_WALL,s.h,'#5d5952');gr(s.w-ST_WALL,0,ST_WALL,s.h,'#5d5952');gr(0,s.h-ST_WALL,s.exit.l,ST_WALL,'#5d5952');gr(s.exit.r,s.h-ST_WALL,s.w-s.exit.r,ST_WALL,'#5d5952');gr(s.exit.l,s.h-ST_WALL,s.exit.r-s.exit.l,ST_WALL,'#8a8478')}
 // built once the drawing helpers above exist; the mainland's at the bottom of this file
 buildStation(STATIONS.govandi,{key:'govandi',evade:{zone:.09,speed:1.9},sign:'गोवंडी GOVANDI',shirts:['#d98c2b','#6a4c93','#2f6f8f','#e8d6a8']});
@@ -175,7 +180,8 @@ function gateCheck(s){const g=s.gateLine,py=gatePrevY;gatePrevY=P.y;if(py===null
  P.y=below+2;gatePrevY=P.y;if(!freeRoam()){if(!thought)think('The gates are chained shut. "ALL SERVICES SUSPENDED." No trains for me yet.',3200);return true}
  openFare(s);return true}
 function openFare(s){if(paused)return;pauseGame();page='fare';fare={s,x:P.x,stage:'choose'}}
-function throughGates(){const g=fare.s.gateLine;P.y=g.y-R-4;gatePrevY=P.y}
+function gateBack(d){if(fare.s.back)fare.s.back(d);else P.y+=d;gatePrevY=P.y}   // (the gates of a street line stop see to it themselves: js/streetrail.js)
+function throughGates(){if(fare.s.through){fare.s.through();return}const g=fare.s.gateLine;P.y=g.y-R-4;gatePrevY=P.y}
 function endFare(msg,ms){page='main';resumeGame();fare=null;if(msg)think(msg,ms||3000)}
 function payFare(){if(save.money<FARE){fare.said="I don't have ₹100.";fare.saidAt=performance.now();return}
  save.money-=FARE;writeSave();throughGates();endFare(`Paid ₹${FARE}. The gate beeps open.`)}
@@ -184,13 +190,13 @@ function startEvade(){if(fare.s.banUntil>performance.now()){fare.said='The guard
 const evadePos=()=>{const q=((performance.now()-fare.t0)/1000*fare.s.cfg.evade.speed)%2;return q<1?q:2-q};   // the marker sweeps back and forth
 function jump(){const z=fare.s.cfg.evade.zone,hit=Math.abs(evadePos()-fare.zone)<=z/2;
  if(hit){throughGates();endFare('Over the gate. Nobody saw.');return}
- const fine=Math.min(FINE,save.money);save.money-=fine;fare.s.banUntil=performance.now()+20000;writeSave();P.y+=60;gatePrevY=P.y;
+ const fine=Math.min(FINE,save.money);save.money-=fine;fare.s.banUntil=performance.now()+20000;writeSave();gateBack(60);
  endFare(fine?`Caught! "Ticket nahi? Fine, ₹${FINE}." Lost ₹${fine}.`:'Caught! "Ticket nahi?" They threw me back.',3600)}
 function fareKey(k){
  if(fare.stage==='evade'){if([' ','enter','e','f'].includes(k))jump();return}
- if(['arrowleft','a','e','enter'].includes(k))payFare();else if(['arrowright','d','f'].includes(k))startEvade();else if(['escape','p','q'].includes(k)){P.y+=40;gatePrevY=P.y;endFare()}}
+ if(['arrowleft','a','e','enter'].includes(k))payFare();else if(['arrowright','d','f'].includes(k))startEvade();else if(['escape','p','q'].includes(k)){gateBack(40);endFare()}}
 function fareTap(px,py){if(fare.stage==='evade'){jump();return}
- if(Math.abs(py-380)<110&&Math.abs(px-(640-250))<220)payFare();else if(Math.abs(py-380)<110&&Math.abs(px-(640+250))<220)startEvade();else{P.y+=40;gatePrevY=P.y;endFare()}}
+ if(Math.abs(py-380)<110&&Math.abs(px-(640-250))<220)payFare();else if(Math.abs(py-380)<110&&Math.abs(px-(640+250))<220)startEvade();else{gateBack(40);endFare()}}
 function fareScreen(){rect(0,0,W,H,'rgba(8,5,2,.72)');panel(640-560,170,1120,400);
  if(fare.stage==='evade'){const z=fare.s.cfg.evade.zone,bx=240,bw=800,by=360;
   label('JUMP THE GATE',640,235,40,'#d8c98f');label(`${byTouch()?'Tap':'Press '+(usingPad?'✕':'SPACE (or tap)')} when the marker is in the green`,640,272,20,'#e8dcc0');

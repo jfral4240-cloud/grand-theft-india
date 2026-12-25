@@ -395,7 +395,7 @@ function wFitLabel(t,a,b,size,col,room){x.font=`bold ${size}px system-ui,sans-se
 function wantedHud(){const now=performance.now(),b=(now-WS.bustedAt)/1000;
  if(b<3.2){rect(0,0,W,H,`rgba(0,0,0,${b<.3?b/.3*.85:b>2.6?(3.2-b)/.6*.85:.85})`);if(b<2.8){label('BUSTED',640,360,72,'#5aa8ff');label(WS.fine?'Fine: '+rupees(WS.fine):'Let off with a warning',640,408,22,'#e8dcc0')}return}
  const lost=!WS.stars&&now-WS.lostAt<2800;if(!WS.stars&&!lost)return;
- const seen=wSeen(now),under=area==='station',onTrain=under&&stationOf().isTrain,k=.5+.5*Math.sin(now/110);
+ const seen=wSeen(now),under=area==='station',onTrain=under&&stationOf().isTrain||typeof rlRiding==='function'&&rlRiding(),k=.5+.5*Math.sin(now/110);
  if(WS.stars&&seen&&area==='dharavi'){const red=Math.floor(now/260)%2===0,a=.06+.05*WS.stars*k,col=red?`rgba(255,40,30,${a})`:`rgba(40,110,255,${a})`,e=12;rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}   // the screen edges flash while they can see you
  const D=WS.stars&&WS.desc,pop=Math.max(0,1-(now-WS.popAt)/500),pw=400,ph=D?118:92,px=GAP,py=hudY(ph,onTrain),fade=lost?Math.min(1,(2800-(now-WS.lostAt))/500):1;
  x.save();x.globalAlpha=fade;

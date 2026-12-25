@@ -11,11 +11,13 @@ const lines=()=>{const out=[],put=(line,s0,s1,w,sty,own)=>{if(s1-s0>30)out.push(
  for(const n of NET.nodes){const own=n.arms.map(a=>a.road);for(const c of n.cor||[])put(c.pts,0,lenOf(c.pts),22,n.sty,own);
   if(n.elb){const w=rnKw(own[0].cw>=own[1].cw?own[0]:own[1]);for(const l of [n.elb.L,n.elb.R])put(l,0,lenOf(l),w,n.sty,own)}}
  for(const E of NET.ends){if(E.ring)put(E.ring,0,lenOf(E.ring),18,E.q.style,[E.q]);for(const l of E.run||[])put(l,0,lenOf(l),18,E.q.style,[E.q])}
+ for(const L of RL.lines)for(const r of L.runs)if(r.kind==='res')for(const sd of [-1,1]){const p=rlPath(L,r.S0,r.S1,S=>sd*(rlHalf(L,S)-11));put(p,0,lenOf(p),22,'main',L.spans.map(s=>s.q))}   // either side of the street railway (js/railroads.js)
  return out};
 // where the kerb is let down: another road's tar, or a lane that comes out onto this road
 const gapsNear=(own,x,y,r)=>{const R=NET.roads.filter(q=>!own.includes(q)&&rnProj(q.pts,x,y).d<q.w/2+r),Q=own.flatMap(q=>q.town?q.town.lanes:q.zone==='gov'?GOV.lanes:[]).filter(l=>x>l.x-r&&x<l.x+l.w+r&&y>l.y-r&&y<l.y+l.h+r),
   S=LANE_AREAS.flatMap(A=>A.lanes).map(L=>({w:L.w,pts:L.pts.map(p=>[p.x,p.y])})).filter(L=>L.pts.length>1&&rnProj(L.pts,x,y).d<L.w/2+r);
- return R.length||Q.length||S.length?(a,b)=>R.some(q=>rnProj(q.pts,a,b).d<q.cw/2-4)||Q.some(l=>inside(a,b,l))||S.some(L=>rnProj(L.pts,a,b).d<L.w/2):null};
+ const T=own.some(q=>q.rail)||RL.lines.some(L=>rnProj(L.pts,x,y).d<r+200);   // and where the street railway leaves the road
+ return R.length||Q.length||S.length||T?(a,b)=>T&&RL.lines.some(L=>{const p=rnProj(L.pts,a,b);return p.d<180&&L.runs.some(r=>r.kind!=='res'&&!r.n&&p.s>=r.S0&&p.s<=r.S1)})||R.some(q=>rnProj(q.pts,a,b).d<q.cw/2-4)||Q.some(l=>inside(a,b,l))||S.some(L=>rnProj(L.pts,a,b).d<L.w/2):null};
 // ---------- the stones ----------
 const pt=(L,s)=>{const q=along(L,s);return[q.x,q.y,-Math.sin(q.ang),Math.cos(q.ang)]};
 const stones=(B,K,a,b)=>{const m=along(K.line,(a+b)/2),open=gapsNear(K.own,m.x,m.y,LEN*.6),cs=RN_KERB(K.sty),n0=Math.floor(a/60),n1=Math.ceil(b/60),h=K.w/2*U,shut=i=>{if(!open)return true;const q=along(K.line,Math.min(K.s1,(i+.5)*60));return!open(q.x,q.y)};B.mt('concrete').ao(.62,1);
@@ -28,7 +30,7 @@ const stones=(B,K,a,b)=>{const m=along(K.line,(a+b)/2),open=gapsNear(K.own,m.x,m
   p=q;on=now;now=next}B.ao(1)};
 // ---------- medians ----------
 const RIM=.13;
-const median=(B,q,a,b,p0,p1)=>{const R=q.pts,h=q.median/2*U,cs=RN_KERB(q.style),lux=q.style==='lux',ti=lux?.10:MH-.02,A=along(R,(a+b)/2),ang=A.ang,c=Math.cos(ang),n=Math.sin(ang);
+const median=(B,q,a,b,p0,p1)=>{const R=q.pts,h=q.median/2*U,cs=RN_KERB(q.style),lux=q.style==='lux'||q.lawn,ti=lux?.10:MH-.02,A=along(R,(a+b)/2),ang=A.ang,c=Math.cos(ang),n=Math.sin(ang);
  const P=(s,o,y)=>{const t=along(R,s);return[t.x*U-n*o,y,t.y*U+c*o]};
  for(let i=Math.floor((a-p0)/60);p0+i*60<b;i++){const s=Math.max(a,p0+i*60),e=Math.min(b,p0+(i+1)*60);if(e-s<1)continue;B.mt('concrete').col(cs[i&1?0:1]).ao(.62,1);
   B.quad(P(e,-h,0),P(s,-h,0),P(s,-h+.01,MH),P(e,-h+.01,MH),0,0,.15,.04);B.quad(P(s,h,0),P(e,h,0),P(e,h-.01,MH),P(s,h-.01,MH),0,0,.15,.04);B.ao(1);
@@ -43,7 +45,7 @@ const median=(B,q,a,b,p0,p1)=>{const R=q.pts,h=q.median/2*U,cs=RN_KERB(q.style),
   B.col('#f4f2ea');B.quad([.024,-.04,.05],[.024,-.04,-.14],[.024,.04,-.14],[.024,.04,.05]);B.t3([.024,0,.18],[.024,-.12,.04],[.024,.12,.04]);B.pop();B.pop()}};   // (an arrow to the left)
 // how high the ground is at a spot because of a median: people walk over it, and a car that drives across it climbs it
 let strips=null;V.onMedian=(x,y)=>{if(!strips){if(!NET)return 0;strips=[];for(const q of NET.roads)for(const [p0,p1] of q.med||[]){const cut=[p0];let k=0;for(let i=1;i<q.pts.length;i++){k+=Math.hypot(q.pts[i][0]-q.pts[i-1][0],q.pts[i][1]-q.pts[i-1][1]);if(k>p0+1&&k<p1-1)cut.push(k)}cut.push(p1);
-  for(let i=1;i<cut.length;i++){const a=along(q.pts,cut[i-1]),b=along(q.pts,cut[i]),g=Math.atan2(b.y-a.y,b.x-a.x);strips.push({x:a.x,y:a.y,c:Math.cos(g),n:Math.sin(g),l:cut[i]-cut[i-1],h:q.median/2,t:q.style==='lux'?.10:MH})}}}
+  for(let i=1;i<cut.length;i++){const a=along(q.pts,cut[i-1]),b=along(q.pts,cut[i]),g=Math.atan2(b.y-a.y,b.x-a.x);strips.push({x:a.x,y:a.y,c:Math.cos(g),n:Math.sin(g),l:cut[i]-cut[i-1],h:q.median/2,t:q.style==='lux'||q.lawn?.10:MH})}}}
  for(const s of strips){const dx=x-s.x,dy=y-s.y,o=Math.abs(-dx*s.n+dy*s.c);if(o>s.h+12)continue;const f=dx*s.c+dy*s.n;if(f<-s.h||f>s.l+s.h)continue;return s.t*Math.min(1,(s.h+12-o)/24)}return 0};
 // ---------- where it all goes ----------
 V.placeRoads=()=>{if(!NET)return;let n=0;

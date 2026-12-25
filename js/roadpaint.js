@@ -9,7 +9,7 @@ function rnPieces(s0,s1,gaps){let out=[[s0,s1]];   // the stretches of [s0,s1] n
  for(const [g0,g1] of gaps){const nx=[];for(const [a,b] of out){if(g1<=a||g0>=b){nx.push([a,b]);continue}if(g0>a)nx.push([a,g0]);if(g1<b)nx.push([g1,b])}out=nx}return out}
 // the stretch of a line (between s0 and s1) that crosses the tile being painted, or null
 function rnSpan(line,s0,s1,half){if(!CULL||G._mv)return s1>s0?[s0,s1]:null;const r=TSZ*.71+half,q=rnProj(line,CULL.x+TSZ/2,CULL.y+TSZ/2);if(q.d>r)return null;const m=r*1.5+60,a=Math.max(s0,q.s-m),b=Math.min(s1,q.s+m);return b>a?[a,b]:null}
-const rnAll=R=>R._all||(R._all={}),rnSide=(R,o)=>rnAll(R)[o]||(rnAll(R)[o]=rnOffset(R.pts,o));   // a line beside the whole road, o to its left
+const rnAll=R=>R._all||(R._all={}),rnSide=(R,o)=>rnAll(R)[o]||(rnAll(R)[o]=R.rail?railOffset(R,o):rnOffset(R.pts,o));   // a line beside the whole road, o to its left
 // a long line in paint; dash: its pattern, laid out from the start of the line so neighbouring tiles agree
 function rnLong(line,s0,s1,col,w,dash,from=0,cap='butt'){const sp=rnSpan(line,s0,s1,w/2);if(!sp)return;const pts=rnSub(line,sp[0],sp[1]);if(pts.length<2)return;
  if(dash){const n=dash.reduce((a,b)=>a+b,0);G.setLineDash(dash);G.lineDashOffset=((sp[0]-from)%n+n)%n}gl(pts,col,w,cap);if(dash){G.setLineDash([]);G.lineDashOffset=0}}
@@ -19,7 +19,7 @@ const RN_WORN=[[[5,83,11,137,3,59],-.4,.26],[[7,109,4,71,16,223],.4,.24],[[2.5,3
 function rnRagged(x,y,r,s,k=.7,n=9){const p=[];for(let i=0;i<n;i++){const g=i/n*Math.PI*2+rnd(s)*6,q=r*(.62+.38*rnd(s+i*1.3+.7));p.push([x+Math.cos(g)*q,y+Math.sin(g)*q*k])}return p}
 // what traffic does to a carriageway, from s0 to s1 along it: polished wheel tracks, oil, dust in the gutters, cracks filled with bitumen, repairs, drains
 function rnTar(R,s0,s1,seed){if(!R)return;const sp=rnSpan(R.pts,s0,s1,R.w/2);if(!sp)return;const [a,b]=sp,pts=rnSub(R.pts,a,b);if(pts.length<2)return;const h=R.cw/2,good=R.style==='lux',old=R.style==='gov'||R.style==='mid'||R.style==='blr';
- const line=(o,c,w)=>gl(rnOffset(pts,-o),c,w),P=(s,o)=>{const q=along(R.pts,s);return[q.x-Math.sin(q.ang)*o,q.y+Math.cos(q.ang)*o]};
+ const line=(o,c,w)=>gl(R.rail?railOffset(R,-o,a,b):rnOffset(pts,-o),c,w),P=(s,o)=>{const q=along(R.pts,s);return[q.x-Math.sin(q.ang)*o,q.y+Math.cos(q.ang)*o]};
  for(const o of [R.lane,-R.lane]){for(const t of [-60,60])for(const [w,k] of G3>24?[[44,.07]]:[[74,.026],[50,.03],[26,.034]])line(o+t,`rgba(6,5,4,${k})`,w);
   line(o,'rgba(20,15,10,.045)',G3>24?30:46);if(G3<=24)line(o,'rgba(20,15,10,.07)',18)}
  for(const s of [-1,1]){line(s*(h-26),'rgba(158,134,100,.09)',52);if(G3<=24)line(s*(h-10),'rgba(158,134,100,.16)',20)}   // dust gathers along the kerbs
@@ -46,14 +46,14 @@ function rnHole(x,y,r,s,wet){if(r*2<G3)return;if(G3>10)return ge(x,y,r,r*.7,0,we
 function rnPaint(line,s0,s1,col,w,tar,dash,from=0){rnLong(line,s0,s1,col,w,dash,from);if(G3<6)for(const [d,o,k] of RN_WORN){const n=d.reduce((a,b)=>a+b,0),sp=rnSpan(line,s0,s1,w);if(!sp)return;const p=rnSub(line,sp[0],sp[1]);if(p.length<2)return;G.setLineDash(d);G.lineDashOffset=sp[0]%n;gl(o?rnOffset(p,o*w):p,tar,w*k);G.setLineDash([]);G.lineDashOffset=0}}
 function rnMarkings(R,s0,s1){if(!R)return;const h=R.cw/2,tar=RN_TAR[R.style]||RN_TAR.main,m=(R.median||0)/2;   // edge lines, and down the middle a dashed white line or a double yellow one
  if(G3>30||!rnSpan(R.pts,s0,s1,R.w/2))return;   // (thinner than a dot from up there)
- const at=(o,p,q)=>{const L=rnSide(R,-o);if(R.pts.length<3)return[L,p,q];const f=s=>{const c=along(R.pts,s);return rnProj(L,c.x-Math.sin(c.ang)*o,c.y+Math.cos(c.ang)*o).s};return[L,p>0?f(p):0,q<R.len?f(q):lenOf(L)]};   // (a line on the inside of a bend is shorter)
+ const at=(o,p,q)=>{const L=rnSide(R,-o);if(R.pts.length<3&&!R.rail)return[L,p,q];const f=s=>{const c=along(R.pts,s);return rnProj(L,c.x-Math.sin(c.ang)*o,c.y+Math.cos(c.ang)*o).s};return[L,p>0?f(p):0,q<R.len?f(q):lenOf(L)]};   // (a line on the inside of a bend is shorter)
  for(const [p,q] of rnPieces(s0,s1,R.gaps)){if(q-p<30)continue;
   for(const o of [-(h-34),h-34])rnPaint(...at(o,p,q),'rgba(232,228,214,.72)',11,tar);
   if(R.median){for(const o of [-m-26,m+26])rnPaint(...at(o,p,q),'rgba(232,200,96,.7)',10,tar);continue}
   if(R.light||R.cw<560)rnPaint(R.pts,p,q,'rgba(232,228,214,.85)',12,tar,[150,150],p);
   else{for(const o of [-13,13])rnPaint(...at(o,p,q),'#d4b03c',9,tar);const sp=G3<14&&rnSpan(R.pts,p,q,20);if(sp)for(let t=p+200+Math.max(0,Math.floor((sp[0]-p-200)/600))*600;t<sp[1];t+=600){const c=along(R.pts,t);gd(c.x,c.y,8,'#8d8a80');gd(c.x,c.y,5.5,'#f3eedd')}}}}   // and cat's eyes
 // a median: kerb stones all round, concrete between them, or lawn where people can afford a gardener
-function rnMedian(R){if(!R||!R.med)return;const m=R.median,lux=R.style==='lux',[c1,c2]=RN_KERB(R.style);
+function rnMedian(R){if(!R||!R.med)return;const m=R.median,lux=R.style==='lux'||R.lawn,[c1,c2]=RN_KERB(R.style);
  for(const [p,q] of R.med){const L=(c,w,d,cap)=>rnLong(R.pts,p,q,c,w,d,p,cap);L(c1,m,null,'round');if(G3<=60)L(c2,m,[60,60]);L(lux?'#a99f8b':'#9b9484',m-26,null,'round');if(lux)L('#5f8a46',m-44,null,'round');else if(G3<8)L('rgba(0,0,0,.2)',m-26,[4,196])}}
 // ---------- footpaths ----------
 function rnFoot(q,fp,style){const k=q.kerb,R=q.net;   // a town road's two footpaths: paving slabs, then the kerb stones
@@ -61,6 +61,7 @@ function rnFoot(q,fp,style){const k=q.kerb,R=q.net;   // a town road's two footp
  for(const f of sides){gr(f.x,f.y,f.w,f.h,fp);if(G3>14)continue;
   if(q.v){for(let y=f.y-(f.y%60);y<f.y+f.h;y+=60)gr(f.x,y,f.w,3,'rgba(0,0,0,.12)');gr(f.x+f.w/2-1,f.y,3,f.h,'rgba(0,0,0,.07)')}
   else{for(let x=f.x-(f.x%60);x<f.x+f.w;x+=60)gr(x,f.y,3,f.h,'rgba(0,0,0,.12)');gr(f.x,f.y+f.h/2-1,f.w,3,'rgba(0,0,0,.07)')}}
+ if(R&&R.rail){railBulge(R,0,fp);railBulge(R,1,RN_TAR[style]||RN_TAR.mid);for(const [a,b] of railBulges(R))rnTar(R,a,b,q.x+q.y)}
  const kw=rnKw(q),c=(q.v?q.w:q.h)/2-k+kw/2;
  if(R)for(const o of [-c,c]){const L=rnAll(R)['f'+o]||(rnAll(R)['f'+o]=(L=>{const [a,b]=[L[0],L[L.length-1]],d=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[0]-a[0])/d*600,y=(b[1]-a[1])/d*600;return[[a[0]-x,a[1]-y],...L,[b[0]+x,b[1]+y]]})(rnSide(R,o)));rnStones(L,style,kw)}   // (600 further each way: five stripes, so the pattern stays where it is)
  else for(const o of [-c,c])rnStones(q.v?[[q.x+q.w/2+o,q.y],[q.x+q.w/2+o,q.y+q.h]]:[[q.x,q.y+q.h/2+o],[q.x+q.w,q.y+q.h/2+o]],style,kw)}
@@ -72,9 +73,10 @@ function drawMRoad(rd,k,part){const [a,b]=rd.pts[k-1],[c,d]=rd.pts[k];
   const len=Math.hypot(c-a,d-b);for(let s=0;s<len;s+=37)for(const o of [-.25,.25]){const q=s/len;gr(a+(c-a)*q-(d-b)/len*rd.w*o-6,b+(d-b)*q+(c-a)/len*rd.w*o-6,12,12,'rgba(40,32,22,.2)')}}return}
  const R=rd.net;if(!R)return;const cw=R.cw,s0=R.cut[k-1],s1=R.cut[k],T=R.len;
  if(part===0){rnLong(R.pts,0,T,'#857f72',rd.w,null,0,'round');rnLong(R.pts,0,T,'#a8a191',rd.w-26,null,0,'round');if(G3<14)rnLong(R.pts,0,T,'rgba(0,0,0,.13)',rd.w-34,[4,44]);   // paved footpaths
+  if(R.rail){railBulge(R,0,'#857f72');railBulge(R,0,'#a8a191',13)}
   for(const o of [-1,1])rnStones(rnSide(R,o*(cw/2+11)),'main',22);return}   // and the kerb, under any road that crosses
- if(part===1){rnLong(R.pts,0,T,RN_TAR.main,cw,null,0,'round');rnTar(R,s0,s1,a*3+b);return}
- rnMarkings(R,s0,s1);
+ if(part===1){rnLong(R.pts,0,T,RN_TAR.main,cw,null,0,'round');if(R.rail)railBulge(R,1,RN_TAR.main);rnTar(R,s0,s1,a*3+b);return}
+ rnMarkings(R,s0,s1);if(R.rail)rnMedian(R);
  if(s1-s0>5000&&k===1){const q=along(R.pts,s0+(s1-s0)*.25);G.save();G.translate(q.x,q.y);let ang=q.ang;if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;G.rotate(ang);gt(rd.name,0,-rd.w/4+30,80,'rgba(240,235,220,.24)');G.restore()}}
 // ---------- turning circles and closed ends ----------
 function rnDrawEnd(E){const {q,R,cx,cy,ux,uy}=E,k=q.kerb||110,st=q.style,tar=RN_TAR[st]||RN_TAR.mid,fp=RN_FOOT(st),[c1]=RN_KERB(st),kw=rnKw(q);

@@ -24,7 +24,7 @@ function trafficGrid(cars){const G2=TG.grid,C2=TG.CELL;if(TG.x.length<cars.lengt
 function carsBy(a,b){const cars=GOV?GOV.cars:[],out=CARS.length?CARS.filter(c=>{const p=carPos(c);return Math.abs(p.x-a)<1500&&Math.abs(p.y-b)<1500}):[],e=performance.now()-TG.at;if(TG.cars!==cars||TG.n!==cars.length||e>250||e<0)trafficGrid(cars);
  const i=Math.floor(a/TG.CELL),j=Math.floor(b/TG.CELL);for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){const L=TG.grid.get(u*4096+v);if(L)for(const m of L)out.push(cars[m])}return out}
 const trafficNear=(a,b)=>area!=='dharavi'?[]:carsBy(a,b).filter(c=>{const p=vPos(c);return Math.abs(p.x-a)<500&&Math.abs(p.y-b)<500&&carSolid(c)});
-const vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
+let vehicleBlocks=(a,b)=>roadArea()&&(PARKED.some(c=>here(c)&&inCar(a,b,c,R-6))||   // parked vehicles are solid when you walk
  trafficNear(a,b).some(c=>inCar(a,b,c,R-6)&&!inCar(P.x,P.y,c,R-6)));                  // and so is the traffic (you can always step out of one that has run into you)
 // ---------- on foot in the traffic ----------
 // A driver stops for you only if he sees you in time: stand in the road and the cars stop well short of you,

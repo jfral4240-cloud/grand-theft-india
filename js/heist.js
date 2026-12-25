@@ -255,7 +255,7 @@ function heistDraw(t){if(area!=='dharavi'||!HR)return;if(V3.recording)return V3.
  if(HR.stuck){const s=HR.stuck,k=Math.sin(t*16)>0;G.save();G.translate(s.x,s.y);gd(0,0,20,'#6a2a8a');gd(-5,-4,7,'#8a4aaa');gd(0,0,5,k?'#ff3030':'#5a1010');G.restore()}   // the sticky bomb on the vault door, blinking
  if(HR.alarm&&!HR.chase&&inView(BANK.cx,BANK.y+BANK.h/2,BANK.w)){const h=BANK.hall,k=.5+.5*Math.sin(t*12);for(const [a,b] of [[h.x,h.y],[h.x+h.w,h.y],[h.x,h.y+h.h],[h.x+h.w,h.y+h.h]]){G.globalAlpha=.25+.35*k;gd(a,b,90+60*k,'#ff2a1a');G.globalAlpha=1;gd(a,b,22,k>.5?'#ff6a4a':'#8a1010')}}}   // the alarm lights on the roof
 {const d0=devaDraw;devaDraw=function(wt){d0(wt);heistDraw(wt)}}
-function heistHud(){if(!HR||area!=='dharavi'&&area!=='station')return;const under=area==='station',onTrain=under&&stationOf().isTrain;const now=performance.now(),k=.5+.5*Math.sin(now/110);
+function heistHud(){if(!HR||area!=='dharavi'&&area!=='station')return;const under=area==='station',onTrain=under&&stationOf().isTrain||typeof rlRiding==='function'&&rlRiding();const now=performance.now(),k=.5+.5*Math.sin(now/110);
  if(HR.alarm||HR.chase){const red=!HR.chase||Math.floor(now/260)%2===0,col=red?`rgba(255,40,30,${.18+.22*k})`:`rgba(40,110,255,${.18+.22*k})`,e=16;   // the screen edges flash
   rect(0,0,W,e,col);rect(0,H-e,W,e,col);rect(0,0,e,H,col);rect(W-e,0,e,H,col)}
  if(!HR.bars&&!HR.alarm)return;const pop=Math.max(0,1-(now-(HR.popAt||0))/400),pw=400,ph=HR.chase||HR.alarm?92:56,px=GAP,py=hudY(ph,onTrain);   // bottom left, clear of the speedometer and the minimap (and above the train's route strip)

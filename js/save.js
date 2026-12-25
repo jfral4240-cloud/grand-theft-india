@@ -9,7 +9,7 @@ function saveGame(){saveAt=performance.now();writeSave()}   // if blocked, progr
 function finishCall(){call.phase='done';call.at=performance.now();save.chapter1CallDone=true;save.pos=herePos();saveGame()}
 const START={x:250,y:225};   // where a new player wakes up
 const herePos=()=>{if(area==='shop'){const o=shopOutside();save.area='dharavi';save.world=4;return{x:Math.round(o.x),y:Math.round(o.y)}}   // in a shop: saved as just outside it
- save.area=area;save.world=4;return{x:Math.round(P.x),y:Math.round(P.y)}};   // also notes which area you are in
+ save.area=area;save.world=4;const t=typeof rlSavePos==='function'&&rlSavePos();return t||{x:Math.round(P.x),y:Math.round(P.y)}};   // also notes which area you are in
 function savePos(min=2){     // saves only if you have moved further than min since the last save
  if(screen!=='game')return;
  const was=save.pos||START;if(Math.hypot(P.x-was.x,P.y-was.y)<=min)return;

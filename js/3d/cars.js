@@ -203,8 +203,8 @@ const put=(k,M,c1,c2,st,lv=0)=>{const f=fleet(k+FAR1[lv]),e=M.elements,c=V.cam.p
  f.D[i]=d;M.toArray(f.m.instanceMatrix.array,i*16);const a=V.hex(c1||'#888'),b=V.hex(c2||'#ddd'),p=f.P.array,q=f.Q.array;p[i*4]=a[0];p[i*4+1]=a[1];p[i*4+2]=a[2];q[i*4]=b[0]/255;q[i*4+1]=b[1]/255;q[i*4+2]=b[2]/255;q[i*4+3]=st||0};
 V.putModel=put;
 let plainAt=42;   // from how far off (m) the plainer models will do: where their 8 cm are about a pixel. Zooming in moves it away
-V.fleetBegin=()=>{V.aim();plainAt=Math.max(34,.04/(V.u.uPix.value||.001));for(const k in FL){const f=FL[k];f.n=f.sn[0]=f.sn[1]=0;f.lo=-1}};
-V.fleetEnd=()=>{for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}f.S.forEach((q,i)=>{const n=q.count=f.sn[i];q.visible=n>0;if(n){q.instanceMatrix.clearUpdateRanges();q.instanceMatrix.addUpdateRange(0,n*16);q.instanceMatrix.needsUpdate=true}})}};
+V.fleetBegin=()=>{V.aim();V.underBegin();plainAt=Math.max(34,.04/(V.u.uPix.value||.001));for(const k in FL){const f=FL[k];f.n=f.sn[0]=f.sn[1]=0;f.lo=-1}};
+V.fleetEnd=()=>{V.underEnd();for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}f.S.forEach((q,i)=>{const n=q.count=f.sn[i];q.visible=n>0;if(n){q.instanceMatrix.clearUpdateRanges();q.instanceMatrix.addUpdateRange(0,n*16);q.instanceMatrix.needsUpdate=true}})}};
 // which model a vehicle of the game is
 const TRUCKS=[['#e0782a','#2f5f8f'],['#2f6f8f','#6f7f3a'],['#c0392b','#a8402f'],['#d4b106','#2f6f8f']];
 V.modelOf=c=>{const k=c.k;if(k==='auto')return'auto';if(k==='bike')return c.tuk?'tuk':c.mod?'mbike'+c.mod.s:'bike';if(k==='bus')return c.livery&&c.livery[2]==='BMTC'?'busB':'bus';if(k==='truck')return'truck';if(k==='taxi')return'taxi';if(c.mod&&!c.mod.b)return'mod'+c.mod.s;if(c.police)return'cop0';if(c.cop!=null)return'cop'+c.cop%5;return'car'+(c.i|0)%3};
@@ -218,13 +218,14 @@ V.vehicle=(c,x,y,ang,o={})=>{const cam=V.cam.position,dx=x*U-cam.x,dz=y*U-cam.z,
  if(w.f!==V.frame&&V.dt>0){const s=((x-w.x)*Math.cos(ang)+(y-w.y)*Math.sin(ang))*U,da=turn(ang,w.a);if(Math.abs(s)<3&&Math.hypot(x-w.x,y-w.y)<400){const wr=D.wheels?D.wheels[0][2]:SHAPE[D.sh].R;w.roll=(w.roll+s/wr)%P2;const vv=s/dt,ac=cl(( vv-w.v)/dt,-14,14),cu=Math.abs(s)>.004?cl(da/s,-.5,.5):0;w.v=vv;const e=1-Math.exp(-dt*9);w.st+=(cl(Math.atan(cu*2.4),-.6,.6)-w.st)*e;w.pi+=(cl(-ac*.0042,-.05,.045)-w.pi)*(1-Math.exp(-dt*6));w.ro+=((D.bk?cl(Math.atan(vv*Math.abs(vv)*cu/9.8),-.62,.62):cl(-vv*Math.abs(vv)*cu*.0055,-.07,.07))-w.ro)*(1-Math.exp(-dt*(D.bk?7:5)))}else{w.v=0;w.st=0}w.x=x;w.y=y;w.a=ang;w.f=V.frame;if(w.v*w.v>.2)V.ram(c,x,y,ang,w.v,c.l||D.l*100,c.w||D.w*100)}   // (js/3d/fences.js)
  if(d>14){V.cam.getWorldDirection(v0);if((dx*v0.x+dz*v0.z)/d<-.15&&d>30)return w}   // well behind the camera
  const sx=(c.l||D.l*100)/(D.l*100),sz=(c.w||D.w*100)/(D.w*100),tuk=k==='tuk',kx=tuk?.80:sx,kz=tuk?.80:sz,ky=tuk?.88:Math.min(1.08,(kx+kz)/2),z=o.k||1,mo=w.v*w.v>.2?Math.sin(V.time*23+(c.i||0))*.0025*(k==='bike'?0:1):0;
- let h=o.h||0,pi=w.pi+(o.pitch||0),ro=w.ro+(o.roll||0),down=0;if(c.wrecked&&!D.bk){h-=.03;ro+=.035;pi+=.02}if(D.bk&&(c.empty||o.parked)&&Math.abs(w.v)<.3&&c!==driving){ro=-.16;down=1}   // left on its stand
- if((c===driving||c.siren)&&area==='dharavi'&&(!V.floorAt||V.floorAt===V.onMedian)&&!o.h){const l=(c.l||390)*.32,F=V.onMedian(x+Math.cos(ang)*l,y+Math.sin(ang)*l),B=V.onMedian(x-Math.cos(ang)*l,y-Math.sin(ang)*l),e=1-Math.exp(-dt*16);w.s1=(w.s1||0)+(F-(w.s1||0))*e;w.s2=(w.s2||0)+(B-(w.s2||0))*e;h+=(w.s1+w.s2)/2;pi+=(w.s1-w.s2)/(2*l*U)}   // over a median (js/3d/roads3.js)
+ const up=(o.h||0)+(o.lift||0);let h=o.h||0,pi=w.pi+(o.pitch||0),ro=w.ro+(o.roll||0),down=0;if(c.wrecked&&!D.bk){h-=.03;ro+=.035;pi+=.02}if(D.bk&&(c.empty||o.parked)&&Math.abs(w.v)<.3&&c!==driving){ro=-.16;down=1}   // left on its stand
+ if((c===driving||c.siren||c.empty&&(c.mod||w.s1))&&area==='dharavi'&&(!V.floorAt||V.floorAt===V.onMedian)&&!o.h){const l=(c.l||390)*.32,F=V.onMedian(x+Math.cos(ang)*l,y+Math.sin(ang)*l),B=V.onMedian(x-Math.cos(ang)*l,y-Math.sin(ang)*l),e=1-Math.exp(-dt*16);w.s1=(w.s1||0)+(F-(w.s1||0))*e;w.s2=(w.s2||0)+(B-(w.s2||0))*e;h+=(w.s1+w.s2)/2;pi+=(w.s1-w.s2)/(2*l*U)}   // over a median (js/3d/roads3.js)
  if(o.lift){h+=o.lift;pi+=o.lift*.12;ro+=o.lift*.09}
  e0.set(ro,-ang,-pi,'YXZ');q0.setFromEuler(e0);M0.compose(v0.set(x*U,h+mo,y*U),q0,s0.set(kx*z,ky*z,kz*z));w.m=w.m||new T.Matrix4();w.m.copy(M0);w.h=h;
  const now=performance.now(),burnt=c.burnt||o.dead,live=(c===driving&&!paused||c.siren||c.police)&&!c.wrecked&&(c.cop!=null||c.police)&&!burnt,L=c.leg,bl=Math.floor(now/380)%2===0;let st=0;
  if(c.braking||c===driving&&(w.pi>.012))st|=1;if(L&&L.turn&&bl&&!c.wrecked&&c.s>L.stopS-900)st|=L.turn<0?2:4;if(c.wrecked&&!burnt&&bl)st|=6;if(live)st|=Math.floor(now/140)%2?8:16;if(burnt)st|=64;if(c.empty&&c!==driving&&V.u.uNight.value>.2&&!burnt)st|=128;
- const [p1,p2]=o.cols||colours(c,k);const lv=c===driving?0:d>plainAt*2?2:d>plainAt?1:0;if(!o.wheelsOnly)put(k,M0,p1,p2,st,lv);
+ let [p1,p2]=o.cols||colours(c,k);if(D.glow)p2=burnt||c.wrecked||o.cols?'#0c0c0e':V.underglow(D,c,x,y,ang,h-up,w.v,d,(c.empty&&c!==driving?.85:1)/(1+up*1.6));   // (js/3d/bikes3.js)
+ const lv=c===driving?0:d>plainAt*2?2:d>plainAt?1:0;if(!o.wheelsOnly)put(k,M0,p1,p2,st,lv);
  // a front end that turns with the bars: the fork, the bars and the front wheel, about the steering head (js/3d/bikes3.js)
  const F=D.fork;if(F){const f=w.st*F.k,[ax,ay]=F.at;q0.setFromAxisAngle(v0.set(F.ax,F.ay,0),-f);Rx.compose(v0.set(ax,ay,0).applyQuaternion(q0).negate().add(e1.set(ax,ay,0)),q0,s0.set(1,1,1)).premultiply(M0);put(F.m,Rx,p1,p2,st,lv);
   if(d<90&&!o.noWheels)D.wheels.forEach(([wx,wz,r],i)=>{q0.setFromEuler(e0.set(0,0,burnt?0:-w.roll,'YXZ'));M1.compose(v0.set(wx,r*(burnt?.92:1),wz),q0,s0.set(r,r,r)).premultiply(i?M0:Rx);put(D.wk[i],M1,p1,p2,st&~7,lv)});
@@ -234,7 +235,7 @@ V.vehicle=(c,x,y,ang,o={})=>{const cam=V.cam.position,dx=x*U-cam.x,dz=y*U-cam.z,
   for(const [wx,wz,r] of Wh){const f=wx>0?w.st:0;e0.set(0,-f,-w.roll*(burnt?0:1),'YXZ');q0.setFromEuler(e0);M1.compose(v0.set(wx,r*(burnt?.8:1),wz),q0,s0.set(r,r,wk==='wb'?r:ww/(wk==='wt'?.64:.62)));M1.premultiply(M2);put(wk,M1,'#888','#888',burnt?64:0,lv)}}
  // the lights it throws on the road
  const nt=V.u.uNight.value;if(!burnt&&!c.wrecked&&d<75){if(nt>.12&&!(c.empty&&c!==driving)&&!o.dark){const cx=Math.cos(ang),sy=Math.sin(ang),f=(c.l||390)/2;V.light(x+cx*f,y+sy*f,D.bk?13:17,1.9*nt,1.6*nt,1.05*nt,ang);V.light(x-cx*(f+30),y-sy*(f+30),1.8,.9*nt,.06*nt,.03*nt)}
-  if(live){const r=Math.floor(now/140)%2;V.light(x,y,8,r?3.4:.1,.12,r?.1:3.8)}if(c.mod){const g=modOf(c).glow.match(/\d+/g);V.light(x,y,c.mod.b?2.3:3.2,g[0]/255*(.10+2.4*nt),g[1]/255*(.10+2.4*nt),g[2]/255*(.10+2.4*nt))}}
+  if(live){const r=Math.floor(now/140)%2;V.light(x,y,8,r?3.4:.1,.12,r?.1:3.8)}if(c.mod&&!D.glow){const g=modOf(c).glow.match(/\d+/g);V.light(x,y,3.2,g[0]/255*(.10+2.4*nt),g[1]/255*(.10+2.4*nt),g[2]/255*(.10+2.4*nt))}}
  if(st&1&&nt>.1&&d<60)V.light(x-Math.cos(ang)*((c.l||390)/2+40),y-Math.sin(ang)*((c.l||390)/2+40),2.6,1.5*nt,.1*nt,.05*nt);
  // who is on it
  if(d<V.q.people*.9&&!burnt&&!c.wrecked&&V.rider&&!(c.empty&&c!==driving)&&!o.noRider){if(D.bk)V.rider('bike',c,w,x,y,ang,ro,h);else if(k==='auto'||tuk)V.rider(k,c,w,x,y,ang,0,h)}

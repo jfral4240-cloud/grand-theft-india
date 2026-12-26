@@ -125,26 +125,19 @@ const autoModel=(o={})=>g=>{const p=pal(g,o),tk=o.tuk,body=()=>tk?p.P():p.X('#1f
 const AW=[[.90,0,.20],[-.80,.50,.20],[-.80,-.50,.20]];
 MODEL.auto={mk:autoModel({marks:1}),l:2.55,w:1.30,wheels:AW,ww:.13};MODEL.tuk={mk:autoModel({marks:1,tuk:1}),l:2.55,w:1.30,wheels:AW,ww:.13};
 // ---------- motorbikes ----------
-const bikeModel=(o={})=>g=>{const p=pal(g,o),M=o.mod!=null?BIKE_MODS[o.mod]:null,wf=.66,wr=-.64;p.X('#2a2b2f',150,6);
+const bikeModel=(o={})=>g=>{const p=pal(g,o),wf=.66,wr=-.64;p.X('#2a2b2f',150,6);
  for(const s of [-1,1]){g.rod([wf,.30,s*.075],[.42,.88,s*.075],.022,6);g.rod([wr,.30,s*.10],[-.18,.40,s*.09],.022,5);g.rod([wr+.02,.32,s*.12],[-.42,.72,s*.11],.03,7);p.C();g.rod([wf,.30,s*.075],[.52,.64,s*.075],.028,6);p.X('#2a2b2f',150,6)}
  g.rod([.40,.84,0],[-.10,.62,0],.035,6);g.rod([.38,.76,0],[.12,.30,0],.03,6);g.rod([-.10,.62,0],[-.70,.74,0],.03,6);g.rod([.12,.30,0],[-.18,.34,0],.03,6);
  p.X('#4a4d52',190,6);g.box(-.16,.28,-.13,.24,.50,.13,'nsewtb');p.C();g.rod([.02,.46,0],[.12,.68,0],.085,10);for(let i=0;i<4;i++)g.rod([.035+i*.02,.49+i*.045,0],[.04+i*.02,.505+i*.045,0],.105,10);g.ball(-.02,.38,.14,.10,.10,.03,10,6);g.tube([[.14,.62,.06],[.30,.50,.10],[.20,.27,.15],[-.30,.26,.17],[-.80,.34,.18]],.026,7);p.C();g.rod([-.34,.265,.17],[-.86,.35,.18],.05,9);
  // the tank, the seat, the tail
- V.loft(g,[[-.14,.70,.80,.10],[-.10,.67,.86,.12],[.10,.66,.93,.155],[.28,.68,.94,.15],[.40,.74,.90,.10],[.43,.80,.86,.0]].map(([x,a,b,w])=>[[x,a,w*.5],[x,a+(b-a)*.25,w*.95],[x,a+(b-a)*.6,w],[x,b-.02,w*.7],[x,b,w*.3],[x,b,0]]),(i,j)=>{if(M&&!M.moon&&!M.sunset&&j===4)return p.Q();p.P()},{ao:()=>1});
+ p.P();V.loft(g,[[-.14,.70,.80,.10],[-.10,.67,.86,.12],[.10,.66,.93,.155],[.28,.68,.94,.15],[.40,.74,.90,.10],[.43,.80,.86,.0]].map(([x,a,b,w])=>[[x,a,w*.5],[x,a+(b-a)*.25,w*.95],[x,a+(b-a)*.6,w],[x,b-.02,w*.7],[x,b,w*.3],[x,b,0]]),()=>{},{ao:()=>1});
  p.X('#1a1a1c',50);V.loft(g,[[-.74,.80,.86,.0],[-.72,.78,.88,.10],[-.50,.72,.86,.13],[-.22,.70,.82,.13],[-.10,.72,.83,.09],[-.08,.76,.80,.0]].map(([x,a,b,w])=>[[x,a,w],[x,b-.03,w],[x,b,w*.8],[x,b+.005,0]]),()=>{},{ao:()=>1});
  p.P();V.loft(g,[[-.86,.80,.84,.0],[-.84,.76,.85,.06],[-.60,.66,.80,.11],[-.34,.62,.76,.11],[-.24,.64,.72,.07]].map(([x,a,b,w])=>[[x,a,w*.8],[x,(a+b)/2,w],[x,b,w*.9],[x,b,0]]),()=>{},{ao:()=>1});
  for(const [w,a0,a1] of [[wf,.35,2.5],[wr,.8,2.7]]){const S=[];for(let i=0;i<=8;i++){const a=a0+(a1-a0)*i/8;S.push([[w+Math.cos(a)*.335,.30+Math.sin(a)*.335,.07],[w+Math.cos(a)*.35,.30+Math.sin(a)*.35,.05],[w+Math.cos(a)*.355,.30+Math.sin(a)*.355,0]])}w===wf?p.P():p.K();V.loft(g,S.reverse(),()=>{},{ao:()=>1})}
  p.X('#2a2b2f',150,6);g.tube([[.36,1.06,-.36],[.44,1.02,-.20],[.42,.95,-.06],[.42,.95,.06],[.44,1.02,.20],[.36,1.06,.36]],.014,5);p.K();for(const s of [-1,1]){g.rod([.36,1.06,s*.37],[.395,1.04,s*.25],.021,7);p.C();g.rod([.44,1.02,s*.2],[.46,1.20,s*.30],.007,4);p.K();g.ball(.46,1.22,s*.32,.015,.045,.06,8,5);p.blink(s);g.ball(.50,.86,s*.17,.03,.025,.03,6,4);g.ball(-.82,.74,s*.14,.03,.025,.03,6,4)}
- if(!M){p.C();g.ball(.50,.88,0,.08,.10,.10,12,8);p.head();g.ball(.535,.88,0,.06,.085,.085,12,8)}
- p.brake();g.ball(-.88,.80,0,.03,.035,.07,8,5);V.decal(g,'p'+(M?o.mod+1:5),-.90,.64,0,Math.PI,.22,.10);p.K();g.rod([-.86,.76,0],[-.90,.60,0],.01,3);p.X('#2a2b2f',150,6);for(const s of [-1,1])g.rod([-.02,.30,s*.10],[-.02,.29,s*.26],.014,5);g.rod([-.14,.27,-.12],[-.20,.02,-.24],.012,4);
- if(M){   // a fairing over the front, a screen, and its own paint
-  const fw=[[.24,.62,.86,.17],[.42,.60,1.00,.19],[.58,.64,1.04,.17],[.72,.72,.98,.11],[.80,.80,.90,.0]];V.loft(g,fw.map(([x,a,b,w])=>[[x,a,w*.7],[x,a+(b-a)*.3,w],[x,a+(b-a)*.7,w*.92],[x,b,w*.55],[x,b,0]]),(i,j)=>{p.P()},{ao:()=>1});p.G();V.loft(g,[[.40,1.0,1.20,.13],[.52,1.01,1.17,.12],[.64,1.02,1.03,.07]].map(([x,a,b,w])=>[[x,a,w],[x,(a+b)/2,w*.9],[x,b,w*.5],[x,b,0]]),()=>{},{ao:()=>1});
-  for(const s of [-1,1]){p.head();g.ball(.755,.84,s*.055,.035,.028,.05,8,5);p.P();const a=[.36,.60,s*.17],b=[-.12,.30,s*.16],c=[.20,.28,s*.16],d=[.52,.62,s*.16];for(const e of [1,-1])e*s>0?g.quad(b,c,d,a):g.quad(c,b,a,d);p.Q();const h=[.30,.56,s*.178],k=[-.04,.34,s*.168],l=[.04,.34,s*.168],m=[.40,.57,s*.174];s>0?g.quad(k,l,m,h):g.quad(l,k,h,m)}
-  if(M.sunset){[['#ff8a1f',-.06],['#ff4f6a',.05],['#a8327e',.16],['#5a2a8a',.27]].forEach(([c,x])=>{p.X(c,210);for(const s of [-1,1])g.ball(x+.05,.80,s*.10,.07,.12,.065,8,6)})}
-  if(M.moon){g.mt('white',7,90,0).col('#b8a8ff');for(const s of [-1,1])g.rod([-.08,.88,s*.10],[.34,.90,s*.11],.012,5);g.mt('white',7,70,0).col('#f4f0d8');g.ball(.60,.93,.0,.09,.09,.13,10,6)}
-  if(M.flames){p.X('#f2a81c',200);for(const s of [-1,1])for(let i=0;i<3;i++){const y=.76+i*.055,a=[.30,y-.03,s*.158],b=[.30,y+.03,s*.150],c=[-.10+i*.04,y+.02,s*.135];s>0?g.t3(c,a,b):g.t3(a,c,b)}}
-  p.C(255);g.rod([-.30,.40,.20],[-.90,.62,.21],.062,10);g.mt('white').col('#070707');g.rod([-.895,.618,.21],[-.905,.622,.21],.045,8)}};
-const BW=[[.66,0,.30],[-.64,0,.30]];MODEL.bike={mk:bikeModel({marks:1}),l:1.95,w:.7,wheels:BW,ww:.10,bk:1};for(let i=0;i<6;i++)MODEL['mbike'+i]={mk:bikeModel({marks:1,mod:i}),l:1.95,w:.7,wheels:BW,ww:.13,bk:1};
+ p.C();g.ball(.50,.88,0,.08,.10,.10,12,8);p.head();g.ball(.535,.88,0,.06,.085,.085,12,8);
+ p.brake();g.ball(-.88,.80,0,.03,.035,.07,8,5);V.decal(g,'p5',-.90,.64,0,Math.PI,.22,.10);p.K();g.rod([-.86,.76,0],[-.90,.60,0],.01,3);p.X('#2a2b2f',150,6);for(const s of [-1,1])g.rod([-.02,.30,s*.10],[-.02,.29,s*.26],.014,5);g.rod([-.14,.27,-.12],[-.20,.02,-.24],.012,4);};
+const BW=[[.66,0,.30],[-.64,0,.30]];MODEL.bike={mk:bikeModel({marks:1}),l:1.95,w:.7,wheels:BW,ww:.10,bk:1};   // (the modded ones, MODEL.mbike0 to 5, are in js/3d/bikes3.js)
 // ---------- the big ones ----------
 const busModel=(o={})=>g=>{const p=pal(g,o),L=5.4,hw=1.19,red=()=>p.P(150),two=()=>p.Q(150),lt=()=>p.X('#f0e6cc',120),F=[],S=[];
  const sec=(x,k,y0=.36,y1=3.02)=>[[x,y0,hw*.93*k],[x,y0+.10,hw*k],[x,.98,hw*k],[x,1.02,hw*k],[x,1.20,hw*k],[x,1.24,hw*k*.998],[x,2.18,hw*k*.985],[x,2.24,hw*k*.985],[x,y1-.20,hw*k*.965],[x,y1-.06,hw*k*.88],[x,y1,hw*k*.6],[x,y1+.02,0]];
@@ -192,17 +185,19 @@ function plainer(g,cell){const p=g.attributes.position.array,ix=g.index.array,n=
  const h=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k];if(a.isInstancedBufferAttribute)continue;const z=a.itemSize,A=new a.array.constructor(from.length*z);from.forEach((v,i)=>{if(k==='position'){const s=S[of[v]];for(let j=0;j<3;j++)A[i*3+j]=s[j]/s[3]}else for(let j=0;j<z;j++)A[i*z+j]=a.array[v*z+j]});h.setAttribute(k,new T.BufferAttribute(A,z,a.normalized))}
  h.setIndex(new T.BufferAttribute(from.length<65536?new Uint16Array(out):new Uint32Array(out),1));h.computeBoundingSphere();h.computeBoundingBox();return h}
 const FAR1=['','~1','~2'];
+// the wheels, each a model of its own, one metre in radius
+const WM=V.WM={wh:g=>wheelGeo(g,1,.62),wt:g=>wheelGeo(g,1,.64,'#c0563a',6),wb:g=>bikeWheel(g,1,.36)};
 function fleet(k){let f=FL[k];if(f)return f;if(!mC){mC=V.cityMat({def:{CAR:1},side:T.DoubleSide});dC=V.cityDepth()}
  const lv=k.indexOf('~'),k0=k,full=lv<0?null:fleet(k.slice(0,lv)).m.geometry;if(full)k=k.slice(0,lv);
- const g=new V.Geo(4096);if(full);else if(k==='wh')wheelGeo(g,1,.62);else if(k==='wt')wheelGeo(g,1,.64,'#c0563a',6);else if(k==='wb')bikeWheel(g,1,.36);else MODEL[k].mk(g);
- const geo=full?plainer(full,(k0.endsWith('1')?.08:.12)*(k[0]==='w'&&k.length===2?2.4:MODEL[k]&&MODEL[k].bk?.6:1)):g.geometry(),n=k==='wh'?MAX*6:k[0]==='w'?MAX*3:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k0]={m,n:0,max:n,D:new Float32Array(n),lo:-1,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:geo.index.count/3};
+ const g=new V.Geo(4096);if(full);else(WM[k]||MODEL[k].mk)(g);
+ const geo=full?plainer(full,(k0.endsWith('1')?.08:.12)*(WM[k]?k.length>2?1.6:2.4:MODEL[k]&&MODEL[k].bk?.6:1)):g.geometry(),n=k==='wh'?MAX*6:k==='wb'||k==='wt'?MAX*3:MODEL[k]&&MODEL[k].few||k.length>2&&WM[k]?24:MAX,m=new T.InstancedMesh(geo,mC,n);f=FL[k0]={m,n:0,max:n,D:new Float32Array(n),lo:-1,P:new T.InstancedBufferAttribute(new Uint8Array(n*4),4,true),Q:new T.InstancedBufferAttribute(new Float32Array(n*4),4),tris:geo.index.count/3};
  for(const a of [f.P,f.Q,m.instanceMatrix])a.setUsage(T.DynamicDrawUsage);geo.setAttribute('iP',f.P);geo.setAttribute('iQ',f.Q);m.frustumCulled=false;m.receiveShadow=true;m.count=0;m.matrixAutoUpdate=false;V.scene.add(m);
  f.R=geo.boundingSphere.center.length()+geo.boundingSphere.radius;
  // the same shape for the shadows, with lists of their own: 0 the sharp ones near you, 1 the wide ones (V.sees)
  f.S=[1,2].map(l=>{const q=new T.InstancedMesh(geo,mC,n);q.instanceMatrix.setUsage(T.DynamicDrawUsage);q.customDepthMaterial=dC;q.castShadow=true;q.frustumCulled=false;q.count=0;q.matrixAutoUpdate=false;q.layers.set(l);V.scene.add(q);return q});f.sn=[0,0];return f}
 V.fleetOf=fleet;
 const put=(k,M,c1,c2,st,lv=0)=>{const f=fleet(k+FAR1[lv]),e=M.elements,c=V.cam.position,z=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),see=V.sees(e[12],e[13],e[14],f.R*z);if(!see)return;
- if(see&2&&f.sn[0]<f.max)M.toArray(f.S[0].instanceMatrix.array,f.sn[0]++*16);if(see&4){const q=lv?f:MODEL[k]||k==='wh'||k==='wt'||k==='wb'?fleet(k+'~1'):f;if(q.sn[1]<q.max)M.toArray(q.S[1].instanceMatrix.array,q.sn[1]++*16)}   // (the wide shadows are too coarse to tell the plainer model from the full one)
+ if(see&2&&f.sn[0]<f.max)M.toArray(f.S[0].instanceMatrix.array,f.sn[0]++*16);if(see&4){const q=lv?f:MODEL[k]||WM[k]?fleet(k+'~1'):f;if(q.sn[1]<q.max)M.toArray(q.S[1].instanceMatrix.array,q.sn[1]++*16)}   // (the wide shadows are too coarse to tell the plainer model from the full one)
  if(!(see&1))return;const d=(e[12]-c.x)**2+(e[14]-c.z)**2;let i=f.n;
  if(i>=f.max){if(f.lo<0){f.lo=0;for(let j=1;j<f.max;j++)if(f.D[j]>f.D[f.lo])f.lo=j}i=f.lo;if(d>=f.D[i])return;f.lo=-1}else f.n++;   // full: it takes the place of whichever is furthest away
  f.D[i]=d;M.toArray(f.m.instanceMatrix.array,i*16);const a=V.hex(c1||'#888'),b=V.hex(c2||'#ddd'),p=f.P.array,q=f.Q.array;p[i*4]=a[0];p[i*4+1]=a[1];p[i*4+2]=a[2];q[i*4]=b[0]/255;q[i*4+1]=b[1]/255;q[i*4+2]=b[2]/255;q[i*4+3]=st||0};
@@ -212,9 +207,9 @@ V.fleetBegin=()=>{V.aim();plainAt=Math.max(34,.04/(V.u.uPix.value||.001));for(co
 V.fleetEnd=()=>{for(const k in FL){const f=FL[k],m=f.m;m.count=f.n;m.visible=f.n>0;if(f.n){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,f.n*16);m.instanceMatrix.needsUpdate=true;f.P.needsUpdate=true;f.Q.needsUpdate=true}f.S.forEach((q,i)=>{const n=q.count=f.sn[i];q.visible=n>0;if(n){q.instanceMatrix.clearUpdateRanges();q.instanceMatrix.addUpdateRange(0,n*16);q.instanceMatrix.needsUpdate=true}})}};
 // which model a vehicle of the game is
 const TRUCKS=[['#e0782a','#2f5f8f'],['#2f6f8f','#6f7f3a'],['#c0392b','#a8402f'],['#d4b106','#2f6f8f']];
-V.modelOf=c=>{const k=c.k;if(k==='auto')return'auto';if(k==='bike')return c.tuk?'tuk':c.mod&&!c.wrecked?'mbike'+c.mod.s:'bike';if(k==='bus')return c.livery&&c.livery[2]==='BMTC'?'busB':'bus';if(k==='truck')return'truck';if(k==='taxi')return'taxi';if(c.mod&&!c.mod.b)return'mod'+c.mod.s;if(c.police)return'cop0';if(c.cop!=null)return'cop'+c.cop%5;return'car'+(c.i|0)%3};
+V.modelOf=c=>{const k=c.k;if(k==='auto')return'auto';if(k==='bike')return c.tuk?'tuk':c.mod?'mbike'+c.mod.s:'bike';if(k==='bus')return c.livery&&c.livery[2]==='BMTC'?'busB':'bus';if(k==='truck')return'truck';if(k==='taxi')return'taxi';if(c.mod&&!c.mod.b)return'mod'+c.mod.s;if(c.police)return'cop0';if(c.cop!=null)return'cop'+c.cop%5;return'car'+(c.i|0)%3};
 const colours=(c,k)=>{if(k==='bus'||k==='busB'){const l=c.livery||['#c8372e','#e04a3c'];return[l[0]==='#b5322a'?'#c8372e':l[0],l[1]]}if(k==='truck')return[TRUCKS[(c.i|0)%4][0],TRUCKS[((c.i|0)>>2)%4][1]];if(k==='taxi')return['#1a1a1e','#f0b818'];if(c.mod){const M=modOf(c);return[c.col||M.col,M.stripe]}return[c.col||'#8a8a8a','#f2c218']};
-const W=new WeakMap(),M0=new T.Matrix4(),M1=new T.Matrix4(),M2=new T.Matrix4(),Rx=new T.Matrix4(),e0=new T.Euler(),v0=new T.Vector3(),q0=new T.Quaternion(),s0=new T.Vector3();
+const W=new WeakMap(),M0=new T.Matrix4(),M1=new T.Matrix4(),M2=new T.Matrix4(),Rx=new T.Matrix4(),e0=new T.Euler(),v0=new T.Vector3(),e1=new T.Vector3(),q0=new T.Quaternion(),s0=new T.Vector3();
 const turn=(a,b)=>{let d=(a-b)%P2;if(d>Math.PI)d-=P2;if(d<-Math.PI)d+=P2;return d};
 V.carState=c=>W.get(c);
 // put a vehicle down for this frame. o: h height, k size, still (no wheel turning), dead (burnt out), throw (leaping from its own blast), people (draw who is in it)
@@ -223,14 +218,18 @@ V.vehicle=(c,x,y,ang,o={})=>{const cam=V.cam.position,dx=x*U-cam.x,dz=y*U-cam.z,
  if(w.f!==V.frame&&V.dt>0){const s=((x-w.x)*Math.cos(ang)+(y-w.y)*Math.sin(ang))*U,da=turn(ang,w.a);if(Math.abs(s)<3&&Math.hypot(x-w.x,y-w.y)<400){const wr=D.wheels?D.wheels[0][2]:SHAPE[D.sh].R;w.roll=(w.roll+s/wr)%P2;const vv=s/dt,ac=cl(( vv-w.v)/dt,-14,14),cu=Math.abs(s)>.004?cl(da/s,-.5,.5):0;w.v=vv;const e=1-Math.exp(-dt*9);w.st+=(cl(Math.atan(cu*2.4),-.6,.6)-w.st)*e;w.pi+=(cl(-ac*.0042,-.05,.045)-w.pi)*(1-Math.exp(-dt*6));w.ro+=((D.bk?cl(Math.atan(vv*Math.abs(vv)*cu/9.8),-.62,.62):cl(-vv*Math.abs(vv)*cu*.0055,-.07,.07))-w.ro)*(1-Math.exp(-dt*(D.bk?7:5)))}else{w.v=0;w.st=0}w.x=x;w.y=y;w.a=ang;w.f=V.frame;if(w.v*w.v>.2)V.ram(c,x,y,ang,w.v,c.l||D.l*100,c.w||D.w*100)}   // (js/3d/fences.js)
  if(d>14){V.cam.getWorldDirection(v0);if((dx*v0.x+dz*v0.z)/d<-.15&&d>30)return w}   // well behind the camera
  const sx=(c.l||D.l*100)/(D.l*100),sz=(c.w||D.w*100)/(D.w*100),tuk=k==='tuk',kx=tuk?.80:sx,kz=tuk?.80:sz,ky=tuk?.88:Math.min(1.08,(kx+kz)/2),z=o.k||1,mo=w.v*w.v>.2?Math.sin(V.time*23+(c.i||0))*.0025*(k==='bike'?0:1):0;
- let h=o.h||0,pi=w.pi+(o.pitch||0),ro=w.ro+(o.roll||0);if(c.wrecked&&!D.bk){h-=.03;ro+=.035;pi+=.02}if(D.bk&&(c.empty||o.parked)&&Math.abs(w.v)<.3&&c!==driving)ro=-.16;   // left on its stand
+ let h=o.h||0,pi=w.pi+(o.pitch||0),ro=w.ro+(o.roll||0),down=0;if(c.wrecked&&!D.bk){h-=.03;ro+=.035;pi+=.02}if(D.bk&&(c.empty||o.parked)&&Math.abs(w.v)<.3&&c!==driving){ro=-.16;down=1}   // left on its stand
  if((c===driving||c.siren)&&area==='dharavi'&&(!V.floorAt||V.floorAt===V.onMedian)&&!o.h){const l=(c.l||390)*.32,F=V.onMedian(x+Math.cos(ang)*l,y+Math.sin(ang)*l),B=V.onMedian(x-Math.cos(ang)*l,y-Math.sin(ang)*l),e=1-Math.exp(-dt*16);w.s1=(w.s1||0)+(F-(w.s1||0))*e;w.s2=(w.s2||0)+(B-(w.s2||0))*e;h+=(w.s1+w.s2)/2;pi+=(w.s1-w.s2)/(2*l*U)}   // over a median (js/3d/roads3.js)
  if(o.lift){h+=o.lift;pi+=o.lift*.12;ro+=o.lift*.09}
  e0.set(ro,-ang,-pi,'YXZ');q0.setFromEuler(e0);M0.compose(v0.set(x*U,h+mo,y*U),q0,s0.set(kx*z,ky*z,kz*z));w.m=w.m||new T.Matrix4();w.m.copy(M0);w.h=h;
  const now=performance.now(),burnt=c.burnt||o.dead,live=(c===driving&&!paused||c.siren||c.police)&&!c.wrecked&&(c.cop!=null||c.police)&&!burnt,L=c.leg,bl=Math.floor(now/380)%2===0;let st=0;
  if(c.braking||c===driving&&(w.pi>.012))st|=1;if(L&&L.turn&&bl&&!c.wrecked&&c.s>L.stopS-900)st|=L.turn<0?2:4;if(c.wrecked&&!burnt&&bl)st|=6;if(live)st|=Math.floor(now/140)%2?8:16;if(burnt)st|=64;if(c.empty&&c!==driving&&V.u.uNight.value>.2&&!burnt)st|=128;
  const [p1,p2]=o.cols||colours(c,k);const lv=c===driving?0:d>plainAt*2?2:d>plainAt?1:0;if(!o.wheelsOnly)put(k,M0,p1,p2,st,lv);
- if(d<90&&!o.noWheels){const Wh=D.wheels||SHAPE[D.sh].ax.flatMap(a=>[[a,SHAPE_W(SHAPE[D.sh])-.125,SHAPE[D.sh].R],[a,-(SHAPE_W(SHAPE[D.sh])-.125),SHAPE[D.sh].R]]),wk=D.bk?'wb':k==='truck'||k==='bus'||k==='busB'?'wt':'wh',ww=D.ww||.21;
+ // a front end that turns with the bars: the fork, the bars and the front wheel, about the steering head (js/3d/bikes3.js)
+ const F=D.fork;if(F){const f=w.st*F.k,[ax,ay]=F.at;q0.setFromAxisAngle(v0.set(F.ax,F.ay,0),-f);Rx.compose(v0.set(ax,ay,0).applyQuaternion(q0).negate().add(e1.set(ax,ay,0)),q0,s0.set(1,1,1)).premultiply(M0);put(F.m,Rx,p1,p2,st,lv);
+  if(d<90&&!o.noWheels)D.wheels.forEach(([wx,wz,r],i)=>{q0.setFromEuler(e0.set(0,0,burnt?0:-w.roll,'YXZ'));M1.compose(v0.set(wx,r*(burnt?.92:1),wz),q0,s0.set(r,r,r)).premultiply(i?M0:Rx);put(D.wk[i],M1,p1,p2,st&~7,lv)});
+  if(down&&d<60&&!o.noWheels){const [sx,sy]=D.stand;M1.makeScale(1,sy,1).setPosition(sx,0,0).premultiply(M0);put('mstand',M1,p1,p2,st,lv)}}
+ if(!F&&d<90&&!o.noWheels){const Wh=D.wheels||SHAPE[D.sh].ax.flatMap(a=>[[a,SHAPE_W(SHAPE[D.sh])-.125,SHAPE[D.sh].R],[a,-(SHAPE_W(SHAPE[D.sh])-.125),SHAPE[D.sh].R]]),wk=D.bk?'wb':k==='truck'||k==='bus'||k==='busB'?'wt':'wh',ww=D.ww||.21;
   M2.makeRotationFromEuler(e0.set(D.bk?ro:0,-ang,D.bk?-pi:0,'YXZ')).scale(s0.set(kx*z,ky*z,kz*z)).setPosition(x*U,h,y*U);
   for(const [wx,wz,r] of Wh){const f=wx>0?w.st:0;e0.set(0,-f,-w.roll*(burnt?0:1),'YXZ');q0.setFromEuler(e0);M1.compose(v0.set(wx,r*(burnt?.8:1),wz),q0,s0.set(r,r,wk==='wb'?r:ww/(wk==='wt'?.64:.62)));M1.premultiply(M2);put(wk,M1,'#888','#888',burnt?64:0,lv)}}
  // the lights it throws on the road

@@ -87,8 +87,9 @@ vec3 inRoom(vec3 alb,vec3 n,vec3 w,vec3 v,float ao,float gloss,float f0,float wr
  vec3 c=alb*D;
  if(gloss>0.){vec3 r=reflect(-v,n);vec3 env=mix(uAmbGnd*.8,uAmbSky*1.3,smoothstep(-.5,.7,r.y));if(uReflK>0.&&abs(dot(uReflP.xyz,w)+uReflP.w)<.04&&dot(n,uReflP.xyz)>.9){env=mix(env,floorMirror(w,gloss)/max(ao,.3),uReflK);S*=1.-.75*uReflK;}c=mix(c,env*ao,fr*gloss)+S*fr+uSunCol*pow(max(dot(n,normalize(uSunDir+v)),0.),mix(24.,420.,gloss))*mix(.6,9.,gloss)*sh*fr;}
  return c;}
+float gSh=1.;   // how much sun got through at the last place lit
 vec3 lit(vec3 alb,vec3 n,vec3 w,vec3 v,float ao,float gloss,float f0,float wrap){
- float nl=dot(n,uSunDir);float d=max((nl+wrap)/(1.+wrap),0.);float sh=d>0.?sunShadow(w,n):uIndoor>.5?0.:1.;
+ float nl=dot(n,uSunDir);float d=max((nl+wrap)/(1.+wrap),0.);float sh=d>0.?sunShadow(w,n):uIndoor>.5?0.:1.;gSh=sh*step(0.,nl);
  vec3 amb=mix(uAmbGnd,uAmbSky,n.y*.5+.5);
  if(uIndoor>.5)return inRoom(alb,n,w,v,ao,gloss,f0,wrap,uSunCol*d*sh,amb,sh);
  vec3 L=lampAt(w);float hf=smoothstep(9.,0.,w.y)*(.62+.38*abs(n.y));
@@ -108,7 +109,7 @@ V.mat=o=>{const m=new T.ShaderMaterial({uniforms:{...lightU(),...u,...(o.u||{})}
  m.toneMapped=false;m.alphaToCoverage=!!o.a2c;return m};
 // ---------- the city material: geometry with a texture layer, a tint and a flag per vertex ----------
 // aC: tint rgb + occlusion. aM: texture layer, flag, seed, extra. Flags: 0 plain, 1 facade with windows (texture alpha: 0 = glass),
-// 2 lit sign or lamp, 3 glass or gloss paint, 4 leaves, 5 cloth, 6 metal, 7 always bright
+// 2 lit sign or lamp, 3 glass or gloss paint, 4 leaves, 5 cloth, 6 metal, 7 always bright, 9 polished metal (vehicles only)
 const CITY_VS=`
 uniform float uPix;varying float vT;
 attribute vec4 aC,aM;varying vec3 vW,vN;varying vec2 vUv;varying vec4 vC;flat varying vec4 vM;
@@ -172,6 +173,13 @@ void main(){
  em+=alb*vE;
 #endif
  vec3 c=lit(alb,n,vW,v,ao,gloss,f0,wrap)+em;
+#ifdef CAR
+ if(f>8.5){   // polished metal: it shows what is round it in its own colour, with the dark line along the horizon that chrome has
+  vec3 r=reflect(-v,n);float fr=pow(1.-max(dot(n,v),0.),5.),k=vM.w/255.,sp=pow(max(dot(n,normalize(uSunDir+v)),0.),220.);vec3 tint=mix(alb,vec3(1.),fr*.65),env;
+  if(uIndoor>.5)env=mix(uAmbGnd*.8,uAmbSky*2.2,smoothstep(-.30,.45,r.y))*(1.+1.6*smoothstep(.60,.92,r.y));
+  else{env=mix(uAmbGnd*mix(.30,.75,smoothstep(-.9,-.1,r.y)),skyCol(normalize(vec3(r.x,abs(r.y)+.02,r.z)))*mix(1.05,.55,smoothstep(.15,.85,r.y)),smoothstep(-.04,.06,r.y))+lampAt(vW)*.22;env+=uSunCol*sp*3.5*gSh;}
+  c=c*mix(1.,.34,k)+env*(1.-.60*exp(-pow((r.y+.06)*8.,2.)))*tint*k*mix(.5,1.,ao);}
+#endif
  if(f>3.5&&f<4.5&&uIndoor<.5)c+=alb*vec3(.95,1.,.55)*uSunCol*(.16+.55*pow(max(dot(-v,uSunDir),0.),3.))*ao*sunShadow(vW,n)*.55;   // sun coming through the leaves
  c=fogIt(c,vW);if(vT<.98&&uIndoor<.5)c=mix(skyCol(-v),c,mix(.42,1.,vT));gl_FragColor=vec4(c,cov);}
 `;
